@@ -1,0 +1,19 @@
+/* Camada 3: Componentes — dimensoes controladas pela densidade do tema */
+:root {
+  --menu-largura: 16rem;
+  --menu-largura-recolhido: 4.25rem;
+  --barra-topo-altura: 3.75rem;
+  --botao-altura: 2.375rem;
+  --botao-altura-sm: 2rem;
+  --botao-altura-lg: 2.75rem;
+  --campo-altura: 2.375rem;
+  --tabela-linha-altura: 2.875rem;
+}
+
+:root[data-densidade='compacta'] {
+  --botao-altura: 2.125rem;
+  --botao-altura-sm: 1.75rem;
+  --botao-altura-lg: 2.5rem;
+  --campo-altura: 2.125rem;
+  --tabela-linha-altura: 2.375rem;
+}

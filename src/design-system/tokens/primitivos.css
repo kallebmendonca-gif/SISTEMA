@@ -1,0 +1,96 @@
+/* Camada 1: Primitivos — paletas cruas disponiveis para os temas */
+:root {
+  /* Azul-ardosia (GKM) */
+  --azul-50: hsl(215 28% 96%);
+  --azul-100: hsl(215 25% 91%);
+  --azul-200: hsl(215 24% 82%);
+  --azul-300: hsl(215 22% 68%);
+  --azul-400: hsl(215 22% 52%);
+  --azul-500: hsl(215 22% 38%);
+  --azul-600: hsl(215 24% 31%);
+  --azul-700: hsl(215 22% 26%);
+  --azul-800: hsl(215 25% 20%);
+  --azul-900: hsl(215 28% 14%);
+
+  /* Dourado discreto (GKM) */
+  --dourado-50: hsl(38 40% 96%);
+  --dourado-100: hsl(38 35% 90%);
+  --dourado-200: hsl(38 32% 78%);
+  --dourado-300: hsl(38 32% 64%);
+  --dourado-400: hsl(38 34% 52%);
+  --dourado-500: hsl(38 30% 40%);
+  --dourado-600: hsl(38 34% 33%);
+  --dourado-700: hsl(38 36% 26%);
+  --dourado-800: hsl(38 36% 20%);
+  --dourado-900: hsl(38 34% 14%);
+
+  /* Verde-petroleo (Demo) */
+  --petroleo-50: hsl(186 48% 95%);
+  --petroleo-100: hsl(186 45% 88%);
+  --petroleo-200: hsl(186 42% 74%);
+  --petroleo-300: hsl(186 44% 56%);
+  --petroleo-400: hsl(186 50% 42%);
+  --petroleo-500: hsl(186 58% 32%);
+  --petroleo-600: hsl(186 62% 26%);
+  --petroleo-700: hsl(186 64% 21%);
+  --petroleo-800: hsl(186 64% 16%);
+  --petroleo-900: hsl(186 66% 11%);
+
+  /* Terracota (Demo) */
+  --terracota-50: hsl(16 60% 96%);
+  --terracota-100: hsl(16 58% 89%);
+  --terracota-200: hsl(16 55% 76%);
+  --terracota-300: hsl(16 54% 62%);
+  --terracota-400: hsl(16 56% 52%);
+  --terracota-500: hsl(16 56% 44%);
+  --terracota-600: hsl(16 58% 36%);
+  --terracota-700: hsl(16 60% 28%);
+  --terracota-800: hsl(16 58% 22%);
+  --terracota-900: hsl(16 55% 15%);
+
+  /* Cinzas neutros frios */
+  --cinza-0: hsl(0 0% 100%);
+  --cinza-50: hsl(216 20% 98%);
+  --cinza-100: hsl(216 18% 95%);
+  --cinza-200: hsl(216 15% 88%);
+  --cinza-300: hsl(216 13% 77%);
+  --cinza-400: hsl(216 11% 58%);
+  --cinza-500: hsl(216 10% 44%);
+  --cinza-600: hsl(216 12% 33%);
+  --cinza-700: hsl(216 15% 23%);
+  --cinza-800: hsl(218 18% 15%);
+  --cinza-900: hsl(220 20% 10%);
+  --cinza-950: hsl(222 22% 7%);
+
+  /* Verde (sucesso) */
+  --verde-50: hsl(152 46% 95%);
+  --verde-100: hsl(152 44% 88%);
+  --verde-400: hsl(152 52% 48%);
+  --verde-500: hsl(152 58% 36%);
+  --verde-600: hsl(152 64% 28%);
+  --verde-900: hsl(152 48% 15%);
+
+  /* Ambar (alerta) */
+  --ambar-50: hsl(38 80% 95%);
+  --ambar-100: hsl(38 76% 87%);
+  --ambar-400: hsl(38 82% 54%);
+  --ambar-500: hsl(36 86% 42%);
+  --ambar-600: hsl(34 88% 33%);
+  --ambar-900: hsl(34 52% 16%);
+
+  /* Vermelho (perigo) */
+  --vermelho-50: hsl(0 68% 96%);
+  --vermelho-100: hsl(0 64% 90%);
+  --vermelho-400: hsl(0 68% 58%);
+  --vermelho-500: hsl(0 66% 46%);
+  --vermelho-600: hsl(0 70% 38%);
+  --vermelho-900: hsl(0 46% 17%);
+
+  /* Ciano/Azul informativo (info) */
+  --info-50: hsl(204 68% 95%);
+  --info-100: hsl(204 64% 88%);
+  --info-400: hsl(204 68% 56%);
+  --info-500: hsl(204 72% 40%);
+  --info-600: hsl(204 76% 32%);
+  --info-900: hsl(204 52% 16%);
+}

@@ -1,0 +1,84 @@
+import type { ComponentType, LazyExoticComponent } from 'react';
+import type { DefinicaoPermissao } from './acessos';
+import type { ConfigEscritorio } from './escritorio';
+
+export type SecaoMenu = 'inicio' | 'verticais' | 'operacao' | 'gestao';
+
+export interface ItemMenu {
+  id: string;
+  rotulo: string;
+  caminho: string;
+  icone: string;
+  secao: SecaoMenu;
+  permissao?: string;
+  subitens?: Omit<ItemMenu, 'secao' | 'subitens'>[];
+}
+
+export interface DefinicaoRota {
+  caminho: string;
+  permissao?: string;
+  componente: LazyExoticComponent<ComponentType<Record<string, never>>>;
+}
+
+export interface DefinicaoCartaoInicio {
+  id: string;
+  moduloId: string;
+  permissao?: string;
+  componente: LazyExoticComponent<ComponentType<Record<string, never>>>;
+}
+
+export interface ContribuicaoClienteServico {
+  id: string;
+  moduloId: string;
+  modulo: string;
+  titulo: string;
+  situacao: string;
+  tom: 'neutro' | 'info' | 'sucesso' | 'alerta' | 'perigo' | 'marca';
+  atualizadoEm: string;
+  saldoRemanescente?: number;
+  caminho: string;
+  icone: string;
+  permissao?: string;
+}
+
+export interface ContribuicaoCobrancaOrigem {
+  id: string;
+  moduloId: string;
+  nomeOrigem: string;
+  parcelasPendentes: number;
+  valorPrevisto: number;
+  permissao?: string;
+}
+
+export interface ContribuicaoPendencia {
+  id: string;
+  moduloId: string;
+  titulo: string;
+  descricao: string;
+  quantidade: number;
+  tom: 'alerta' | 'perigo' | 'info';
+  caminho: string;
+  permissao?: string;
+}
+
+export type MapaContribuicoes = {
+  'cliente.servicos'?: ContribuicaoClienteServico[];
+  'cobranca.origens'?: ContribuicaoCobrancaOrigem[];
+  pendencias?: ContribuicaoPendencia[];
+};
+
+export type PontoExtensao = keyof MapaContribuicoes;
+
+export interface ManifestoModulo {
+  id: string;
+  tipo: 'geral' | 'vertical';
+  nome: string;
+  descricao: string;
+  icone: string;
+  dependeDe: string[];
+  permissoes: DefinicaoPermissao[];
+  rotas: DefinicaoRota[];
+  menu: (config: ConfigEscritorio) => ItemMenu[];
+  cartoesInicio?: DefinicaoCartaoInicio[];
+  contribuicoes?: MapaContribuicoes;
+}

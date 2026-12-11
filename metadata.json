@@ -1,0 +1,8 @@
+{
+  "name": "Gestão Jurídica Previdenciária",
+  "description": "Sistema modular multi-escritório para gestão de escritórios de advocacia previdenciária.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

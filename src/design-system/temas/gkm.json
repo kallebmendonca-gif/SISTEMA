@@ -1,0 +1,124 @@
+{
+  "id": "gkm",
+  "nomeEscritorio": "Grupo Kalleb Mendonça Advocacia",
+  "sigla": "GKM",
+  "slogan": "Advocacia Previdenciária",
+  "modoPadrao": "escuro",
+  "densidade": "confortavel",
+  "raio": "0.375rem",
+  "raioSm": "0.25rem",
+  "raioLg": "0.5rem",
+  "fonteBase": "'DM Sans', system-ui, -apple-system, sans-serif",
+  "fonteTitulo": "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
+  "logo": {
+    "tipo": "svg",
+    "alt": "Emblema do Grupo Kalleb Mendonça Advocacia",
+    "viewBox": "0 0 36 36",
+    "elementos": [
+      {
+        "tag": "rect",
+        "atributos": {
+          "x": "2",
+          "y": "2",
+          "width": "32",
+          "height": "32",
+          "rx": "6",
+          "fill": "var(--cor-primaria)"
+        }
+      },
+      {
+        "tag": "path",
+        "atributos": {
+          "d": "M18 8V27M11 13H25M11 13L8.5 19.5H13.5L11 13ZM25 13L22.5 19.5H27.5L25 13ZM13.5 27H22.5",
+          "stroke": "var(--cor-primaria-texto)",
+          "strokeWidth": "1.8",
+          "strokeLinecap": "round",
+          "strokeLinejoin": "round",
+          "fill": "none"
+        }
+      },
+      {
+        "tag": "circle",
+        "atributos": {
+          "cx": "18",
+          "cy": "9",
+          "r": "2",
+          "fill": "var(--cor-marca)"
+        }
+      }
+    ]
+  },
+  "primitivos": {
+    "--gkm-azul-50": "hsl(215 28% 96%)",
+    "--gkm-azul-300": "hsl(215 24% 68%)",
+    "--gkm-azul-400": "hsl(215 24% 56%)",
+    "--gkm-azul-700": "hsl(215 22% 26%)",
+    "--gkm-azul-800": "hsl(215 24% 20%)",
+    "--gkm-azul-900": "hsl(215 26% 14%)",
+    "--gkm-dourado-50": "hsl(38 36% 95%)",
+    "--gkm-dourado-300": "hsl(38 34% 64%)",
+    "--gkm-dourado-500": "hsl(38 30% 40%)",
+    "--gkm-dourado-900": "hsl(38 32% 15%)",
+    "--gkm-neutro-0": "hsl(0 0% 100%)",
+    "--gkm-neutro-50": "hsl(216 16% 97%)",
+    "--gkm-neutro-100": "hsl(216 14% 93%)",
+    "--gkm-neutro-200": "hsl(216 14% 86%)",
+    "--gkm-neutro-300": "hsl(216 12% 74%)",
+    "--gkm-neutro-400": "hsl(216 10% 56%)",
+    "--gkm-neutro-500": "hsl(216 10% 42%)",
+    "--gkm-neutro-700": "hsl(218 14% 21%)",
+    "--gkm-neutro-800": "hsl(220 15% 14%)",
+    "--gkm-neutro-900": "hsl(222 18% 9%)",
+    "--gkm-neutro-950": "hsl(224 20% 6%)"
+  },
+  "semanticos": {
+    "claro": {
+      "--cor-fundo": "var(--gkm-neutro-50)",
+      "--cor-superficie": "var(--gkm-neutro-0)",
+      "--cor-superficie-elevada": "var(--gkm-neutro-100)",
+      "--cor-texto": "var(--gkm-neutro-900)",
+      "--cor-texto-suave": "var(--gkm-neutro-500)",
+      "--cor-borda": "var(--gkm-neutro-200)",
+      "--cor-borda-forte": "var(--gkm-neutro-300)",
+      "--cor-primaria": "var(--gkm-azul-700)",
+      "--cor-primaria-hover": "var(--gkm-azul-800)",
+      "--cor-primaria-suave": "var(--gkm-azul-50)",
+      "--cor-primaria-texto": "var(--gkm-neutro-0)",
+      "--cor-marca": "var(--gkm-dourado-500)",
+      "--cor-marca-suave": "var(--gkm-dourado-50)",
+      "--serie-1": "var(--gkm-azul-700)",
+      "--serie-2": "var(--gkm-dourado-500)",
+      "--serie-3": "var(--verde-500)",
+      "--serie-4": "var(--info-500)",
+      "--serie-5": "var(--petroleo-500)",
+      "--serie-6": "var(--terracota-500)",
+      "--serie-7": "var(--ambar-500)",
+      "--serie-8": "var(--vermelho-500)",
+      "--serie-neutra": "var(--gkm-neutro-300)"
+    },
+    "escuro": {
+      "--cor-fundo": "var(--gkm-neutro-950)",
+      "--cor-superficie": "var(--gkm-neutro-900)",
+      "--cor-superficie-elevada": "var(--gkm-neutro-800)",
+      "--cor-texto": "var(--gkm-neutro-50)",
+      "--cor-texto-suave": "var(--gkm-neutro-400)",
+      "--cor-borda": "var(--gkm-neutro-800)",
+      "--cor-borda-forte": "var(--gkm-neutro-700)",
+      "--cor-primaria": "var(--gkm-azul-400)",
+      "--cor-primaria-hover": "var(--gkm-azul-300)",
+      "--cor-primaria-suave": "var(--gkm-azul-900)",
+      "--cor-primaria-texto": "var(--gkm-neutro-950)",
+      "--cor-marca": "var(--gkm-dourado-300)",
+      "--cor-marca-suave": "var(--gkm-dourado-900)",
+      "--serie-1": "var(--gkm-azul-400)",
+      "--serie-2": "var(--gkm-dourado-300)",
+      "--serie-3": "var(--verde-400)",
+      "--serie-4": "var(--info-400)",
+      "--serie-5": "var(--petroleo-300)",
+      "--serie-6": "var(--terracota-300)",
+      "--serie-7": "var(--ambar-400)",
+      "--serie-8": "var(--vermelho-400)",
+      "--serie-neutra": "var(--gkm-neutro-700)"
+    }
+  }
+}

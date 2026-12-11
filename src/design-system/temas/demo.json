@@ -1,0 +1,121 @@
+{
+  "id": "demo",
+  "nomeEscritorio": "Escritório Demonstração",
+  "sigla": "DEMO",
+  "slogan": "Gestão Jurídica Integrada",
+  "modoPadrao": "claro",
+  "densidade": "compacta",
+  "raio": "0.75rem",
+  "raioSm": "0.5rem",
+  "raioLg": "1rem",
+  "fonteBase": "'Public Sans', system-ui, -apple-system, sans-serif",
+  "fonteTitulo": "'Manrope', system-ui, -apple-system, sans-serif",
+  "logo": {
+    "tipo": "svg",
+    "alt": "Emblema do Escritório Demonstração",
+    "viewBox": "0 0 36 36",
+    "elementos": [
+      {
+        "tag": "circle",
+        "atributos": {
+          "cx": "18",
+          "cy": "18",
+          "r": "16",
+          "fill": "var(--cor-primaria)"
+        }
+      },
+      {
+        "tag": "polygon",
+        "atributos": {
+          "points": "18,8 27,24 9,24",
+          "fill": "none",
+          "stroke": "var(--cor-primaria-texto)",
+          "strokeWidth": "2.2",
+          "strokeLinejoin": "round"
+        }
+      },
+      {
+        "tag": "circle",
+        "atributos": {
+          "cx": "18",
+          "cy": "19",
+          "r": "3",
+          "fill": "var(--cor-marca)"
+        }
+      }
+    ]
+  },
+  "primitivos": {
+    "--demo-petroleo-50": "hsl(186 45% 94%)",
+    "--demo-petroleo-300": "hsl(186 48% 58%)",
+    "--demo-petroleo-400": "hsl(186 52% 46%)",
+    "--demo-petroleo-600": "hsl(186 58% 28%)",
+    "--demo-petroleo-700": "hsl(186 62% 22%)",
+    "--demo-petroleo-900": "hsl(186 54% 12%)",
+    "--demo-terracota-50": "hsl(16 58% 95%)",
+    "--demo-terracota-300": "hsl(16 58% 62%)",
+    "--demo-terracota-500": "hsl(16 56% 45%)",
+    "--demo-terracota-900": "hsl(16 52% 16%)",
+    "--demo-neutro-0": "hsl(0 0% 100%)",
+    "--demo-neutro-50": "hsl(180 12% 97%)",
+    "--demo-neutro-100": "hsl(180 10% 93%)",
+    "--demo-neutro-200": "hsl(180 10% 85%)",
+    "--demo-neutro-300": "hsl(180 8% 72%)",
+    "--demo-neutro-400": "hsl(180 8% 55%)",
+    "--demo-neutro-500": "hsl(180 9% 40%)",
+    "--demo-neutro-700": "hsl(186 14% 22%)",
+    "--demo-neutro-800": "hsl(186 16% 15%)",
+    "--demo-neutro-900": "hsl(186 20% 10%)",
+    "--demo-neutro-950": "hsl(186 22% 7%)"
+  },
+  "semanticos": {
+    "claro": {
+      "--cor-fundo": "var(--demo-neutro-50)",
+      "--cor-superficie": "var(--demo-neutro-0)",
+      "--cor-superficie-elevada": "var(--demo-neutro-100)",
+      "--cor-texto": "var(--demo-neutro-900)",
+      "--cor-texto-suave": "var(--demo-neutro-500)",
+      "--cor-borda": "var(--demo-neutro-200)",
+      "--cor-borda-forte": "var(--demo-neutro-300)",
+      "--cor-primaria": "var(--demo-petroleo-600)",
+      "--cor-primaria-hover": "var(--demo-petroleo-700)",
+      "--cor-primaria-suave": "var(--demo-petroleo-50)",
+      "--cor-primaria-texto": "var(--demo-neutro-0)",
+      "--cor-marca": "var(--demo-terracota-500)",
+      "--cor-marca-suave": "var(--demo-terracota-50)",
+      "--serie-1": "var(--demo-petroleo-600)",
+      "--serie-2": "var(--demo-terracota-500)",
+      "--serie-3": "var(--verde-500)",
+      "--serie-4": "var(--info-500)",
+      "--serie-5": "var(--azul-600)",
+      "--serie-6": "var(--dourado-500)",
+      "--serie-7": "var(--ambar-500)",
+      "--serie-8": "var(--vermelho-500)",
+      "--serie-neutra": "var(--demo-neutro-300)"
+    },
+    "escuro": {
+      "--cor-fundo": "var(--demo-neutro-950)",
+      "--cor-superficie": "var(--demo-neutro-900)",
+      "--cor-superficie-elevada": "var(--demo-neutro-800)",
+      "--cor-texto": "var(--demo-neutro-50)",
+      "--cor-texto-suave": "var(--demo-neutro-400)",
+      "--cor-borda": "var(--demo-neutro-800)",
+      "--cor-borda-forte": "var(--demo-neutro-700)",
+      "--cor-primaria": "var(--demo-petroleo-300)",
+      "--cor-primaria-hover": "var(--demo-petroleo-400)",
+      "--cor-primaria-suave": "var(--demo-petroleo-900)",
+      "--cor-primaria-texto": "var(--demo-neutro-950)",
+      "--cor-marca": "var(--demo-terracota-300)",
+      "--cor-marca-suave": "var(--demo-terracota-900)",
+      "--serie-1": "var(--demo-petroleo-300)",
+      "--serie-2": "var(--demo-terracota-300)",
+      "--serie-3": "var(--verde-400)",
+      "--serie-4": "var(--info-400)",
+      "--serie-5": "var(--azul-400)",
+      "--serie-6": "var(--dourado-300)",
+      "--serie-7": "var(--ambar-400)",
+      "--serie-8": "var(--vermelho-400)",
+      "--serie-neutra": "var(--demo-neutro-700)"
+    }
+  }
+}

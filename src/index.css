@@ -1,0 +1,97 @@
+@import "tailwindcss";
+@import "./design-system/tokens/primitivos.css";
+@import "./design-system/tokens/semanticos.css";
+@import "./design-system/tokens/componentes.css";
+
+@custom-variant escuro (&:where(.escuro, .escuro *));
+
+/* Desativa a paleta padrao do Tailwind e expoe exclusivamente os tokens semanticos */
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-fundo: var(--cor-fundo);
+  --color-superficie: var(--cor-superficie);
+  --color-superficie-elevada: var(--cor-superficie-elevada);
+  --color-texto: var(--cor-texto);
+  --color-texto-suave: var(--cor-texto-suave);
+  --color-borda: var(--cor-borda);
+  --color-borda-forte: var(--cor-borda-forte);
+
+  --color-primaria: var(--cor-primaria);
+  --color-primaria-hover: var(--cor-primaria-hover);
+  --color-primaria-suave: var(--cor-primaria-suave);
+  --color-primaria-texto: var(--cor-primaria-texto);
+
+  --color-marca: var(--cor-marca);
+  --color-marca-suave: var(--cor-marca-suave);
+
+  --color-sucesso: var(--cor-sucesso);
+  --color-sucesso-suave: var(--cor-sucesso-suave);
+  --color-alerta: var(--cor-alerta);
+  --color-alerta-suave: var(--cor-alerta-suave);
+  --color-perigo: var(--cor-perigo);
+  --color-perigo-suave: var(--cor-perigo-suave);
+  --color-info: var(--cor-info);
+  --color-info-suave: var(--cor-info-suave);
+  --color-neutro: var(--cor-neutro);
+  --color-neutro-suave: var(--cor-neutro-suave);
+
+  --color-serie-1: var(--serie-1);
+  --color-serie-2: var(--serie-2);
+  --color-serie-3: var(--serie-3);
+  --color-serie-4: var(--serie-4);
+  --color-serie-5: var(--serie-5);
+  --color-serie-6: var(--serie-6);
+  --color-serie-7: var(--serie-7);
+  --color-serie-8: var(--serie-8);
+  --color-serie-neutra: var(--serie-neutra);
+
+  --radius-padrao: var(--raio);
+  --radius-sm: var(--raio-sm);
+  --radius-lg: var(--raio-lg);
+
+  --font-base: var(--fonte-base);
+  --font-titulo: var(--fonte-titulo);
+  --font-mono: var(--fonte-mono);
+
+  --spacing-menu: var(--menu-largura);
+  --spacing-menu-recolhido: var(--menu-largura-recolhido);
+  --spacing-topo: var(--barra-topo-altura);
+  --spacing-botao: var(--botao-altura);
+  --spacing-botao-sm: var(--botao-altura-sm);
+  --spacing-botao-lg: var(--botao-altura-lg);
+  --spacing-campo: var(--campo-altura);
+  --spacing-tabela-linha: var(--tabela-linha-altura);
+}
+
+@layer base {
+  html {
+    font-family: var(--fonte-base);
+    background-color: var(--cor-fundo);
+    color: var(--cor-texto);
+    color-scheme: light;
+  }
+
+  html.escuro {
+    color-scheme: dark;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--fonte-titulo);
+    text-wrap: balance;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--cor-primaria);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled),
+  input[type='checkbox']:not(:disabled) {
+    cursor: pointer;
+  }
+}
