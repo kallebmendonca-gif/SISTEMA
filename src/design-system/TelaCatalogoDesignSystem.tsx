@@ -71,8 +71,7 @@ const AMOSTRAS_TOKENS = [
 ];
 
 export default function TelaCatalogoDesignSystem() {
-  const { tema, temasDisponiveis, modo, alternarModo, selecionarTema } =
-    useConfiguracao();
+  const { tema, modo, alternarModo } = useConfiguracao();
   const { notificar } = useAviso();
 
   const [abaDemo, definirAbaDemo] = useState('todos');
@@ -158,17 +157,6 @@ export default function TelaCatalogoDesignSystem() {
         trilha={['Design System']}
         acoes={
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="w-52">
-              <Selecao
-                aria-label="Trocar tema no catálogo"
-                valor={tema.id}
-                aoMudar={(id) => void selecionarTema(id)}
-                opcoes={temasDisponiveis.map((t) => ({
-                  valor: t.id,
-                  rotulo: `${t.nomeEscritorio} (${t.sigla})`,
-                }))}
-              />
-            </div>
             <Botao
               variante="secundaria"
               icone={modo === 'escuro' ? 'sun' : 'moon'}

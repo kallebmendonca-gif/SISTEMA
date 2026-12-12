@@ -1,8 +1,11 @@
 import { lazy } from 'react';
-import type { ConfigEscritorio, ItemMenu, ManifestoModulo } from '../../../nucleo/tipos';
+import type {
+  ConfigEscritorio,
+  ItemMenu,
+  ManifestoModulo,
+} from '../../../nucleo/tipos';
 
 const TelaDefeso = lazy(() => import('./telas/TelaDefeso'));
-const CartaoInicioDefeso = lazy(() => import('./componentes/CartaoInicioDefeso'));
 
 export function gerarMenuDefeso(config: ConfigEscritorio): ItemMenu[] {
   const nomeModulo = config.escritorio.rotulos.defeso ?? 'Defeso';
@@ -10,15 +13,16 @@ export function gerarMenuDefeso(config: ConfigEscritorio): ItemMenu[] {
 
   const usarUnificado =
     config.defeso.menuUnificado ||
+    ciclos.length === 0 ||
     ciclos.every((ciclo) => !ciclo.itemDeMenuProprio);
 
   if (usarUnificado) {
-    const primeiroCiclo = ciclos[ciclos.length - 1]?.id ?? '2028';
+    const primeiroCiclo = ciclos[ciclos.length - 1]?.id;
     return [
       {
         id: 'defeso-unificado',
         rotulo: nomeModulo,
-        caminho: `/defeso/${primeiroCiclo}`,
+        caminho: primeiroCiclo ? `/defeso/${primeiroCiclo}` : '/defeso',
         icone: 'waves',
         secao: 'verticais',
         permissao: 'defeso:cliente:ver',
@@ -40,7 +44,7 @@ export const manifestoDefeso: ManifestoModulo = {
   id: 'defeso',
   tipo: 'vertical',
   nome: 'Defeso',
-  descricao: 'Gestão de Seguro-Defeso por ciclos configuráveis com campanha ligável.',
+  descricao: 'Gestão de Seguro-Defeso por ciclos configuráveis.',
   icone: 'waves',
   dependeDe: ['clientes', 'rh'],
   permissoes: [
@@ -64,64 +68,4 @@ export const manifestoDefeso: ManifestoModulo = {
     },
   ],
   menu: gerarMenuDefeso,
-  cartoesInicio: [
-    {
-      id: 'inicio-defeso',
-      moduloId: 'defeso',
-      permissao: 'defeso:cliente:ver',
-      componente: CartaoInicioDefeso,
-    },
-  ],
-  contribuicoes: {
-    'cliente.servicos': [
-      {
-        id: 'serv-defeso-2028',
-        moduloId: 'defeso',
-        modulo: 'Defeso',
-        titulo: 'Seguro-Defeso 2028',
-        situacao: 'Em liberação',
-        tom: 'marca',
-        atualizadoEm: '2026-12-09',
-        saldoRemanescente: 420,
-        caminho: '/defeso/2028',
-        icone: 'waves',
-        permissao: 'defeso:cliente:ver',
-      },
-      {
-        id: 'serv-defeso-2027',
-        moduloId: 'defeso',
-        modulo: 'Defeso',
-        titulo: 'Seguro-Defeso 2027',
-        situacao: 'Pago',
-        tom: 'sucesso',
-        atualizadoEm: '2026-06-14',
-        saldoRemanescente: 0,
-        caminho: '/defeso/2027',
-        icone: 'waves',
-        permissao: 'defeso:cliente:ver',
-      },
-    ],
-    'cobranca.origens': [
-      {
-        id: 'orig-defeso-2027',
-        moduloId: 'defeso',
-        nomeOrigem: 'Seguro-Defeso (Ciclos 2027 e 2028)',
-        parcelasPendentes: 64,
-        valorPrevisto: 89600,
-        permissao: 'defeso:pagamento:ver',
-      },
-    ],
-    pendencias: [
-      {
-        id: 'pend-defeso-validacao',
-        moduloId: 'defeso',
-        titulo: 'Fila de validação da campanha Defeso 2028',
-        descricao: '18 cadastros aguardam conferência de documentos no prazo.',
-        quantidade: 18,
-        tom: 'alerta',
-        caminho: '/defeso/2028',
-        permissao: 'defeso:validacao:executar',
-      },
-    ],
-  },
 };

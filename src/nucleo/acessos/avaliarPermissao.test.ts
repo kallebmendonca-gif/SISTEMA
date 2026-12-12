@@ -1,85 +1,115 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { Perfil, UsuarioAtual } from '../tipos';
+import type { UsuarioAtual } from '../tipos';
 import {
   chaveCorresponde,
+  filtrarPorEscopo,
+  normalizarEscopo,
   obterEscopoPermissao,
+  usuarioTemAlgumaPermissaoNoModulo,
   usuarioTemPermissao,
 } from './avaliarPermissao';
 
-const PERFIS: Perfil[] = [
-  {
-    id: 'p-base',
-    escritorioId: 'gkm',
-    nome: 'Base',
-    descricao: 'Atendimento em unidade',
-    permissoes: [
-      { chave: 'defeso:cliente:ver', escopo: 'minhas-unidades' },
-      { chave: 'defeso:cliente:criar', escopo: 'minhas-unidades' },
-    ],
-  },
-  {
-    id: 'p-financeiro',
-    escritorioId: 'gkm',
-    nome: 'Financeiro',
-    descricao: 'Acesso financeiro amplo',
-    permissoes: [
-      { chave: 'financeiro:*:*', escopo: 'todas' },
-      { chave: 'defeso:pagamento:ver', escopo: 'todas' },
-    ],
-  },
-  {
-    id: 'p-gestor',
-    escritorioId: 'gkm',
-    nome: 'Gestor',
-    descricao: 'Acesso irrestrito',
-    permissoes: [{ chave: '*:*:*', escopo: 'todas' }],
-  },
-];
+const USUARIO_ADMIN: UsuarioAtual = {
+  pessoaId: 'u-1',
+  escritorioId: 'esc-1',
+  nome: 'Gestor',
+  emailLogin: 'gestor@escritorio.com',
+  permissoes: [{ chave: '*', escopo: 'todas' }],
+  unidades: [],
+};
+
+const USUARIO_CLIENTES: UsuarioAtual = {
+  pessoaId: 'u-2',
+  escritorioId: 'esc-1',
+  nome: 'Operador Clientes',
+  emailLogin: 'op@escritorio.com',
+  permissoes: [
+    { chave: 'clientes:*:*', escopo: 'todas' },
+    { chave: 'defeso:cliente:ver', escopo: 'minhas-unidades' },
+  ],
+  unidades: ['reg-1', 'reg-2'],
+};
 
 const USUARIO_BASE: UsuarioAtual = {
-  pessoaId: 'u-base',
-  escritorioId: 'gkm',
-  nome: 'Joana',
-  emailLogin: 'joana@gkm.local',
-  perfis: ['p-base'],
-  unidades: ['regiao-8', 'regiao-5'],
+  pessoaId: 'u-3',
+  escritorioId: 'esc-1',
+  nome: 'Base',
+  emailLogin: 'base@escritorio.com',
+  permissoes: [
+    { chave: 'clientes:cliente:ver', escopo: 'minhas_regioes' },
+    { chave: 'clientes:cliente:criar', escopo: 'minhas-unidades' },
+    { chave: 'closer:encaminhamento:ver', escopo: 'proprios' },
+  ],
+  unidades: ['reg-8', 'reg-5'],
 };
 
-const USUARIO_MISTO: UsuarioAtual = {
-  pessoaId: 'u-misto',
-  escritorioId: 'gkm',
-  nome: 'Carlos',
-  emailLogin: 'carlos@gkm.local',
-  perfis: ['p-base', 'p-financeiro'],
-  unidades: ['sede'],
-};
-
-test('chaveCorresponde valida correspondencia exata e curingas', () => {
-  assert.equal(chaveCorresponde('defeso:pagamento:ver', 'defeso:pagamento:ver'), true);
-  assert.equal(chaveCorresponde('financeiro:*:*', 'financeiro:dre:ver'), true);
-  assert.equal(chaveCorresponde('*:*:*', 'rh:folha:editar'), true);
-  assert.equal(chaveCorresponde('defeso:cliente:ver', 'defeso:pagamento:ver'), false);
+test('chaveCorresponde suporta *, *:*:*, modulo:*:* e modulo:*', () => {
+  assert.equal(chaveCorresponde('*', 'clientes:cliente:ver'), true);
+  assert.equal(chaveCorresponde('*:*:*', 'financeiro:dre:ver'), true);
+  assert.equal(chaveCorresponde('clientes:*:*', 'clientes:cliente:ver'), true);
+  assert.equal(chaveCorresponde('clientes:*:*', 'clientes:validacao-app:executar'), true);
+  assert.equal(chaveCorresponde('clientes:*', 'clientes:senhagov:ver'), true);
+  assert.equal(chaveCorresponde('clientes:*:*', 'financeiro:dre:ver'), false);
+  assert.equal(chaveCorresponde('clientes:cliente:*', 'clientes:cliente:editar'), true);
+  assert.equal(chaveCorresponde('clientes:cliente:*', 'clientes:senhagov:ver'), false);
 });
 
-test('usuarioTemPermissao bloqueia recursos nao concedidos ao perfil', () => {
-  assert.equal(usuarioTemPermissao(USUARIO_BASE, PERFIS, 'defeso:cliente:ver'), true);
-  assert.equal(usuarioTemPermissao(USUARIO_BASE, PERFIS, 'defeso:pagamento:ver'), false);
-  assert.equal(usuarioTemPermissao(USUARIO_BASE, PERFIS, 'rh:folha:ver'), false);
-  assert.equal(usuarioTemPermissao(null, PERFIS, 'defeso:cliente:ver'), false);
-});
-
-test('obterEscopoPermissao escolhe o escopo mais amplo entre multiplos perfis', () => {
+test('usuario com * tem acesso irrestrito com escopo todas', () => {
+  assert.equal(usuarioTemPermissao(USUARIO_ADMIN, 'financeiro:dre:ver'), true);
   assert.equal(
-    obterEscopoPermissao(USUARIO_BASE, PERFIS, 'defeso:cliente:ver'),
+    obterEscopoPermissao(USUARIO_ADMIN, 'clientes:validacao-app:executar'),
+    'todas',
+  );
+  assert.equal(usuarioTemAlgumaPermissaoNoModulo(USUARIO_ADMIN, 'gestor'), true);
+});
+
+test('clientes:*:* libera tudo em Clientes mas bloqueia Financeiro', () => {
+  assert.equal(usuarioTemPermissao(USUARIO_CLIENTES, 'clientes:cliente:ver'), true);
+  assert.equal(
+    usuarioTemPermissao(USUARIO_CLIENTES, 'clientes:validacao-app:executar'),
+    true,
+  );
+  assert.equal(usuarioTemPermissao(USUARIO_CLIENTES, 'financeiro:dre:ver'), false);
+  assert.equal(
+    obterEscopoPermissao(USUARIO_CLIENTES, 'defeso:cliente:ver'),
     'minhas-unidades',
   );
+});
+
+test('usuario Base nao tem validacao do APP e recebe escopo minhas-unidades normalizado', () => {
   assert.equal(
-    obterEscopoPermissao(USUARIO_MISTO, PERFIS, 'financeiro:custos:editar'),
-    'todas',
+    usuarioTemPermissao(USUARIO_BASE, 'clientes:validacao-app:executar'),
+    false,
   );
   assert.equal(
-    obterEscopoPermissao(USUARIO_MISTO, PERFIS, 'defeso:pagamento:ver'),
-    'todas',
+    obterEscopoPermissao(USUARIO_BASE, 'clientes:cliente:ver'),
+    'minhas-unidades',
+  );
+  assert.equal(normalizarEscopo('minhas_regioes'), 'minhas-unidades');
+  assert.equal(normalizarEscopo('proprios'), 'proprios');
+});
+
+test('filtrarPorEscopo restringe itens por unidades e por responsavel', () => {
+  const itens = [
+    { id: '1', unidadeId: 'reg-8', responsavelId: 'u-3' },
+    { id: '2', unidadeId: 'reg-5', responsavelId: 'u-9' },
+    { id: '3', unidadeId: 'reg-1', responsavelId: 'u-3' },
+  ];
+
+  const porRegiao = filtrarPorEscopo(itens, 'minhas-unidades', USUARIO_BASE, {
+    unidadeId: (i) => i.unidadeId,
+  });
+  assert.deepEqual(
+    porRegiao.map((i) => i.id),
+    ['1', '2'],
+  );
+
+  const proprios = filtrarPorEscopo(itens, 'proprios', USUARIO_BASE, {
+    responsavelId: (i) => i.responsavelId,
+  });
+  assert.deepEqual(
+    proprios.map((i) => i.id),
+    ['1', '3'],
   );
 });

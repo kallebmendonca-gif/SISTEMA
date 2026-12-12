@@ -1,14 +1,8 @@
-export type Escopo = 'todas' | 'minhas-unidades' | 'proprios';
-
-export interface DefinicaoPermissao {
-  chave: string; // Ex.: 'defeso:pagamento:ver'
-  rotulo: string;
-  descricao?: string;
-}
+export type EscopoPermissao = 'todas' | 'minhas-unidades' | 'proprios';
 
 export interface PermissaoAtribuida {
   chave: string;
-  escopo: Escopo;
+  escopo: EscopoPermissao | string;
 }
 
 export interface Perfil {
@@ -16,6 +10,7 @@ export interface Perfil {
   escritorioId: string;
   nome: string;
   descricao: string;
+  padraoSistema?: boolean;
   permissoes: PermissaoAtribuida[];
 }
 
@@ -24,6 +19,53 @@ export interface UsuarioAtual {
   escritorioId: string;
   nome: string;
   emailLogin: string;
-  perfis: string[];
+  permissoes: PermissaoAtribuida[];
   unidades: string[];
 }
+
+export interface EscritorioApi {
+  id: string;
+  nome: string;
+  slug?: string;
+  config?: Record<string, unknown> | null;
+}
+
+export interface RegiaoApi {
+  id: string;
+  codigo: string;
+  nome: string;
+  ativa: boolean;
+}
+
+export interface RespostaLoginApi {
+  access_token: string;
+  refresh_token: string;
+  expira_em: number | string;
+  usuario?: {
+    id: string;
+    nome: string;
+    email: string;
+  };
+}
+
+export interface RespostaEuApi {
+  usuario: {
+    id: string;
+    nome: string;
+    email: string;
+    permissoes: Array<{
+      chave: string;
+      escopo?: string;
+    }>;
+    regioes?: string[];
+  };
+  escritorio: EscritorioApi;
+}
+
+export interface DefinicaoPermissao {
+  chave: string;
+  rotulo: string;
+  descricao?: string;
+}
+
+export type PermissaoDeclarada = DefinicaoPermissao;

@@ -1,5 +1,4 @@
-import { servicoClientesModuloMock } from './mock/servicoClientesMock';
-import type { ServicoClientesModulo } from './ServicoClientes';
+import { servicoClientesApi } from './api/servicoClientesApi';
+import type { ServicoClientes } from './ServicoClientes';
 
-export const servicoClientesModulo: ServicoClientesModulo =
-  servicoClientesModuloMock;
+export const servicoClientes: ServicoClientes = servicoClientesApi;

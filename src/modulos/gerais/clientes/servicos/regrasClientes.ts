@@ -1,14 +1,17 @@
-import { mascararCep, mascararCpf } from '../../../../design-system/utilitarios/mascaras';
-import type {
-  Cliente,
-  DadosFormularioCliente,
-  ItemChecklistApp,
-  RespostaCep,
-  TipoPendenciaCliente,
-} from '../tipos';
+import type { CadastroApp, Cliente } from '../tipos';
 
 export function limparCpf(cpf: string): string {
-  return cpf.replace(/\D/g, '');
+  return cpf.replace(/\D/g, '').slice(0, 11);
+}
+
+export function formatarCpf(valor: string): string {
+  const digitos = limparCpf(valor);
+  if (digitos.length <= 3) return digitos;
+  if (digitos.length <= 6) return `${digitos.slice(0, 3)}.${digitos.slice(3)}`;
+  if (digitos.length <= 9) {
+    return `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6)}`;
+  }
+  return `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6, 9)}-${digitos.slice(9, 11)}`;
 }
 
 export function validarCpf(cpf: string): boolean {
@@ -33,176 +36,61 @@ export function validarCpf(cpf: string): boolean {
   return resto === Number(digitos[10]);
 }
 
-export function gerarCpfValido(semente: number): string {
-  const baseNumero = 102450100 + semente * 7919;
-  const nove = String(baseNumero).padStart(9, '0').slice(-9);
-  const arr = nove.split('').map(Number);
-
-  let soma1 = 0;
-  for (let i = 0; i < 9; i++) {
-    soma1 += arr[i] * (10 - i);
+export function formatarTelefone(valor: string): string {
+  const digitos = valor.replace(/\D/g, '').slice(0, 11);
+  if (digitos.length <= 2) return digitos;
+  if (digitos.length <= 6) return `(${digitos.slice(0, 2)}) ${digitos.slice(2)}`;
+  if (digitos.length <= 10) {
+    return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 6)}-${digitos.slice(6)}`;
   }
-  let d1 = (soma1 * 10) % 11;
-  if (d1 === 10) d1 = 0;
-
-  let soma2 = 0;
-  for (let i = 0; i < 9; i++) {
-    soma2 += arr[i] * (11 - i);
-  }
-  soma2 += d1 * 2;
-  let d2 = (soma2 * 10) % 11;
-  if (d2 === 10) d2 = 0;
-
-  return mascararCpf(`${nove}${d1}${d2}`);
+  return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7, 11)}`;
 }
 
-export function formatarPastaCliente(nome: string, cpf: string): string {
-  const nomeLimpo = nome
-    .trim()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-zA-Z0-9\s]/g, '')
-    .replace(/\s+/g, ' ')
-    .toUpperCase();
-  const cpfLimpo = limparCpf(cpf);
-  return `CLIENTES\\${nomeLimpo || 'SEM NOME'} - ${cpfLimpo}`;
+export function formatarCep(valor: string): string {
+  const digitos = valor.replace(/\D/g, '').slice(0, 8);
+  if (digitos.length <= 5) return digitos;
+  return `${digitos.slice(0, 5)}-${digitos.slice(5)}`;
 }
 
-export function calcularIdade(
-  nascimento?: string,
-  referencia: Date = new Date('2026-12-11T12:00:00'),
-): number | null {
-  if (!nascimento) return null;
-  const partes = nascimento.split('-').map(Number);
-  if (partes.length !== 3 || partes.some(Number.isNaN)) return null;
-  const [ano, mes, dia] = partes;
-  let idade = referencia.getFullYear() - ano;
-  const mesAtual = referencia.getMonth() + 1;
-  const diaAtual = referencia.getDate();
-  if (mesAtual < mes || (mesAtual === mes && diaAtual < dia)) {
-    idade -= 1;
+export function formatarTamanhoArquivo(bytes?: number | null): string {
+  if (typeof bytes !== 'number' || !Number.isFinite(bytes) || bytes <= 0) {
+    return '';
   }
-  return idade >= 0 ? idade : null;
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${kb.toFixed(kb >= 100 ? 0 : 1).replace('.', ',')} KB`;
+  const mb = kb / 1024;
+  return `${mb.toFixed(mb >= 100 ? 0 : 1).replace('.', ',')} MB`;
 }
 
-export function checklistCompleto(checklist: ItemChecklistApp[]): boolean {
-  return checklist.length > 0 && checklist.every((item) => item.marcado);
-}
-
-export function obterPendenciasCliente(
-  cliente: Pick<Cliente, 'senhaGov'>,
-  saldoDevedor: number = 0,
-): TipoPendenciaCliente[] {
-  const lista: TipoPendenciaCliente[] = [];
-  if (!cliente.senhaGov?.definida) {
-    lista.push('sem_senha_gov');
-  } else if (
-    cliente.senhaGov.nivel === 'bronze' ||
-    cliente.senhaGov.situacao === 'conta_bronze'
-  ) {
-    lista.push('conta_bronze');
+export function diferencasCadastroParaAtualizacao(
+  atual: Pick<Cliente, 'nome' | 'telefone' | 'regiaoId' | 'rg'>,
+  recebido: Pick<CadastroApp, 'nome' | 'telefone' | 'regiaoId' | 'rg'>,
+): Array<{ campo: string; atual: string; novo: string }> {
+  const mudancas: Array<{ campo: string; atual: string; novo: string }> = [];
+  if (atual.nome !== recebido.nome) {
+    mudancas.push({ campo: 'Nome', atual: atual.nome, novo: recebido.nome });
   }
-  if (saldoDevedor > 0) {
-    lista.push('saldo_devedor');
+  if (atual.telefone !== recebido.telefone && recebido.telefone) {
+    mudancas.push({
+      campo: 'Telefone',
+      atual: atual.telefone || '—',
+      novo: recebido.telefone,
+    });
   }
-  return lista;
-}
-
-export interface ErrosFormularioCliente {
-  cpf?: string;
-  nome?: string;
-  telefone?: string;
-  regiaoId?: string;
-  senhaGovNivel?: string;
-}
-
-export function validarDadosCliente(
-  dados: Partial<DadosFormularioCliente>,
-  opcoes?: { cpfDuplicado?: boolean },
-): ErrosFormularioCliente {
-  const erros: ErrosFormularioCliente = {};
-
-  const cpfDigitos = limparCpf(dados.cpf ?? '');
-  if (!cpfDigitos) {
-    erros.cpf = 'CPF obrigatório';
-  } else if (!validarCpf(cpfDigitos)) {
-    erros.cpf = 'CPF inválido';
-  } else if (opcoes?.cpfDuplicado) {
-    erros.cpf = 'CPF já cadastrado';
+  if ((atual.rg ?? '') !== (recebido.rg ?? '') && recebido.rg) {
+    mudancas.push({
+      campo: 'RG',
+      atual: atual.rg ?? '—',
+      novo: recebido.rg,
+    });
   }
-
-  if (!dados.nome || dados.nome.trim().length < 3) {
-    erros.nome = 'Nome obrigatório';
+  if (atual.regiaoId !== recebido.regiaoId) {
+    mudancas.push({
+      campo: 'Região',
+      atual: atual.regiaoId,
+      novo: recebido.regiaoId,
+    });
   }
-
-  const telDigitos = (dados.telefone ?? '').replace(/\D/g, '');
-  if (telDigitos.length < 10) {
-    erros.telefone = 'Telefone inválido';
-  }
-
-  if (!dados.regiaoId) {
-    erros.regiaoId = 'Região obrigatória';
-  }
-
-  if (dados.senhaGovNivel === 'bronze') {
-    erros.senhaGovNivel = 'Conta Bronze não aceita — elevar para Prata ou Ouro';
-  }
-
-  return erros;
-}
-
-const CEPS_CONHECIDOS: Record<string, Omit<RespostaCep, 'cep'>> = {
-  '68600000': {
-    logradouro: 'Avenida Nazeazeno Ferreira',
-    bairro: 'Centro',
-    cidade: 'Bragança',
-    uf: 'PA',
-  },
-  '68400000': {
-    logradouro: 'Rua Coronel Raimundo Leão',
-    bairro: 'Centro',
-    cidade: 'Cametá',
-    uf: 'PA',
-  },
-  '68870000': {
-    logradouro: 'Segunda Rua',
-    bairro: 'Centro',
-    cidade: 'Soure',
-    uf: 'PA',
-  },
-  '66010000': {
-    logradouro: 'Avenida Presidente Vargas',
-    bairro: 'Campina',
-    cidade: 'Belém',
-    uf: 'PA',
-  },
-  '68721000': {
-    logradouro: 'Avenida Barão do Rio Branco',
-    bairro: 'Centro',
-    cidade: 'Salinópolis',
-    uf: 'PA',
-  },
-  '68440000': {
-    logradouro: 'Avenida Magalhães Barata',
-    bairro: 'Centro',
-    cidade: 'Abaetetuba',
-    uf: 'PA',
-  },
-};
-
-export function consultarCepMock(cep: string): RespostaCep | null {
-  const digitos = cep.replace(/\D/g, '');
-  if (digitos.length !== 8) return null;
-  const exato = CEPS_CONHECIDOS[digitos];
-  if (exato) {
-    return { cep: mascararCep(digitos), ...exato };
-  }
-  const cidades = [
-    { logradouro: 'Rua Beira Rio', bairro: 'Porto', cidade: 'Bragança', uf: 'PA' },
-    { logradouro: 'Travessa dos Pescadores', bairro: 'Vila Nova', cidade: 'Cametá', uf: 'PA' },
-    { logradouro: 'Rua da Praia', bairro: 'São Pedro', cidade: 'Vigia', uf: 'PA' },
-    { logradouro: 'Avenida da Colônia', bairro: 'Centro', cidade: 'Curuçá', uf: 'PA' },
-  ];
-  const indice = Number(digitos.slice(-2)) % cidades.length;
-  return { cep: mascararCep(digitos), ...cidades[indice] };
+  return mudancas;
 }

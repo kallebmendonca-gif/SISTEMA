@@ -4,7 +4,6 @@ import { useAcessos } from '../acessos';
 import { useConfiguracao } from '../configuracao';
 import type {
   DefinicaoCartaoInicio,
-  DefinicaoPermissao,
   DefinicaoRota,
   ItemMenu,
   ManifestoModulo,
@@ -12,55 +11,49 @@ import type {
   PontoExtensao,
 } from '../tipos';
 import {
+  coletarCartoesInicio,
   coletarContribuicoes,
-  coletarPermissoesDeclaradas,
-  filtrarModulosAtivos,
-  gerarCartoesInicioPorManifestos,
   gerarMenuPorManifestos,
   gerarRotasPorManifestos,
+  obterModulosAtivos,
 } from './motorRegistro';
+import { MANIFESTOS_MODULOS } from './registro';
 
 interface ValorContextoModulos {
   todosManifestos: ManifestoModulo[];
-  manifestosAtivos: ManifestoModulo[];
+  modulosAtivos: ManifestoModulo[];
   itensMenu: ItemMenu[];
   rotasAtivas: DefinicaoRota[];
   cartoesInicio: DefinicaoCartaoInicio[];
-  permissoesPorModulo: Array<{
-    moduloId: string;
-    moduloNome: string;
-    moduloTipo: ManifestoModulo['tipo'];
-    permissoes: DefinicaoPermissao[];
-  }>;
 }
 
 const ContextoModulos = createContext<ValorContextoModulos | null>(null);
 
-export function ProvedorModulos({
-  manifestos,
-  children,
-}: {
-  manifestos: ManifestoModulo[];
-  children: ReactNode;
-}) {
+export function ProvedorModulos({ children }: { children: ReactNode }) {
   const { config } = useConfiguracao();
-  const { usuarioAtual, perfis } = useAcessos();
+  const { usuarioAtual } = useAcessos();
 
   const valor = useMemo<ValorContextoModulos>(
     () => ({
-      todosManifestos: manifestos,
-      manifestosAtivos: filtrarModulosAtivos(manifestos, config),
-      itensMenu: gerarMenuPorManifestos(manifestos, config, usuarioAtual, perfis),
-      rotasAtivas: gerarRotasPorManifestos(manifestos, config, usuarioAtual, perfis),
-      cartoesInicio: gerarCartoesInicioPorManifestos(
-        manifestos,
+      todosManifestos: MANIFESTOS_MODULOS,
+      modulosAtivos: obterModulosAtivos(MANIFESTOS_MODULOS, config),
+      itensMenu: gerarMenuPorManifestos(
+        MANIFESTOS_MODULOS,
         config,
         usuarioAtual,
-        perfis,
       ),
-      permissoesPorModulo: coletarPermissoesDeclaradas(manifestos),
+      rotasAtivas: gerarRotasPorManifestos(
+        MANIFESTOS_MODULOS,
+        config,
+        usuarioAtual,
+      ),
+      cartoesInicio: coletarCartoesInicio(
+        MANIFESTOS_MODULOS,
+        config,
+        usuarioAtual,
+      ),
     }),
-    [manifestos, config, usuarioAtual, perfis],
+    [config, usuarioAtual],
   );
 
   return (
@@ -81,19 +74,10 @@ export function useModulos(): ValorContextoModulos {
 export function useContribuicoes<K extends PontoExtensao>(
   ponto: K,
 ): NonNullable<MapaContribuicoes[K]> {
-  const { todosManifestos } = useModulos();
   const { config } = useConfiguracao();
-  const { usuarioAtual, perfis } = useAcessos();
-
+  const { usuarioAtual } = useAcessos();
   return useMemo(
-    () =>
-      coletarContribuicoes(
-        todosManifestos,
-        config,
-        usuarioAtual,
-        perfis,
-        ponto,
-      ),
-    [todosManifestos, config, usuarioAtual, perfis, ponto],
+    () => coletarContribuicoes(MANIFESTOS_MODULOS, config, usuarioAtual, ponto),
+    [config, usuarioAtual, ponto],
   );
 }

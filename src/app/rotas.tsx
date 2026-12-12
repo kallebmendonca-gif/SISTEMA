@@ -1,111 +1,100 @@
-import { Suspense, lazy } from 'react';
+import { Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
-import {
-  Botao,
-  EstadoCarregando,
-  EstadoVazio,
-  ProvedorAviso,
-} from '../design-system';
+import { EstadoCarregando, ProvedorAviso } from '../design-system';
+import TelaCatalogoDesignSystem from '../design-system/TelaCatalogoDesignSystem';
+import { TelaCadastroExpress } from '../modulos/publico/cadastro-express/telas/TelaCadastroExpress';
 import { ProvedorAcessos, useAcessos } from '../nucleo/acessos';
 import { CascaAplicacao } from '../nucleo/casca/CascaAplicacao';
 import { TelaInicio } from '../nucleo/casca/TelaInicio';
-import { TelaLoginMock } from '../nucleo/casca/TelaLoginMock';
+import { TelaLogin } from '../nucleo/casca/TelaLogin';
 import { ProvedorConfiguracao } from '../nucleo/configuracao';
-import {
-  ProvedorModulos,
-  useModulos,
-} from '../nucleo/modulos/pontos-extensao';
-import { MANIFESTOS_MODULOS } from '../nucleo/modulos/registro';
-import { useNavegacao } from '../nucleo/navegacao';
+import { ProvedorModulos, useModulos } from '../nucleo/modulos/pontos-extensao';
 
-const TelaCatalogoDesignSystem = lazy(
-  () => import('../design-system/TelaCatalogoDesignSystem'),
-);
-
-function TelaRotaIndisponivel() {
-  const { irPara } = useNavegacao();
-  return (
-    <EstadoVazio
-      icone="shield"
-      titulo="Acesso indisponível"
-      acao={
-        <Botao variante="secundaria" icone="home" onClick={() => irPara('/')}>
-          Início
-        </Botao>
-      }
-    />
-  );
-}
-
-function ArvoreRotas() {
-  const { rotasAtivas } = useModulos();
+function ConteudoAutenticado() {
   const { usuarioAtual, carregando } = useAcessos();
+  const { rotasAtivas } = useModulos();
 
-  if (carregando && !usuarioAtual) {
+  if (carregando) {
     return (
-      <div className="min-h-screen bg-fundo p-8">
-        <EstadoCarregando variante="cartoes" quantidade={4} />
+      <div className="min-h-screen bg-fundo flex items-center justify-center p-6">
+        <div className="w-full max-w-md">
+          <EstadoCarregando variante="cartoes" quantidade={2} />
+        </div>
       </div>
     );
   }
 
-  return (
-    <Routes>
-      <Route path="/login" element={<TelaLoginMock />} />
+  if (!usuarioAtual) {
+    return <Navigate to="/login" replace />;
+  }
 
-      <Route
-        path="/*"
-        element={
-          !usuarioAtual ? (
-            <Navigate to="/login" replace />
-          ) : (
-            <CascaAplicacao>
-              <Routes>
-                <Route path="/" element={<TelaInicio />} />
-                <Route
-                  path="/design-system"
-                  element={
-                    <Suspense
-                      fallback={
-                        <EstadoCarregando variante="cartoes" quantidade={4} />
-                      }
-                    >
-                      <TelaCatalogoDesignSystem />
-                    </Suspense>
-                  }
-                />
-                {rotasAtivas.map((rota) => {
-                  const Componente = rota.componente;
-                  return (
-                    <Route
-                      key={rota.caminho}
-                      path={rota.caminho}
-                      element={<Componente />}
-                    />
-                  );
-                })}
-                <Route path="*" element={<TelaRotaIndisponivel />} />
-              </Routes>
-            </CascaAplicacao>
-          )
-        }
-      />
-    </Routes>
+  return (
+    <CascaAplicacao>
+      <Suspense fallback={<EstadoCarregando variante="ficha" />}>
+        <Routes>
+          <Route path="/" element={<TelaInicio />} />
+          <Route path="/design-system" element={<TelaCatalogoDesignSystem />} />
+          {rotasAtivas.map((rota) => {
+            const Componente = rota.componente;
+            return (
+              <Route
+                key={rota.caminho}
+                path={rota.caminho}
+                element={<Componente />}
+              />
+            );
+          })}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+    </CascaAplicacao>
+  );
+}
+
+function RotaLogin() {
+  const { usuarioAtual, carregando } = useAcessos();
+
+  if (carregando) {
+    return (
+      <div className="min-h-screen bg-fundo flex items-center justify-center p-6">
+        <div className="w-full max-w-md">
+          <EstadoCarregando variante="cartoes" quantidade={1} />
+        </div>
+      </div>
+    );
+  }
+
+  if (usuarioAtual) {
+    return <Navigate to="/" replace />;
+  }
+
+  return <TelaLogin />;
+}
+
+function AplicacaoPrivada() {
+  return (
+    <ProvedorAcessos>
+      <ProvedorConfiguracao>
+        <ProvedorAviso>
+          <ProvedorModulos>
+            <Routes>
+              <Route path="/login" element={<RotaLogin />} />
+              <Route path="/*" element={<ConteudoAutenticado />} />
+            </Routes>
+          </ProvedorModulos>
+        </ProvedorAviso>
+      </ProvedorConfiguracao>
+    </ProvedorAcessos>
   );
 }
 
 export function Aplicacao() {
   return (
     <BrowserRouter>
-      <ProvedorConfiguracao>
-        <ProvedorAcessos>
-          <ProvedorModulos manifestos={MANIFESTOS_MODULOS}>
-            <ProvedorAviso>
-              <ArvoreRotas />
-            </ProvedorAviso>
-          </ProvedorModulos>
-        </ProvedorAcessos>
-      </ProvedorConfiguracao>
+      <Routes>
+        <Route path="/express/:token" element={<TelaCadastroExpress />} />
+        <Route path="/*" element={<AplicacaoPrivada />} />
+      </Routes>
     </BrowserRouter>
   );
 }

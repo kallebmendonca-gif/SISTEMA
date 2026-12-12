@@ -4,13 +4,13 @@ import {
   Gaveta,
   Icone,
   LogoEscritorio,
-  Selecao,
   juntarClasses,
 } from '../../design-system';
 import { useAcessos } from '../acessos';
 import { useConfiguracao } from '../configuracao';
 import { useNavegacao } from '../navegacao';
-import type { ItemMenu, SecaoMenu } from '../tipos';
+import type { ItemMenu } from '../tipos';
+import { agruparItensMenuPorSecoes } from './agruparMenu';
 
 export interface PropriedadesNavegacaoLateral {
   itens: ItemMenu[];
@@ -20,12 +20,6 @@ export interface PropriedadesNavegacaoLateral {
   aoFecharGavetaMobile: () => void;
 }
 
-const ORDEM_SECOES: Array<{ id: SecaoMenu; rotulo: string }> = [
-  { id: 'verticais', rotulo: 'Verticais' },
-  { id: 'operacao', rotulo: 'Operação' },
-  { id: 'gestao', rotulo: 'Gestão' },
-];
-
 export function NavegacaoLateral({
   itens,
   recolhida,
@@ -33,13 +27,12 @@ export function NavegacaoLateral({
   gavetaMobileAberta,
   aoFecharGavetaMobile,
 }: PropriedadesNavegacaoLateral) {
-  const { tema, temasDisponiveis, modo, alternarModo, selecionarTema } =
-    useConfiguracao();
-  const { usuarioAtual, usuariosDisponiveis, perfis, selecionarUsuario, sair } =
-    useAcessos();
+  const { config, tema, modo, alternarModo } = useConfiguracao();
+  const { usuarioAtual, sair } = useAcessos();
   const { caminhoAtual, irPara } = useNavegacao();
 
   const [menuUsuarioAberto, definirMenuUsuarioAberto] = useState(false);
+  const [saindo, definirSaindo] = useState(false);
   const menuUsuarioRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -56,34 +49,25 @@ export function NavegacaoLateral({
     return () => document.removeEventListener('mousedown', aoClicarFora);
   }, [menuUsuarioAberto]);
 
-  const grupos = useMemo(() => {
-    return ORDEM_SECOES.map((secao) => ({
-      ...secao,
-      itens: itens.filter((item) => item.secao === secao.id),
-    })).filter((grupo) => grupo.itens.length > 0);
-  }, [itens]);
-
-  const nomesPerfisUsuario = useMemo(() => {
-    if (!usuarioAtual) return '';
-    return usuarioAtual.perfis
-      .map((id) => perfis.find((p) => p.id === id)?.nome ?? id)
-      .join(', ');
-  }, [usuarioAtual, perfis]);
-
-  const opcoesUsuarios = useMemo(
-    () =>
-      usuariosDisponiveis.map((u) => {
-        const nomes = u.perfis
-          .map((id) => perfis.find((p) => p.id === id)?.nome ?? id)
-          .join(', ');
-        return { valor: u.pessoaId, rotulo: `${u.nome} (${nomes})` };
-      }),
-    [usuariosDisponiveis, perfis],
+  const grupos = useMemo(
+    () => agruparItensMenuPorSecoes(itens, config.casca.secoes ?? []),
+    [itens, config.casca.secoes],
   );
 
   function navegarPara(caminho: string) {
     irPara(caminho);
     aoFecharGavetaMobile();
+  }
+
+  async function executarSaida() {
+    definirSaindo(true);
+    try {
+      await sair();
+    } finally {
+      definirSaindo(false);
+      definirMenuUsuarioAberto(false);
+      navegarPara('/login');
+    }
   }
 
   function renderizarConteudo(modoCompacto: boolean) {
@@ -100,7 +84,7 @@ export function NavegacaoLateral({
             onClick={() => navegarPara('/')}
             title={tema.nomeEscritorio}
             className={juntarClasses(
-              'flex min-w-0 items-center gap-2.5 rounded-padrao p-1 text-left transition-colors hover:bg-superficie-elevada',
+              'flex min-w-0 items-center gap-2.5 rounded-padrao p-1 text-left transition-colors hover:bg-superficie-elevada cursor-pointer',
               modoCompacto && 'justify-center',
             )}
           >
@@ -190,38 +174,22 @@ export function NavegacaoLateral({
             </div>
           )}
 
-          {menuUsuarioAberto && (
+          {menuUsuarioAberto && usuarioAtual && (
             <div
               role="dialog"
               aria-label="Menu do usuário"
-              className="absolute bottom-full left-2.5 right-2.5 mb-2 z-50 min-w-60 rounded-lg border border-borda-forte bg-superficie p-3.5 space-y-3"
+              className="absolute bottom-full left-2.5 right-2.5 mb-2 z-50 min-w-56 rounded-lg border border-borda-forte bg-superficie p-3 space-y-2.5"
             >
-              <Selecao
-                rotulo="Ver como"
-                aria-label="Ver como usuário"
-                valor={usuarioAtual?.pessoaId ?? ''}
-                aoMudar={(id) => {
-                  selecionarUsuario(id);
-                  definirMenuUsuarioAberto(false);
-                }}
-                opcoes={opcoesUsuarios}
-              />
+              <div className="min-w-0 px-1">
+                <p className="text-sm font-medium text-texto truncate">
+                  {usuarioAtual.nome}
+                </p>
+                <p className="text-xs text-texto-suave truncate">
+                  {usuarioAtual.emailLogin}
+                </p>
+              </div>
 
-              <Selecao
-                rotulo="Escritório"
-                aria-label="Selecionar tema do escritório"
-                valor={tema.id}
-                aoMudar={(id) => {
-                  void selecionarTema(id);
-                  definirMenuUsuarioAberto(false);
-                }}
-                opcoes={temasDisponiveis.map((t) => ({
-                  valor: t.id,
-                  rotulo: `${t.sigla} — ${t.nomeEscritorio}`,
-                }))}
-              />
-
-              <div className="flex items-center justify-between gap-2 border-t border-borda pt-2.5">
+              <div className="flex items-center justify-between gap-2 border-t border-borda pt-2">
                 <Botao
                   variante="fantasma"
                   tamanho="sm"
@@ -249,13 +217,10 @@ export function NavegacaoLateral({
                   tamanho="sm"
                   icone="log-out"
                   className="w-full"
-                  onClick={() => {
-                    definirMenuUsuarioAberto(false);
-                    sair();
-                    navegarPara('/login');
-                  }}
+                  carregando={saindo}
+                  onClick={() => void executarSaida()}
                 >
-                  Trocar conta
+                  Sair
                 </Botao>
               </div>
             </div>
@@ -267,9 +232,9 @@ export function NavegacaoLateral({
               aria-label="Menu do usuário"
               aria-expanded={menuUsuarioAberto}
               onClick={() => definirMenuUsuarioAberto((v) => !v)}
-              title={`${usuarioAtual.nome} · ${nomesPerfisUsuario}`}
+              title={`${usuarioAtual.nome} · ${usuarioAtual.emailLogin}`}
               className={juntarClasses(
-                'flex w-full items-center rounded-padrao bg-superficie-elevada/60 p-2 text-left transition-colors hover:bg-superficie-elevada',
+                'flex w-full items-center rounded-padrao bg-superficie-elevada/60 p-2 text-left transition-colors hover:bg-superficie-elevada cursor-pointer',
                 modoCompacto ? 'justify-center' : 'justify-between gap-2',
               )}
             >
@@ -277,6 +242,7 @@ export function NavegacaoLateral({
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-padrao bg-primaria text-xs font-semibold text-primaria-texto">
                   {usuarioAtual.nome
                     .split(' ')
+                    .filter(Boolean)
                     .slice(0, 2)
                     .map((p) => p[0])
                     .join('')
@@ -288,7 +254,7 @@ export function NavegacaoLateral({
                       {usuarioAtual.nome}
                     </p>
                     <p className="text-xs text-texto-suave truncate">
-                      {nomesPerfisUsuario}
+                      {usuarioAtual.emailLogin}
                     </p>
                   </div>
                 )}
@@ -354,7 +320,7 @@ function BotaoItemMenu({
       title={compacto ? rotulo : undefined}
       aria-current={ativo ? 'page' : undefined}
       className={juntarClasses(
-        'flex w-full items-center rounded-padrao text-sm font-medium transition-colors duration-150',
+        'flex w-full items-center rounded-padrao text-sm font-medium transition-colors duration-150 cursor-pointer',
         compacto ? 'justify-center h-9 px-0' : 'gap-2.5 px-2.5 py-2',
         ativo
           ? 'bg-primaria-suave text-primaria'

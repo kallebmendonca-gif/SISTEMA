@@ -1,11 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gerarMenuDefeso } from '../../modulos/verticais/defeso/manifesto';
-import {
-  criarConfiguracoesIniciais,
-  criarPerfisIniciais,
-} from '../servicos/mock/dadosIniciais';
-import type { ManifestoModulo, UsuarioAtual } from '../tipos';
+import type { ConfigEscritorio, ManifestoModulo, UsuarioAtual } from '../tipos';
 import {
   coletarContribuicoes,
   gerarMenuPorManifestos,
@@ -13,6 +9,47 @@ import {
 } from './motorRegistro';
 
 const dummyComponente = (() => null) as unknown as ManifestoModulo['rotas'][number]['componente'];
+
+function criarConfigBase(): ConfigEscritorio {
+  return {
+    escritorio: {
+      id: 'esc-1',
+      nome: 'Escritório Teste',
+      temaId: 'gkm',
+      modulosAtivos: ['clientes', 'defeso', 'financeiro'],
+      rotulos: { unidade: 'Região', unidades: 'Regiões', defeso: 'Defeso' },
+    },
+    modoTema: 'escuro',
+    casca: {
+      navegacao: 'lateral',
+      secoes: [
+        { id: 'clientes', rotulo: 'Clientes', ordem: 1 },
+        { id: 'verticais', rotulo: 'Verticais', ordem: 2 },
+        { id: 'gestao', rotulo: 'Gestão', ordem: 3 },
+      ],
+    },
+    unidades: [],
+    defeso: {
+      menuUnificado: false,
+      ciclos: [
+        {
+          id: '2027',
+          rotulo: 'Defeso 2027',
+          campanha: null,
+          campos: ['tipoCobranca'],
+          itemDeMenuProprio: true,
+        },
+        {
+          id: '2028',
+          rotulo: 'Defeso 2028',
+          campanha: { ativa: true, contaParaMeta: 'validados-no-prazo' },
+          campos: ['portaria'],
+          itemDeMenuProprio: true,
+        },
+      ],
+    },
+  };
+}
 
 const MANIFESTOS_TESTE: ManifestoModulo[] = [
   {
@@ -23,7 +60,13 @@ const MANIFESTOS_TESTE: ManifestoModulo[] = [
     icone: 'waves',
     dependeDe: ['clientes'],
     permissoes: [],
-    rotas: [{ caminho: '/defeso/:ciclo', permissao: 'defeso:cliente:ver', componente: dummyComponente }],
+    rotas: [
+      {
+        caminho: '/defeso/:ciclo',
+        permissao: 'defeso:cliente:ver',
+        componente: dummyComponente,
+      },
+    ],
     menu: gerarMenuDefeso,
     contribuicoes: {
       'cobranca.origens': [
@@ -46,7 +89,13 @@ const MANIFESTOS_TESTE: ManifestoModulo[] = [
     icone: 'landmark',
     dependeDe: [],
     permissoes: [],
-    rotas: [{ caminho: '/financeiro', permissao: 'financeiro:dre:ver', componente: dummyComponente }],
+    rotas: [
+      {
+        caminho: '/financeiro',
+        permissao: 'financeiro:dre:ver',
+        componente: dummyComponente,
+      },
+    ],
     menu: () => [
       {
         id: 'financeiro',
@@ -60,30 +109,31 @@ const MANIFESTOS_TESTE: ManifestoModulo[] = [
   },
 ];
 
-const PERFIS = criarPerfisIniciais('gkm');
-
 const USUARIO_GESTOR: UsuarioAtual = {
   pessoaId: 'pes-01',
-  escritorioId: 'gkm',
+  escritorioId: 'esc-1',
   nome: 'Gestor',
-  emailLogin: 'gestor@gkm.adv.br',
-  perfis: ['gestor'],
-  unidades: ['sede'],
+  emailLogin: 'gestor@escritorio.com',
+  permissoes: [{ chave: '*', escopo: 'todas' }],
+  unidades: [],
 };
 
 const USUARIO_BASE: UsuarioAtual = {
   pessoaId: 'pes-07',
-  escritorioId: 'gkm',
+  escritorioId: 'esc-1',
   nome: 'Base',
-  emailLogin: 'base@gkm.adv.br',
-  perfis: ['base-regiao'],
+  emailLogin: 'base@escritorio.com',
+  permissoes: [
+    { chave: 'clientes:cliente:ver', escopo: 'minhas-unidades' },
+    { chave: 'defeso:cliente:ver', escopo: 'minhas-unidades' },
+  ],
   unidades: ['regiao-8', 'regiao-5'],
 };
 
-test('usuario Base (regiao) nao enxerga Financeiro no menu nem nas rotas', () => {
-  const config = criarConfiguracoesIniciais().gkm;
-  const menu = gerarMenuPorManifestos(MANIFESTOS_TESTE, config, USUARIO_BASE, PERFIS);
-  const rotas = gerarRotasPorManifestos(MANIFESTOS_TESTE, config, USUARIO_BASE, PERFIS);
+test('usuario Base nao enxerga Financeiro no menu nem nas rotas', () => {
+  const config = criarConfigBase();
+  const menu = gerarMenuPorManifestos(MANIFESTOS_TESTE, config, USUARIO_BASE);
+  const rotas = gerarRotasPorManifestos(MANIFESTOS_TESTE, config, USUARIO_BASE);
 
   assert.equal(menu.some((i) => i.id === 'financeiro'), false);
   assert.equal(rotas.some((r) => r.caminho === '/financeiro'), false);
@@ -92,18 +142,17 @@ test('usuario Base (regiao) nao enxerga Financeiro no menu nem nas rotas', () =>
 });
 
 test('desativar um modulo na configuracao remove menu, rotas e contribuicoes', () => {
-  const config = criarConfiguracoesIniciais().gkm;
+  const config = criarConfigBase();
   config.escritorio.modulosAtivos = config.escritorio.modulosAtivos.filter(
     (id) => id !== 'defeso',
   );
 
-  const menu = gerarMenuPorManifestos(MANIFESTOS_TESTE, config, USUARIO_GESTOR, PERFIS);
-  const rotas = gerarRotasPorManifestos(MANIFESTOS_TESTE, config, USUARIO_GESTOR, PERFIS);
+  const menu = gerarMenuPorManifestos(MANIFESTOS_TESTE, config, USUARIO_GESTOR);
+  const rotas = gerarRotasPorManifestos(MANIFESTOS_TESTE, config, USUARIO_GESTOR);
   const origens = coletarContribuicoes(
     MANIFESTOS_TESTE,
     config,
     USUARIO_GESTOR,
-    PERFIS,
     'cobranca.origens',
   );
 
@@ -113,7 +162,7 @@ test('desativar um modulo na configuracao remove menu, rotas e contribuicoes', (
 });
 
 test('gerarMenuDefeso alterna entre um item por ciclo e item unico unificado', () => {
-  const config = criarConfiguracoesIniciais().gkm;
+  const config = criarConfigBase();
   const separados = gerarMenuDefeso(config);
   assert.equal(separados.length, 2);
   assert.equal(separados[0].caminho, '/defeso/2027');

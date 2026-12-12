@@ -2,15 +2,12 @@ import { lazy } from 'react';
 import type { ManifestoModulo } from '../../../nucleo/tipos';
 
 const TelaFinanceiro = lazy(() => import('./telas/TelaFinanceiro'));
-const CartaoInicioFinanceiro = lazy(
-  () => import('./componentes/CartaoInicioFinanceiro'),
-);
 
 export const manifestoFinanceiro: ManifestoModulo = {
   id: 'financeiro',
   tipo: 'geral',
   nome: 'Financeiro',
-  descricao: 'DRE, custos, despesas e relatório gerencial integrado à folha.',
+  descricao: 'DRE, custos, despesas e relatório gerencial.',
   icone: 'landmark',
   dependeDe: ['rh'],
   permissoes: [
@@ -34,14 +31,6 @@ export const manifestoFinanceiro: ManifestoModulo = {
       icone: 'landmark',
       secao: 'gestao',
       permissao: 'financeiro:dre:ver',
-    },
-  ],
-  cartoesInicio: [
-    {
-      id: 'inicio-financeiro',
-      moduloId: 'financeiro',
-      permissao: 'financeiro:dre:ver',
-      componente: CartaoInicioFinanceiro,
     },
   ],
 };

@@ -25,8 +25,15 @@ export interface ConfiguracaoDefeso {
   ciclos: CicloDefesoConfig[];
 }
 
+export interface SecaoMenuConfig {
+  id: string;
+  rotulo: string;
+  ordem: number;
+}
+
 export interface ConfiguracaoCasca {
   navegacao: 'lateral' | 'topo';
+  secoes: SecaoMenuConfig[];
 }
 
 export interface Escritorio {

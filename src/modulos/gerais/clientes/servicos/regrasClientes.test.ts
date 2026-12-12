@@ -1,97 +1,125 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  calcularIdade,
-  checklistCompleto,
-  consultarCepMock,
-  formatarPastaCliente,
-  gerarCpfValido,
-  obterPendenciasCliente,
+  formatarDataHoraBr,
+  formatarEventoHistorico,
+  rotuloEscolaridade,
+  rotuloEstadoCivil,
+  rotuloNivelGov,
+  rotuloSexo,
+  rotuloSituacaoGov,
+} from './codigosClientes';
+import {
+  diferencasCadastroParaAtualizacao,
+  formatarCep,
+  formatarCpf,
+  formatarTamanhoArquivo,
+  formatarTelefone,
   validarCpf,
-  validarDadosCliente,
 } from './regrasClientes';
 
-test('validarCpf valida digitos verificadores e rejeita sequencias repetidas', () => {
-  const gerado = gerarCpfValido(1);
-  assert.equal(validarCpf(gerado), true);
-  assert.equal(validarCpf(gerado.replace(/\D/g, '')), true);
+test('validarCpf aceita CPFs validos e rejeita invalidos ou repetidos', () => {
+  assert.equal(validarCpf('390.533.447-05'), true);
+  assert.equal(validarCpf('529.982.247-25'), true);
   assert.equal(validarCpf('111.111.111-11'), false);
-  assert.equal(validarCpf('123.456.789-00'), false);
+  assert.equal(validarCpf('390.533.447-06'), false);
   assert.equal(validarCpf('12345'), false);
 });
 
-test('validarDadosCliente bloqueia conta gov.br Bronze e CPF duplicado', () => {
-  const cpfValido = gerarCpfValido(7);
-  const errosBronze = validarDadosCliente({
-    cpf: cpfValido,
-    nome: 'Maria das Dores',
-    telefone: '(91) 98888-7766',
-    regiaoId: 'regiao-8',
-    senhaGovNivel: 'bronze',
-  });
-  assert.ok(errosBronze.senhaGovNivel);
-  assert.equal(errosBronze.cpf, undefined);
+test('formatadores aplicam mascaras corretas de CPF, telefone, CEP e tamanho', () => {
+  assert.equal(formatarCpf('52998224725'), '529.982.247-25');
+  assert.equal(formatarTelefone('91987654321'), '(91) 98765-4321');
+  assert.equal(formatarCep('68780000'), '68780-000');
+  assert.equal(formatarTamanhoArquivo(512), '512 B');
+  assert.equal(formatarTamanhoArquivo(245 * 1024), '245 KB');
+  assert.equal(formatarTamanhoArquivo(1_572_864), '1,5 MB');
+  assert.equal(formatarTamanhoArquivo(undefined), '');
+});
 
-  const errosDuplicado = validarDadosCliente(
+test('codigosClientes traduz todos os codigos da API para rotulos em portugues', () => {
+  assert.equal(rotuloSexo('feminino'), 'Feminino');
+  assert.equal(rotuloEstadoCivil('uniao_estavel'), 'União estável');
+  assert.equal(
+    rotuloEscolaridade('fund1_incompleto'),
+    'Fundamental I incompleto (1º ao 5º ano)',
+  );
+  assert.equal(
+    rotuloEscolaridade('fund2_incompleto'),
+    'Fundamental II incompleto (6º ao 9º ano)',
+  );
+  assert.equal(rotuloNivelGov('nao_identificado'), 'Não identificado');
+  assert.equal(rotuloSituacaoGov('aguardando'), 'Aguardando validação');
+  assert.equal(rotuloSituacaoGov('2fa_ativo'), 'Verificação em 2 etapas ativa');
+});
+
+test('formatarEventoHistorico formata criar, editar com diff mascarado, senha_gov sem vazar valor e cadastro_app', () => {
+  const criadoApp = formatarEventoHistorico(
+    'cli-1',
     {
-      cpf: cpfValido,
-      nome: 'Maria das Dores',
-      telefone: '(91) 98888-7766',
-      regiaoId: 'regiao-8',
-      senhaGovNivel: 'ouro',
+      acao: 'criar',
+      dados: { origem: 'app' },
+      em: '2026-06-01T14:30:00Z',
+      autor: 'Ana',
     },
-    { cpfDuplicado: true },
+    0,
   );
-  assert.ok(errosDuplicado.cpf);
+  assert.equal(criadoApp.titulo, 'Cadastro criado pela aprovação do APP');
+
+  const editado = formatarEventoHistorico(
+    'cli-1',
+    {
+      acao: 'editar',
+      dados: {
+        telefone: { de: null, para: '91999990000' },
+        regiao_id: { de: 'r1', para: 'r2' },
+        localidade_id: { de: 'l1', para: 'l2' },
+        senha_gov: { de: 'segredo-antigo', para: 'segredo-novo' },
+      },
+      em: '2026-06-02T15:00:00Z',
+      autor: 'Carlos',
+    },
+    1,
+  );
+  assert.equal(editado.titulo, 'Dados alterados');
+  assert.ok(editado.detalhe?.includes('Telefone: — → (91) 99999-0000'));
+  assert.ok(editado.detalhe?.includes('Região: alterada'));
+  assert.ok(editado.detalhe?.includes('Localidade: alterada'));
+  assert.ok(editado.detalhe?.includes('Senha Gov: trocada'));
+  assert.equal(editado.detalhe?.includes('segredo-novo'), false);
+
+  const devolvido = formatarEventoHistorico(
+    'cli-1',
+    {
+      acao: 'devolver',
+      entidade: 'cadastro_app',
+      dados: { texto: 'RG ilegível' },
+      em: '2026-06-03T10:00:00Z',
+      autor: 'Bia',
+    },
+    2,
+  );
+  assert.equal(devolvido.titulo, 'Cadastro do APP devolvido');
+  assert.equal(devolvido.detalhe, 'RG ilegível');
+
+  const dataHora = formatarDataHoraBr('2026-05-31');
+  assert.equal(dataHora, '31/05/2026');
 });
 
-test('checklistCompleto exige todos os itens marcados', () => {
-  assert.equal(checklistCompleto([]), false);
-  assert.equal(
-    checklistCompleto([
-      { id: '1', rotulo: 'RG', marcado: true },
-      { id: '2', rotulo: 'Contrato', marcado: false },
-    ]),
-    false,
+test('diferencasCadastroParaAtualizacao lista apenas campos alterados', () => {
+  const difs = diferencasCadastroParaAtualizacao(
+    {
+      nome: 'MARIA SILVA',
+      telefone: '(92) 99100-1000',
+      regiaoId: 'regiao-8',
+      rg: '123456',
+    },
+    {
+      nome: 'MARIA SILVA',
+      telefone: '(92) 99999-8888',
+      regiaoId: 'regiao-8',
+      rg: '123456',
+    },
   );
-  assert.equal(
-    checklistCompleto([
-      { id: '1', rotulo: 'RG', marcado: true },
-      { id: '2', rotulo: 'Contrato', marcado: true },
-    ]),
-    true,
-  );
-});
-
-test('formatarPastaCliente normaliza acentos e usa apenas digitos do CPF', () => {
-  const pasta = formatarPastaCliente('José Antônio da Conceição', '123.456.789-01');
-  assert.equal(pasta, 'CLIENTES\\JOSE ANTONIO DA CONCEICAO - 12345678901');
-});
-
-test('obterPendenciasCliente identifica sem senha gov, conta bronze e saldo devedor', () => {
-  assert.deepEqual(obterPendenciasCliente({ senhaGov: undefined }, 0), [
-    'sem_senha_gov',
-  ]);
-  assert.deepEqual(
-    obterPendenciasCliente(
-      { senhaGov: { definida: true, nivel: 'bronze', situacao: 'conta_bronze' } },
-      450,
-    ),
-    ['conta_bronze', 'saldo_devedor'],
-  );
-  assert.deepEqual(
-    obterPendenciasCliente(
-      { senhaGov: { definida: true, nivel: 'ouro', situacao: 'aprovado' } },
-      0,
-    ),
-    [],
-  );
-});
-
-test('calcularIdade e consultarCepMock retornam valores coerentes', () => {
-  assert.equal(calcularIdade('1980-05-15', new Date('2026-12-11T12:00:00')), 46);
-  assert.equal(calcularIdade('1980-12-20', new Date('2026-12-11T12:00:00')), 45);
-  const cep = consultarCepMock('68600-000');
-  assert.equal(cep?.cidade, 'Bragança');
-  assert.equal(cep?.uf, 'PA');
+  assert.equal(difs.length, 1);
+  assert.equal(difs[0].campo, 'Telefone');
 });

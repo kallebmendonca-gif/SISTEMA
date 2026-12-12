@@ -2,7 +2,7 @@ import type { ComponentType, LazyExoticComponent } from 'react';
 import type { DefinicaoPermissao } from './acessos';
 import type { ConfigEscritorio } from './escritorio';
 
-export type SecaoMenu = 'inicio' | 'verticais' | 'operacao' | 'gestao';
+export type SecaoMenu = string;
 
 export interface ItemMenu {
   id: string;

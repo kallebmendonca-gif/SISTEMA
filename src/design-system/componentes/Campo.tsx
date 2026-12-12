@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import type { ChangeEvent, InputHTMLAttributes } from 'react';
+import type { ChangeEvent, InputHTMLAttributes, Ref } from 'react';
 import { juntarClasses } from '../utilitarios/classes';
 import {
   mascararCep,
@@ -31,6 +31,7 @@ export interface PropriedadesCampo
   ajuda?: string;
   obrigatorio?: boolean;
   icone?: string;
+  inputRef?: Ref<HTMLInputElement>;
 }
 
 export function Campo({
@@ -42,6 +43,7 @@ export function Campo({
   ajuda,
   obrigatorio = false,
   icone,
+  inputRef,
   id,
   className,
   placeholder,
@@ -114,6 +116,7 @@ export function Campo({
           </span>
         )}
         <input
+          ref={inputRef}
           id={idCampo}
           type={tipoNativo}
           value={valor ?? ''}

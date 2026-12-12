@@ -7,7 +7,7 @@ export const manifestoJudicial: ManifestoModulo = {
   id: 'judicial',
   tipo: 'geral',
   nome: 'Judicial',
-  descricao: 'Controle de processos judiciais, audiências e controladoria de prazos.',
+  descricao: 'Controle de processos judiciais, audiências e prazos.',
   icone: 'gavel',
   dependeDe: ['clientes', 'rh'],
   permissoes: [
@@ -32,21 +32,4 @@ export const manifestoJudicial: ManifestoModulo = {
       permissao: 'judicial:processo:ver',
     },
   ],
-  contribuicoes: {
-    'cliente.servicos': [
-      {
-        id: 'serv-judicial-proc',
-        moduloId: 'judicial',
-        modulo: 'Judicial',
-        titulo: 'Ação Previdenciária TRF-1',
-        situacao: 'Em andamento',
-        tom: 'info',
-        atualizadoEm: '2026-12-01',
-        saldoRemanescente: 850,
-        caminho: '/judicial',
-        icone: 'gavel',
-        permissao: 'judicial:processo:ver',
-      },
-    ],
-  },
 };

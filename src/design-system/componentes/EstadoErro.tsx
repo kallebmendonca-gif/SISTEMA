@@ -35,7 +35,7 @@ export function EstadoErro({
             icone="refresh"
             onClick={aoTentarNovamente}
           >
-            Tentar novamente
+            Tentar de novo
           </Botao>
         </div>
       )}

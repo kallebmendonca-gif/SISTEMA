@@ -3,13 +3,12 @@ import type { ManifestoModulo } from '../../../nucleo/tipos';
 
 const TelaEquipe = lazy(() => import('./telas/TelaEquipe'));
 const TelaFichaPessoa = lazy(() => import('./telas/TelaFichaPessoa'));
-const CartaoInicioRh = lazy(() => import('./componentes/CartaoInicioRh'));
 
 export const manifestoRh: ManifestoModulo = {
   id: 'rh',
   tipo: 'geral',
   nome: 'RH',
-  descricao: 'Cadastro único de equipe com vínculos de sistema, servidor, folha e parceiro.',
+  descricao: 'Cadastro de equipe.',
   icone: 'users',
   dependeDe: [],
   permissoes: [
@@ -41,26 +40,4 @@ export const manifestoRh: ManifestoModulo = {
       permissao: 'rh:equipe:ver',
     },
   ],
-  cartoesInicio: [
-    {
-      id: 'inicio-rh',
-      moduloId: 'rh',
-      permissao: 'rh:equipe:ver',
-      componente: CartaoInicioRh,
-    },
-  ],
-  contribuicoes: {
-    pendencias: [
-      {
-        id: 'pend-rh-servidor',
-        moduloId: 'rh',
-        titulo: 'Acesso ao servidor pendente de liberação',
-        descricao: '1 pessoa da equipe aguarda criação de usuário no servidor-adv.',
-        quantidade: 1,
-        tom: 'alerta',
-        caminho: '/rh/equipe/pes-10',
-        permissao: 'rh:servidor:ver',
-      },
-    ],
-  },
 };

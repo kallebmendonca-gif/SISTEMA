@@ -1,61 +1,58 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Botao,
   Filtros,
+  Modal,
   Selo,
   Tabela,
   useAviso,
 } from '../../../../design-system';
 import type { ColunaTabela, TomSemantico } from '../../../../design-system';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
-import { checklistCompleto } from '../servicos/regrasClientes';
-import { useFilaValidacaoApp } from '../servicos/useClientes';
+import { useNavegacao } from '../../../../nucleo/navegacao';
+import {
+  ESTILO_NIVEL_GOV,
+  ESTILO_SITUACAO_GOV,
+  formatarDataHoraBr,
+} from '../servicos/codigosClientes';
+import {
+  useDetalheCadastroApp,
+  useFilaValidacaoApp,
+} from '../servicos/useClientes';
 import type {
   CadastroApp,
+  ResultadoAprovacaoLote,
   SituacaoCadastroApp,
-  SituacaoGov,
 } from '../tipos';
 import { PainelAnaliseCadastroApp } from './PainelAnaliseCadastroApp';
 
-const SELO_GOV: Record<SituacaoGov, { rotulo: string; tom: TomSemantico }> = {
-  aprovado: { rotulo: 'Aprovado', tom: 'sucesso' },
-  aguardando: { rotulo: 'Aguardando', tom: 'alerta' },
-  senha_incorreta: { rotulo: 'Senha incorreta', tom: 'perigo' },
-  '2fa_ativo': { rotulo: '2FA ativo', tom: 'alerta' },
-  conta_bronze: { rotulo: 'Conta Bronze', tom: 'perigo' },
-};
-
 const SELO_SITUACAO: Record<
   SituacaoCadastroApp,
-  { rotulo: string; tom: TomSemantico }
+  { texto: string; tom: TomSemantico }
 > = {
-  em_analise: { rotulo: 'Em análise', tom: 'info' },
-  aprovado: { rotulo: 'Aprovado', tom: 'sucesso' },
-  devolvido: { rotulo: 'Devolvido', tom: 'alerta' },
-  encerrado: { rotulo: 'Encerrado', tom: 'neutro' },
+  em_analise: { texto: 'Em análise', tom: 'alerta' },
+  aprovado: { texto: 'Aprovado', tom: 'sucesso' },
+  devolvido: { texto: 'Devolvido', tom: 'perigo' },
+  encerrado: { texto: 'Encerrado', tom: 'neutro' },
 };
-
-function formatarRecebido(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const hh = String(d.getHours()).padStart(2, '0');
-  const min = String(d.getMinutes()).padStart(2, '0');
-  return `${dd}/${mm} ${hh}:${min}`;
-}
 
 export function AbaValidacaoApp() {
   const { config } = useConfiguracao();
+  const { irPara } = useNavegacao();
   const { notificar } = useAviso();
 
-  const [situacao, definirSituacao] = useState<'' | SituacaoCadastroApp>(
+  const [situacao, definirSituacao] = useState<SituacaoCadastroApp | 'todas'>(
     'em_analise',
   );
   const [regiaoId, definirRegiaoId] = useState('');
-  const [funcionarioId, definirFuncionarioId] = useState('');
-  const [selecionados, definirSelecionados] = useState<string[]>([]);
+  const [enviadoPor, definirEnviadoPor] = useState('');
   const [abertoId, definirAbertoId] = useState<string | null>(null);
+  const [selecionados, definirSelecionados] = useState<string[]>([]);
+  const [resumoLote, definirResumoLote] =
+    useState<ResultadoAprovacaoLote | null>(null);
+  const [mapaFuncionarios, definirMapaFuncionarios] = useState<
+    Record<string, string>
+  >({});
 
   const {
     cadastros,
@@ -63,59 +60,81 @@ export function AbaValidacaoApp() {
     erro,
     processandoId,
     recarregar,
-    atualizarChecklist,
+    salvarChecklist,
     aprovar,
-    aprovarEmLote,
+    aprovarLote,
     devolver,
     encerrar,
-    reenviar,
-    obterClienteExistente,
-  } = useFilaValidacaoApp({ situacao, regiaoId, funcionarioId });
+  } = useFilaValidacaoApp({ situacao, regiaoId, enviadoPor });
+
+  const {
+    cadastro: detalheCadastro,
+    carregando: carregandoDetalhe,
+    erro: erroDetalhe,
+    recarregar: recarregarDetalhe,
+  } = useDetalheCadastroApp(abertoId);
+
+  useEffect(() => {
+    if (cadastros.length === 0) return;
+    definirMapaFuncionarios((atual) => {
+      let mudou = false;
+      const proximo = { ...atual };
+      for (const c of cadastros) {
+        if (c.enviadoPorId && proximo[c.enviadoPorId] !== c.enviadoPorNome) {
+          proximo[c.enviadoPorId] = c.enviadoPorNome;
+          mudou = true;
+        }
+      }
+      return mudou ? proximo : atual;
+    });
+  }, [cadastros]);
+
+  useEffect(() => {
+    const idsValidos = new Set(
+      cadastros.filter((c) => c.situacao === 'em_analise').map((c) => c.id),
+    );
+    definirSelecionados((atuais) => atuais.filter((id) => idsValidos.has(id)));
+  }, [cadastros]);
 
   const mapaUnidades = useMemo(
     () => Object.fromEntries(config.unidades.map((u) => [u.id, u.nome])),
     [config.unidades],
   );
 
-  const funcionariosOpcoes = useMemo(() => {
-    const mapa = new Map<string, string>();
-    for (const c of cadastros) {
-      mapa.set(c.funcionarioId, c.funcionarioNome);
-    }
-    return Array.from(mapa.entries()).map(([valor, rotulo]) => ({
-      valor,
-      rotulo,
-    }));
-  }, [cadastros]);
-
-  const cadastroAberto = useMemo(
-    () => cadastros.find((c) => c.id === abertoId) ?? null,
-    [cadastros, abertoId],
+  const mapaCadastrosPorId = useMemo(
+    () => Object.fromEntries(cadastros.map((c) => [c.id, c])),
+    [cadastros],
   );
 
-  const selecionadosObjetos = useMemo(
-    () => cadastros.filter((c) => selecionados.includes(c.id)),
-    [cadastros, selecionados],
+  const funcionarios = useMemo(
+    () =>
+      Object.entries(mapaFuncionarios)
+        .map(([valor, rotulo]) => ({ valor, rotulo }))
+        .sort((a, b) => a.rotulo.localeCompare(b.rotulo, 'pt-BR')),
+    [mapaFuncionarios],
   );
 
-  const podeAprovarLote =
-    selecionadosObjetos.length > 0 &&
-    selecionadosObjetos.every(
-      (c) => c.situacao === 'em_analise' && checklistCompleto(c.checklist),
-    );
-
-  async function lidarAprovarLote() {
+  async function executarAprovacaoLote() {
+    if (selecionados.length === 0) return;
     try {
-      const res = await aprovarEmLote(selecionados);
+      const resultado = await aprovarLote(selecionados);
       definirSelecionados([]);
-      notificar({
-        tom: 'sucesso',
-        titulo: `${res.aprovados} ${res.aprovados === 1 ? 'cadastro aprovado' : 'cadastros aprovados'}`,
-      });
+      definirResumoLote(resultado);
+      if (resultado.recusados.length === 0) {
+        notificar({
+          tom: 'sucesso',
+          titulo: `${resultado.aprovados.length} ${resultado.aprovados.length === 1 ? 'cadastro aprovado' : 'cadastros aprovados'}`,
+        });
+      } else {
+        notificar({
+          tom: 'alerta',
+          titulo: `${resultado.aprovados.length} aprovado(s), ${resultado.recusados.length} recusado(s)`,
+        });
+      }
     } catch (e) {
       notificar({
         tom: 'perigo',
-        titulo: e instanceof Error ? e.message : 'Erro na aprovação em lote',
+        titulo: e instanceof Error ? e.message : 'Erro ao aprovar em lote',
       });
     }
   }
@@ -123,56 +142,58 @@ export function AbaValidacaoApp() {
   const colunas: ColunaTabela<CadastroApp>[] = useMemo(
     () => [
       {
-        id: 'recebidoEm',
-        cabecalho: 'Recebido',
-        ordenavel: true,
-        valorOrdenacao: (c) => c.recebidoEm,
-        renderizar: (c) => (
-          <span className="tabular-nums whitespace-nowrap text-texto-suave">
-            {formatarRecebido(c.recebidoEm)}
-          </span>
-        ),
-      },
-      {
         id: 'nome',
         cabecalho: 'Cliente',
         ordenavel: true,
-        valorOrdenacao: (c) => c.dados.nome ?? '',
+        valorOrdenacao: (c) => c.nome,
         renderizar: (c) => (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium text-texto">
-              {c.dados.nome ?? '—'}
+          <div className="flex flex-col min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-medium text-texto truncate">{c.nome}</span>
+              {c.clienteExistenteId && <Selo tom="info">Atualização</Selo>}
+            </div>
+            <span className="text-xs tabular-nums text-texto-suave">
+              {c.cpf}
             </span>
-            {c.clienteExistenteId && c.situacao === 'em_analise' && (
-              <Selo tom="alerta" icone="alert">
-                CPF já cadastrado
-              </Selo>
-            )}
           </div>
         ),
       },
       {
-        id: 'cpf',
-        cabecalho: 'CPF',
+        id: 'versao',
+        cabecalho: 'Versão',
         renderizar: (c) => (
-          <span className="tabular-nums whitespace-nowrap text-texto">
-            {c.dados.cpf ?? '—'}
-          </span>
-        ),
-      },
-      {
-        id: 'funcionario',
-        cabecalho: 'Funcionário',
-        renderizar: (c) => (
-          <span className="text-texto-suave">{c.funcionarioNome}</span>
+          <Selo tom={c.versao > 1 ? 'info' : 'neutro'}>v{c.versao}</Selo>
         ),
       },
       {
         id: 'regiao',
         cabecalho: config.escritorio.rotulos.unidade ?? 'Região',
         renderizar: (c) => (
-          <span className="text-texto">
-            {mapaUnidades[c.regiaoId] ?? c.regiaoId}
+          <div className="flex flex-col min-w-0">
+            <span className="text-sm text-texto truncate">
+              {c.regiaoNome || mapaUnidades[c.regiaoId] || c.regiaoId}
+            </span>
+            {c.localidadeNome && (
+              <span className="text-xs text-texto-suave truncate">
+                {c.localidadeNome}
+              </span>
+            )}
+          </div>
+        ),
+      },
+      {
+        id: 'enviadoPor',
+        cabecalho: 'Enviado por',
+        renderizar: (c) => c.enviadoPorNome,
+      },
+      {
+        id: 'recebidoEm',
+        cabecalho: 'Recebido em',
+        ordenavel: true,
+        valorOrdenacao: (c) => c.recebidoEm,
+        renderizar: (c) => (
+          <span className="tabular-nums text-texto-suave whitespace-nowrap">
+            {formatarDataHoraBr(c.recebidoEm)}
           </span>
         ),
       },
@@ -180,96 +201,48 @@ export function AbaValidacaoApp() {
         id: 'gov',
         cabecalho: 'Gov.br',
         renderizar: (c) => {
-          const sit = c.dados.senhaGov?.situacao ?? 'aguardando';
-          return <Selo tom={SELO_GOV[sit].tom}>{SELO_GOV[sit].rotulo}</Selo>;
-        },
-      },
-      {
-        id: 'arquivos',
-        cabecalho: 'Arquivos',
-        renderizar: (c) => {
-          const recebidos = c.arquivos.filter(
-            (a) => a.situacao === 'recebido',
-          ).length;
-          const completo = recebidos === c.arquivos.length;
+          const nivel = ESTILO_NIVEL_GOV[c.govNivel];
+          const sit = ESTILO_SITUACAO_GOV[c.govSituacao];
           return (
-            <Selo tom={completo ? 'sucesso' : 'perigo'}>
-              {recebidos}/{c.arquivos.length}
-            </Selo>
+            <div className="flex flex-col items-start gap-0.5">
+              <Selo tom={nivel.tom}>{nivel.rotulo}</Selo>
+              <span className="text-xs text-texto-suave whitespace-nowrap">
+                {sit.rotulo}
+              </span>
+            </div>
           );
         },
-      },
-      {
-        id: 'checklist',
-        cabecalho: 'Checklist',
-        renderizar: (c) => {
-          const ok = c.checklist.filter((i) => i.marcado).length;
-          const total = c.checklist.length;
-          return (
-            <Selo tom={ok === total && total > 0 ? 'sucesso' : 'neutro'}>
-              {ok}/{total}
-            </Selo>
-          );
-        },
-      },
-      {
-        id: 'versao',
-        cabecalho: 'Envio',
-        renderizar: (c) => (
-          <Selo tom={c.versao > 1 ? 'marca' : 'neutro'}>
-            {c.versao}º envio
-          </Selo>
-        ),
       },
       {
         id: 'situacao',
         cabecalho: 'Situação',
-        renderizar: (c) => (
-          <Selo tom={SELO_SITUACAO[c.situacao].tom}>
-            {SELO_SITUACAO[c.situacao].rotulo}
-          </Selo>
-        ),
+        renderizar: (c) => {
+          const s = SELO_SITUACAO[c.situacao] ?? SELO_SITUACAO.em_analise;
+          return <Selo tom={s.tom}>{s.texto}</Selo>;
+        },
       },
     ],
     [config.escritorio.rotulos.unidade, mapaUnidades],
   );
 
-  if (cadastroAberto) {
+  if (abertoId) {
     return (
       <PainelAnaliseCadastroApp
-        cadastro={cadastroAberto}
-        processando={processandoId === cadastroAberto.id}
+        cadastro={detalheCadastro}
+        carregando={carregandoDetalhe}
+        erro={erroDetalhe}
+        aoTentarNovamente={recarregarDetalhe}
+        processando={processandoId === abertoId}
         aoVoltar={() => definirAbertoId(null)}
-        aoAtualizarChecklist={atualizarChecklist}
-        aoAprovar={async (id) => {
-          const res = await aprovar(id);
-          notificar({
-            tom: 'sucesso',
-            titulo: res.atualizado
-              ? 'Cadastro existente atualizado'
-              : 'Cliente aprovado e cadastrado',
-          });
-          definirAbertoId(null);
-        }}
-        aoDevolver={async (id, obs) => {
-          await devolver(id, obs);
-          notificar({ tom: 'alerta', titulo: 'Cadastro devolvido' });
-          definirAbertoId(null);
-        }}
-        aoEncerrar={async (id, motivo) => {
-          await encerrar(id, motivo);
-          notificar({ tom: 'info', titulo: 'Cadastro encerrado' });
-          definirAbertoId(null);
-        }}
-        aoReenviar={async (id) => {
-          await reenviar(id);
-          notificar({ tom: 'info', titulo: 'Reenvio recebido na fila' });
-          definirAbertoId(null);
-        }}
-        obterClienteExistente={obterClienteExistente}
+        aoSalvarChecklist={(checklist) => salvarChecklist(abertoId, checklist)}
+        aoAprovar={(opcoes) => aprovar(abertoId, opcoes)}
+        aoDevolver={(texto) => devolver(abertoId, texto)}
+        aoEncerrar={(texto) => encerrar(abertoId, texto)}
       />
     );
   }
+
+  const podeSelecionarLote = situacao === 'em_analise';
 
   return (
     <div className="space-y-4">
@@ -279,46 +252,41 @@ export function AbaValidacaoApp() {
           {cadastros.length === 1 ? 'cadastro' : 'cadastros'}
         </span>
 
-        {selecionados.length > 0 && (
-          <div className="flex items-center gap-2">
-            <Botao
-              variante="primaria"
-              tamanho="sm"
-              icone="check"
-              carregando={processandoId === 'lote'}
-              disabled={!podeAprovarLote}
-              onClick={() => void lidarAprovarLote()}
-            >
-              Aprovar selecionados ({selecionados.length})
-            </Botao>
-          </div>
+        {podeSelecionarLote && selecionados.length > 0 && (
+          <Botao
+            variante="primaria"
+            tamanho="sm"
+            icone="check"
+            carregando={processandoId === '__lote__'}
+            onClick={() => void executarAprovacaoLote()}
+          >
+            Aprovar selecionados ({selecionados.length})
+          </Botao>
         )}
       </div>
 
       <Filtros
         temFiltroAtivo={Boolean(
-          situacao !== 'em_analise' || regiaoId || funcionarioId,
+          situacao !== 'em_analise' || regiaoId || enviadoPor,
         )}
         aoLimpar={() => {
           definirSituacao('em_analise');
           definirRegiaoId('');
-          definirFuncionarioId('');
-          definirSelecionados([]);
+          definirEnviadoPor('');
         }}
         selecoes={[
           {
             id: 'situacao',
-            rotulo: 'Todas as situações',
+            rotulo: 'Situação',
             valor: situacao,
-            aoMudar: (v) => {
-              definirSituacao(v as '' | SituacaoCadastroApp);
-              definirSelecionados([]);
-            },
+            aoMudar: (v) =>
+              definirSituacao((v || 'todas') as SituacaoCadastroApp | 'todas'),
             opcoes: [
               { valor: 'em_analise', rotulo: 'Em análise' },
-              { valor: 'aprovado', rotulo: 'Aprovado' },
               { valor: 'devolvido', rotulo: 'Devolvido' },
+              { valor: 'aprovado', rotulo: 'Aprovado' },
               { valor: 'encerrado', rotulo: 'Encerrado' },
+              { valor: 'todas', rotulo: 'Todas' },
             ],
           },
           {
@@ -334,9 +302,9 @@ export function AbaValidacaoApp() {
           {
             id: 'funcionario',
             rotulo: 'Todos os funcionários',
-            valor: funcionarioId,
-            aoMudar: definirFuncionarioId,
-            opcoes: funcionariosOpcoes,
+            valor: enviadoPor,
+            aoMudar: definirEnviadoPor,
+            opcoes: funcionarios,
           },
         ]}
       />
@@ -345,25 +313,95 @@ export function AbaValidacaoApp() {
         dados={cadastros}
         colunas={colunas}
         obterChave={(c) => c.id}
+        selecionavel={podeSelecionarLote}
+        selecionados={selecionados}
+        aoMudarSelecao={definirSelecionados}
         carregando={carregando}
         erro={erro}
         aoTentarNovamente={recarregar}
-        selecionavel={situacao === 'em_analise'}
-        selecionados={selecionados}
-        aoMudarSelecao={definirSelecionados}
         aoClicarLinha={(c) => definirAbertoId(c.id)}
-        acoesLinha={(c) => (
-          <Botao
-            variante="secundaria"
-            tamanho="sm"
-            icone="eye"
-            onClick={() => definirAbertoId(c.id)}
-          >
-            Analisar
-          </Botao>
-        )}
-        vazioTitulo="Nenhum cadastro encontrado"
+        vazioTitulo="Nenhum cadastro na fila"
+        compacta
       />
+
+      <Modal
+        aberto={resumoLote !== null}
+        aoFechar={() => definirResumoLote(null)}
+        titulo="Resultado da aprovação em lote"
+        tamanho="md"
+        rodape={
+          <Botao variante="primaria" onClick={() => definirResumoLote(null)}>
+            Fechar
+          </Botao>
+        }
+      >
+        {resumoLote && (
+          <div className="space-y-4 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <Selo tom="sucesso">
+                Aprovados: {resumoLote.aprovados.length}
+              </Selo>
+              <Selo tom={resumoLote.recusados.length > 0 ? 'perigo' : 'neutro'}>
+                Recusados: {resumoLote.recusados.length}
+              </Selo>
+            </div>
+
+            {resumoLote.aprovados.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="font-medium text-texto">Aprovados</p>
+                <div className="space-y-1.5">
+                  {resumoLote.aprovados.map((item) => {
+                    const cad = mapaCadastrosPorId[item.id];
+                    return (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-2 rounded-padrao border border-borda bg-superficie-elevada/40 px-3 py-2"
+                      >
+                        <span className="truncate text-texto">
+                          {cad?.nome ?? item.id}
+                        </span>
+                        <Botao
+                          variante="secundaria"
+                          tamanho="sm"
+                          icone="arrow-right"
+                          onClick={() => {
+                            definirResumoLote(null);
+                            irPara(`/clientes/${item.clienteId}`);
+                          }}
+                        >
+                          Abrir ficha
+                        </Botao>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {resumoLote.recusados.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="font-medium text-texto">Recusados</p>
+                <div className="space-y-1.5">
+                  {resumoLote.recusados.map((rec) => {
+                    const cad = mapaCadastrosPorId[rec.id];
+                    return (
+                      <div
+                        key={rec.id}
+                        className="rounded-padrao border border-perigo/30 bg-perigo-suave/40 px-3 py-2 space-y-0.5"
+                      >
+                        <p className="font-medium text-texto">
+                          {cad?.nome ?? rec.id}
+                        </p>
+                        <p className="text-xs text-perigo">{rec.mensagem}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

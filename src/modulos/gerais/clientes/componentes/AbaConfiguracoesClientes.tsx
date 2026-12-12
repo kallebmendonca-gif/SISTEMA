@@ -6,271 +6,497 @@ import {
   Cartao,
   CorpoCartao,
   EstadoCarregando,
+  EstadoErro,
+  EstadoVazio,
+  Modal,
   Selecao,
+  Selo,
   useAviso,
 } from '../../../../design-system';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
-import { useConfiguracaoClientes } from '../servicos/useClientes';
+import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
+import { normalizarTextoBusca } from '../servicos/codigosClientes';
+import {
+  useConfiguracaoClientes,
+  useLocalidadesRegiao,
+} from '../servicos/useClientes';
+import type { Localidade } from '../tipos';
 
 export function AbaConfiguracoesClientes() {
   const { config } = useConfiguracao();
   const { notificar } = useAviso();
-  const { configClientes, carregando, salvando, salvar } =
-    useConfiguracaoClientes();
 
-  const [novoItemChecklist, definirNovoItemChecklist] = useState('');
+  const {
+    checklistApp,
+    carregando: carregandoCfg,
+    erro: erroCfg,
+    recarregar: recarregarCfg,
+    salvarChecklist,
+    criarLocalidade,
+    atualizarLocalidade,
+  } = useConfiguracaoClientes();
+
+  const [itensChecklist, definirItensChecklist] = useState<string[]>([]);
+  const [novoItemTexto, definirNovoItemTexto] = useState('');
+  const [erroChecklist, definirErroChecklist] = useState<string | null>(null);
+  const [salvandoChecklist, definirSalvandoChecklist] = useState(false);
+
   const [regiaoSelecionada, definirRegiaoSelecionada] = useState(
     config.unidades[0]?.id ?? '',
   );
-  const [novaLocalidade, definirNovaLocalidade] = useState('');
-  const [novaOrigem, definirNovaOrigem] = useState('');
+  const [novaLocalidadeNome, definirNovaLocalidadeNome] = useState('');
+  const [erroNovaLocalidade, definirErroNovaLocalidade] = useState<
+    string | undefined
+  >(undefined);
+  const [adicionandoLocalidade, definirAdicionandoLocalidade] = useState(false);
+  const [alterandoLocalidadeId, definirAlterandoLocalidadeId] = useState<
+    string | null
+  >(null);
+
+  const [localidadeRenomear, definirLocalidadeRenomear] =
+    useState<Localidade | null>(null);
+  const [nomeRenomear, definirNomeRenomear] = useState('');
+  const [erroRenomear, definirErroRenomear] = useState<string | undefined>(
+    undefined,
+  );
 
   useEffect(() => {
-    if (
-      config.unidades.length > 0 &&
-      !config.unidades.some((u) => u.id === regiaoSelecionada)
-    ) {
+    definirItensChecklist(checklistApp);
+  }, [checklistApp]);
+
+  useEffect(() => {
+    if (!regiaoSelecionada && config.unidades.length > 0) {
       definirRegiaoSelecionada(config.unidades[0].id);
     }
-  }, [config.unidades, regiaoSelecionada]);
+  }, [regiaoSelecionada, config.unidades]);
 
-  if (carregando || !configClientes) {
-    return <EstadoCarregando variante="linhas" quantidade={4} />;
-  }
+  const {
+    localidades,
+    carregando: carregandoLocs,
+    erro: erroLocs,
+    recarregar: recarregarLocs,
+  } = useLocalidadesRegiao(regiaoSelecionada || undefined, { todas: true });
 
-  async function adicionarChecklist() {
-    const rotulo = novoItemChecklist.trim();
-    if (!rotulo || !configClientes) return;
-    await salvar({
-      ...configClientes,
-      checklistApp: [
-        ...configClientes.checklistApp,
-        { id: `chk-${Date.now()}`, rotulo },
-      ],
-    });
-    definirNovoItemChecklist('');
-    notificar({ tom: 'sucesso', titulo: 'Item adicionado ao checklist' });
-  }
-
-  async function removerChecklist(id: string) {
-    if (!configClientes) return;
-    await salvar({
-      ...configClientes,
-      checklistApp: configClientes.checklistApp.filter((i) => i.id !== id),
-    });
-    notificar({ tom: 'info', titulo: 'Item removido' });
-  }
-
-  async function adicionarLocalidade() {
-    const loc = novaLocalidade.trim();
-    if (!loc || !regiaoSelecionada || !configClientes) return;
-    const atuais = configClientes.localidadesPorRegiao[regiaoSelecionada] ?? [];
-    if (atuais.includes(loc)) return;
-    await salvar({
-      ...configClientes,
-      localidadesPorRegiao: {
-        ...configClientes.localidadesPorRegiao,
-        [regiaoSelecionada]: [...atuais, loc],
-      },
-    });
-    definirNovaLocalidade('');
-    notificar({ tom: 'sucesso', titulo: 'Localidade adicionada' });
-  }
-
-  async function removerLocalidade(loc: string) {
-    if (!regiaoSelecionada || !configClientes) return;
-    const atuais = configClientes.localidadesPorRegiao[regiaoSelecionada] ?? [];
-    await salvar({
-      ...configClientes,
-      localidadesPorRegiao: {
-        ...configClientes.localidadesPorRegiao,
-        [regiaoSelecionada]: atuais.filter((item) => item !== loc),
-      },
-    });
-    notificar({ tom: 'info', titulo: 'Localidade removida' });
-  }
-
-  async function adicionarOrigem() {
-    const orig = novaOrigem.trim();
-    if (!orig || !configClientes || configClientes.origens.includes(orig))
+  function adicionarItemChecklist() {
+    const texto = novoItemTexto.trim();
+    if (!texto) return;
+    if (itensChecklist.length >= 30) {
+      definirErroChecklist('Máximo de 30 itens no checklist.');
       return;
-    await salvar({
-      ...configClientes,
-      origens: [...configClientes.origens, orig],
-    });
-    definirNovaOrigem('');
-    notificar({ tom: 'sucesso', titulo: 'Origem adicionada' });
+    }
+    const norm = normalizarTextoBusca(texto);
+    if (itensChecklist.some((i) => normalizarTextoBusca(i) === norm)) {
+      definirErroChecklist('Este item já existe na lista.');
+      return;
+    }
+    definirItensChecklist((lista) => [...lista, texto]);
+    definirNovoItemTexto('');
+    definirErroChecklist(null);
   }
 
-  async function removerOrigem(orig: string) {
-    if (!configClientes) return;
-    await salvar({
-      ...configClientes,
-      origens: configClientes.origens.filter((o) => o !== orig),
-    });
-    notificar({ tom: 'info', titulo: 'Origem removida' });
+  function atualizarTextoItem(indice: number, valor: string) {
+    definirItensChecklist((lista) =>
+      lista.map((item, i) => (i === indice ? valor : item)),
+    );
+    definirErroChecklist(null);
   }
 
-  const localidadesAtuais =
-    configClientes.localidadesPorRegiao[regiaoSelecionada] ?? [];
+  function removerItem(indice: number) {
+    definirItensChecklist((lista) => lista.filter((_, i) => i !== indice));
+    definirErroChecklist(null);
+  }
+
+  function moverItem(indice: number, delta: -1 | 1) {
+    const destino = indice + delta;
+    if (destino < 0 || destino >= itensChecklist.length) return;
+    definirItensChecklist((lista) => {
+      const copia = [...lista];
+      const [item] = copia.splice(indice, 1);
+      copia.splice(destino, 0, item);
+      return copia;
+    });
+  }
+
+  async function handleSalvarChecklist() {
+    const limpos = itensChecklist.map((i) => i.trim()).filter(Boolean);
+    if (limpos.length < 1 || limpos.length > 30) {
+      definirErroChecklist('Informe entre 1 e 30 itens.');
+      return;
+    }
+    const vistos = new Set<string>();
+    for (const item of limpos) {
+      const chave = normalizarTextoBusca(item);
+      if (vistos.has(chave)) {
+        definirErroChecklist(`Item repetido: "${item}"`);
+        return;
+      }
+      vistos.add(chave);
+    }
+
+    definirSalvandoChecklist(true);
+    definirErroChecklist(null);
+    try {
+      await salvarChecklist(limpos);
+      notificar({ tom: 'sucesso', titulo: 'Checklist salvo' });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Erro ao salvar checklist';
+      definirErroChecklist(msg);
+      notificar({ tom: 'perigo', titulo: msg });
+    } finally {
+      definirSalvandoChecklist(false);
+    }
+  }
+
+  async function handleCriarLocalidade() {
+    const nome = novaLocalidadeNome.trim();
+    if (!regiaoSelecionada || !nome) return;
+    definirAdicionandoLocalidade(true);
+    definirErroNovaLocalidade(undefined);
+    try {
+      await criarLocalidade(regiaoSelecionada, nome);
+      definirNovaLocalidadeNome('');
+      recarregarLocs();
+      notificar({ tom: 'sucesso', titulo: 'Localidade adicionada' });
+    } catch (e) {
+      const msg =
+        e instanceof ErroApi
+          ? e.campos?.nome || e.message
+          : e instanceof Error
+            ? e.message
+            : 'Erro ao adicionar localidade';
+      definirErroNovaLocalidade(msg);
+      notificar({ tom: 'perigo', titulo: msg });
+    } finally {
+      definirAdicionandoLocalidade(false);
+    }
+  }
+
+  async function handleAlternarAtiva(loc: Localidade) {
+    definirAlterandoLocalidadeId(loc.id);
+    try {
+      await atualizarLocalidade(loc.id, { ativa: !loc.ativa });
+      recarregarLocs();
+      notificar({
+        tom: 'sucesso',
+        titulo: loc.ativa ? 'Localidade desativada' : 'Localidade reativada',
+      });
+    } catch (e) {
+      notificar({
+        tom: 'perigo',
+        titulo: e instanceof Error ? e.message : 'Erro ao atualizar localidade',
+      });
+    } finally {
+      definirAlterandoLocalidadeId(null);
+    }
+  }
+
+  async function handleSalvarRenomear() {
+    if (!localidadeRenomear) return;
+    const nome = nomeRenomear.trim();
+    if (!nome) {
+      definirErroRenomear('Informe o nome');
+      return;
+    }
+    definirAlterandoLocalidadeId(localidadeRenomear.id);
+    definirErroRenomear(undefined);
+    try {
+      await atualizarLocalidade(localidadeRenomear.id, { nome });
+      definirLocalidadeRenomear(null);
+      recarregarLocs();
+      notificar({ tom: 'sucesso', titulo: 'Localidade renomeada' });
+    } catch (e) {
+      const msg =
+        e instanceof ErroApi
+          ? e.campos?.nome || e.message
+          : e instanceof Error
+            ? e.message
+            : 'Erro ao renomear localidade';
+      definirErroRenomear(msg);
+      notificar({ tom: 'perigo', titulo: msg });
+    } finally {
+      definirAlterandoLocalidadeId(null);
+    }
+  }
 
   return (
-    <div className="space-y-6">
-      {/* Checklist da validação do APP */}
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <Cartao>
-        <CabecalhoCartao titulo="Checklist da validação do APP" />
-        <CorpoCartao className="space-y-4">
-          <ul className="divide-y divide-borda rounded-padrao border border-borda">
-            {configClientes.checklistApp.map((item) => (
-              <li
-                key={item.id}
-                className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm"
-              >
-                <span className="text-texto">{item.rotulo}</span>
-                <Botao
-                  variante="fantasma"
-                  tamanho="sm"
-                  apenasIcone
-                  icone="trash"
-                  aria-label={`Remover ${item.rotulo}`}
-                  disabled={salvando}
-                  onClick={() => void removerChecklist(item.id)}
-                />
-              </li>
-            ))}
-          </ul>
-
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-            <div className="flex-1">
-              <Campo
-                rotulo="Novo item"
-                valor={novoItemChecklist}
-                aoMudar={definirNovoItemChecklist}
-                placeholder="Nome do item de conferência"
-              />
-            </div>
+        <CabecalhoCartao
+          titulo="Checklist da validação do APP"
+          acoes={
             <Botao
               variante="primaria"
-              icone="plus"
-              carregando={salvando}
-              disabled={!novoItemChecklist.trim()}
-              onClick={() => void adicionarChecklist()}
+              tamanho="sm"
+              icone="check"
+              carregando={salvandoChecklist}
+              disabled={carregandoCfg || salvandoChecklist}
+              onClick={() => void handleSalvarChecklist()}
             >
-              Adicionar
+              Salvar
             </Botao>
-          </div>
+          }
+        />
+        <CorpoCartao>
+          {carregandoCfg ? (
+            <EstadoCarregando variante="linhas" quantidade={4} />
+          ) : erroCfg ? (
+            <EstadoErro
+              mensagem={erroCfg}
+              aoTentarNovamente={recarregarCfg}
+            />
+          ) : (
+            <div className="space-y-4">
+              {erroChecklist && (
+                <p role="alert" className="text-sm text-perigo">
+                  {erroChecklist}
+                </p>
+              )}
+
+              <div className="flex items-end gap-2">
+                <div className="flex-1">
+                  <Campo
+                    rotulo="Novo item"
+                    valor={novoItemTexto}
+                    aoMudar={(v) => {
+                      definirNovoItemTexto(v);
+                      if (erroChecklist) definirErroChecklist(null);
+                    }}
+                    placeholder="Ex.: RG frente e verso legível"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        adicionarItemChecklist();
+                      }
+                    }}
+                  />
+                </div>
+                <Botao
+                  variante="secundaria"
+                  icone="plus"
+                  disabled={!novoItemTexto.trim() || itensChecklist.length >= 30}
+                  onClick={adicionarItemChecklist}
+                >
+                  Adicionar
+                </Botao>
+              </div>
+
+              {itensChecklist.length === 0 ? (
+                <EstadoVazio
+                  icone="check-circle"
+                  titulo="Nenhum item no checklist"
+                />
+              ) : (
+                <ul className="space-y-2">
+                  {itensChecklist.map((item, idx) => (
+                    <li
+                      key={`chk-cfg-${idx}`}
+                      className="flex items-center gap-2 rounded-padrao border border-borda bg-superficie-elevada/40 p-2"
+                    >
+                      <span className="w-6 text-center text-xs tabular-nums text-texto-suave shrink-0">
+                        {idx + 1}
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <Campo
+                          aria-label={`Item ${idx + 1} do checklist`}
+                          valor={item}
+                          aoMudar={(v) => atualizarTextoItem(idx, v)}
+                        />
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Botao
+                          variante="fantasma"
+                          tamanho="sm"
+                          icone="arrow-up"
+                          aria-label="Mover para cima"
+                          disabled={idx === 0}
+                          onClick={() => moverItem(idx, -1)}
+                        />
+                        <Botao
+                          variante="fantasma"
+                          tamanho="sm"
+                          icone="arrow-down"
+                          aria-label="Mover para baixo"
+                          disabled={idx === itensChecklist.length - 1}
+                          onClick={() => moverItem(idx, 1)}
+                        />
+                        <Botao
+                          variante="fantasma"
+                          tamanho="sm"
+                          icone="trash"
+                          aria-label="Remover item"
+                          onClick={() => removerItem(idx)}
+                        />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </CorpoCartao>
       </Cartao>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Localidades por região */}
-        <Cartao>
-          <CabecalhoCartao
-            titulo={`Localidades por ${config.escritorio.rotulos.unidade ?? 'região'}`}
-          />
-          <CorpoCartao className="space-y-4">
+      <Cartao>
+        <CabecalhoCartao titulo="Localidades por região" />
+        <CorpoCartao>
+          <div className="space-y-4">
             <Selecao
               rotulo={config.escritorio.rotulos.unidade ?? 'Região'}
               valor={regiaoSelecionada}
-              aoMudar={definirRegiaoSelecionada}
+              aoMudar={(v) => {
+                definirRegiaoSelecionada(v);
+                definirErroNovaLocalidade(undefined);
+              }}
+              placeholder="Selecionar região"
               opcoes={config.unidades.map((u) => ({
                 valor: u.id,
                 rotulo: u.nome,
               }))}
             />
 
-            <div className="flex flex-wrap gap-2">
-              {localidadesAtuais.length === 0 ? (
-                <p className="text-sm text-texto-suave">
-                  Nenhuma localidade cadastrada
-                </p>
-              ) : (
-                localidadesAtuais.map((loc) => (
-                  <span
-                    key={loc}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-borda bg-superficie-elevada px-3 py-1 text-xs font-medium text-texto"
-                  >
-                    <span>{loc}</span>
-                    <button
-                      type="button"
-                      onClick={() => void removerLocalidade(loc)}
-                      aria-label={`Remover ${loc}`}
-                      className="text-texto-suave hover:text-perigo cursor-pointer"
+            {regiaoSelecionada && (
+              <>
+                <div className="flex items-start gap-2">
+                  <div className="flex-1">
+                    <Campo
+                      rotulo="Nova localidade"
+                      valor={novaLocalidadeNome}
+                      aoMudar={(v) => {
+                        definirNovaLocalidadeNome(v);
+                        if (erroNovaLocalidade)
+                          definirErroNovaLocalidade(undefined);
+                      }}
+                      placeholder="Nome da localidade"
+                      erro={erroNovaLocalidade}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          void handleCriarLocalidade();
+                        }
+                      }}
+                    />
+                  </div>
+                  <div className="pt-6">
+                    <Botao
+                      variante="primaria"
+                      icone="plus"
+                      carregando={adicionandoLocalidade}
+                      disabled={
+                        !novaLocalidadeNome.trim() || adicionandoLocalidade
+                      }
+                      onClick={() => void handleCriarLocalidade()}
                     >
-                      ×
-                    </button>
-                  </span>
-                ))
-              )}
-            </div>
+                      Adicionar
+                    </Botao>
+                  </div>
+                </div>
 
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-              <div className="flex-1">
-                <Campo
-                  rotulo="Nova localidade"
-                  valor={novaLocalidade}
-                  aoMudar={definirNovaLocalidade}
-                  placeholder="Município ou comunidade"
-                />
-              </div>
-              <Botao
-                variante="secundaria"
-                icone="plus"
-                carregando={salvando}
-                disabled={!novaLocalidade.trim()}
-                onClick={() => void adicionarLocalidade()}
-              >
-                Adicionar
-              </Botao>
-            </div>
-          </CorpoCartao>
-        </Cartao>
+                {carregandoLocs ? (
+                  <EstadoCarregando variante="linhas" quantidade={4} />
+                ) : erroLocs ? (
+                  <EstadoErro
+                    mensagem={erroLocs}
+                    aoTentarNovamente={recarregarLocs}
+                  />
+                ) : localidades.length === 0 ? (
+                  <EstadoVazio
+                    icone="building"
+                    titulo="Nenhuma localidade cadastrada"
+                  />
+                ) : (
+                  <ul className="divide-y divide-borda rounded-padrao border border-borda">
+                    {localidades.map((loc) => (
+                      <li
+                        key={loc.id}
+                        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-sm"
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-texto truncate">
+                              {loc.nome}
+                            </span>
+                            <Selo tom={loc.ativa ? 'sucesso' : 'neutro'}>
+                              {loc.ativa ? 'Ativa' : 'Inativa'}
+                            </Selo>
+                          </div>
+                          {typeof loc.clientes === 'number' && (
+                            <p className="text-xs text-texto-suave tabular-nums">
+                              {loc.clientes}{' '}
+                              {loc.clientes === 1 ? 'cliente' : 'clientes'}
+                            </p>
+                          )}
+                        </div>
 
-        {/* Origens de cliente */}
-        <Cartao>
-          <CabecalhoCartao titulo="Origens de cliente" />
-          <CorpoCartao className="space-y-4">
-            <div className="flex flex-wrap gap-2">
-              {configClientes.origens.map((orig) => (
-                <span
-                  key={orig}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-borda bg-superficie-elevada px-3 py-1 text-xs font-medium text-texto"
-                >
-                  <span>{orig}</span>
-                  <button
-                    type="button"
-                    onClick={() => void removerOrigem(orig)}
-                    aria-label={`Remover ${orig}`}
-                    className="text-texto-suave hover:text-perigo cursor-pointer"
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
-            </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Botao
+                            variante="secundaria"
+                            tamanho="sm"
+                            icone="edit"
+                            disabled={alterandoLocalidadeId === loc.id}
+                            onClick={() => {
+                              definirLocalidadeRenomear(loc);
+                              definirNomeRenomear(loc.nome);
+                              definirErroRenomear(undefined);
+                            }}
+                          >
+                            Renomear
+                          </Botao>
+                          <Botao
+                            variante="secundaria"
+                            tamanho="sm"
+                            carregando={alterandoLocalidadeId === loc.id}
+                            onClick={() => void handleAlternarAtiva(loc)}
+                          >
+                            {loc.ativa ? 'Desativar' : 'Reativar'}
+                          </Botao>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+          </div>
+        </CorpoCartao>
+      </Cartao>
 
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-              <div className="flex-1">
-                <Campo
-                  rotulo="Nova origem"
-                  valor={novaOrigem}
-                  aoMudar={definirNovaOrigem}
-                  placeholder="Canal ou origem"
-                />
-              </div>
-              <Botao
-                variante="secundaria"
-                icone="plus"
-                carregando={salvando}
-                disabled={!novaOrigem.trim()}
-                onClick={() => void adicionarOrigem()}
-              >
-                Adicionar
-              </Botao>
-            </div>
-          </CorpoCartao>
-        </Cartao>
-      </div>
+      <Modal
+        aberto={localidadeRenomear !== null}
+        aoFechar={() => definirLocalidadeRenomear(null)}
+        titulo="Renomear localidade"
+        tamanho="sm"
+        rodape={
+          <>
+            <Botao
+              variante="secundaria"
+              onClick={() => definirLocalidadeRenomear(null)}
+            >
+              Cancelar
+            </Botao>
+            <Botao
+              variante="primaria"
+              carregando={
+                localidadeRenomear !== null &&
+                alterandoLocalidadeId === localidadeRenomear.id
+              }
+              onClick={() => void handleSalvarRenomear()}
+            >
+              Salvar
+            </Botao>
+          </>
+        }
+      >
+        <Campo
+          rotulo="Nome da localidade"
+          obrigatorio
+          valor={nomeRenomear}
+          aoMudar={(v) => {
+            definirNomeRenomear(v);
+            if (erroRenomear) definirErroRenomear(undefined);
+          }}
+          erro={erroRenomear}
+        />
+      </Modal>
     </div>
   );
 }

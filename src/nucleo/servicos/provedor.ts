@@ -1,27 +1,12 @@
-import type {
-  ServicoAcessos,
-  ServicoClientes,
-  ServicoConfiguracao,
-  ServicoEquipe,
-} from './interfaces';
-import {
-  servicoAcessosMock,
-  servicoClientesMock,
-  servicoConfiguracaoMock,
-  servicoEquipeMock,
-} from './mock/servicosMock';
+import { servicoEquipeApi, servicoSessaoApi } from './api/servicosNucleoApi';
+import type { ServicoEquipe } from './interfaces';
 
 export interface RegistroServicos {
-  acessos: ServicoAcessos;
-  configuracao: ServicoConfiguracao;
+  sessao: typeof servicoSessaoApi;
   equipe: ServicoEquipe;
-  clientes: ServicoClientes;
 }
 
-// Ponto unico de injecao: na Fase 2, basta trocar as implementacoes mock por API real aqui.
 export const servicosNucleo: RegistroServicos = {
-  acessos: servicoAcessosMock,
-  configuracao: servicoConfiguracaoMock,
-  equipe: servicoEquipeMock,
-  clientes: servicoClientesMock,
+  sessao: servicoSessaoApi,
+  equipe: servicoEquipeApi,
 };

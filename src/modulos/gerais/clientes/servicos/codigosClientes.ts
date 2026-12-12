@@ -1,0 +1,489 @@
+import type { TomSemantico } from '../../../../design-system';
+import type {
+  EscolaridadeCliente,
+  EstadoCivilCliente,
+  EventoHistoricoCliente,
+  NivelGov,
+  SexoCliente,
+  SituacaoGov,
+  TipoPendenciaCliente,
+} from '../tipos';
+import {
+  formatarCep,
+  formatarCpf,
+  formatarTelefone,
+} from './regrasClientes';
+
+export const OPCOES_SEXO: ReadonlyArray<{ valor: SexoCliente; rotulo: string }> =
+  [
+    { valor: 'feminino', rotulo: 'Feminino' },
+    { valor: 'masculino', rotulo: 'Masculino' },
+  ];
+
+export const ROTULO_SEXO: Record<SexoCliente, string> = {
+  feminino: 'Feminino',
+  masculino: 'Masculino',
+};
+
+export const OPCOES_ESTADO_CIVIL: ReadonlyArray<{
+  valor: EstadoCivilCliente;
+  rotulo: string;
+}> = [
+  { valor: 'solteiro', rotulo: 'Solteiro(a)' },
+  { valor: 'casado', rotulo: 'Casado(a)' },
+  { valor: 'uniao_estavel', rotulo: 'União estável' },
+  { valor: 'divorciado', rotulo: 'Divorciado(a)' },
+  { valor: 'viuvo', rotulo: 'Viúvo(a)' },
+];
+
+export const ROTULO_ESTADO_CIVIL: Record<EstadoCivilCliente, string> = {
+  solteiro: 'Solteiro(a)',
+  casado: 'Casado(a)',
+  uniao_estavel: 'União estável',
+  divorciado: 'Divorciado(a)',
+  viuvo: 'Viúvo(a)',
+};
+
+export const OPCOES_ESCOLARIDADE: ReadonlyArray<{
+  valor: EscolaridadeCliente;
+  rotulo: string;
+}> = [
+  {
+    valor: 'fund1_incompleto',
+    rotulo: 'Fundamental I incompleto (1º ao 5º ano)',
+  },
+  { valor: 'fund1_completo', rotulo: 'Fundamental I completo' },
+  {
+    valor: 'fund2_incompleto',
+    rotulo: 'Fundamental II incompleto (6º ao 9º ano)',
+  },
+  { valor: 'fund2_completo', rotulo: 'Fundamental II completo' },
+  { valor: 'medio_incompleto', rotulo: 'Médio incompleto' },
+  { valor: 'medio_completo', rotulo: 'Médio completo' },
+  { valor: 'superior_incompleto', rotulo: 'Superior incompleto' },
+  { valor: 'superior_completo', rotulo: 'Superior completo' },
+  { valor: 'outros', rotulo: 'Outros' },
+];
+
+export const ROTULO_ESCOLARIDADE: Record<EscolaridadeCliente, string> = {
+  fund1_incompleto: 'Fundamental I incompleto (1º ao 5º ano)',
+  fund1_completo: 'Fundamental I completo',
+  fund2_incompleto: 'Fundamental II incompleto (6º ao 9º ano)',
+  fund2_completo: 'Fundamental II completo',
+  medio_incompleto: 'Médio incompleto',
+  medio_completo: 'Médio completo',
+  superior_incompleto: 'Superior incompleto',
+  superior_completo: 'Superior completo',
+  outros: 'Outros',
+};
+
+export const OPCOES_NIVEL_GOV: ReadonlyArray<{
+  valor: NivelGov;
+  rotulo: string;
+}> = [
+  { valor: 'ouro', rotulo: 'Ouro' },
+  { valor: 'prata', rotulo: 'Prata' },
+  { valor: 'bronze', rotulo: 'Bronze' },
+  { valor: 'nao_identificado', rotulo: 'Não identificado' },
+];
+
+export const ESTILO_NIVEL_GOV: Record<
+  NivelGov,
+  { rotulo: string; tom: TomSemantico }
+> = {
+  ouro: { rotulo: 'Ouro', tom: 'sucesso' },
+  prata: { rotulo: 'Prata', tom: 'info' },
+  bronze: { rotulo: 'Bronze', tom: 'perigo' },
+  nao_identificado: { rotulo: 'Não identificado', tom: 'neutro' },
+};
+
+export const OPCOES_SITUACAO_GOV: ReadonlyArray<{
+  valor: SituacaoGov;
+  rotulo: string;
+}> = [
+  { valor: 'aguardando', rotulo: 'Aguardando validação' },
+  { valor: 'aprovado', rotulo: 'Aprovada' },
+  { valor: 'senha_incorreta', rotulo: 'Senha incorreta' },
+  { valor: '2fa_ativo', rotulo: 'Verificação em 2 etapas ativa' },
+  { valor: 'conta_bronze', rotulo: 'Conta Bronze' },
+];
+
+export const ESTILO_SITUACAO_GOV: Record<
+  SituacaoGov,
+  { rotulo: string; tom: TomSemantico }
+> = {
+  aguardando: { rotulo: 'Aguardando validação', tom: 'alerta' },
+  aprovado: { rotulo: 'Aprovada', tom: 'sucesso' },
+  senha_incorreta: { rotulo: 'Senha incorreta', tom: 'perigo' },
+  '2fa_ativo': { rotulo: 'Verificação em 2 etapas ativa', tom: 'alerta' },
+  conta_bronze: { rotulo: 'Conta Bronze', tom: 'perigo' },
+};
+
+export const OPCOES_PENDENCIA: ReadonlyArray<{
+  valor: TipoPendenciaCliente;
+  rotulo: string;
+}> = [
+  { valor: 'gov_pendente', rotulo: 'Gov não aprovada' },
+  { valor: 'gov_nivel_baixo', rotulo: 'Gov Bronze/não identificada' },
+  { valor: 'saldo_devedor', rotulo: 'Saldo devedor' },
+];
+
+export const ESTILO_PENDENCIA: Record<
+  TipoPendenciaCliente,
+  { rotulo: string; tom: 'alerta' | 'perigo'; icone: string }
+> = {
+  gov_pendente: {
+    rotulo: 'Gov não aprovada',
+    tom: 'alerta',
+    icone: 'key',
+  },
+  gov_nivel_baixo: {
+    rotulo: 'Gov Bronze/não identificada',
+    tom: 'perigo',
+    icone: 'alert',
+  },
+  saldo_devedor: {
+    rotulo: 'Saldo devedor',
+    tom: 'alerta',
+    icone: 'wallet',
+  },
+};
+
+export const UFS_BRASIL: ReadonlyArray<{ valor: string; rotulo: string }> = [
+  'AC',
+  'AL',
+  'AP',
+  'AM',
+  'BA',
+  'CE',
+  'DF',
+  'ES',
+  'GO',
+  'MA',
+  'MT',
+  'MS',
+  'MG',
+  'PA',
+  'PB',
+  'PR',
+  'PE',
+  'PI',
+  'RJ',
+  'RN',
+  'RS',
+  'RO',
+  'RR',
+  'SC',
+  'SP',
+  'SE',
+  'TO',
+].map((uf) => ({ valor: uf, rotulo: uf }));
+
+export function rotuloSexo(codigo?: string | null): string | undefined {
+  if (!codigo) return undefined;
+  return ROTULO_SEXO[codigo as SexoCliente] ?? codigo;
+}
+
+export function rotuloEstadoCivil(codigo?: string | null): string | undefined {
+  if (!codigo) return undefined;
+  return ROTULO_ESTADO_CIVIL[codigo as EstadoCivilCliente] ?? codigo;
+}
+
+export function rotuloEscolaridade(codigo?: string | null): string | undefined {
+  if (!codigo) return undefined;
+  return ROTULO_ESCOLARIDADE[codigo as EscolaridadeCliente] ?? codigo;
+}
+
+export function rotuloNivelGov(codigo?: string | null): string {
+  if (!codigo) return 'Não identificado';
+  return ESTILO_NIVEL_GOV[codigo as NivelGov]?.rotulo ?? codigo;
+}
+
+export function rotuloSituacaoGov(codigo?: string | null): string {
+  if (!codigo) return 'Aguardando validação';
+  return ESTILO_SITUACAO_GOV[codigo as SituacaoGov]?.rotulo ?? codigo;
+}
+
+export function formatarDataIsoBr(valor?: string | null): string {
+  if (!valor) return '—';
+  const limpa = valor.trim();
+  const matchData = limpa.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (matchData) {
+    return `${matchData[3]}/${matchData[2]}/${matchData[1]}`;
+  }
+  const dt = new Date(limpa);
+  if (Number.isNaN(dt.getTime())) return limpa;
+  const dia = String(dt.getDate()).padStart(2, '0');
+  const mes = String(dt.getMonth() + 1).padStart(2, '0');
+  const ano = dt.getFullYear();
+  return `${dia}/${mes}/${ano}`;
+}
+
+export function formatarDataHoraBr(valor?: string | null): string {
+  if (!valor) return '—';
+  const limpa = valor.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(limpa)) {
+    return formatarDataIsoBr(limpa);
+  }
+  const dt = new Date(limpa);
+  if (Number.isNaN(dt.getTime())) return formatarDataIsoBr(limpa);
+  const dia = String(dt.getDate()).padStart(2, '0');
+  const mes = String(dt.getMonth() + 1).padStart(2, '0');
+  const ano = dt.getFullYear();
+  const hora = String(dt.getHours()).padStart(2, '0');
+  const min = String(dt.getMinutes()).padStart(2, '0');
+  return `${dia}/${mes}/${ano} ${hora}:${min}`;
+}
+
+export function formatarMoedaSimples(valor?: number | null): string {
+  if (typeof valor !== 'number' || !Number.isFinite(valor)) return '—';
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+  }).format(valor);
+}
+
+export function normalizarTextoBusca(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+const ROTULO_CAMPO_HISTORICO: Record<string, string> = {
+  nome: 'Nome',
+  cpf: 'CPF',
+  rg: 'RG',
+  sexo: 'Sexo',
+  nascimento: 'Data de nascimento',
+  estado_civil: 'Estado civil',
+  naturalidade: 'Naturalidade',
+  nome_mae: 'Nome da mãe',
+  nome_pai: 'Nome do pai',
+  escolaridade: 'Escolaridade',
+  alfabetizado: 'Alfabetizado',
+  telefone: 'Telefone',
+  telefone2: 'Telefone secundário',
+  email: 'E-mail',
+  cep: 'CEP',
+  logradouro: 'Logradouro',
+  numero: 'Número',
+  complemento: 'Complemento',
+  bairro: 'Bairro',
+  cidade: 'Cidade',
+  uf: 'UF',
+  ativo: 'Situação',
+  regiao_id: 'Região',
+  localidade_id: 'Localidade',
+  localidade_nova: 'Localidade',
+  gov_nivel: 'Nível gov.br',
+  gov_situacao: 'Situação gov.br',
+  nivel: 'Nível gov.br',
+  situacao: 'Situação gov.br',
+  senha_gov: 'Senha Gov',
+  senha: 'Senha Gov',
+};
+
+function formatarValorCampoHistorico(campo: string, valor: unknown): string {
+  if (valor === null || valor === undefined || valor === '') return '—';
+  if (typeof valor === 'boolean') {
+    if (campo === 'ativo') return valor ? 'Ativo' : 'Inativo';
+    return valor ? 'Sim' : 'Não';
+  }
+  const texto = String(valor).trim();
+  if (!texto) return '—';
+
+  switch (campo) {
+    case 'cpf':
+      return formatarCpf(texto);
+    case 'telefone':
+    case 'telefone2':
+      return formatarTelefone(texto);
+    case 'cep':
+      return formatarCep(texto);
+    case 'nascimento':
+      return formatarDataIsoBr(texto);
+    case 'sexo':
+      return rotuloSexo(texto) ?? texto;
+    case 'estado_civil':
+      return rotuloEstadoCivil(texto) ?? texto;
+    case 'escolaridade':
+      return rotuloEscolaridade(texto) ?? texto;
+    case 'gov_nivel':
+    case 'nivel':
+      return rotuloNivelGov(texto);
+    case 'gov_situacao':
+    case 'situacao':
+      return rotuloSituacaoGov(texto);
+    default:
+      return texto;
+  }
+}
+
+function extrairLinhasDiff(dados?: Record<string, unknown> | null): string[] {
+  if (!dados || typeof dados !== 'object') return [];
+
+  const mapaOrigem =
+    dados.alteracoes &&
+    typeof dados.alteracoes === 'object' &&
+    !Array.isArray(dados.alteracoes)
+      ? (dados.alteracoes as Record<string, unknown>)
+      : dados.campos &&
+          typeof dados.campos === 'object' &&
+          !Array.isArray(dados.campos)
+        ? (dados.campos as Record<string, unknown>)
+        : dados;
+
+  const linhas: string[] = [];
+
+  for (const [chave, bruto] of Object.entries(mapaOrigem)) {
+    if (
+      chave === 'origem' ||
+      chave === 'texto' ||
+      chave === 'motivo' ||
+      chave === 'cadastro_app_id' ||
+      chave === 'cliente_id'
+    ) {
+      continue;
+    }
+
+    if (chave === 'senha_gov' || chave === 'senha') {
+      linhas.push('Senha Gov: trocada');
+      continue;
+    }
+    if (chave === 'regiao_id') {
+      linhas.push('Região: alterada');
+      continue;
+    }
+    if (chave === 'localidade_id' || chave === 'localidade_nova') {
+      linhas.push('Localidade: alterada');
+      continue;
+    }
+
+    const rotulo = ROTULO_CAMPO_HISTORICO[chave] ?? chave.replace(/_/g, ' ');
+
+    if (bruto && typeof bruto === 'object' && !Array.isArray(bruto)) {
+      const reg = bruto as Record<string, unknown>;
+      if ('de' in reg || 'para' in reg) {
+        const de = formatarValorCampoHistorico(chave, reg.de);
+        const para = formatarValorCampoHistorico(chave, reg.para);
+        linhas.push(`${rotulo}: ${de} → ${para}`);
+        continue;
+      }
+      if ('antes' in reg || 'depois' in reg) {
+        const de = formatarValorCampoHistorico(chave, reg.antes);
+        const para = formatarValorCampoHistorico(chave, reg.depois);
+        linhas.push(`${rotulo}: ${de} → ${para}`);
+        continue;
+      }
+    }
+
+    if (Array.isArray(bruto) && bruto.length === 2) {
+      const de = formatarValorCampoHistorico(chave, bruto[0]);
+      const para = formatarValorCampoHistorico(chave, bruto[1]);
+      linhas.push(`${rotulo}: ${de} → ${para}`);
+      continue;
+    }
+
+    if (bruto !== undefined && typeof bruto !== 'object') {
+      linhas.push(`${rotulo}: ${formatarValorCampoHistorico(chave, bruto)}`);
+    }
+  }
+
+  return linhas;
+}
+
+export interface EventoHistoricoBruto {
+  acao: string;
+  entidade?: string | null;
+  dados?: Record<string, unknown> | null;
+  em: string;
+  autor?: string | null;
+}
+
+export function formatarEventoHistorico(
+  clienteId: string,
+  evento: EventoHistoricoBruto,
+  indice: number,
+): EventoHistoricoCliente {
+  const acao = (evento.acao ?? '').toLowerCase();
+  const entidade = (evento.entidade ?? '').toLowerCase();
+  const dados = evento.dados ?? undefined;
+  const textoAcao =
+    dados && typeof dados.texto === 'string' && dados.texto.trim()
+      ? dados.texto.trim()
+      : undefined;
+
+  let titulo = evento.acao.replace(/_/g, ' ');
+  let icone = 'clock';
+  let tom: EventoHistoricoCliente['tom'] = 'info';
+  let detalhe: string | undefined;
+
+  if (entidade === 'cadastro_app' || acao === 'aprovar' || acao === 'devolver' || acao === 'encerrar' || acao === 'enviar') {
+    if (acao === 'aprovar') {
+      titulo = 'Cadastro do APP aprovado';
+      icone = 'check-circle';
+      tom = 'sucesso';
+    } else if (acao === 'devolver') {
+      titulo = 'Cadastro do APP devolvido';
+      icone = 'rotate-ccw';
+      tom = 'alerta';
+    } else if (acao === 'encerrar') {
+      titulo = 'Cadastro do APP encerrado';
+      icone = 'x-circle';
+      tom = 'perigo';
+    } else if (acao === 'enviar') {
+      titulo = 'Cadastro do APP recebido';
+      icone = 'inbox';
+      tom = 'info';
+    }
+    detalhe = textoAcao;
+  } else if (acao === 'criar' || acao === 'criado' || acao === 'criacao') {
+    const origem = dados && typeof dados.origem === 'string' ? dados.origem : '';
+    titulo =
+      origem === 'app'
+        ? 'Cadastro criado pela aprovação do APP'
+        : 'Cadastro criado';
+    icone = 'user-check';
+    tom = 'sucesso';
+  } else if (acao === 'editar' || acao === 'atualizado' || acao === 'edicao') {
+    titulo = 'Dados alterados';
+    icone = 'edit';
+    tom = 'info';
+    const linhas = extrairLinhasDiff(dados);
+    if (linhas.length > 0) detalhe = linhas.join('\n');
+  } else if (acao === 'atualizar_pelo_app') {
+    titulo = 'Dados atualizados por um cadastro do APP';
+    icone = 'refresh';
+    tom = 'sucesso';
+    const linhas = extrairLinhasDiff(dados);
+    if (linhas.length > 0) detalhe = linhas.join('\n');
+  } else if (acao === 'trocar_senha_gov' || acao === 'senha_gov_atualizada') {
+    titulo = 'Senha Gov alterada';
+    icone = 'key';
+    tom = 'info';
+    const linhas = extrairLinhasDiff(dados);
+    if (linhas.length > 0) detalhe = linhas.join('\n');
+  } else if (acao === 'ver_senha_gov' || acao === 'senha_gov_revelada') {
+    titulo = 'Senha Gov visualizada';
+    icone = 'eye';
+    tom = 'alerta';
+  } else {
+    const linhas = extrairLinhasDiff(dados);
+    detalhe = textoAcao ?? (linhas.length > 0 ? linhas.join('\n') : undefined);
+  }
+
+  return {
+    id: `${clienteId}-hist-${indice}-${evento.em}`,
+    clienteId,
+    acao: evento.acao,
+    entidade: evento.entidade ?? undefined,
+    data: evento.em,
+    icone,
+    tom,
+    titulo,
+    detalhe,
+    autor: evento.autor?.trim() || 'Sistema',
+  };
+}

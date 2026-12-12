@@ -1,46 +1,77 @@
-import type { Escopo, Perfil, UsuarioAtual } from '../tipos';
+import type { EscopoPermissao, UsuarioAtual } from '../tipos';
 
-const PESO_ESCOPO: Record<Escopo, number> = {
+const PESO_ESCOPO: Record<EscopoPermissao, number> = {
   proprios: 1,
   'minhas-unidades': 2,
   todas: 3,
 };
 
-export function chaveCorresponde(padrao: string, solicitada: string): boolean {
-  if (padrao === '*:*:*' || padrao === '*') return true;
-  const partesPadrao = padrao.split(':');
-  const partesSolicitada = solicitada.split(':');
-  if (partesPadrao.length !== 3 || partesSolicitada.length !== 3) {
-    return padrao === solicitada;
+export function normalizarEscopo(escopo?: string | null): EscopoPermissao {
+  if (!escopo) return 'todas';
+  const limpo = escopo.trim().toLowerCase();
+  if (
+    limpo === 'todas' ||
+    limpo === 'todos' ||
+    limpo === 'tudo' ||
+    limpo === 'escritorio' ||
+    limpo === '*'
+  ) {
+    return 'todas';
   }
+  if (
+    limpo === 'minhas-unidades' ||
+    limpo === 'minhas_unidades' ||
+    limpo === 'minhas-regioes' ||
+    limpo === 'minhas_regioes' ||
+    limpo === 'regioes' ||
+    limpo === 'unidades'
+  ) {
+    return 'minhas-unidades';
+  }
+  if (limpo === 'proprios' || limpo === 'proprio' || limpo === 'meus') {
+    return 'proprios';
+  }
+  return 'todas';
+}
+
+export function chaveCorresponde(padrao: string, solicitada: string): boolean {
+  const padraoLimpo = padrao.trim();
+  const solicitadaLimpa = solicitada.trim();
+
+  if (!padraoLimpo || !solicitadaLimpa) return false;
+  if (padraoLimpo === '*' || padraoLimpo === '*:*:*') return true;
+  if (padraoLimpo === solicitadaLimpa) return true;
+
+  const partesPadrao = padraoLimpo.split(':');
+  const partesSolicitada = solicitadaLimpa.split(':');
+
+  if (partesPadrao.length === 2 && partesPadrao[1] === '*') {
+    return partesPadrao[0] === '*' || partesPadrao[0] === partesSolicitada[0];
+  }
+
+  if (partesPadrao.length !== partesSolicitada.length) return false;
+
   return partesPadrao.every(
-    (parte, idx) => parte === '*' || parte === partesSolicitada[idx],
+    (parte, indice) => parte === '*' || parte === partesSolicitada[indice],
   );
 }
 
 export function obterEscopoPermissao(
   usuario: UsuarioAtual | null,
-  perfisDisponiveis: Perfil[],
   permissaoSolicitada: string,
-): Escopo | null {
+): EscopoPermissao | null {
   if (!usuario) return null;
 
-  const perfisDoUsuario = perfisDisponiveis.filter((perfil) =>
-    usuario.perfis.includes(perfil.id),
-  );
+  let melhorEscopo: EscopoPermissao | null = null;
 
-  let melhorEscopo: Escopo | null = null;
-
-  for (const perfil of perfisDoUsuario) {
-    for (const item of perfil.permissoes) {
-      if (chaveCorresponde(item.chave, permissaoSolicitada)) {
-        if (
-          !melhorEscopo ||
-          PESO_ESCOPO[item.escopo] > PESO_ESCOPO[melhorEscopo]
-        ) {
-          melhorEscopo = item.escopo;
-        }
-      }
+  for (const permissao of usuario.permissoes) {
+    if (!chaveCorresponde(permissao.chave, permissaoSolicitada)) continue;
+    const escopoNormalizado = normalizarEscopo(permissao.escopo);
+    if (
+      melhorEscopo === null ||
+      PESO_ESCOPO[escopoNormalizado] > PESO_ESCOPO[melhorEscopo]
+    ) {
+      melhorEscopo = escopoNormalizado;
     }
   }
 
@@ -49,12 +80,50 @@ export function obterEscopoPermissao(
 
 export function usuarioTemPermissao(
   usuario: UsuarioAtual | null,
-  perfisDisponiveis: Perfil[],
-  permissaoSolicitada?: string,
+  permissaoSolicitada: string,
 ): boolean {
-  if (!permissaoSolicitada) return true;
-  return (
-    obterEscopoPermissao(usuario, perfisDisponiveis, permissaoSolicitada) !==
-    null
-  );
+  return obterEscopoPermissao(usuario, permissaoSolicitada) !== null;
+}
+
+export function usuarioTemAlgumaPermissaoNoModulo(
+  usuario: UsuarioAtual | null,
+  moduloId: string,
+): boolean {
+  if (!usuario) return false;
+  return usuario.permissoes.some((permissao) => {
+    const chave = permissao.chave.trim();
+    if (chave === '*' || chave === '*:*:*') return true;
+    return chave.split(':')[0] === moduloId;
+  });
+}
+
+export function filtrarPorEscopo<T>(
+  itens: T[],
+  escopo: EscopoPermissao | null,
+  usuario: UsuarioAtual | null,
+  extratores: {
+    unidadeId?: (item: T) => string | undefined;
+    responsavelId?: (item: T) => string | undefined;
+  },
+): T[] {
+  if (!escopo || !usuario) return [];
+  if (escopo === 'todas') return itens;
+
+  if (escopo === 'minhas-unidades') {
+    if (!extratores.unidadeId) return itens;
+    const unidadesPermitidas = new Set(usuario.unidades);
+    return itens.filter((item) => {
+      const unidade = extratores.unidadeId?.(item);
+      return unidade ? unidadesPermitidas.has(unidade) : false;
+    });
+  }
+
+  if (escopo === 'proprios') {
+    if (!extratores.responsavelId) return itens;
+    return itens.filter(
+      (item) => extratores.responsavelId?.(item) === usuario.pessoaId,
+    );
+  }
+
+  return [];
 }

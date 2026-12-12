@@ -14,7 +14,16 @@ export interface ColunaTabela<T> {
   alinhamento?: 'esquerda' | 'direita' | 'centro';
   ordenavel?: boolean;
   valorOrdenacao?: (item: T) => string | number;
+  classeCabecalho?: string;
+  classeCelula?: string;
   renderizar: (item: T) => ReactNode;
+}
+
+export interface PaginacaoExternaTabela {
+  pagina: number;
+  porPagina: number;
+  total: number;
+  aoMudarPagina: (pagina: number) => void;
 }
 
 export interface PropriedadesTabela<T> {
@@ -22,6 +31,7 @@ export interface PropriedadesTabela<T> {
   colunas: ColunaTabela<T>[];
   obterChave: (item: T) => string;
   itensPorPagina?: number;
+  paginacaoExterna?: PaginacaoExternaTabela;
   selecionavel?: boolean;
   selecionados?: string[];
   aoMudarSelecao?: (ids: string[]) => void;
@@ -33,6 +43,7 @@ export interface PropriedadesTabela<T> {
   vazioTitulo?: string;
   vazioDescricao?: string;
   vazioAcao?: ReactNode;
+  compacta?: boolean;
   className?: string;
 }
 
@@ -41,6 +52,7 @@ export function Tabela<T>({
   colunas,
   obterChave,
   itensPorPagina = 8,
+  paginacaoExterna,
   selecionavel = false,
   selecionados = [],
   aoMudarSelecao,
@@ -52,6 +64,7 @@ export function Tabela<T>({
   vazioTitulo = 'Nenhum registro encontrado',
   vazioDescricao,
   vazioAcao,
+  compacta = false,
   className,
 }: PropriedadesTabela<T>) {
   const [ordenacao, definirOrdenacao] = useState<{
@@ -79,15 +92,40 @@ export function Tabela<T>({
     });
   }, [dados, colunas, ordenacao]);
 
-  const totalRegistros = dadosOrdenados.length;
-  const totalPaginas = Math.max(1, Math.ceil(totalRegistros / itensPorPagina));
-  const paginaSegura = Math.min(paginaAtual, totalPaginas);
-  const inicio = (paginaSegura - 1) * itensPorPagina;
-  const fim = Math.min(inicio + itensPorPagina, totalRegistros);
-  const itensPagina = dadosOrdenados.slice(inicio, fim);
+  const totalRegistros = paginacaoExterna
+    ? paginacaoExterna.total
+    : dadosOrdenados.length;
+  const porPaginaEfetivo = paginacaoExterna
+    ? Math.max(1, paginacaoExterna.porPagina)
+    : itensPorPagina;
+  const totalPaginas = Math.max(
+    1,
+    Math.ceil(totalRegistros / porPaginaEfetivo),
+  );
+  const paginaSegura = paginacaoExterna
+    ? Math.min(Math.max(1, paginacaoExterna.pagina), totalPaginas)
+    : Math.min(paginaAtual, totalPaginas);
+  const inicio = (paginaSegura - 1) * porPaginaEfetivo;
+  const itensPagina = paginacaoExterna
+    ? dadosOrdenados
+    : dadosOrdenados.slice(inicio, inicio + porPaginaEfetivo);
+  const fim = paginacaoExterna
+    ? Math.min(inicio + itensPagina.length, totalRegistros)
+    : Math.min(inicio + porPaginaEfetivo, totalRegistros);
+
+  function irParaPagina(novaPagina: number) {
+    const segura = Math.min(Math.max(1, novaPagina), totalPaginas);
+    if (paginacaoExterna) {
+      paginacaoExterna.aoMudarPagina(segura);
+    } else {
+      definirPaginaAtual(segura);
+    }
+  }
 
   function alternarOrdenacao(colunaId: string) {
-    definirPaginaAtual(1);
+    if (!paginacaoExterna) {
+      definirPaginaAtual(1);
+    }
     definirOrdenacao((atual) => {
       if (!atual || atual.colunaId !== colunaId) {
         return { colunaId, direcao: 'asc' };
@@ -182,8 +220,10 @@ export function Tabela<T>({
                     key={coluna.id}
                     scope="col"
                     className={juntarClasses(
-                      'px-4 py-2.5 text-xs font-semibold text-texto-suave whitespace-nowrap',
+                      compacta ? 'px-2.5 py-2.5' : 'px-4 py-2.5',
+                      'text-xs font-semibold text-texto-suave whitespace-nowrap',
                       alinhamento,
+                      coluna.classeCabecalho,
                     )}
                   >
                     {coluna.ordenavel && coluna.valorOrdenacao ? (
@@ -264,8 +304,10 @@ export function Tabela<T>({
                       <td
                         key={coluna.id}
                         className={juntarClasses(
-                          'h-tabela-linha px-4 py-2 text-texto',
+                          'h-tabela-linha text-texto',
+                          compacta ? 'px-2.5 py-2' : 'px-4 py-2',
                           alinhamento,
+                          coluna.classeCelula,
                         )}
                       >
                         {idx === 0 && aoClicarLinha ? (
@@ -318,7 +360,7 @@ export function Tabela<T>({
               tamanho="sm"
               icone="chevron-left"
               disabled={paginaSegura <= 1}
-              onClick={() => definirPaginaAtual((p) => Math.max(1, p - 1))}
+              onClick={() => irParaPagina(paginaSegura - 1)}
             >
               Anterior
             </Botao>
@@ -330,9 +372,7 @@ export function Tabela<T>({
               tamanho="sm"
               iconeDireita="chevron-right"
               disabled={paginaSegura >= totalPaginas}
-              onClick={() =>
-                definirPaginaAtual((p) => Math.min(totalPaginas, p + 1))
-              }
+              onClick={() => irParaPagina(paginaSegura + 1)}
             >
               Próxima
             </Botao>

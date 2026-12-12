@@ -56,22 +56,8 @@ export const manifestoClientes: ManifestoModulo = {
       rotulo: 'Clientes',
       caminho: '/clientes',
       icone: 'user-check',
-      secao: 'operacao',
+      secao: 'clientes',
       permissao: 'clientes:cliente:ver',
     },
   ],
-  contribuicoes: {
-    pendencias: [
-      {
-        id: 'pend-clientes-validacao-app',
-        moduloId: 'clientes',
-        titulo: 'Cadastros do APP aguardando validação',
-        descricao: 'Fila de validação em Clientes',
-        quantidade: 9,
-        tom: 'alerta',
-        caminho: '/clientes',
-        permissao: 'clientes:validacao-app:executar',
-      },
-    ],
-  },
 };

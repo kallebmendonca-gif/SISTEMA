@@ -2,13 +2,12 @@ import { lazy } from 'react';
 import type { ManifestoModulo } from '../../../nucleo/tipos';
 
 const TelaCobranca = lazy(() => import('./telas/TelaCobranca'));
-const CartaoInicioCobranca = lazy(() => import('./componentes/CartaoInicioCobranca'));
 
 export const manifestoCobranca: ManifestoModulo = {
   id: 'cobranca',
   tipo: 'geral',
   nome: 'Cobrança',
-  descricao: 'Controle de parcelas a receber, baixas e acordos por origem.',
+  descricao: 'Controle de parcelas a receber, baixas e acordos.',
   icone: 'credit-card',
   dependeDe: ['clientes'],
   permissoes: [
@@ -32,14 +31,6 @@ export const manifestoCobranca: ManifestoModulo = {
       icone: 'credit-card',
       secao: 'operacao',
       permissao: 'cobranca:parcela:ver',
-    },
-  ],
-  cartoesInicio: [
-    {
-      id: 'inicio-cobranca',
-      moduloId: 'cobranca',
-      permissao: 'cobranca:parcela:ver',
-      componente: CartaoInicioCobranca,
     },
   ],
 };

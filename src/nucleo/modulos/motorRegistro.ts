@@ -1,4 +1,7 @@
-import { usuarioTemPermissao } from '../acessos/avaliarPermissao';
+import {
+  usuarioTemAlgumaPermissaoNoModulo,
+  usuarioTemPermissao,
+} from '../acessos/avaliarPermissao';
 import type {
   ConfigEscritorio,
   DefinicaoCartaoInicio,
@@ -7,12 +10,11 @@ import type {
   ItemMenu,
   ManifestoModulo,
   MapaContribuicoes,
-  Perfil,
   PontoExtensao,
   UsuarioAtual,
 } from '../tipos';
 
-export function filtrarModulosAtivos(
+export function obterModulosAtivos(
   manifestos: ManifestoModulo[],
   config: ConfigEscritorio,
 ): ManifestoModulo[] {
@@ -24,28 +26,17 @@ export function gerarMenuPorManifestos(
   manifestos: ManifestoModulo[],
   config: ConfigEscritorio,
   usuario: UsuarioAtual | null,
-  perfis: Perfil[],
 ): ItemMenu[] {
-  const ativos = filtrarModulosAtivos(manifestos, config);
   const itens: ItemMenu[] = [];
-
-  for (const manifesto of ativos) {
-    const itensModulo = manifesto.menu(config);
-    for (const item of itensModulo) {
-      if (!usuarioTemPermissao(usuario, perfis, item.permissao)) {
+  for (const modulo of obterModulosAtivos(manifestos, config)) {
+    if (!usuarioTemAlgumaPermissaoNoModulo(usuario, modulo.id)) continue;
+    for (const item of modulo.menu(config)) {
+      if (item.permissao && !usuarioTemPermissao(usuario, item.permissao)) {
         continue;
       }
-      if (item.subitens) {
-        const subitensFiltrados = item.subitens.filter((sub) =>
-          usuarioTemPermissao(usuario, perfis, sub.permissao),
-        );
-        itens.push({ ...item, subitens: subitensFiltrados });
-      } else {
-        itens.push(item);
-      }
+      itens.push(item);
     }
   }
-
   return itens;
 }
 
@@ -53,39 +44,33 @@ export function gerarRotasPorManifestos(
   manifestos: ManifestoModulo[],
   config: ConfigEscritorio,
   usuario: UsuarioAtual | null,
-  perfis: Perfil[],
 ): DefinicaoRota[] {
-  const ativos = filtrarModulosAtivos(manifestos, config);
   const rotas: DefinicaoRota[] = [];
-
-  for (const manifesto of ativos) {
-    for (const rota of manifesto.rotas) {
-      if (usuarioTemPermissao(usuario, perfis, rota.permissao)) {
-        rotas.push(rota);
+  for (const modulo of obterModulosAtivos(manifestos, config)) {
+    for (const rota of modulo.rotas) {
+      if (rota.permissao && !usuarioTemPermissao(usuario, rota.permissao)) {
+        continue;
       }
+      rotas.push(rota);
     }
   }
-
   return rotas;
 }
 
-export function gerarCartoesInicioPorManifestos(
+export function coletarCartoesInicio(
   manifestos: ManifestoModulo[],
   config: ConfigEscritorio,
   usuario: UsuarioAtual | null,
-  perfis: Perfil[],
 ): DefinicaoCartaoInicio[] {
-  const ativos = filtrarModulosAtivos(manifestos, config);
   const cartoes: DefinicaoCartaoInicio[] = [];
-
-  for (const manifesto of ativos) {
-    for (const cartao of manifesto.cartoesInicio ?? []) {
-      if (usuarioTemPermissao(usuario, perfis, cartao.permissao)) {
-        cartoes.push(cartao);
+  for (const modulo of obterModulosAtivos(manifestos, config)) {
+    for (const cartao of modulo.cartoesInicio ?? []) {
+      if (cartao.permissao && !usuarioTemPermissao(usuario, cartao.permissao)) {
+        continue;
       }
+      cartoes.push(cartao);
     }
   }
-
   return cartoes;
 }
 
@@ -93,39 +78,27 @@ export function coletarContribuicoes<K extends PontoExtensao>(
   manifestos: ManifestoModulo[],
   config: ConfigEscritorio,
   usuario: UsuarioAtual | null,
-  perfis: Perfil[],
   ponto: K,
 ): NonNullable<MapaContribuicoes[K]> {
-  const ativos = filtrarModulosAtivos(manifestos, config);
-  const lista: Array<{ permissao?: string }> = [];
-
-  for (const manifesto of ativos) {
-    const itens = manifesto.contribuicoes?.[ponto] as
-      | Array<{ permissao?: string }>
-      | undefined;
-    if (!itens) continue;
-    for (const item of itens) {
-      if (usuarioTemPermissao(usuario, perfis, item.permissao)) {
-        lista.push(item);
+  const lista: Array<NonNullable<MapaContribuicoes[K]>[number]> = [];
+  for (const modulo of obterModulosAtivos(manifestos, config)) {
+    const contribuicoes = modulo.contribuicoes?.[ponto];
+    if (!contribuicoes) continue;
+    for (const item of contribuicoes) {
+      if (item.permissao && !usuarioTemPermissao(usuario, item.permissao)) {
+        continue;
       }
+      lista.push(item);
     }
   }
-
   return lista as NonNullable<MapaContribuicoes[K]>;
 }
 
-export function coletarPermissoesDeclaradas(
+export function listarTodasPermissoes(
   manifestos: ManifestoModulo[],
-): Array<{
-  moduloId: string;
-  moduloNome: string;
-  moduloTipo: ManifestoModulo['tipo'];
-  permissoes: DefinicaoPermissao[];
-}> {
-  return manifestos.map((manifesto) => ({
-    moduloId: manifesto.id,
-    moduloNome: manifesto.nome,
-    moduloTipo: manifesto.tipo,
-    permissoes: manifesto.permissoes,
+): Array<{ modulo: ManifestoModulo; permissoes: DefinicaoPermissao[] }> {
+  return manifestos.map((modulo) => ({
+    modulo,
+    permissoes: modulo.permissoes,
   }));
 }

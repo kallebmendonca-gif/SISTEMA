@@ -1,109 +1,126 @@
 import type {
-  ArquivoAcervoCliente,
   CadastroApp,
   Cliente,
-  ConfiguracaoClientes,
+  ConfiguracaoClientesApi,
+  ContagemCadastrosApp,
   DadosFormularioCliente,
-  EventoHistoricoCliente,
   FiltrosCadastroApp,
   FiltrosClientes,
+  Localidade,
+  NivelGov,
   RespostaCep,
-  ResumoFinanceiroCliente,
+  RespostaListaClientes,
+  ResultadoAprovacaoLote,
+  SituacaoGov,
+  VerificacaoCpfResposta,
 } from '../tipos';
 
-export interface ServicoClientesModulo {
+export interface ServicoClientes {
   listar(
     escritorioId: string,
-    filtros?: FiltrosClientes,
+    filtros?: FiltrosClientes & { signal?: AbortSignal },
+  ): Promise<RespostaListaClientes>;
+
+  listarTodosParaExportacao(
+    escritorioId: string,
+    filtros?: Omit<FiltrosClientes, 'pagina' | 'porPagina'>,
   ): Promise<Cliente[]>;
 
-  obter(escritorioId: string, clienteId: string): Promise<Cliente | null>;
+  verificarCpf(
+    escritorioId: string,
+    cpf: string,
+  ): Promise<VerificacaoCpfResposta>;
 
-  buscarPorCpf(escritorioId: string, cpf: string): Promise<Cliente | null>;
+  obter(escritorioId: string, clienteId: string): Promise<Cliente | null>;
 
   criar(
     escritorioId: string,
     dados: DadosFormularioCliente,
-    autorNome: string,
-  ): Promise<Cliente>;
+  ): Promise<{ clienteId: string }>;
 
   atualizar(
     escritorioId: string,
     clienteId: string,
     dados: DadosFormularioCliente,
-    autorNome: string,
-  ): Promise<Cliente>;
+    anterior?: Cliente | null,
+  ): Promise<{ clienteId: string }>;
 
-  obterResumosFinanceiros(
-    escritorioId: string,
-  ): Promise<Record<string, ResumoFinanceiroCliente>>;
-
-  listarAcervo(
+  atualizarSenhaGov(
     escritorioId: string,
     clienteId: string,
-  ): Promise<ArquivoAcervoCliente[]>;
-
-  listarHistorico(
-    escritorioId: string,
-    clienteId: string,
-  ): Promise<EventoHistoricoCliente[]>;
+    payload: { senha?: string; nivel?: NivelGov; situacao?: SituacaoGov },
+  ): Promise<void>;
 
   revelarSenhaGov(
     escritorioId: string,
     clienteId: string,
-    autorNome: string,
-  ): Promise<{ senha: string; evento: EventoHistoricoCliente }>;
+  ): Promise<{ senha: string }>;
+
+  listarLocalidades(
+    escritorioId: string,
+    regiaoId: string,
+    opcoes?: { todas?: boolean; signal?: AbortSignal },
+  ): Promise<Localidade[]>;
+
+  criarLocalidade(
+    escritorioId: string,
+    regiaoId: string,
+    nome: string,
+  ): Promise<Localidade>;
+
+  atualizarLocalidade(
+    escritorioId: string,
+    localidadeId: string,
+    payload: { nome?: string; ativa?: boolean },
+  ): Promise<Localidade>;
+
+  contarCadastrosApp(escritorioId: string): Promise<ContagemCadastrosApp>;
 
   listarCadastrosApp(
     escritorioId: string,
-    filtros?: FiltrosCadastroApp,
+    filtros?: FiltrosCadastroApp & { signal?: AbortSignal },
   ): Promise<CadastroApp[]>;
 
-  contarPendentesApp(escritorioId: string): Promise<number>;
-
-  atualizarChecklistApp(
+  obterCadastroApp(
     escritorioId: string,
     cadastroId: string,
-    checklist: CadastroApp['checklist'],
-  ): Promise<CadastroApp>;
+  ): Promise<CadastroApp | null>;
+
+  salvarChecklistApp(
+    escritorioId: string,
+    cadastroId: string,
+    checklist: Array<{ item: string; ok: boolean }>,
+  ): Promise<void>;
 
   aprovar(
     escritorioId: string,
     cadastroId: string,
-    autorNome: string,
-  ): Promise<{ cadastro: CadastroApp; cliente: Cliente; atualizado: boolean }>;
+    opcoes?: { localidadeId?: string; localidadeNova?: string },
+  ): Promise<{ clienteId: string; atualizado?: boolean }>;
 
-  aprovarEmLote(
+  aprovarLote(
     escritorioId: string,
-    cadastroIds: string[],
-    autorNome: string,
-  ): Promise<{ aprovados: number; clientes: Cliente[] }>;
+    ids: string[],
+  ): Promise<ResultadoAprovacaoLote>;
 
   devolver(
     escritorioId: string,
     cadastroId: string,
-    observacao: string,
-    autorNome: string,
-  ): Promise<CadastroApp>;
+    texto: string,
+  ): Promise<{ situacao: string }>;
 
   encerrar(
     escritorioId: string,
     cadastroId: string,
-    motivo: string,
-    autorNome: string,
-  ): Promise<CadastroApp>;
+    texto: string,
+  ): Promise<{ situacao: string }>;
 
-  reenviarApp(
+  obterConfiguracao(escritorioId: string): Promise<ConfiguracaoClientesApi>;
+
+  salvarConfiguracao(
     escritorioId: string,
-    cadastroId: string,
-  ): Promise<CadastroApp>;
-
-  obterConfiguracao(escritorioId: string): Promise<ConfiguracaoClientes>;
-
-  atualizarConfiguracao(
-    escritorioId: string,
-    configuracao: ConfiguracaoClientes,
-  ): Promise<ConfiguracaoClientes>;
+    checklistApp: string[],
+  ): Promise<ConfiguracaoClientesApi>;
 
   consultarCep(cep: string): Promise<RespostaCep | null>;
 }

@@ -10,7 +10,7 @@ import { useContadorPendentesApp } from '../servicos/useClientes';
 export default function TelaClientes() {
   const podeValidarApp = usePermissao('clientes:validacao-app:executar');
   const podeConfigurar = usePermissao('clientes:configuracao:editar');
-  const pendentesApp = useContadorPendentesApp();
+  const pendentesApp = useContadorPendentesApp(podeValidarApp);
 
   const abas = useMemo<ItemAba[]>(() => {
     const lista: ItemAba[] = [
@@ -45,7 +45,7 @@ export default function TelaClientes() {
   return (
     <ModeloLista
       titulo="Clientes"
-      trilha={['Operação', 'Clientes']}
+      trilha={['Início', 'Clientes']}
       abas={{
         ativa: abaAtiva,
         aoSelecionar: definirAbaAtiva,

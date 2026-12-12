@@ -1,4 +1,28 @@
-export type NivelGov = 'bronze' | 'prata' | 'ouro' | 'nao_identificado';
+export type SituacaoCliente = 'ativo' | 'inativo';
+
+export type FiltroSituacaoCliente = 'ativo' | 'inativo' | 'todos';
+
+export type SexoCliente = 'feminino' | 'masculino';
+
+export type EstadoCivilCliente =
+  | 'solteiro'
+  | 'casado'
+  | 'uniao_estavel'
+  | 'divorciado'
+  | 'viuvo';
+
+export type EscolaridadeCliente =
+  | 'fund1_incompleto'
+  | 'fund1_completo'
+  | 'fund2_incompleto'
+  | 'fund2_completo'
+  | 'medio_incompleto'
+  | 'medio_completo'
+  | 'superior_incompleto'
+  | 'superior_completo'
+  | 'outros';
+
+export type NivelGov = 'ouro' | 'prata' | 'bronze' | 'nao_identificado';
 
 export type SituacaoGov =
   | 'aguardando'
@@ -7,48 +31,136 @@ export type SituacaoGov =
   | '2fa_ativo'
   | 'conta_bronze';
 
-export interface EnderecoCliente {
-  cep?: string;
-  logradouro?: string;
-  numero?: string;
-  complemento?: string;
-  bairro?: string;
-  cidade?: string;
-  uf?: string;
+export type TipoPendenciaCliente =
+  | 'gov_pendente'
+  | 'gov_nivel_baixo'
+  | 'saldo_devedor';
+
+export type FiltroPendenciaCliente = '' | 'qualquer' | TipoPendenciaCliente;
+
+export interface Localidade {
+  id: string;
+  nome: string;
+  regiaoId?: string;
+  ativa: boolean;
+  clientes?: number;
 }
 
-export interface SenhaGovResumo {
+export interface EnderecoCliente {
+  cep: string;
+  logradouro: string;
+  numero: string;
+  complemento?: string;
+  bairro: string;
+  cidade: string;
+  uf: string;
+}
+
+export interface DadosSenhaGov {
   definida: boolean;
   nivel: NivelGov;
   situacao: SituacaoGov;
+  atualizadaEm?: string;
+}
+
+export interface ServicoClienteApiItem {
+  id: string;
+  modulo: string;
+  tipo?: string;
+  titulo: string;
+  situacao: string;
+  saldoRemanescente?: number;
+  abertoEm?: string;
+  encerradoEm?: string | null;
+}
+
+export interface EventoHistoricoCliente {
+  id: string;
+  clienteId: string;
+  acao: string;
+  entidade?: string;
+  data: string;
+  icone: string;
+  tom: 'neutro' | 'info' | 'sucesso' | 'alerta' | 'perigo' | 'marca';
+  titulo: string;
+  detalhe?: string;
+  autor: string;
 }
 
 export interface Cliente {
   id: string;
   escritorioId: string;
-  cpf: string;
   nome: string;
+  cpf: string;
   rg?: string;
-  sexo?: 'feminino' | 'masculino';
   nascimento?: string;
-  estadoCivil?: string;
+  sexo?: SexoCliente;
+  estadoCivil?: EstadoCivilCliente;
   naturalidade?: string;
   nomeMae?: string;
   nomePai?: string;
   alfabetizado?: boolean;
-  escolaridade?: string;
+  escolaridade?: EscolaridadeCliente;
+  telefone: string;
+  telefone2?: string;
+  email?: string;
+  endereco?: EnderecoCliente;
+  regiaoId: string;
+  regiaoCodigo?: string;
+  regiaoNome?: string;
+  localidadeId?: string;
+  localidadeNome?: string;
+  pastaServidor?: string;
+  situacao: SituacaoCliente;
+  senhaGov?: DadosSenhaGov;
+  pendencias: TipoPendenciaCliente[];
+  saldoRemanescente?: number;
+  servicos?: ServicoClienteApiItem[];
+  historico?: EventoHistoricoCliente[];
+  podeEditar?: boolean;
+  podeVerSenha?: boolean;
+  criadoEm: string;
+  atualizadoEm?: string;
+}
+
+export interface DadosFormularioCliente {
+  nome: string;
+  cpf: string;
+  rg?: string;
+  nascimento?: string;
+  sexo?: SexoCliente;
+  estadoCivil?: EstadoCivilCliente;
+  naturalidade?: string;
+  nomeMae?: string;
+  nomePai?: string;
+  alfabetizado: boolean;
+  escolaridade?: EscolaridadeCliente;
   telefone: string;
   telefone2?: string;
   email?: string;
   endereco: EnderecoCliente;
   regiaoId: string;
-  localidade?: string;
-  origem?: string;
-  senhaGov?: SenhaGovResumo;
-  pasta: string;
-  situacao: 'ativo' | 'inativo';
-  criadoEm: string;
-  criadoPor: string;
+  localidadeId?: string;
+  localidadeNova?: string;
+  situacao: SituacaoCliente;
+  senhaGovTexto?: string;
+  senhaGovNivel?: NivelGov;
+  senhaGovSituacao?: SituacaoGov;
+}
+
+export interface RespostaListaClientes {
+  clientes: Cliente[];
+  total: number;
+  pagina: number;
+  porPagina: number;
+}
+
+export interface VerificacaoCpfResposta {
+  cliente: null | {
+    id: string;
+    nome: string;
+    visivel: boolean;
+  };
 }
 
 export type SituacaoCadastroApp =
@@ -57,117 +169,100 @@ export type SituacaoCadastroApp =
   | 'devolvido'
   | 'encerrado';
 
-export interface ArquivoCadastroApp {
-  tipo: string;
-  situacao: 'recebido' | 'faltando';
-  nomeArquivo?: string;
-  url?: string;
-  categoria?: 'imagem' | 'video' | 'documento';
-}
-
 export interface ItemChecklistApp {
   id: string;
   rotulo: string;
   marcado: boolean;
 }
 
+export interface ArquivoFinalCadastroApp {
+  chave: string;
+  nome: string;
+  sha256?: string;
+  tamanho?: number;
+}
+
+export interface VersaoAnteriorCadastroApp {
+  versao: number;
+  situacao: string;
+  devolutiva?: string | null;
+  analisadoEm?: string | null;
+}
+
 export interface CadastroApp {
   id: string;
-  versao: number;
   escritorioId: string;
-  dados: Partial<Cliente>;
-  funcionarioId: string;
-  funcionarioNome: string;
-  regiaoId: string;
-  arquivos: ArquivoCadastroApp[];
-  checklist: ItemChecklistApp[];
-  situacao: SituacaoCadastroApp;
-  observacaoDevolucao?: string;
-  motivoEncerramento?: string;
-  clienteExistenteId?: string;
+  registroApp?: string;
+  versao: number;
   recebidoEm: string;
+  enviadoPorId: string;
+  enviadoPorNome: string;
+  regiaoId: string;
+  regiaoCodigo?: string;
+  regiaoNome?: string;
+  localidadeId?: string;
+  localidadeNome?: string;
+  situacao: SituacaoCadastroApp;
+  clienteExistenteId?: string;
+  cpf: string;
+  nome: string;
+  rg?: string;
+  nascimento?: string;
+  sexo?: SexoCliente;
+  estadoCivil?: EstadoCivilCliente;
+  naturalidade?: string;
+  nomeMae?: string;
+  nomePai?: string;
+  escolaridade?: EscolaridadeCliente;
+  alfabetizado?: boolean;
+  telefone: string;
+  telefone2?: string;
+  email?: string;
+  endereco?: EnderecoCliente;
+  govNivel: NivelGov;
+  govSituacao: SituacaoGov;
+  temSenhaGov?: boolean;
+  devolutiva?: string | null;
+  pastaFinal?: string | null;
+  qtdArquivos?: number;
+  arquivosFinais?: ArquivoFinalCadastroApp[];
+  checklistModelo?: string[];
+  checklist: ItemChecklistApp[];
+  analisadoEm?: string | null;
+  analisadoPorNome?: string | null;
+  anteriores?: VersaoAnteriorCadastroApp[];
 }
 
-export interface ServicoResumo {
-  id: string;
-  moduloId: string;
-  modulo: string;
-  titulo: string;
-  situacao: string;
-  tom: 'neutro' | 'info' | 'sucesso' | 'alerta' | 'perigo' | 'marca';
-  atualizadoEm: string;
-  saldoRemanescente?: number;
-  caminho?: string;
-  icone?: string;
+export interface ContagemCadastrosApp {
+  emAnalise: number;
+  devolvido: number;
 }
 
-export type TipoPendenciaCliente =
-  | 'sem_senha_gov'
-  | 'conta_bronze'
-  | 'saldo_devedor';
+export interface ResultadoAprovacaoLote {
+  aprovados: Array<{ id: string; clienteId: string }>;
+  recusados: Array<{ id: string; codigo: string; mensagem: string }>;
+}
+
+export interface ConfiguracaoClientesApi {
+  checklistApp: string[];
+}
 
 export interface FiltrosClientes {
   busca?: string;
   regiaoId?: string;
-  situacao?: '' | 'ativo' | 'inativo';
-  nivelGov?: '' | NivelGov | 'sem_senha';
-  comPendencia?: boolean;
-  unidadesPermitidas?: string[];
+  localidadeId?: string;
+  situacao?: FiltroSituacaoCliente;
+  nivelGov?: NivelGov | '';
+  situacaoGov?: SituacaoGov | '';
+  pendencia?: FiltroPendenciaCliente;
+  pagina?: number;
+  porPagina?: number;
 }
 
 export interface FiltrosCadastroApp {
-  situacao?: '' | SituacaoCadastroApp;
+  situacao?: SituacaoCadastroApp | 'todas';
   regiaoId?: string;
-  funcionarioId?: string;
-}
-
-export interface DadosFormularioCliente {
-  cpf: string;
-  nome: string;
-  rg?: string;
-  sexo?: 'feminino' | 'masculino';
-  nascimento?: string;
-  estadoCivil?: string;
-  naturalidade?: string;
-  nomeMae?: string;
-  nomePai?: string;
-  alfabetizado?: boolean;
-  escolaridade?: string;
-  telefone: string;
-  telefone2?: string;
-  email?: string;
-  endereco: EnderecoCliente;
-  regiaoId: string;
-  localidade?: string;
-  origem?: string;
-  situacao: 'ativo' | 'inativo';
-  senhaGovTexto?: string;
-  senhaGovNivel?: NivelGov;
-  senhaGovSituacao?: SituacaoGov;
-}
-
-export interface ConfiguracaoClientes {
-  checklistApp: { id: string; rotulo: string }[];
-  localidadesPorRegiao: Record<string, string[]>;
-  origens: string[];
-}
-
-export interface ArquivoAcervoCliente {
-  id: string;
-  servico: string;
-  nomeArquivo: string;
-  tipo: string;
-  atualizadoEm: string;
-}
-
-export interface EventoHistoricoCliente {
-  id: string;
-  titulo: string;
-  descricao?: string;
-  data: string;
-  autor: string;
-  tom: 'neutro' | 'info' | 'sucesso' | 'alerta' | 'perigo' | 'marca';
-  icone: string;
+  enviadoPor?: string;
 }
 
 export interface RespostaCep {
@@ -176,9 +271,4 @@ export interface RespostaCep {
   bairro: string;
   cidade: string;
   uf: string;
-}
-
-export interface ResumoFinanceiroCliente {
-  saldoRemanescente: number;
-  servicosAtivos: string[];
 }

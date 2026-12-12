@@ -58,7 +58,7 @@ export function LinhaDoTempo({ eventos, className }: PropriedadesLinhaDoTempo) {
                 </time>
               </div>
               {evento.descricao && (
-                <p className="mt-1 text-sm text-texto-suave">
+                <p className="mt-1 text-sm text-texto-suave whitespace-pre-line">
                   {evento.descricao}
                 </p>
               )}

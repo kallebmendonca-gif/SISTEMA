@@ -7,7 +7,7 @@ export const manifestoRecursos: ManifestoModulo = {
   id: 'recursos',
   tipo: 'geral',
   nome: 'Recursos',
-  descricao: 'Gestão de requerimentos pendentes e indeferidos que viram recurso.',
+  descricao: 'Gestão de requerimentos pendentes e indeferidos.',
   icone: 'file-check',
   dependeDe: ['clientes', 'rh'],
   permissoes: [
@@ -33,33 +33,4 @@ export const manifestoRecursos: ManifestoModulo = {
       permissao: 'recursos:processo:ver',
     },
   ],
-  contribuicoes: {
-    'cliente.servicos': [
-      {
-        id: 'serv-recursos-adm',
-        moduloId: 'recursos',
-        modulo: 'Recursos',
-        titulo: 'Recurso Administrativo INSS',
-        situacao: 'Protocolado',
-        tom: 'alerta',
-        atualizadoEm: '2026-11-28',
-        saldoRemanescente: 350,
-        caminho: '/recursos',
-        icone: 'file-check',
-        permissao: 'recursos:processo:ver',
-      },
-    ],
-    pendencias: [
-      {
-        id: 'pend-recursos-receber',
-        moduloId: 'recursos',
-        titulo: 'Encaminhamentos em Recursos',
-        descricao: '4 requerimentos aguardando confirmação',
-        quantidade: 4,
-        tom: 'alerta',
-        caminho: '/recursos',
-        permissao: 'recursos:processo:ver',
-      },
-    ],
-  },
 };

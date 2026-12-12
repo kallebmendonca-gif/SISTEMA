@@ -13,6 +13,8 @@ export type TomSemantico =
 export interface PropriedadesSelo {
   tom?: TomSemantico;
   icone?: string;
+  semIcone?: boolean;
+  title?: string;
   children: ReactNode;
   className?: string;
 }
@@ -38,6 +40,8 @@ const ICONE_PADRAO_POR_TOM: Record<TomSemantico, string> = {
 export function Selo({
   tom = 'neutro',
   icone,
+  semIcone = false,
+  title,
   children,
   className,
 }: PropriedadesSelo) {
@@ -45,13 +49,14 @@ export function Selo({
 
   return (
     <span
+      title={title}
       className={juntarClasses(
         'inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 text-xs font-medium whitespace-nowrap shrink-0',
         CLASSES_TOM[tom],
         className,
       )}
     >
-      <Icone nome={nomeIcone} tamanho={12} />
+      {!semIcone && <Icone nome={nomeIcone} tamanho={12} />}
       <span>{children}</span>
     </span>
   );
