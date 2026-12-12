@@ -92,10 +92,9 @@ export interface FolhaEquipe {
   historico: EventoFolhaEquipe[];
 }
 
+/** As regiões em que o parceiro trabalha são as do acesso dele; o APP marca a região de cada cliente. */
 export interface ParceiroEquipe {
   tipo: TipoParceiroEquipe;
-  regiaoId: string | null;
-  regiao?: string | null;
   ativo: boolean;
 }
 
@@ -254,6 +253,5 @@ export interface PayloadRegistrarPromocaoEquipe {
 
 export interface PayloadSalvarParceiroEquipe {
   tipo: TipoParceiroEquipe;
-  regiao_id: string | null;
   ativo: boolean;
 }

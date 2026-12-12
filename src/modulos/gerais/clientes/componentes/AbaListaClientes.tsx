@@ -19,9 +19,11 @@ import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import {
   ESTILO_NIVEL_GOV,
+  ESTILO_ORIGEM,
   ESTILO_PENDENCIA,
   ESTILO_SITUACAO_GOV,
   OPCOES_NIVEL_GOV,
+  OPCOES_ORIGEM,
   OPCOES_PENDENCIA,
   OPCOES_SITUACAO_GOV,
   formatarDataIsoBr,
@@ -29,6 +31,7 @@ import {
   rotuloSituacaoGov,
 } from '../servicos/codigosClientes';
 import {
+  useIndicadores,
   useListaClientes,
   useLocalidadesRegiao,
 } from '../servicos/useClientes';
@@ -37,6 +40,7 @@ import type {
   FiltroPendenciaCliente,
   FiltroSituacaoCliente,
   NivelGov,
+  OrigemCliente,
   ServicoClienteApiItem,
   SituacaoGov,
 } from '../tipos';
@@ -138,6 +142,9 @@ export function AbaListaClientes() {
   const [nivelGov, definirNivelGov] = useState<'' | NivelGov>('');
   const [situacaoGov, definirSituacaoGov] = useState<'' | SituacaoGov>('');
   const [pendencia, definirPendencia] = useState<FiltroPendenciaCliente>('');
+  const [origem, definirOrigem] = useState<'' | OrigemCliente>('');
+  const [indicadoPor, definirIndicadoPor] = useState('');
+  const indicadores = useIndicadores();
   const [pagina, definirPagina] = useState(1);
   const [exportando, definirExportando] = useState<null | 'csv' | 'pdf'>(null);
 
@@ -160,6 +167,8 @@ export function AbaListaClientes() {
     nivelGov,
     situacaoGov,
     pendencia,
+    origem,
+    indicadoPor,
     pagina,
     porPagina: POR_PAGINA_PADRAO,
   });
@@ -420,6 +429,15 @@ export function AbaListaClientes() {
         },
       },
       {
+        id: 'origem',
+        cabecalho: 'Origem',
+        classeCabecalho: 'hidden xl:table-cell',
+        classeCelula: 'hidden xl:table-cell',
+        renderizar: (c) => (
+          <Selo tom={ESTILO_ORIGEM[c.origem].tom}>{ESTILO_ORIGEM[c.origem].rotulo}</Selo>
+        ),
+      },
+      {
         id: 'situacao',
         cabecalho: 'Situação',
         renderizar: (c) => (
@@ -523,7 +541,29 @@ export function AbaListaClientes() {
           })),
         ],
       },
+      {
+        id: 'origem',
+        rotulo: 'Todas as origens',
+        valor: origem,
+        aoMudar: (v: string) => {
+          definirOrigem(v as '' | OrigemCliente);
+          definirPagina(1);
+        },
+        opcoes: OPCOES_ORIGEM.map((o) => ({ valor: o.valor, rotulo: o.rotulo })),
+      },
     );
+    if (indicadores.podeVer) {
+      lista.push({
+        id: 'indicadoPor',
+        rotulo: 'Indicado por',
+        valor: indicadoPor,
+        aoMudar: (v: string) => {
+          definirIndicadoPor(v);
+          definirPagina(1);
+        },
+        opcoes: indicadores.pessoas.map((p) => ({ valor: p.id, rotulo: p.nome })),
+      });
+    }
 
     return lista;
   }, [
@@ -536,6 +576,10 @@ export function AbaListaClientes() {
     nivelGov,
     situacaoGov,
     pendencia,
+    origem,
+    indicadoPor,
+    indicadores.podeVer,
+    indicadores.pessoas,
   ]);
 
   const temFiltro = Boolean(
@@ -545,7 +589,9 @@ export function AbaListaClientes() {
       situacao !== 'ativo' ||
       nivelGov ||
       situacaoGov ||
-      pendencia,
+      pendencia ||
+      origem ||
+      indicadoPor,
   );
 
   const totalPaginas = Math.max(1, Math.ceil(total / Math.max(1, porPagina)));
@@ -611,6 +657,8 @@ export function AbaListaClientes() {
           definirNivelGov('');
           definirSituacaoGov('');
           definirPendencia('');
+          definirOrigem('');
+          definirIndicadoPor('');
           definirPagina(1);
         }}
         selecoes={selecoesFiltro}

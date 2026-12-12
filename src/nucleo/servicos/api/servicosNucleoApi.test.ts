@@ -365,6 +365,7 @@ describe('servicosNucleoApi (sessão, trocar senha e equipe RH)', () => {
       {
         id: 'cg-1',
         nome: 'ANALISTA',
+        origem: 'organico_base',
         ativo: true,
         perfis: [{ id: 'p-1', nome: 'Atendimento' }],
         pessoas: 4,
@@ -437,21 +438,16 @@ describe('servicosNucleoApi (sessão, trocar senha e equipe RH)', () => {
     responder = () =>
       new Response(
         JSON.stringify({
-          parceiro: {
-            tipo: 'prospectador',
-            regiao: { id: 'reg-1', codigo: 'PA-BEL', nome: 'Belém' },
-            ativo: true,
-          },
+          parceiro: { tipo: 'prospectador', ativo: true },
         }),
         { status: 201 },
       );
     const parceiro = await servicoEquipeApi.salvarParceiro('pes-10', {
       tipo: 'prospectador',
-      regiao_id: 'reg-1',
       ativo: true,
     });
-    assert.equal(parceiro.tipo, 'prospectador');
-    assert.equal(parceiro.regiaoId, 'reg-1');
+    assert.deepEqual(parceiro, { tipo: 'prospectador', ativo: true });
+    assert.deepEqual(chamadas[4].corpo, { tipo: 'prospectador', ativo: true });
     assert.equal(chamadas[4].metodo, 'PUT');
     assert.ok(chamadas[4].url.endsWith('/equipe/pes-10/parceiro'));
   });
@@ -603,10 +599,11 @@ describe('servicosNucleoApi (sessão, trocar senha e equipe RH)', () => {
         }),
         { status: 201 },
       );
-    await servicoGestorApi.criarCargo({ nome: '  consultor ', perfis: ['p-1'] });
+    await servicoGestorApi.criarCargo({ nome: '  consultor ', origem: 'digital_closer', perfis: ['p-1'] });
     assert.equal(chamadas[8].metodo, 'POST');
     assert.deepEqual(chamadas[8].corpo, {
       nome: 'CONSULTOR',
+      origem: 'digital_closer',
       perfis: ['p-1'],
     });
 

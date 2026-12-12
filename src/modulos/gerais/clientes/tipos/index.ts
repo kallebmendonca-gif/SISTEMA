@@ -38,6 +38,11 @@ export type TipoPendenciaCliente =
 
 export type FiltroPendenciaCliente = '' | 'qualquer' | TipoPendenciaCliente;
 
+import type { OrigemCliente } from '../../../../nucleo/tipos';
+export type { OrigemCliente };
+
+export type CanalCliente = 'app' | 'express' | 'sistema';
+
 export interface Localidade {
   id: string;
   nome: string;
@@ -63,14 +68,22 @@ export interface DadosSenhaGov {
   atualizadaEm?: string;
 }
 
+export type TomServico = 'neutro' | 'info' | 'sucesso' | 'alerta' | 'perigo';
+
+/** Serviço do cliente: o mesmo formato para todos os módulos (Defeso, Previdenciário…). */
 export interface ServicoClienteApiItem {
   id: string;
   modulo: string;
   tipo?: string;
+  chave?: string;
   titulo: string;
   situacao: string;
+  tom: TomServico;
+  setor?: string | null;
+  subpasta?: string | null;
   saldoRemanescente?: number;
   abertoEm?: string;
+  atualizadoEm?: string;
   encerradoEm?: string | null;
 }
 
@@ -119,6 +132,9 @@ export interface Cliente {
   historico?: EventoHistoricoCliente[];
   podeEditar?: boolean;
   podeVerSenha?: boolean;
+  origem: OrigemCliente;
+  canal: CanalCliente;
+  indicadoPorId?: string;
   indicadoPorNome?: string;
   indicadoEm?: string;
   obs?: string;
@@ -234,10 +250,33 @@ export interface FiltrosExpressRespostas {
   busca?: string;
 }
 
-export interface ItemChecklistApp {
+export type SituacaoItemValidacao = 'pendente' | 'aprovado' | 'reprovado';
+
+/** Item da lista de validação do módulo (o gestor cadastra). `documentos`: o que ele confere no acervo. */
+export interface ItemListaValidacao {
   id: string;
   rotulo: string;
-  marcado: boolean;
+  documentos: string[];
+}
+
+export interface ItemChecklistApp extends ItemListaValidacao {
+  situacao: SituacaoItemValidacao;
+  motivo: string | null;
+}
+
+export type ModuloValidacao = 'defeso' | 'previdenciario';
+
+export interface ListaValidacao {
+  itens: ItemListaValidacao[];
+  /** documentos que o APP envia (o item pode apontar para eles no acervo) */
+  documentos: string[];
+}
+
+/** o que vai para a API: só os itens que não estão pendentes */
+export interface MarcacaoChecklist {
+  id: string;
+  situacao: Exclude<SituacaoItemValidacao, 'pendente'>;
+  motivo?: string;
 }
 
 export interface ArquivoFinalCadastroApp {
@@ -291,7 +330,7 @@ export interface CadastroApp {
   pastaFinal?: string | null;
   qtdArquivos?: number;
   arquivosFinais?: ArquivoFinalCadastroApp[];
-  checklistModelo?: string[];
+  checklistModelo?: ItemListaValidacao[];
   checklist: ItemChecklistApp[];
   analisadoEm?: string | null;
   analisadoPorNome?: string | null;
@@ -303,18 +342,11 @@ export interface ContagemCadastrosApp {
   devolvido: number;
 }
 
-export interface ResultadoAprovacaoLote {
-  aprovados: Array<{ id: string; clienteId: string }>;
-  recusados: Array<{ id: string; codigo: string; mensagem: string }>;
-}
-
 export interface ConfiguracaoClientesApi {
-  checklistApp: string[];
   reservaExpressDias: number;
 }
 
 export interface PayloadSalvarConfiguracaoClientes {
-  checklistApp?: string[];
   reservaExpressDias?: number;
 }
 
@@ -326,6 +358,8 @@ export interface FiltrosClientes {
   nivelGov?: NivelGov | '';
   situacaoGov?: SituacaoGov | '';
   pendencia?: FiltroPendenciaCliente;
+  origem?: OrigemCliente | '';
+  indicadoPor?: string;
   pagina?: number;
   porPagina?: number;
 }
@@ -334,6 +368,34 @@ export interface FiltrosCadastroApp {
   situacao?: SituacaoCadastroApp | 'todas';
   regiaoId?: string;
   enviadoPor?: string;
+}
+
+/** De onde vem a autorização de leitura do acervo. */
+export type OrigemAcervo = { tipo: 'cadastro' | 'cliente'; id: string };
+
+/** Autorização da API para ler UMA pasta direto no servidor de arquivos (vale 1 hora). */
+export interface AcessoAcervo {
+  pasta: string;
+  listaUrl: string;
+  arquivoUrl: string;
+  token: string;
+  expiraEm: string;
+}
+
+export interface ArquivoAcervo {
+  caminho: string;
+  nome: string;
+  subpasta: string;
+  tamanho: number;
+  modificado: string;
+  tipo: string;
+}
+
+export interface ListaAcervo {
+  pasta: string;
+  existe: boolean;
+  arquivos: ArquivoAcervo[];
+  cortado: boolean;
 }
 
 export interface RespostaCep {

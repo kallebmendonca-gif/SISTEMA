@@ -74,6 +74,7 @@ interface FolhaApiDto {
 interface CargoApiDto {
   id: string;
   nome: string;
+  origem?: string | null;
   ativo?: boolean;
   perfis?: Array<{ id: string; nome: string }> | null;
   pessoas?: number | string | null;
@@ -81,8 +82,6 @@ interface CargoApiDto {
 
 interface ParceiroApiDto {
   tipo: TipoParceiroEquipe;
-  regiao_id?: string | null;
-  regiao?: RelacaoNomeApiDto;
   ativo: boolean;
 }
 
@@ -161,6 +160,10 @@ function mapearCargoApi(dto: CargoApiDto): CargoApi {
   return {
     id: dto.id,
     nome: dto.nome,
+    origem:
+      dto.origem === 'organico_prospectador' || dto.origem === 'digital_closer'
+        ? dto.origem
+        : 'organico_base',
     ativo: dto.ativo !== false,
     perfis: Array.isArray(dto.perfis)
       ? dto.perfis.map((p) => ({ id: p.id, nome: p.nome }))
@@ -214,13 +217,7 @@ function mapearFolhaApi(dto: FolhaApiDto): FolhaEquipe {
 }
 
 function mapearParceiroApi(dto: ParceiroApiDto): ParceiroEquipe {
-  const regiao = extrairRelacaoApi(dto.regiao_id, dto.regiao);
-  return {
-    tipo: dto.tipo,
-    regiaoId: regiao.id,
-    regiao: regiao.nome,
-    ativo: Boolean(dto.ativo),
-  };
+  return { tipo: dto.tipo, ativo: Boolean(dto.ativo) };
 }
 
 function derivarSituacaoAcesso(dto: PessoaEquipeApiDto): SituacaoAcessoEquipe {
@@ -653,7 +650,6 @@ export const servicoEquipeApi: ServicoEquipe = {
         metodo: 'PUT',
         corpo: {
           tipo: dados.tipo,
-          regiao_id: dados.regiao_id,
           ativo: dados.ativo,
         },
       },
@@ -713,6 +709,7 @@ export const servicoGestorApi: ServicoGestor = {
       metodo: 'POST',
       corpo: {
         nome: normalizarTexto(dados.nome),
+        origem: dados.origem,
         perfis: dados.perfis,
       },
     });
@@ -724,6 +721,7 @@ export const servicoGestorApi: ServicoGestor = {
     const corpo: Record<string, unknown> = {};
     if (dados.nome !== undefined) corpo.nome = normalizarTexto(dados.nome);
     if (dados.perfis !== undefined) corpo.perfis = dados.perfis;
+    if (dados.origem !== undefined) corpo.origem = dados.origem;
     if (dados.ativo !== undefined) corpo.ativo = dados.ativo;
     const resposta = await requisitarApi<{ cargo?: CargoApiDto } | undefined>(
       `/cargos/${encodeURIComponent(id)}`,

@@ -326,9 +326,9 @@ describe('regras da ficha completa do RH (dados pessoais, hierarquia, folha e fi
 
     const cargos = mod.filtrarCargosParaSelecao(
       [
-        { id: 'c1', nome: 'ATENDENTE', ativo: true, perfis: [], pessoas: 3 },
-        { id: 'c2', nome: 'AUXILIAR', ativo: false, perfis: [], pessoas: 1 },
-        { id: 'c3', nome: 'ANTIGO', ativo: false, perfis: [], pessoas: 0 },
+        { id: 'c1', nome: 'ATENDENTE', origem: 'organico_base', ativo: true, perfis: [], pessoas: 3 },
+        { id: 'c2', nome: 'AUXILIAR', origem: 'organico_base', ativo: false, perfis: [], pessoas: 1 },
+        { id: 'c3', nome: 'ANTIGO', origem: 'organico_base', ativo: false, perfis: [], pessoas: 0 },
       ],
       'c2',
     );

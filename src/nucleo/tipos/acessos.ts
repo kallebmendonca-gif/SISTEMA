@@ -68,9 +68,14 @@ export interface CargoPerfilResumoApi {
   nome: string;
 }
 
+/** De onde vêm os clientes (carimbada pela API no cadastro, pelo vínculo de quem indicou). */
+export type OrigemCliente = 'organico_base' | 'organico_prospectador' | 'digital_closer';
+
 export interface CargoApi {
   id: string;
   nome: string;
+  /** origem dos clientes que quem ocupa o cargo indica */
+  origem: OrigemCliente;
   ativo: boolean;
   perfis: CargoPerfilResumoApi[];
   pessoas: number;
@@ -88,11 +93,13 @@ export interface PayloadEditarPerfilApi {
 
 export interface PayloadCriarCargoApi {
   nome: string;
+  origem: OrigemCliente;
   perfis: string[];
 }
 
 export interface PayloadEditarCargoApi {
   nome?: string;
+  origem?: OrigemCliente;
   perfis?: string[];
   ativo?: boolean;
 }

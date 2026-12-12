@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
+import type { OrigemCliente } from '../../../../nucleo/tipos';
+import { ESTILO_ORIGEM, OPCOES_ORIGEM } from '../../clientes/servicos/codigosClientes';
 import {
   Botao,
   Caixa,
@@ -7,6 +9,7 @@ import {
   EstadoCarregando,
   EstadoErro,
   Modal,
+  Selecao,
   Selo,
   Tabela,
   useAviso,
@@ -42,6 +45,7 @@ export function AbaCargos({ podeEditar }: PropriedadesAbaCargos) {
   const [modalAberto, definirModalAberto] = useState(false);
   const [editando, definirEditando] = useState<CargoApi | null>(null);
   const [nome, definirNome] = useState('');
+  const [origem, definirOrigem] = useState<OrigemCliente>('organico_base');
   const [perfisSelecionados, definirPerfisSelecionados] = useState<string[]>(
     [],
   );
@@ -53,6 +57,7 @@ export function AbaCargos({ podeEditar }: PropriedadesAbaCargos) {
   useEffect(() => {
     if (!modalAberto) return;
     definirNome(editando?.nome ?? '');
+    definirOrigem(editando?.origem ?? 'organico_base');
     definirPerfisSelecionados(editando ? editando.perfis.map((p) => p.id) : []);
     definirErros({});
     definirErroGeral(null);
@@ -94,6 +99,7 @@ export function AbaCargos({ podeEditar }: PropriedadesAbaCargos) {
       if (nomeLimpo !== normalizarTexto(editando.nome)) {
         payload.nome = nomeLimpo;
       }
+      if (origem !== editando.origem) payload.origem = origem;
       if (
         !conjuntosIdsIguais(
           perfisSelecionados,
@@ -134,7 +140,7 @@ export function AbaCargos({ podeEditar }: PropriedadesAbaCargos) {
     definirSalvando(true);
     definirErros({});
     try {
-      await criarCargo({ nome: nomeLimpo, perfis: perfisSelecionados });
+      await criarCargo({ nome: nomeLimpo, origem, perfis: perfisSelecionados });
       notificar({ tom: 'sucesso', titulo: 'Cargo criado' });
       definirModalAberto(false);
     } catch (e) {
@@ -201,6 +207,15 @@ export function AbaCargos({ podeEditar }: PropriedadesAbaCargos) {
               ))}
             </div>
           ),
+      },
+      {
+        id: 'origem',
+        cabecalho: 'Origem dos clientes',
+        renderizar: (c) => (
+          <Selo tom={ESTILO_ORIGEM[c.origem].tom} semIcone>
+            {ESTILO_ORIGEM[c.origem].rotulo}
+          </Selo>
+        ),
       },
       {
         id: 'pessoas',
@@ -338,6 +353,16 @@ export function AbaCargos({ podeEditar }: PropriedadesAbaCargos) {
             }}
             erro={erros.nome}
             placeholder="Ex.: ANALISTA"
+          />
+
+          <Selecao
+            rotulo="Origem dos clientes"
+            obrigatorio
+            disabled={salvando}
+            valor={origem}
+            aoMudar={(v) => definirOrigem(v as OrigemCliente)}
+            opcoes={OPCOES_ORIGEM.map((o) => ({ valor: o.valor, rotulo: o.rotulo }))}
+            erro={erros.origem}
           />
 
           <div className="space-y-2.5">

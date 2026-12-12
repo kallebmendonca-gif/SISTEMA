@@ -199,7 +199,6 @@ export default function TelaFichaPessoa() {
       {podeVerParceiro && (
         <CartaoParceiroPessoa
           parceiro={pessoa.parceiro}
-          regioesDisponiveis={regioesApi}
           podeEditar={podeEditarParceiro && podeGerirPessoa}
           aoSalvarParceiro={salvarParceiro}
         />

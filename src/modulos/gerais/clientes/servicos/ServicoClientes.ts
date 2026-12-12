@@ -1,4 +1,12 @@
 import type {
+  AcessoAcervo,
+  ItemChecklistApp,
+  ListaValidacao,
+  MarcacaoChecklist,
+  ModuloValidacao,
+  OrigemAcervo,
+} from '../tipos';
+import type {
   CadastroApp,
   Cliente,
   ConfiguracaoClientesApi,
@@ -14,7 +22,6 @@ import type {
   RespostaCep,
   RespostaExpress,
   RespostaListaClientes,
-  ResultadoAprovacaoLote,
   SituacaoGov,
   VerificacaoCpfResposta,
 } from '../tipos';
@@ -93,24 +100,20 @@ export interface ServicoClientes {
   salvarChecklistApp(
     escritorioId: string,
     cadastroId: string,
-    checklist: Array<{ item: string; ok: boolean }>,
-  ): Promise<void>;
+    checklist: MarcacaoChecklist[],
+  ): Promise<ItemChecklistApp[]>;
 
   aprovar(
     escritorioId: string,
     cadastroId: string,
-    opcoes?: { localidadeId?: string; localidadeNova?: string },
+    opcoes?: { checklist?: MarcacaoChecklist[]; localidadeId?: string; localidadeNova?: string },
   ): Promise<{ clienteId: string; atualizado?: boolean }>;
-
-  aprovarLote(
-    escritorioId: string,
-    ids: string[],
-  ): Promise<ResultadoAprovacaoLote>;
 
   devolver(
     escritorioId: string,
     cadastroId: string,
     texto: string,
+    checklist?: MarcacaoChecklist[],
   ): Promise<{ situacao: string }>;
 
   encerrar(
@@ -158,4 +161,13 @@ export interface ServicoClientes {
   ): Promise<ConfiguracaoClientesApi>;
 
   consultarCep(cep: string): Promise<RespostaCep | null>;
+
+  obterAcessoAcervo(origem: OrigemAcervo): Promise<AcessoAcervo>;
+
+  obterListaValidacao(modulo: ModuloValidacao): Promise<ListaValidacao>;
+
+  salvarListaValidacao(
+    modulo: ModuloValidacao,
+    itens: Array<{ id?: string; rotulo: string; documentos: string[] }>,
+  ): Promise<ListaValidacao>;
 }

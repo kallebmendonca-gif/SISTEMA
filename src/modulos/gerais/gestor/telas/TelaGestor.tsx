@@ -8,17 +8,19 @@ import type { ItemAba } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { AbaAuditoria } from '../componentes/AbaAuditoria';
 import { AbaCargos } from '../componentes/AbaCargos';
+import { AbaListasValidacao } from '../componentes/AbaListasValidacao';
 import { AbaPerfis } from '../componentes/AbaPerfis';
 import { AbaRegimes } from '../componentes/AbaRegimes';
 import { AbaRegioes } from '../componentes/AbaRegioes';
 
-type AbaGestorId = 'perfis' | 'cargos' | 'regioes' | 'regimes' | 'auditoria';
+type AbaGestorId = 'perfis' | 'cargos' | 'regioes' | 'regimes' | 'validacao' | 'auditoria';
 
 export default function TelaGestor() {
   const podeVerAcessos = usePermissao('gestor:acessos:ver');
   const podeEditarAcessos = usePermissao('gestor:acessos:editar');
   const podeEditarConfig = usePermissao('gestor:config:editar');
   const podeVerAuditoria = usePermissao('gestor:auditoria:ver');
+  const podeEditarValidacao = usePermissao('clientes:configuracao:editar');
 
   const abas = useMemo<ItemAba[]>(() => {
     const lista: ItemAba[] = [];
@@ -30,11 +32,14 @@ export default function TelaGestor() {
         { id: 'regimes', rotulo: 'Regimes', icone: 'briefcase' },
       );
     }
+    if (podeEditarValidacao) {
+      lista.push({ id: 'validacao', rotulo: 'Listas de validação', icone: 'check-circle' });
+    }
     if (podeVerAuditoria) {
       lista.push({ id: 'auditoria', rotulo: 'Auditoria', icone: 'clock' });
     }
     return lista;
-  }, [podeVerAcessos, podeVerAuditoria]);
+  }, [podeVerAcessos, podeVerAuditoria, podeEditarValidacao]);
 
   const [abaAtiva, definirAbaAtiva] = useState<AbaGestorId>(
     (abas[0]?.id as AbaGestorId | undefined) ?? 'perfis',
@@ -74,6 +79,9 @@ export default function TelaGestor() {
           )}
           {abaAtiva === 'regimes' && podeVerAcessos && (
             <AbaRegimes podeEditar={podeEditarConfig} />
+          )}
+          {abaAtiva === 'validacao' && podeEditarValidacao && (
+            <AbaListasValidacao podeEditar={podeEditarValidacao} />
           )}
           {abaAtiva === 'auditoria' && podeVerAuditoria && <AbaAuditoria />}
         </>

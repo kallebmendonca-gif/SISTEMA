@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import { usePermissao } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
+import { servicosNucleo } from '../../../../nucleo/servicos';
 import type {
+  MarcacaoChecklist,
   CadastroApp,
   Cliente,
   ContagemCadastrosApp,
@@ -21,6 +24,27 @@ const ouvintesMudanca = new Set<OuvinteMudanca>();
 
 export function emitirMudancaClientes() {
   ouvintesMudanca.forEach((fn) => fn());
+}
+
+/** quem pode ter indicado clientes (para o filtro "Indicado por"); só com `rh:equipe:ver` */
+export function useIndicadores() {
+  const { config } = useConfiguracao();
+  const podeVer = usePermissao('rh:equipe:ver');
+  const [pessoas, definirPessoas] = useState<Array<{ id: string; nome: string }>>([]);
+  useEffect(() => {
+    if (!podeVer) return;
+    let ativo = true;
+    servicosNucleo.equipe
+      .listarPessoas(config.escritorio.id, {})
+      .then((lista) => {
+        if (ativo) definirPessoas(lista.map((p) => ({ id: p.id, nome: p.nome })));
+      })
+      .catch(() => undefined);
+    return () => {
+      ativo = false;
+    };
+  }, [config.escritorio.id, podeVer]);
+  return { podeVer, pessoas };
 }
 
 export function useListaClientes(filtros: FiltrosClientes) {
@@ -61,6 +85,8 @@ export function useListaClientes(filtros: FiltrosClientes) {
   const nivelGov = filtros.nivelGov ?? '';
   const situacaoGov = filtros.situacaoGov ?? '';
   const pendencia = filtros.pendencia ?? '';
+  const origem = filtros.origem ?? '';
+  const indicadoPor = filtros.indicadoPor ?? '';
   const pagina = filtros.pagina ?? 1;
   const porPagina = filtros.porPagina ?? 50;
 
@@ -77,6 +103,8 @@ export function useListaClientes(filtros: FiltrosClientes) {
           nivelGov,
           situacaoGov,
           pendencia,
+          origem,
+          indicadoPor: indicadoPor || undefined,
           pagina,
           porPagina,
           signal,
@@ -106,6 +134,8 @@ export function useListaClientes(filtros: FiltrosClientes) {
       nivelGov,
       situacaoGov,
       pendencia,
+      origem,
+      indicadoPor,
       pagina,
       porPagina,
       versao,
@@ -128,6 +158,8 @@ export function useListaClientes(filtros: FiltrosClientes) {
         nivelGov,
         situacaoGov,
         pendencia,
+        origem,
+        indicadoPor: indicadoPor || undefined,
       }),
     [
       escritorioId,
@@ -138,6 +170,8 @@ export function useListaClientes(filtros: FiltrosClientes) {
       nivelGov,
       situacaoGov,
       pendencia,
+      origem,
+      indicadoPor,
     ],
   );
 
@@ -646,9 +680,9 @@ export function useFilaValidacaoApp(filtros: FiltrosCadastroApp) {
   const salvarChecklist = useCallback(
     async (
       cadastroId: string,
-      checklist: Array<{ item: string; ok: boolean }>,
+      checklist: MarcacaoChecklist[],
     ) => {
-      await servicoClientes.salvarChecklistApp(
+      return servicoClientes.salvarChecklistApp(
         escritorioId,
         cadastroId,
         checklist,
@@ -660,7 +694,7 @@ export function useFilaValidacaoApp(filtros: FiltrosCadastroApp) {
   const aprovar = useCallback(
     async (
       cadastroId: string,
-      opcoes?: { localidadeId?: string; localidadeNova?: string },
+      opcoes?: { checklist?: MarcacaoChecklist[]; localidadeId?: string; localidadeNova?: string },
     ) => {
       definirProcessandoId(cadastroId);
       try {
@@ -679,29 +713,15 @@ export function useFilaValidacaoApp(filtros: FiltrosCadastroApp) {
     [escritorioId, carregar],
   );
 
-  const aprovarLote = useCallback(
-    async (ids: string[]) => {
-      definirProcessandoId('__lote__');
-      try {
-        const res = await servicoClientes.aprovarLote(escritorioId, ids);
-        emitirMudancaClientes();
-        await carregar();
-        return res;
-      } finally {
-        definirProcessandoId(null);
-      }
-    },
-    [escritorioId, carregar],
-  );
-
   const devolver = useCallback(
-    async (cadastroId: string, texto: string) => {
+    async (cadastroId: string, texto: string, checklist?: MarcacaoChecklist[]) => {
       definirProcessandoId(cadastroId);
       try {
         const res = await servicoClientes.devolver(
           escritorioId,
           cadastroId,
           texto,
+          checklist,
         );
         emitirMudancaClientes();
         await carregar();
@@ -740,7 +760,6 @@ export function useFilaValidacaoApp(filtros: FiltrosCadastroApp) {
     recarregar: () => void carregar(),
     salvarChecklist,
     aprovar,
-    aprovarLote,
     devolver,
     encerrar,
   };
@@ -794,7 +813,6 @@ export function useConfiguracaoClientes() {
   const { config } = useConfiguracao();
   const escritorioId = config.escritorio.id;
 
-  const [checklistApp, definirChecklistApp] = useState<string[]>([]);
   const [reservaExpressDias, definirReservaExpressDias] = useState<number>(30);
   const [carregando, definirCarregando] = useState(true);
   const [erro, definirErro] = useState<string | null>(null);
@@ -804,7 +822,6 @@ export function useConfiguracaoClientes() {
     definirErro(null);
     try {
       const res = await servicoClientes.obterConfiguracao(escritorioId);
-      definirChecklistApp(res.checklistApp);
       definirReservaExpressDias(res.reservaExpressDias);
     } catch (e) {
       definirErro(
@@ -818,17 +835,6 @@ export function useConfiguracaoClientes() {
   useEffect(() => {
     void carregar();
   }, [carregar]);
-
-  const salvarChecklist = useCallback(
-    async (itens: string[]) => {
-      const res = await servicoClientes.salvarConfiguracao(escritorioId, {
-        checklistApp: itens,
-      });
-      definirChecklistApp(res.checklistApp);
-      return res;
-    },
-    [escritorioId],
-  );
 
   const salvarReservaExpressDias = useCallback(
     async (dias: number) => {
@@ -854,12 +860,10 @@ export function useConfiguracaoClientes() {
   );
 
   return {
-    checklistApp,
     reservaExpressDias,
     carregando,
     erro,
     recarregar: carregar,
-    salvarChecklist,
     salvarReservaExpressDias,
     criarLocalidade,
     atualizarLocalidade,

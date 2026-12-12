@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   Alternador,
@@ -14,18 +14,15 @@ import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import type {
   ParceiroEquipe,
   PayloadSalvarParceiroEquipe,
-  RegiaoApi,
   TipoParceiroEquipe,
 } from '../../../../nucleo/tipos';
 import {
   OPCOES_TIPO_PARCEIRO,
   ROTULO_TIPO_PARCEIRO,
-  filtrarRegioesParaSelecao,
 } from '../servicos/regrasEquipe';
 
 interface PropriedadesCartaoParceiroPessoa {
   parceiro: ParceiroEquipe | null | undefined;
-  regioesDisponiveis: RegiaoApi[];
   podeEditar: boolean;
   aoSalvarParceiro: (
     dados: PayloadSalvarParceiroEquipe,
@@ -34,7 +31,6 @@ interface PropriedadesCartaoParceiroPessoa {
 
 export function CartaoParceiroPessoa({
   parceiro,
-  regioesDisponiveis,
   podeEditar,
   aoSalvarParceiro,
 }: PropriedadesCartaoParceiroPessoa) {
@@ -46,7 +42,6 @@ export function CartaoParceiroPessoa({
   const [tipo, definirTipo] = useState<TipoParceiroEquipe | ''>(
     parceiro?.tipo ?? '',
   );
-  const [regiaoId, definirRegiaoId] = useState(parceiro?.regiaoId ?? '');
   const [ativo, definirAtivo] = useState(parceiro?.ativo ?? true);
   const [erros, definirErros] = useState<Record<string, string>>({});
   const [erroGeral, definirErroGeral] = useState<string | null>(null);
@@ -54,7 +49,6 @@ export function CartaoParceiroPessoa({
 
   function sincronizar(alvo: ParceiroEquipe | null | undefined) {
     definirTipo(alvo?.tipo ?? 'prospectador');
-    definirRegiaoId(alvo?.regiaoId ?? '');
     definirAtivo(alvo?.ativo ?? true);
     definirErros({});
     definirErroGeral(null);
@@ -63,31 +57,6 @@ export function CartaoParceiroPessoa({
   useEffect(() => {
     sincronizar(parceiro);
   }, [parceiro]);
-
-  const opcoesRegiao = useMemo(() => {
-    const filtradas = filtrarRegioesParaSelecao(
-      regioesDisponiveis,
-      parceiro?.regiaoId ? [parceiro.regiaoId] : [],
-    );
-    const lista = filtradas.map((r) => {
-      const base = r.codigo ? `${r.nome} (${r.codigo})` : r.nome;
-      return {
-        valor: r.id,
-        rotulo: r.ativa === false ? `${base} — Inativa` : base,
-      };
-    });
-    if (
-      parceiro?.regiaoId &&
-      parceiro.regiao &&
-      !lista.some((o) => o.valor === parceiro.regiaoId)
-    ) {
-      lista.push({
-        valor: parceiro.regiaoId,
-        rotulo: `${parceiro.regiao} — Inativa`,
-      });
-    }
-    return [{ valor: '', rotulo: 'Nenhuma' }, ...lista];
-  }, [regioesDisponiveis, parceiro?.regiaoId, parceiro?.regiao]);
 
   function abrirEdicao() {
     sincronizar(parceiro);
@@ -113,7 +82,6 @@ export function CartaoParceiroPessoa({
     try {
       await aoSalvarParceiro({
         tipo,
-        regiao_id: regiaoId || null,
         ativo,
       });
       notificar({
@@ -199,19 +167,6 @@ export function CartaoParceiroPessoa({
                 }))}
               />
 
-              <Selecao
-                rotulo="Região"
-                valor={regiaoId}
-                aoMudar={(v) => {
-                  definirRegiaoId(v);
-                  if (erros.regiao_id) {
-                    definirErros((a) => ({ ...a, regiao_id: '' }));
-                  }
-                }}
-                erro={erros.regiao_id}
-                opcoes={opcoesRegiao}
-              />
-
               <div className="sm:col-span-2 pt-1">
                 <Alternador
                   ligado={ativo}
@@ -247,17 +202,11 @@ export function CartaoParceiroPessoa({
         ) : !parceiro ? (
           <p className="text-sm text-texto-suave">Não é parceiro</p>
         ) : (
-          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <dt className="text-xs font-medium text-texto-suave">Tipo</dt>
               <dd className="mt-1 text-sm text-texto">
                 {ROTULO_TIPO_PARCEIRO[parceiro.tipo] ?? parceiro.tipo}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-texto-suave">Região</dt>
-              <dd className="mt-1 text-sm text-texto">
-                {parceiro.regiao || '—'}
               </dd>
             </div>
             <div>
