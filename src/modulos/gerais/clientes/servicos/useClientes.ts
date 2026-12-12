@@ -8,8 +8,10 @@ import type {
   EventoHistoricoCliente,
   FiltrosCadastroApp,
   FiltrosClientes,
+  FiltrosExpressRespostas,
   Localidade,
   NivelGov,
+  RespostaExpress,
   SituacaoGov,
 } from '../tipos';
 import { servicoClientes } from './provedorClientes';
@@ -318,7 +320,78 @@ export function useAcoesCliente() {
     [],
   );
 
-  return { criarCliente, atualizarCliente, verificarCpf, consultarCep };
+  const obterExpressResposta = useCallback(
+    (expressId: string) =>
+      servicoClientes.obterExpressResposta(escritorioId, expressId),
+    [escritorioId],
+  );
+
+  const revelarSenhaExpress = useCallback(
+    async (expressId: string) => {
+      const res = await servicoClientes.revelarSenhaExpress(
+        escritorioId,
+        expressId,
+      );
+      return res.senhaGov;
+    },
+    [escritorioId],
+  );
+
+  return {
+    criarCliente,
+    atualizarCliente,
+    verificarCpf,
+    consultarCep,
+    obterExpressResposta,
+    revelarSenhaExpress,
+  };
+}
+
+export function useContadoresValidacao(habilitado = true) {
+  const { config } = useConfiguracao();
+  const escritorioId = config.escritorio.id;
+  const [emAnalise, definirEmAnalise] = useState(0);
+  const [reservado, definirReservado] = useState(0);
+
+  const atualizar = useCallback(async () => {
+    if (!habilitado) {
+      definirEmAnalise(0);
+      definirReservado(0);
+      return;
+    }
+    const [resApp, resExpress] = await Promise.allSettled([
+      servicoClientes.contarCadastrosApp(escritorioId),
+      servicoClientes.contarExpressRespostas(escritorioId),
+    ]);
+    if (resApp.status === 'fulfilled') {
+      definirEmAnalise(resApp.value.emAnalise);
+    }
+    if (resExpress.status === 'fulfilled') {
+      definirReservado(resExpress.value.reservado);
+    }
+  }, [escritorioId, habilitado]);
+
+  useEffect(() => {
+    if (!habilitado) {
+      definirEmAnalise(0);
+      definirReservado(0);
+      return;
+    }
+    void atualizar();
+    const escutar = () => {
+      void atualizar();
+    };
+    ouvintesMudanca.add(escutar);
+    return () => {
+      ouvintesMudanca.delete(escutar);
+    };
+  }, [atualizar, habilitado]);
+
+  return {
+    emAnalise,
+    reservado,
+    total: emAnalise + reservado,
+  };
 }
 
 export function useContadorPendentesApp(habilitado = true) {
@@ -358,6 +431,172 @@ export function useContadorPendentesApp(habilitado = true) {
   }, [atualizar, habilitado]);
 
   return contagem.emAnalise;
+}
+
+export function useFilaExpressRespostas(filtros: FiltrosExpressRespostas) {
+  const { config } = useConfiguracao();
+  const escritorioId = config.escritorio.id;
+
+  const [respostas, definirRespostas] = useState<RespostaExpress[]>([]);
+  const [carregando, definirCarregando] = useState(true);
+  const [erro, definirErro] = useState<string | null>(null);
+  const [versao, definirVersao] = useState(0);
+
+  const situacao = filtros.situacao ?? 'reservado';
+  const busca = filtros.busca ?? '';
+  const [buscaEfetiva, definirBuscaEfetiva] = useState('');
+
+  useEffect(() => {
+    const temporizador = window.setTimeout(() => {
+      const limpa = busca.trim();
+      const digitos = limpa.replace(/\D/g, '');
+      const pareceCpf = /^[\d.\-\s]+$/.test(limpa);
+      if (!limpa) {
+        definirBuscaEfetiva('');
+      } else if (pareceCpf) {
+        if (digitos.length >= 3) definirBuscaEfetiva(limpa);
+      } else if (limpa.length >= 3) {
+        definirBuscaEfetiva(limpa);
+      }
+    }, 300);
+    return () => window.clearTimeout(temporizador);
+  }, [busca]);
+
+  useEffect(() => {
+    const atualizar = () => definirVersao((v) => v + 1);
+    ouvintesMudanca.add(atualizar);
+    return () => {
+      ouvintesMudanca.delete(atualizar);
+    };
+  }, []);
+
+  const carregar = useCallback(
+    async (signal?: AbortSignal) => {
+      definirCarregando(true);
+      definirErro(null);
+      try {
+        const lista = await servicoClientes.listarExpressRespostas(
+          escritorioId,
+          {
+            situacao,
+            busca: buscaEfetiva || undefined,
+            signal,
+          },
+        );
+        if (signal?.aborted) return;
+        definirRespostas(lista);
+      } catch (e) {
+        if (e instanceof Error && e.name === 'AbortError') return;
+        definirErro(
+          e instanceof Error ? e.message : 'Erro ao carregar respostas',
+        );
+      } finally {
+        if (!signal?.aborted) {
+          definirCarregando(false);
+        }
+      }
+    },
+    [escritorioId, situacao, buscaEfetiva, versao],
+  );
+
+  useEffect(() => {
+    const controlador = new AbortController();
+    void carregar(controlador.signal);
+    return () => controlador.abort();
+  }, [carregar]);
+
+  return {
+    respostas,
+    carregando,
+    erro,
+    recarregar: () => void carregar(),
+  };
+}
+
+export function useDetalheExpressResposta(respostaId: string | null) {
+  const { config } = useConfiguracao();
+  const escritorioId = config.escritorio.id;
+
+  const [resposta, definirResposta] = useState<RespostaExpress | null>(null);
+  const [carregando, definirCarregando] = useState(false);
+  const [erro, definirErro] = useState<string | null>(null);
+
+  const carregar = useCallback(async () => {
+    if (!respostaId) {
+      definirResposta(null);
+      definirCarregando(false);
+      definirErro(null);
+      return;
+    }
+    definirCarregando(true);
+    definirErro(null);
+    try {
+      const detalhe = await servicoClientes.obterExpressResposta(
+        escritorioId,
+        respostaId,
+      );
+      definirResposta(detalhe);
+    } catch (e) {
+      definirErro(
+        e instanceof Error ? e.message : 'Erro ao carregar resposta do Express',
+      );
+    } finally {
+      definirCarregando(false);
+    }
+  }, [escritorioId, respostaId]);
+
+  useEffect(() => {
+    void carregar();
+  }, [carregar]);
+
+  const atualizarRegiao = useCallback(
+    async (regiaoId: string) => {
+      if (!respostaId) throw new Error('Resposta inválida');
+      const atualizada = await servicoClientes.atualizarRegiaoExpressResposta(
+        escritorioId,
+        respostaId,
+        regiaoId,
+      );
+      definirResposta(atualizada);
+      emitirMudancaClientes();
+      return atualizada;
+    },
+    [escritorioId, respostaId],
+  );
+
+  const revelarSenha = useCallback(async () => {
+    if (!respostaId) throw new Error('Resposta inválida');
+    const res = await servicoClientes.revelarSenhaExpress(
+      escritorioId,
+      respostaId,
+    );
+    return res.senhaGov;
+  }, [escritorioId, respostaId]);
+
+  const salvarConferenciaGov = useCallback(
+    async (payload: { nivel: NivelGov; situacao: SituacaoGov }) => {
+      if (!respostaId) throw new Error('Resposta inválida');
+      const atualizada = await servicoClientes.conferirGovExpress(
+        escritorioId,
+        respostaId,
+        payload,
+      );
+      definirResposta(atualizada);
+      emitirMudancaClientes();
+      return atualizada;
+    },
+    [escritorioId, respostaId],
+  );
+
+  return {
+    resposta,
+    carregando,
+    erro,
+    recarregar: carregar,
+    atualizarRegiao,
+    revelarSenha,
+    salvarConferenciaGov,
+  };
 }
 
 export function useFilaValidacaoApp(filtros: FiltrosCadastroApp) {
@@ -556,6 +795,7 @@ export function useConfiguracaoClientes() {
   const escritorioId = config.escritorio.id;
 
   const [checklistApp, definirChecklistApp] = useState<string[]>([]);
+  const [reservaExpressDias, definirReservaExpressDias] = useState<number>(30);
   const [carregando, definirCarregando] = useState(true);
   const [erro, definirErro] = useState<string | null>(null);
 
@@ -565,6 +805,7 @@ export function useConfiguracaoClientes() {
     try {
       const res = await servicoClientes.obterConfiguracao(escritorioId);
       definirChecklistApp(res.checklistApp);
+      definirReservaExpressDias(res.reservaExpressDias);
     } catch (e) {
       definirErro(
         e instanceof Error ? e.message : 'Erro ao carregar configurações',
@@ -580,8 +821,21 @@ export function useConfiguracaoClientes() {
 
   const salvarChecklist = useCallback(
     async (itens: string[]) => {
-      const res = await servicoClientes.salvarConfiguracao(escritorioId, itens);
+      const res = await servicoClientes.salvarConfiguracao(escritorioId, {
+        checklistApp: itens,
+      });
       definirChecklistApp(res.checklistApp);
+      return res;
+    },
+    [escritorioId],
+  );
+
+  const salvarReservaExpressDias = useCallback(
+    async (dias: number) => {
+      const res = await servicoClientes.salvarConfiguracao(escritorioId, {
+        reservaExpressDias: dias,
+      });
+      definirReservaExpressDias(res.reservaExpressDias);
       return res;
     },
     [escritorioId],
@@ -601,10 +855,12 @@ export function useConfiguracaoClientes() {
 
   return {
     checklistApp,
+    reservaExpressDias,
     carregando,
     erro,
     recarregar: carregar,
     salvarChecklist,
+    salvarReservaExpressDias,
     criarLocalidade,
     atualizarLocalidade,
   };

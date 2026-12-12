@@ -119,6 +119,9 @@ export interface Cliente {
   historico?: EventoHistoricoCliente[];
   podeEditar?: boolean;
   podeVerSenha?: boolean;
+  indicadoPorNome?: string;
+  indicadoEm?: string;
+  obs?: string;
   criadoEm: string;
   atualizadoEm?: string;
 }
@@ -138,6 +141,7 @@ export interface DadosFormularioCliente {
   telefone: string;
   telefone2?: string;
   email?: string;
+  obs?: string;
   endereco: EnderecoCliente;
   regiaoId: string;
   localidadeId?: string;
@@ -146,6 +150,9 @@ export interface DadosFormularioCliente {
   senhaGovTexto?: string;
   senhaGovNivel?: NivelGov;
   senhaGovSituacao?: SituacaoGov;
+  expressId?: string;
+  usaSenhaExpress?: boolean;
+  senhaExpressAlterada?: boolean;
 }
 
 export interface RespostaListaClientes {
@@ -155,12 +162,27 @@ export interface RespostaListaClientes {
   porPagina: number;
 }
 
+export interface ReservaExpressCpf {
+  expressId: string;
+  nome: string;
+  telefone?: string;
+  obs?: string | null;
+  indicadoPorNome: string;
+  respondidoEm: string;
+  reservaAte?: string | null;
+  emCadastroNoApp: boolean;
+  temSenha: boolean;
+  govNivel?: NivelGov | null;
+  govSituacao?: SituacaoGov | null;
+}
+
 export interface VerificacaoCpfResposta {
   cliente: null | {
     id: string;
     nome: string;
     visivel: boolean;
   };
+  reserva?: ReservaExpressCpf | null;
 }
 
 export type SituacaoCadastroApp =
@@ -168,6 +190,49 @@ export type SituacaoCadastroApp =
   | 'aprovado'
   | 'devolvido'
   | 'encerrado';
+
+export type SituacaoExpressResposta =
+  | 'reservado'
+  | 'reserva_vencida'
+  | 'sem_reserva'
+  | 'concluido';
+
+export type FiltroSituacaoExpress = SituacaoExpressResposta | 'todas';
+
+export interface MotivoSemReservaExpress {
+  codigo?: string;
+  mensagem: string;
+}
+
+export interface RespostaExpress {
+  id: string;
+  nome: string;
+  cpf: string;
+  telefone: string;
+  obs?: string | null;
+  indicadoPorNome: string;
+  regiaoId?: string | null;
+  regiaoNome?: string | null;
+  respondidoEm: string;
+  reservaAte?: string | null;
+  situacao: SituacaoExpressResposta;
+  emCadastroNoApp: boolean;
+  semReserva?: MotivoSemReservaExpress | null;
+  temSenha: boolean;
+  govNivel?: NivelGov | null;
+  govSituacao?: SituacaoGov | null;
+  govConferido: boolean;
+  clienteId?: string | null;
+}
+
+export interface ContagemExpressRespostas {
+  reservado: number;
+}
+
+export interface FiltrosExpressRespostas {
+  situacao?: FiltroSituacaoExpress;
+  busca?: string;
+}
 
 export interface ItemChecklistApp {
   id: string;
@@ -245,6 +310,12 @@ export interface ResultadoAprovacaoLote {
 
 export interface ConfiguracaoClientesApi {
   checklistApp: string[];
+  reservaExpressDias: number;
+}
+
+export interface PayloadSalvarConfiguracaoClientes {
+  checklistApp?: string[];
+  reservaExpressDias?: number;
 }
 
 export interface FiltrosClientes {

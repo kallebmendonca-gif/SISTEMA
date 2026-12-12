@@ -1,3 +1,4 @@
+import { consultarCep as consultarCepCompartilhado } from '../../../../../design-system';
 import {
   ErroApi,
   requisitarApi,
@@ -16,12 +17,15 @@ import type {
   FiltrosClientes,
   Localidade,
   NivelGov,
+  ReservaExpressCpf,
   RespostaCep,
+  RespostaExpress,
   RespostaListaClientes,
   ResultadoAprovacaoLote,
   ServicoClienteApiItem,
   SexoCliente,
   SituacaoCadastroApp,
+  SituacaoExpressResposta,
   SituacaoGov,
   TipoPendenciaCliente,
   VerificacaoCpfResposta,
@@ -94,7 +98,50 @@ interface ClienteDetalheApiDto extends ClienteListaApiDto {
   historico?: EventoHistoricoBruto[];
   pode_editar?: boolean;
   pode_ver_senha?: boolean;
+  indicado_por_nome?: string | null;
+  indicado_em?: string | null;
+  obs?: string | null;
   atualizado_em?: string | null;
+}
+
+interface ReservaCpfApiDto {
+  express_id: string;
+  nome: string;
+  telefone?: string | null;
+  obs?: string | null;
+  indicado_por_nome: string;
+  respondido_em: string;
+  reserva_ate?: string | null;
+  em_cadastro_no_app?: boolean;
+  tem_senha?: boolean;
+  gov_nivel?: string | null;
+  gov_situacao?: string | null;
+}
+
+interface ExpressRespostaApiDto {
+  id: string;
+  nome: string;
+  cpf: string;
+  telefone?: string | null;
+  obs?: string | null;
+  indicado_por_nome?: string | null;
+  regiao_id?: string | null;
+  regiao_nome?: string | null;
+  respondido_em: string;
+  reserva_ate?: string | null;
+  situacao: string;
+  em_cadastro_no_app?: boolean;
+  sem_reserva?:
+    | {
+        codigo?: string;
+        mensagem?: string;
+      }
+    | string
+    | null;
+  tem_senha?: boolean;
+  gov_nivel?: string | null;
+  gov_situacao?: string | null;
+  cliente_id?: string | null;
 }
 
 interface LocalidadeApiDto {
@@ -177,6 +224,112 @@ function normalizarSituacaoGov(valor?: string | null): SituacaoGov {
   }
   if (valor === 'ok') return 'aprovado';
   return 'aguardando';
+}
+
+function normalizarNivelGovOpcional(valor?: string | null): NivelGov | null {
+  if (
+    valor === 'ouro' ||
+    valor === 'prata' ||
+    valor === 'bronze' ||
+    valor === 'nao_identificado'
+  ) {
+    return valor;
+  }
+  return null;
+}
+
+function normalizarSituacaoGovOpcional(
+  valor?: string | null,
+): SituacaoGov | null {
+  if (
+    valor === 'aguardando' ||
+    valor === 'aprovado' ||
+    valor === 'senha_incorreta' ||
+    valor === '2fa_ativo' ||
+    valor === 'conta_bronze'
+  ) {
+    return valor;
+  }
+  if (valor === 'ok') return 'aprovado';
+  return null;
+}
+
+function normalizarSituacaoExpress(
+  valor?: string | null,
+): SituacaoExpressResposta {
+  if (
+    valor === 'reservado' ||
+    valor === 'reserva_vencida' ||
+    valor === 'sem_reserva' ||
+    valor === 'concluido'
+  ) {
+    return valor;
+  }
+  return 'reservado';
+}
+
+export function mapearRespostaExpressApi(
+  dto: ExpressRespostaApiDto,
+): RespostaExpress {
+  const govNivel = normalizarNivelGovOpcional(dto.gov_nivel);
+  const govSituacao = normalizarSituacaoGovOpcional(dto.gov_situacao);
+  const govConferido = Boolean(govNivel || govSituacao);
+
+  let semReserva: RespostaExpress['semReserva'] = null;
+  if (dto.sem_reserva) {
+    if (typeof dto.sem_reserva === 'string') {
+      semReserva = { mensagem: dto.sem_reserva };
+    } else if (
+      typeof dto.sem_reserva === 'object' &&
+      typeof dto.sem_reserva.mensagem === 'string' &&
+      dto.sem_reserva.mensagem.trim()
+    ) {
+      semReserva = {
+        codigo: dto.sem_reserva.codigo,
+        mensagem: dto.sem_reserva.mensagem.trim(),
+      };
+    }
+  }
+
+  return {
+    id: dto.id,
+    nome: dto.nome,
+    cpf: formatarCpf(dto.cpf),
+    telefone: dto.telefone ? formatarTelefone(dto.telefone) : '',
+    obs: dto.obs ?? null,
+    indicadoPorNome: dto.indicado_por_nome?.trim() || '—',
+    regiaoId: dto.regiao_id ?? null,
+    regiaoNome: dto.regiao_nome ?? null,
+    respondidoEm: dto.respondido_em,
+    reservaAte: dto.reserva_ate ?? null,
+    situacao: normalizarSituacaoExpress(dto.situacao),
+    emCadastroNoApp: Boolean(dto.em_cadastro_no_app),
+    semReserva,
+    temSenha: Boolean(dto.tem_senha),
+    govNivel,
+    govSituacao,
+    govConferido,
+    clienteId: dto.cliente_id ?? null,
+  };
+}
+
+function mapearReservaCpfApi(
+  dto?: ReservaCpfApiDto | null,
+): ReservaExpressCpf | null {
+  if (!dto || !dto.express_id) return null;
+  return {
+    expressId: dto.express_id,
+    nome: dto.nome ?? '',
+    telefone: dto.telefone ? formatarTelefone(dto.telefone) : undefined,
+    obs: dto.obs ?? null,
+    indicadoPorNome: dto.indicado_por_nome ?? '',
+    respondidoEm: dto.respondido_em ?? '',
+    reservaAte: dto.reserva_ate ?? null,
+    emCadastroNoApp: Boolean(dto.em_cadastro_no_app),
+    temSenha: Boolean(dto.tem_senha),
+    govNivel: normalizarNivelGovOpcional(dto.gov_nivel),
+    govSituacao: normalizarSituacaoGovOpcional(dto.gov_situacao),
+  };
 }
 
 function normalizarPendencias(lista?: string[] | null): TipoPendenciaCliente[] {
@@ -382,6 +535,9 @@ export function mapearClienteDetalheApi(
       typeof dto.pode_editar === 'boolean' ? dto.pode_editar : undefined,
     podeVerSenha:
       typeof dto.pode_ver_senha === 'boolean' ? dto.pode_ver_senha : undefined,
+    indicadoPorNome: lerTexto(dto.indicado_por_nome, extras.indicado_por_nome),
+    indicadoEm: lerTexto(dto.indicado_em, extras.indicado_em),
+    obs: lerTexto(dto.obs, extras.obs),
     atualizadoEm: dto.atualizado_em ?? undefined,
   };
 }
@@ -590,12 +746,28 @@ export function montarPayloadCriacaoCliente(
     payload.cidade = dados.endereco.cidade.trim();
   }
   if (dados.endereco?.uf?.trim()) payload.uf = dados.endereco.uf.trim();
+  if (dados.obs?.trim()) payload.obs = dados.obs.trim();
 
-  payload.senha_gov = {
-    senha: dados.senhaGovTexto ?? '',
-    nivel: dados.senhaGovNivel ?? 'nao_identificado',
-    situacao: dados.senhaGovSituacao ?? 'aguardando',
-  };
+  if (dados.expressId) {
+    payload.express_id = dados.expressId;
+  }
+
+  if (dados.expressId && dados.usaSenhaExpress) {
+    const senhaGovObj: Record<string, string> = {
+      nivel: dados.senhaGovNivel ?? 'nao_identificado',
+      situacao: dados.senhaGovSituacao ?? 'aguardando',
+    };
+    if (dados.senhaExpressAlterada && (dados.senhaGovTexto ?? '').length > 0) {
+      senhaGovObj.senha = dados.senhaGovTexto ?? '';
+    }
+    payload.senha_gov = senhaGovObj;
+  } else {
+    payload.senha_gov = {
+      senha: dados.senhaGovTexto ?? '',
+      nivel: dados.senhaGovNivel ?? 'nao_identificado',
+      situacao: dados.senhaGovSituacao ?? 'aguardando',
+    };
+  }
 
   return payload;
 }
@@ -686,6 +858,8 @@ export function montarPayloadAlteracoesCliente(
     alteracoes.localidade_id = dados.localidadeId || null;
   }
 
+  compararTexto('obs', dados.obs, anterior.obs);
+
   if (ativoNovo !== (anterior.situacao !== 'inativo')) {
     alteracoes.ativo = ativoNovo;
   }
@@ -747,13 +921,15 @@ export const servicoClientesApi: ServicoClientes = {
   async verificarCpf(_escritorioId, cpf) {
     const digitos = limparCpf(cpf);
     if (digitos.length !== 11) {
-      return { cliente: null };
+      return { cliente: null, reserva: null };
     }
-    const resposta = await requisitarApi<VerificacaoCpfResposta>(
-      `/clientes/cpf/${encodeURIComponent(digitos)}`,
-    );
+    const resposta = await requisitarApi<{
+      cliente?: VerificacaoCpfResposta['cliente'];
+      reserva?: ReservaCpfApiDto | null;
+    }>(`/clientes/cpf/${encodeURIComponent(digitos)}`);
     return {
       cliente: resposta?.cliente ?? null,
+      reserva: mapearReservaCpfApi(resposta?.reserva),
     };
   },
 
@@ -989,58 +1165,123 @@ export const servicoClientesApi: ServicoClientes = {
     );
   },
 
-  async obterConfiguracao(_escritorioId) {
-    const resposta = await requisitarApi<{ checklist_app?: string[] }>(
-      '/configuracao/clientes',
+  async contarExpressRespostas(_escritorioId) {
+    const resposta = await requisitarApi<{ reservado?: number }>(
+      '/express-respostas/contagem',
     );
+    return {
+      reservado:
+        typeof resposta?.reservado === 'number' ? resposta.reservado : 0,
+    };
+  },
+
+  async listarExpressRespostas(_escritorioId, filtros) {
+    const params = new URLSearchParams();
+    params.set('situacao', filtros?.situacao || 'reservado');
+    if (filtros?.busca?.trim()) {
+      params.set('busca', filtros.busca.trim());
+    }
+    const resposta = await requisitarApi<{
+      respostas?: ExpressRespostaApiDto[];
+    }>(`/express-respostas?${params.toString()}`, {
+      signal: filtros?.signal,
+    });
+    const lista = Array.isArray(resposta?.respostas) ? resposta.respostas : [];
+    return lista.map(mapearRespostaExpressApi);
+  },
+
+  async obterExpressResposta(_escritorioId, respostaId) {
+    try {
+      const resposta = await requisitarApi<{ resposta?: ExpressRespostaApiDto }>(
+        `/express-respostas/${encodeURIComponent(respostaId)}`,
+      );
+      if (!resposta?.resposta) return null;
+      return mapearRespostaExpressApi(resposta.resposta);
+    } catch (erro) {
+      if (erro instanceof ErroApi && erro.status === 404) {
+        return null;
+      }
+      throw erro;
+    }
+  },
+
+  async atualizarRegiaoExpressResposta(_escritorioId, respostaId, regiaoId) {
+    const resposta = await requisitarApi<{ resposta: ExpressRespostaApiDto }>(
+      `/express-respostas/${encodeURIComponent(respostaId)}`,
+      {
+        metodo: 'PATCH',
+        corpo: { regiao_id: regiaoId },
+      },
+    );
+    return mapearRespostaExpressApi(resposta.resposta);
+  },
+
+  async revelarSenhaExpress(_escritorioId, respostaId) {
+    const resposta = await requisitarApi<{ senha_gov: string }>(
+      `/express-respostas/${encodeURIComponent(respostaId)}/senha-gov/revelar`,
+      { metodo: 'POST' },
+    );
+    return { senhaGov: resposta.senha_gov };
+  },
+
+  async conferirGovExpress(_escritorioId, respostaId, payload) {
+    const resposta = await requisitarApi<{ resposta: ExpressRespostaApiDto }>(
+      `/express-respostas/${encodeURIComponent(respostaId)}/gov`,
+      {
+        metodo: 'PATCH',
+        corpo: {
+          nivel: payload.nivel,
+          situacao: payload.situacao,
+        },
+      },
+    );
+    return mapearRespostaExpressApi(resposta.resposta);
+  },
+
+  async obterConfiguracao(_escritorioId) {
+    const resposta = await requisitarApi<{
+      checklist_app?: string[];
+      reserva_express_dias?: number;
+    }>('/configuracao/clientes');
     return {
       checklistApp: Array.isArray(resposta?.checklist_app)
         ? resposta.checklist_app
         : [],
+      reservaExpressDias:
+        typeof resposta?.reserva_express_dias === 'number'
+          ? resposta.reserva_express_dias
+          : 30,
     };
   },
 
-  async salvarConfiguracao(_escritorioId, checklistApp) {
-    const resposta = await requisitarApi<{ checklist_app?: string[] }>(
-      '/configuracao/clientes',
-      {
-        metodo: 'PUT',
-        corpo: { checklist_app: checklistApp },
-      },
-    );
+  async salvarConfiguracao(_escritorioId, payload) {
+    const corpo: Record<string, unknown> = {};
+    if (payload.checklistApp !== undefined) {
+      corpo.checklist_app = payload.checklistApp;
+    }
+    if (payload.reservaExpressDias !== undefined) {
+      corpo.reserva_express_dias = payload.reservaExpressDias;
+    }
+
+    const resposta = await requisitarApi<{
+      checklist_app?: string[];
+      reserva_express_dias?: number;
+    }>('/configuracao/clientes', {
+      metodo: 'PUT',
+      corpo,
+    });
     return {
       checklistApp: Array.isArray(resposta?.checklist_app)
         ? resposta.checklist_app
-        : checklistApp,
+        : (payload.checklistApp ?? []),
+      reservaExpressDias:
+        typeof resposta?.reserva_express_dias === 'number'
+          ? resposta.reserva_express_dias
+          : (payload.reservaExpressDias ?? 30),
     };
   },
 
   async consultarCep(cep) {
-    const digitos = cep.replace(/\D/g, '');
-    if (digitos.length !== 8) return null;
-    try {
-      const resposta = await fetch(
-        `https://viacep.com.br/ws/${digitos}/json/`,
-      );
-      if (!resposta.ok) return null;
-      const dados = (await resposta.json()) as {
-        erro?: boolean;
-        cep?: string;
-        logradouro?: string;
-        bairro?: string;
-        localidade?: string;
-        uf?: string;
-      };
-      if (dados.erro) return null;
-      return {
-        cep: formatarCep(dados.cep ?? digitos),
-        logradouro: dados.logradouro ?? '',
-        bairro: dados.bairro ?? '',
-        cidade: dados.localidade ?? '',
-        uf: dados.uf ?? '',
-      };
-    } catch {
-      return null;
-    }
+    return consultarCepCompartilhado(cep);
   },
 };

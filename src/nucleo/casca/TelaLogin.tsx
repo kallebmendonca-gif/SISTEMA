@@ -12,6 +12,7 @@ import {
 import { useAcessos } from '../acessos';
 import { useConfiguracao } from '../configuracao';
 import { useNavegacao } from '../navegacao';
+import { ErroApi } from '../servicos/api/clienteApi';
 
 export function TelaLogin() {
   const { tema, modo, alternarModo } = useConfiguracao();
@@ -19,29 +20,43 @@ export function TelaLogin() {
   const { irPara } = useNavegacao();
   const { notificar } = useAviso();
 
-  const [email, definirEmail] = useState('');
+  const [login, definirLogin] = useState('');
   const [senha, definirSenha] = useState('');
   const [enviando, definirEnviando] = useState(false);
   const [erro, definirErro] = useState<string | null>(null);
+  const [errosCampos, definirErrosCampos] = useState<Record<string, string>>(
+    {},
+  );
 
   async function aoEnviar(evento: FormEvent) {
     evento.preventDefault();
-    const emailLimpo = email.trim();
-    if (!emailLimpo || !senha) {
-      definirErro('Informe e-mail e senha.');
+    const loginLimpo = login.trim();
+    if (!loginLimpo || !senha) {
+      definirErro('Informe e-mail ou CPF e senha.');
       return;
     }
 
     definirEnviando(true);
     definirErro(null);
+    definirErrosCampos({});
     try {
-      await entrar(emailLimpo, senha);
-      irPara('/');
+      const resultado = await entrar(loginLimpo, senha);
+      if (!resultado.trocarSenha) {
+        irPara('/');
+      }
     } catch (e) {
-      const mensagem =
-        e instanceof Error ? e.message : 'Não foi possível entrar.';
-      definirErro(mensagem);
-      notificar({ tom: 'perigo', titulo: mensagem });
+      if (e instanceof ErroApi) {
+        if (e.campos) {
+          definirErrosCampos(e.campos);
+        }
+        definirErro(e.mensagem);
+        notificar({ tom: 'perigo', titulo: e.mensagem });
+      } else {
+        const mensagem =
+          e instanceof Error ? e.message : 'Não foi possível entrar.';
+        definirErro(mensagem);
+        notificar({ tom: 'perigo', titulo: mensagem });
+      }
     } finally {
       definirEnviando(false);
     }
@@ -72,18 +87,28 @@ export function TelaLogin() {
           <Cartao>
             <CabecalhoCartao titulo="Entrar" />
             <CorpoCartao>
-              <form onSubmit={(e) => void aoEnviar(e)} className="space-y-4">
+              <form
+                onSubmit={(e) => void aoEnviar(e)}
+                noValidate
+                className="space-y-4"
+              >
                 <Campo
-                  rotulo="E-mail"
-                  tipo="email"
+                  rotulo="E-mail ou CPF"
+                  tipo="texto"
+                  caixa="livre"
+                  removerEspacos
                   obrigatorio
-                  autoComplete="email"
-                  valor={email}
+                  autoComplete="username"
+                  valor={login}
                   aoMudar={(v) => {
-                    definirEmail(v);
+                    definirLogin(v);
                     if (erro) definirErro(null);
+                    if (errosCampos.login) {
+                      definirErrosCampos((atual) => ({ ...atual, login: '' }));
+                    }
                   }}
-                  placeholder="nome@escritorio.com.br"
+                  erro={errosCampos.login}
+                  placeholder="nome@escritorio.com.br ou 000.000.000-00"
                 />
 
                 <Campo
@@ -95,7 +120,11 @@ export function TelaLogin() {
                   aoMudar={(v) => {
                     definirSenha(v);
                     if (erro) definirErro(null);
+                    if (errosCampos.senha) {
+                      definirErrosCampos((atual) => ({ ...atual, senha: '' }));
+                    }
                   }}
+                  erro={errosCampos.senha}
                   placeholder="Digite sua senha"
                 />
 

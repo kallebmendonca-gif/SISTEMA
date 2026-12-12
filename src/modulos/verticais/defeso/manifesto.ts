@@ -54,6 +54,7 @@ export const manifestoDefeso: ManifestoModulo = {
     { chave: 'defeso:pagamento:ver', rotulo: 'Visualizar valores a pagar e parcelas' },
     { chave: 'defeso:campanha:ver', rotulo: 'Acessar painel e abas de campanha' },
     { chave: 'defeso:config:editar', rotulo: 'Criar ciclos e configurar campanha do Defeso' },
+    { chave: 'app:cadastro:enviar', rotulo: 'Usar o aplicativo de cadastro' },
   ],
   rotas: [
     {

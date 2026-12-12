@@ -13,6 +13,10 @@ export const manifestoRh: ManifestoModulo = {
   dependeDe: [],
   permissoes: [
     { chave: 'rh:equipe:ver', rotulo: 'Ver lista e ficha da equipe' },
+    {
+      chave: 'rh:equipe:editar',
+      rotulo: 'Cadastrar e editar pessoas da equipe',
+    },
     { chave: 'rh:acesso:ver', rotulo: 'Ver vínculo de acesso ao sistema' },
     { chave: 'rh:acesso:editar', rotulo: 'Ligar ou desligar acesso ao sistema' },
     { chave: 'rh:servidor:ver', rotulo: 'Ver vínculo de acesso ao servidor' },

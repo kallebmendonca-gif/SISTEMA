@@ -3,12 +3,16 @@ import type {
   Cliente,
   ConfiguracaoClientesApi,
   ContagemCadastrosApp,
+  ContagemExpressRespostas,
   DadosFormularioCliente,
   FiltrosCadastroApp,
   FiltrosClientes,
+  FiltrosExpressRespostas,
   Localidade,
   NivelGov,
+  PayloadSalvarConfiguracaoClientes,
   RespostaCep,
+  RespostaExpress,
   RespostaListaClientes,
   ResultadoAprovacaoLote,
   SituacaoGov,
@@ -115,11 +119,42 @@ export interface ServicoClientes {
     texto: string,
   ): Promise<{ situacao: string }>;
 
+  contarExpressRespostas(
+    escritorioId: string,
+  ): Promise<ContagemExpressRespostas>;
+
+  listarExpressRespostas(
+    escritorioId: string,
+    filtros?: FiltrosExpressRespostas & { signal?: AbortSignal },
+  ): Promise<RespostaExpress[]>;
+
+  obterExpressResposta(
+    escritorioId: string,
+    respostaId: string,
+  ): Promise<RespostaExpress | null>;
+
+  atualizarRegiaoExpressResposta(
+    escritorioId: string,
+    respostaId: string,
+    regiaoId: string,
+  ): Promise<RespostaExpress>;
+
+  revelarSenhaExpress(
+    escritorioId: string,
+    respostaId: string,
+  ): Promise<{ senhaGov: string }>;
+
+  conferirGovExpress(
+    escritorioId: string,
+    respostaId: string,
+    payload: { nivel: NivelGov; situacao: SituacaoGov },
+  ): Promise<RespostaExpress>;
+
   obterConfiguracao(escritorioId: string): Promise<ConfiguracaoClientesApi>;
 
   salvarConfiguracao(
     escritorioId: string,
-    checklistApp: string[],
+    payload: PayloadSalvarConfiguracaoClientes,
   ): Promise<ConfiguracaoClientesApi>;
 
   consultarCep(cep: string): Promise<RespostaCep | null>;

@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useParams } from 'react-router';
-import { Botao, Campo, Icone, juntarClasses } from '../../../../design-system';
+import {
+  AreaTexto,
+  Botao,
+  Campo,
+  Icone,
+  juntarClasses,
+} from '../../../../design-system';
 import {
   LIMITE_NOME_EXPRESS,
   LIMITE_OBS_EXPRESS,
   montarPayloadExpress,
-  normalizarNomeMaiusculo,
   primeiroCampoComErro,
   validarCampoExpress,
   validarFormularioExpress,
@@ -44,7 +49,6 @@ const VALORES_INICIAIS: ValoresFormularioExpress = {
 export function TelaCadastroExpress() {
   const { token = '' } = useParams<{ token: string }>();
   const idObs = useId();
-  const idObsErro = `${idObs}-erro`;
 
   const [estado, definirEstado] = useState<EstadoTelaExpress>('carregando');
   const [nomeEscritorio, definirNomeEscritorio] = useState('');
@@ -352,12 +356,16 @@ export function TelaCadastroExpress() {
               <Campo
                 inputRef={refNome}
                 rotulo="Nome completo"
+                tipo="nome"
                 obrigatorio
                 valor={valores.nome}
-                aoMudar={(v) => atualizarCampo('nome', normalizarNomeMaiusculo(v))}
+                aoMudar={(v) =>
+                  atualizarCampo('nome', v.slice(0, LIMITE_NOME_EXPRESS))
+                }
                 onBlur={() => validarAoSair('nome')}
                 erro={erros.nome}
                 maxLength={LIMITE_NOME_EXPRESS}
+                maxCaracteres={LIMITE_NOME_EXPRESS}
                 autoComplete="name"
                 autoCapitalize="characters"
                 placeholder="Nome e sobrenome"
@@ -421,38 +429,21 @@ export function TelaCadastroExpress() {
                     {valores.obs.length}/{LIMITE_OBS_EXPRESS}
                   </span>
                 </div>
-                <textarea
-                  ref={refObs}
+                <AreaTexto
+                  textareaRef={refObs}
                   id={idObs}
-                  rows={3}
+                  linhas={3}
                   maxLength={LIMITE_OBS_EXPRESS}
-                  value={valores.obs}
-                  onChange={(e) =>
-                    atualizarCampo(
-                      'obs',
-                      e.target.value.slice(0, LIMITE_OBS_EXPRESS),
-                    )
+                  maxCaracteres={LIMITE_OBS_EXPRESS}
+                  valor={valores.obs}
+                  aoMudar={(v) =>
+                    atualizarCampo('obs', v.slice(0, LIMITE_OBS_EXPRESS))
                   }
                   onBlur={() => validarAoSair('obs')}
                   disabled={enviando}
-                  aria-invalid={erros.obs ? true : undefined}
-                  aria-describedby={erros.obs ? idObsErro : undefined}
+                  erro={erros.obs}
                   placeholder="Alguma informação adicional, se quiser"
-                  className={juntarClasses(
-                    'w-full rounded-padrao bg-superficie px-3 py-2 text-sm text-texto placeholder:text-texto-suave',
-                    'border transition-colors duration-150 resize-y min-h-[84px]',
-                    erros.obs
-                      ? 'border-perigo'
-                      : 'border-borda-forte hover:border-primaria/60',
-                    'focus:border-primaria focus:outline-none',
-                    'disabled:bg-superficie-elevada disabled:opacity-60 disabled:cursor-not-allowed',
-                  )}
                 />
-                {erros.obs && (
-                  <p id={idObsErro} role="alert" className="text-xs text-perigo">
-                    {erros.obs}
-                  </p>
-                )}
               </div>
 
               <div className="pt-1">

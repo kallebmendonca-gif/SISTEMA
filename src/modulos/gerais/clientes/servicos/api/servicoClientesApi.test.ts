@@ -8,6 +8,10 @@ import {
 } from '../../../../../nucleo/servicos/api/clienteApi';
 import type { Cliente, DadosFormularioCliente } from '../../tipos';
 import {
+  formatarEventoHistorico,
+  reservaPrestesAVencer,
+} from '../codigosClientes';
+import {
   montarPayloadAlteracoesCliente,
   montarPayloadCriacaoCliente,
   servicoClientesApi,
@@ -70,6 +74,61 @@ test('montarPayloadCriacaoCliente envia campos planos sem forcar maiusculas e co
   assert.deepEqual(payload.senha_gov, {
     senha: 'Segredo@123',
     nivel: 'nao_identificado',
+    situacao: 'aguardando',
+  });
+});
+
+test('montarPayloadCriacaoCliente com Express omite senha_gov.senha quando nao alterada e envia quando alterada', () => {
+  const semAlterar = montarPayloadCriacaoCliente({
+    nome: 'MARIA PESCADORA',
+    cpf: '529.982.247-25',
+    telefone: '(91) 98888-7777',
+    obs: 'Atendimento na comunidade',
+    alfabetizado: true,
+    endereco: { ...END_VAZIO },
+    regiaoId: 'reg-1',
+    localidadeId: 'loc-1',
+    situacao: 'ativo',
+    expressId: 'exp-1',
+    usaSenhaExpress: true,
+    senhaExpressAlterada: false,
+    senhaGovTexto: '',
+    senhaGovNivel: 'ouro',
+    senhaGovSituacao: 'aprovado',
+  });
+
+  assert.equal(semAlterar.express_id, 'exp-1');
+  assert.equal(semAlterar.obs, 'Atendimento na comunidade');
+  assert.deepEqual(semAlterar.senha_gov, {
+    nivel: 'ouro',
+    situacao: 'aprovado',
+  });
+  assert.equal(
+    'senha' in (semAlterar.senha_gov as Record<string, unknown>),
+    false,
+  );
+
+  const alterada = montarPayloadCriacaoCliente({
+    nome: 'MARIA PESCADORA',
+    cpf: '529.982.247-25',
+    telefone: '(91) 98888-7777',
+    alfabetizado: true,
+    endereco: { ...END_VAZIO },
+    regiaoId: 'reg-1',
+    localidadeId: 'loc-1',
+    situacao: 'ativo',
+    expressId: 'exp-1',
+    usaSenhaExpress: true,
+    senhaExpressAlterada: true,
+    senhaGovTexto: 'NovaSenha#2026',
+    senhaGovNivel: 'prata',
+    senhaGovSituacao: 'aguardando',
+  });
+
+  assert.equal(alterada.express_id, 'exp-1');
+  assert.deepEqual(alterada.senha_gov, {
+    senha: 'NovaSenha#2026',
+    nivel: 'prata',
     situacao: 'aguardando',
   });
 });
@@ -212,11 +271,21 @@ test('servicoClientesApi executa lista paginada, busca CPF, checklist, aprovacao
       }
 
       if (method === 'GET' && url.endsWith('/configuracao/clientes')) {
-        return jsonResp(200, { checklist_app: ['CPF confere', 'RG legível'] });
+        return jsonResp(200, {
+          checklist_app: ['CPF confere', 'RG legível'],
+          reserva_express_dias: 30,
+        });
       }
 
       if (method === 'PUT' && url.endsWith('/configuracao/clientes')) {
-        return jsonResp(200, { checklist_app: ['CPF confere', 'RG legível', 'Gov OK'] });
+        const b = body as {
+          checklist_app?: string[];
+          reserva_express_dias?: number;
+        };
+        return jsonResp(200, {
+          checklist_app: b.checklist_app ?? ['CPF confere', 'RG legível'],
+          reserva_express_dias: b.reserva_express_dias ?? 30,
+        });
       }
 
       return jsonResp(404, { erro: { codigo: '404', mensagem: 'Not found' } });
@@ -297,13 +366,205 @@ test('servicoClientesApi executa lista paginada, busca CPF, checklist, aprovacao
 
   const cfg = await servicoClientesApi.obterConfiguracao('esc-1');
   assert.deepEqual(cfg.checklistApp, ['CPF confere', 'RG legível']);
+  assert.equal(cfg.reservaExpressDias, 30);
 
-  const cfgSalva = await servicoClientesApi.salvarConfiguracao('esc-1', [
-    'CPF confere',
-    'RG legível',
-    'Gov OK',
-  ]);
+  const cfgSalva = await servicoClientesApi.salvarConfiguracao('esc-1', {
+    checklistApp: ['CPF confere', 'RG legível', 'Gov OK'],
+  });
   assert.equal(cfgSalva.checklistApp.length, 3);
+  assert.deepEqual(
+    requisicoes.filter((r) => r.method === 'PUT' && r.url.endsWith('/configuracao/clientes'))[0]?.body,
+    { checklist_app: ['CPF confere', 'RG legível', 'Gov OK'] },
+  );
+
+  const cfgDias = await servicoClientesApi.salvarConfiguracao('esc-1', {
+    reservaExpressDias: 45,
+  });
+  assert.equal(cfgDias.reservaExpressDias, 45);
+  assert.deepEqual(
+    requisicoes.filter((r) => r.method === 'PUT' && r.url.endsWith('/configuracao/clientes'))[1]?.body,
+    { reserva_express_dias: 45 },
+  );
 
   resetarAmbienteClienteApi();
 });
+
+test('servicoClientesApi cobre endpoints de Express e reserva automatica na verificacao de CPF', async () => {
+  const requisicoes: Array<{ url: string; method: string; body?: unknown }> =
+    [];
+  const storage = criarStorageMemoria();
+
+  const respostaBase = {
+    id: 'exp-10',
+    situacao: 'reservado',
+    nome: 'ANTONIO RIBEIRO',
+    cpf: '52998224725',
+    telefone: '91981112222',
+    obs: 'Mora perto do porto',
+    regiao_id: 'reg-1',
+    regiao_nome: 'PARÁ',
+    indicado_por: 'usr-9',
+    indicado_por_nome: 'CARLOS PROSPECTADOR',
+    respondido_em: '2026-06-01T14:30:00Z',
+    reserva_ate: '2026-07-01T14:30:00Z',
+    tem_senha: true,
+    gov_nivel: null,
+    gov_situacao: null,
+    em_cadastro_no_app: true,
+    cliente_id: null,
+    sem_reserva: null,
+  };
+
+  configurarAmbienteClienteApi({
+    urlBase: 'https://api.teste.local/web/v1',
+    storage,
+    fetch: async (input, init) => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      requisicoes.push({ url, method, body });
+
+      if (method === 'GET' && url.endsWith('/express-respostas/contagem')) {
+        return jsonResp(200, { reservado: 3 });
+      }
+      if (method === 'GET' && url.includes('/express-respostas?situacao=reservado&busca=antonio')) {
+        return jsonResp(200, { respostas: [respostaBase] });
+      }
+      if (method === 'GET' && url.endsWith('/express-respostas/exp-10')) {
+        return jsonResp(200, { resposta: respostaBase });
+      }
+      if (method === 'PATCH' && url.endsWith('/express-respostas/exp-10')) {
+        return jsonResp(200, {
+          resposta: {
+            ...respostaBase,
+            regiao_id: (body as { regiao_id: string }).regiao_id,
+            regiao_nome: 'MARANHÃO',
+          },
+        });
+      }
+      if (method === 'POST' && url.endsWith('/express-respostas/exp-10/senha-gov/revelar')) {
+        return jsonResp(200, { senha_gov: 'Pescador@2026' });
+      }
+      if (method === 'PATCH' && url.endsWith('/express-respostas/exp-10/gov')) {
+        const b = body as { nivel: string; situacao: string };
+        return jsonResp(200, {
+          resposta: {
+            ...respostaBase,
+            gov_nivel: b.nivel,
+            gov_situacao: b.situacao,
+          },
+        });
+      }
+      if (method === 'GET' && url.endsWith('/clientes/cpf/52998224725')) {
+        return jsonResp(200, {
+          cliente: null,
+          reserva: {
+            express_id: 'exp-10',
+            nome: 'ANTONIO RIBEIRO',
+            telefone: '91981112222',
+            obs: 'Mora perto do porto',
+            indicado_por_nome: 'CARLOS PROSPECTADOR',
+            respondido_em: '2026-06-01T14:30:00Z',
+            reserva_ate: '2026-07-01T14:30:00Z',
+            em_cadastro_no_app: true,
+            tem_senha: true,
+            gov_nivel: 'ouro',
+            gov_situacao: 'aprovado',
+          },
+        });
+      }
+      return jsonResp(404, { erro: { codigo: '404', mensagem: 'Not found' } });
+    },
+  });
+
+  salvarSessaoArmazenada({
+    access_token: 'tok-ok',
+    refresh_token: 'ref-ok',
+    expira_em: Math.floor((Date.now() + 3_600_000) / 1000),
+  });
+
+  const contagem = await servicoClientesApi.contarExpressRespostas('esc-1');
+  assert.deepEqual(contagem, { reservado: 3 });
+
+  const lista = await servicoClientesApi.listarExpressRespostas('esc-1', {
+    situacao: 'reservado',
+    busca: 'antonio',
+  });
+  assert.equal(lista.length, 1);
+  assert.equal(lista[0].cpf, '529.982.247-25');
+  assert.equal(lista[0].telefone, '(91) 98111-2222');
+  assert.equal(lista[0].emCadastroNoApp, true);
+  assert.equal(lista[0].indicadoPorNome, 'CARLOS PROSPECTADOR');
+
+  const detalhe = await servicoClientesApi.obterExpressResposta('esc-1', 'exp-10');
+  assert.ok(detalhe);
+  assert.equal(detalhe.obs, 'Mora perto do porto');
+
+  const regAtualizada = await servicoClientesApi.atualizarRegiaoExpressResposta(
+    'esc-1',
+    'exp-10',
+    'reg-2',
+  );
+  assert.equal(regAtualizada.regiaoId, 'reg-2');
+  assert.equal(regAtualizada.regiaoNome, 'MARANHÃO');
+
+  const senha = await servicoClientesApi.revelarSenhaExpress('esc-1', 'exp-10');
+  assert.equal(senha.senhaGov, 'Pescador@2026');
+
+  const govConferido = await servicoClientesApi.conferirGovExpress('esc-1', 'exp-10', {
+    nivel: 'ouro',
+    situacao: 'aprovado',
+  });
+  assert.equal(govConferido.govNivel, 'ouro');
+  assert.equal(govConferido.govSituacao, 'aprovado');
+
+  const cpfComReserva = await servicoClientesApi.verificarCpf(
+    'esc-1',
+    '529.982.247-25',
+  );
+  assert.equal(cpfComReserva.cliente, null);
+  assert.equal(cpfComReserva.reserva?.expressId, 'exp-10');
+  assert.equal(cpfComReserva.reserva?.indicadoPorNome, 'CARLOS PROSPECTADOR');
+  assert.equal(cpfComReserva.reserva?.temSenha, true);
+  assert.equal(cpfComReserva.reserva?.emCadastroNoApp, true);
+  assert.equal(cpfComReserva.reserva?.govNivel, 'ouro');
+
+  resetarAmbienteClienteApi();
+});
+
+test('reservaPrestesAVencer e formatarEventoHistorico tratam prazos e eventos do Express', () => {
+  const agora = new Date('2026-06-10T12:00:00Z');
+  assert.equal(reservaPrestesAVencer('2026-06-14T12:00:00Z', agora), true);
+  assert.equal(reservaPrestesAVencer('2026-06-15T12:00:00Z', agora), true);
+  assert.equal(reservaPrestesAVencer('2026-06-16T12:00:00Z', agora), false);
+  assert.equal(reservaPrestesAVencer(null, agora), false);
+
+  const evConcluir = formatarEventoHistorico(
+    'cli-1',
+    { acao: 'concluir', entidade: 'express', em: '2026-06-10T12:00:00Z', autor: 'Ana' },
+    0,
+  );
+  assert.equal(evConcluir.titulo, 'Reserva do Express concluída');
+
+  const evConferir = formatarEventoHistorico(
+    'cli-1',
+    {
+      acao: 'conferir_gov',
+      entidade: 'express',
+      dados: { nivel: 'ouro', situacao: 'aprovado' },
+      em: '2026-06-10T12:01:00Z',
+      autor: 'Ana',
+    },
+    1,
+  );
+  assert.equal(evConferir.titulo, 'Conta gov.br conferida');
+  assert.ok(evConferir.detalhe?.includes('Nível gov.br: Ouro'));
+
+  const evRevelar = formatarEventoHistorico(
+    'cli-1',
+    { acao: 'revelar_senha', entidade: 'express', em: '2026-06-10T12:02:00Z', autor: 'Ana' },
+    2,
+  );
+  assert.equal(evRevelar.titulo, 'Senha do Express visualizada');
+});
+

@@ -7,6 +7,7 @@ export function useNavegacao() {
 
   return {
     caminhoAtual: localizacao.pathname,
+    buscaAtual: localizacao.search,
     irPara: (caminho: string) => navegar(caminho),
     voltar: () => navegar(-1),
   };

@@ -1,25 +1,38 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
+  AreaTexto,
   Botao,
   CabecalhoCartao,
   CabecalhoPagina,
   Caixa,
   Campo,
+  CampoEndereco,
   Cartao,
   CorpoCartao,
   EstadoCarregando,
   EstadoErro,
   Selecao,
+  Selo,
   useAviso,
+  validarCep,
+  validarCpfCampo,
+  validarData,
+  validarEmail,
+  validarNomeCompleto,
+  validarRg,
+  validarTelefone,
 } from '../../../../design-system';
+import type { ValorEndereco } from '../../../../design-system';
 import {
+  useAcessos,
   useEscopoPermissao,
   useUsuarioAtual,
 } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao, useParametrosRota } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
+import { SecaoSenhaGovExpress } from '../componentes/SecaoSenhaGovExpress';
 import { SeletorLocalidade } from '../componentes/SeletorLocalidade';
 import {
   OPCOES_ESCOLARIDADE,
@@ -27,20 +40,16 @@ import {
   OPCOES_NIVEL_GOV,
   OPCOES_SEXO,
   OPCOES_SITUACAO_GOV,
-  UFS_BRASIL,
+  formatarDataIsoBr,
 } from '../servicos/codigosClientes';
-import {
-  formatarCep,
-  formatarCpf,
-  formatarTelefone,
-  validarCpf,
-} from '../servicos/regrasClientes';
+import { validarCpf } from '../servicos/regrasClientes';
 import { useAcoesCliente, useFichaCliente } from '../servicos/useClientes';
 import type {
   DadosFormularioCliente,
   EscolaridadeCliente,
   EstadoCivilCliente,
   NivelGov,
+  ReservaExpressCpf,
   SexoCliente,
   SituacaoCliente,
   SituacaoGov,
@@ -61,6 +70,7 @@ const FORMULARIO_INICIAL: DadosFormularioCliente = {
   telefone: '',
   telefone2: '',
   email: '',
+  obs: '',
   endereco: {
     cep: '',
     logradouro: '',
@@ -77,6 +87,9 @@ const FORMULARIO_INICIAL: DadosFormularioCliente = {
   senhaGovTexto: '',
   senhaGovNivel: 'nao_identificado',
   senhaGovSituacao: 'aguardando',
+  expressId: undefined,
+  usaSenhaExpress: false,
+  senhaExpressAlterada: false,
 };
 
 interface CpfDuplicadoInfo {
@@ -87,13 +100,20 @@ interface CpfDuplicadoInfo {
 
 export default function TelaFormularioCliente() {
   const { config } = useConfiguracao();
-  const { irPara, voltar } = useNavegacao();
+  const { irPara, voltar, buscaAtual } = useNavegacao();
   const { clienteId } = useParametrosRota<{ clienteId: string }>();
   const { notificar } = useAviso();
+  const { regioesApi } = useAcessos();
   const usuario = useUsuarioAtual();
   const escopo = useEscopoPermissao('clientes:cliente:criar');
 
   const modoEdicao = Boolean(clienteId);
+  const expressIdUrl = useMemo(() => {
+    if (modoEdicao) return null;
+    const params = new URLSearchParams(buscaAtual);
+    return params.get('express')?.trim() || null;
+  }, [buscaAtual, modoEdicao]);
+
   const hojeIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
   const {
@@ -102,8 +122,14 @@ export default function TelaFormularioCliente() {
     erro: erroCliente,
     recarregar,
   } = useFichaCliente(clienteId);
-  const { criarCliente, atualizarCliente, verificarCpf, consultarCep } =
-    useAcoesCliente();
+  const {
+    criarCliente,
+    atualizarCliente,
+    verificarCpf,
+    consultarCep,
+    obterExpressResposta,
+    revelarSenhaExpress,
+  } = useAcoesCliente();
 
   const [form, definirForm] =
     useState<DadosFormularioCliente>(FORMULARIO_INICIAL);
@@ -111,20 +137,125 @@ export default function TelaFormularioCliente() {
   const [erroGeral, definirErroGeral] = useState<string | null>(null);
   const [cpfDuplicado, definirCpfDuplicado] =
     useState<CpfDuplicadoInfo | null>(null);
+  const [reservaExpress, definirReservaExpress] =
+    useState<ReservaExpressCpf | null>(null);
+  const [carregandoExpress, definirCarregandoExpress] = useState(
+    Boolean(expressIdUrl),
+  );
+  const [erroExpress, definirErroExpress] = useState<string | null>(null);
   const [verificandoCpf, definirVerificandoCpf] = useState(false);
-  const [buscandoCep, definirBuscandoCep] = useState(false);
   const [salvando, definirSalvando] = useState(false);
 
   const unidadesDisponiveis = useMemo(() => {
+    const base =
+      escopo === 'minhas-unidades' && usuario && usuario.unidades.length > 0
+        ? config.unidades.filter((u) => usuario.unidades.includes(u.id))
+        : config.unidades;
+
     if (
-      escopo === 'minhas-unidades' &&
-      usuario &&
-      usuario.unidades.length > 0
+      modoEdicao &&
+      clienteExistente?.regiaoId &&
+      !base.some((u) => u.id === clienteExistente.regiaoId)
     ) {
-      return config.unidades.filter((u) => usuario.unidades.includes(u.id));
+      const regiaoInativa = regioesApi.find(
+        (r) => r.id === clienteExistente.regiaoId,
+      );
+      if (regiaoInativa) {
+        return [
+          ...base,
+          {
+            id: regiaoInativa.id,
+            nome: `${regiaoInativa.nome} (Inativa)`,
+            sigla: regiaoInativa.codigo,
+            ativa: false,
+          },
+        ];
+      }
     }
-    return config.unidades;
-  }, [config.unidades, escopo, usuario]);
+
+    return base;
+  }, [
+    config.unidades,
+    escopo,
+    usuario,
+    modoEdicao,
+    clienteExistente?.regiaoId,
+    regioesApi,
+  ]);
+
+  useEffect(() => {
+    if (!expressIdUrl || modoEdicao) {
+      definirCarregandoExpress(false);
+      definirErroExpress(null);
+      return;
+    }
+
+    let cancelado = false;
+    definirCarregandoExpress(true);
+    definirErroExpress(null);
+
+    obterExpressResposta(expressIdUrl)
+      .then((resposta) => {
+        if (cancelado) return;
+        if (!resposta) {
+          definirErroExpress('Resposta do Express não encontrada.');
+          return;
+        }
+        const regiaoValida =
+          resposta.regiaoId &&
+          unidadesDisponiveis.some((u) => u.id === resposta.regiaoId)
+            ? resposta.regiaoId
+            : unidadesDisponiveis.length === 1
+              ? unidadesDisponiveis[0].id
+              : '';
+
+        definirReservaExpress({
+          expressId: resposta.id,
+          nome: resposta.nome,
+          telefone: resposta.telefone || undefined,
+          obs: resposta.obs ?? null,
+          indicadoPorNome: resposta.indicadoPorNome,
+          respondidoEm: resposta.respondidoEm,
+          reservaAte: resposta.reservaAte ?? null,
+          emCadastroNoApp: resposta.emCadastroNoApp,
+          temSenha: resposta.temSenha,
+          govNivel: resposta.govNivel ?? null,
+          govSituacao: resposta.govSituacao ?? null,
+        });
+
+        definirForm((atual) => ({
+          ...atual,
+          nome: resposta.nome,
+          cpf: resposta.cpf,
+          telefone: resposta.telefone || '',
+          obs: resposta.obs ?? '',
+          regiaoId: regiaoValida || atual.regiaoId,
+          expressId: resposta.id,
+          usaSenhaExpress: resposta.temSenha,
+          senhaExpressAlterada: false,
+          senhaGovTexto: '',
+          senhaGovNivel: resposta.govNivel ?? 'nao_identificado',
+          senhaGovSituacao: resposta.govSituacao ?? 'aguardando',
+        }));
+      })
+      .catch((e) => {
+        if (cancelado) return;
+        definirErroExpress(
+          e instanceof Error
+            ? e.message
+            : 'Erro ao carregar resposta do Express',
+        );
+      })
+      .finally(() => {
+        if (!cancelado) {
+          definirCarregandoExpress(false);
+        }
+      });
+
+    return () => {
+      cancelado = true;
+    };
+  }, [expressIdUrl, modoEdicao, obterExpressResposta, unidadesDisponiveis]);
 
   useEffect(() => {
     if (modoEdicao && clienteExistente) {
@@ -143,6 +274,7 @@ export default function TelaFormularioCliente() {
         telefone: clienteExistente.telefone ?? '',
         telefone2: clienteExistente.telefone2 ?? '',
         email: clienteExistente.email ?? '',
+        obs: clienteExistente.obs ?? '',
         endereco: {
           cep: clienteExistente.endereco?.cep ?? '',
           logradouro: clienteExistente.endereco?.logradouro ?? '',
@@ -159,15 +291,18 @@ export default function TelaFormularioCliente() {
         senhaGovTexto: '',
         senhaGovNivel: clienteExistente.senhaGov?.nivel ?? 'nao_identificado',
         senhaGovSituacao: clienteExistente.senhaGov?.situacao ?? 'aguardando',
+        expressId: undefined,
+        usaSenhaExpress: false,
+        senhaExpressAlterada: false,
       });
-    } else if (!modoEdicao && unidadesDisponiveis.length === 1) {
+    } else if (!modoEdicao && !expressIdUrl && unidadesDisponiveis.length === 1) {
       definirForm((atual) =>
         atual.regiaoId
           ? atual
           : { ...atual, regiaoId: unidadesDisponiveis[0].id },
       );
     }
-  }, [modoEdicao, clienteExistente, unidadesDisponiveis]);
+  }, [modoEdicao, expressIdUrl, clienteExistente, unidadesDisponiveis]);
 
   function limparErro(chaves: string[]) {
     definirErros((atual) => {
@@ -192,22 +327,31 @@ export default function TelaFormularioCliente() {
     limparErro([String(campo), ...chavesErroApi]);
   }
 
-  function atualizarEndereco(
-    campo: keyof DadosFormularioCliente['endereco'],
-    valor: string,
-  ) {
+  function atualizarEnderecoCompleto(proximo: ValorEndereco) {
     definirForm((atual) => ({
       ...atual,
-      endereco: {
-        ...atual.endereco,
-        [campo]: valor,
-      },
+      endereco: proximo,
     }));
-    limparErro([campo, `endereco.${campo}`]);
+    const chaves: Array<keyof ValorEndereco> = [
+      'cep',
+      'logradouro',
+      'numero',
+      'complemento',
+      'bairro',
+      'cidade',
+      'uf',
+    ];
+    const limpar: string[] = [];
+    for (const chave of chaves) {
+      if (proximo[chave] !== (form.endereco[chave] ?? '')) {
+        limpar.push(chave, `endereco.${chave}`);
+      }
+    }
+    if (limpar.length > 0) limparErro(limpar);
   }
 
   async function aoSairDoCpf() {
-    if (modoEdicao) return;
+    if (modoEdicao || expressIdUrl) return;
     if (!validarCpf(form.cpf)) return;
     definirVerificandoCpf(true);
     try {
@@ -215,9 +359,47 @@ export default function TelaFormularioCliente() {
       if (resp.cliente) {
         const msg = `Este CPF já é de ${resp.cliente.nome}`;
         definirCpfDuplicado(resp.cliente);
+        definirReservaExpress(null);
+        definirForm((atual) => ({
+          ...atual,
+          expressId: undefined,
+          usaSenhaExpress: false,
+          senhaExpressAlterada: false,
+        }));
         definirErros((atual) => ({ ...atual, cpf: msg }));
+      } else if (resp.reserva) {
+        const reserva = resp.reserva;
+        definirCpfDuplicado(null);
+        limparErro(['cpf']);
+        definirReservaExpress(reserva);
+        definirForm((atual) => ({
+          ...atual,
+          nome: atual.nome.trim() ? atual.nome : reserva.nome,
+          telefone: atual.telefone.trim()
+            ? atual.telefone
+            : (reserva.telefone ?? ''),
+          obs: atual.obs?.trim() ? atual.obs : (reserva.obs ?? ''),
+          expressId: reserva.expressId,
+          usaSenhaExpress: reserva.temSenha,
+          senhaExpressAlterada: false,
+          senhaGovTexto: reserva.temSenha ? '' : atual.senhaGovTexto,
+          senhaGovNivel: reserva.govNivel ?? atual.senhaGovNivel ?? 'nao_identificado',
+          senhaGovSituacao:
+            reserva.govSituacao ?? atual.senhaGovSituacao ?? 'aguardando',
+        }));
       } else {
         definirCpfDuplicado(null);
+        definirReservaExpress(null);
+        definirForm((atual) =>
+          atual.expressId
+            ? {
+                ...atual,
+                expressId: undefined,
+                usaSenhaExpress: false,
+                senhaExpressAlterada: false,
+              }
+            : atual,
+        );
         limparErro(['cpf']);
       }
     } catch {
@@ -227,37 +409,35 @@ export default function TelaFormularioCliente() {
     }
   }
 
-  async function aoSairDoCep() {
-    const cep = form.endereco.cep ?? '';
-    if (cep.replace(/\D/g, '').length !== 8) return;
-    definirBuscandoCep(true);
-    try {
-      const resultado = await consultarCep(cep);
-      if (resultado) {
-        definirForm((atual) => ({
-          ...atual,
-          endereco: {
-            ...atual.endereco,
-            cep: resultado.cep,
-            logradouro: resultado.logradouro || atual.endereco.logradouro || '',
-            bairro: resultado.bairro || atual.endereco.bairro || '',
-            cidade: resultado.cidade || atual.endereco.cidade || '',
-            uf: resultado.uf || atual.endereco.uf || '',
-          },
-        }));
-      }
-    } finally {
-      definirBuscandoCep(false);
-    }
-  }
-
   function validarAntesEnvio(): boolean {
     if (cpfDuplicado) {
       return false;
     }
     const novosErros: Record<string, string> = {};
-    if (!form.nome.trim()) novosErros.nome = 'Obrigatório';
-    if (!modoEdicao && !validarCpf(form.cpf)) novosErros.cpf = 'CPF inválido';
+    if (!form.nome.trim()) {
+      novosErros.nome = 'Informe o nome completo.';
+    } else {
+      const erroNome = validarNomeCompleto(form.nome);
+      if (erroNome) novosErros.nome = erroNome;
+    }
+    if (!modoEdicao) {
+      const erroCpf = !form.cpf.trim()
+        ? 'CPF inválido.'
+        : validarCpfCampo(form.cpf);
+      if (erroCpf) novosErros.cpf = erroCpf;
+    }
+    const erroRg = validarRg(form.rg ?? '');
+    if (erroRg) novosErros.rg = erroRg;
+    const erroNasc = validarData(form.nascimento ?? '', 'Data de nascimento');
+    if (erroNasc) novosErros.nascimento = erroNasc;
+    const erroTel = validarTelefone(form.telefone);
+    if (erroTel) novosErros.telefone = erroTel;
+    const erroTel2 = validarTelefone(form.telefone2 ?? '');
+    if (erroTel2) novosErros.telefone2 = erroTel2;
+    const erroEmail = validarEmail(form.email ?? '');
+    if (erroEmail) novosErros.email = erroEmail;
+    const erroCep = validarCep(form.endereco.cep ?? '');
+    if (erroCep) novosErros.cep = erroCep;
     if (!form.regiaoId) novosErros.regiao_id = 'Obrigatório';
 
     if (Object.keys(novosErros).length > 0) {
@@ -316,7 +496,7 @@ export default function TelaFormularioCliente() {
     }
   }
 
-  if (modoEdicao && carregandoCliente) {
+  if ((modoEdicao && carregandoCliente) || carregandoExpress) {
     return <EstadoCarregando variante="ficha" />;
   }
 
@@ -324,7 +504,23 @@ export default function TelaFormularioCliente() {
     return <EstadoErro mensagem={erroCliente} aoTentarNovamente={recarregar} />;
   }
 
+  if (erroExpress) {
+    return (
+      <EstadoErro
+        mensagem={erroExpress}
+        aoTentarNovamente={() => irPara('/clientes')}
+      />
+    );
+  }
+
   const erroLocalidade = erros.localidade_id || erros.localidade_nova;
+  const cpfTravado = modoEdicao || Boolean(expressIdUrl);
+  const usaSecaoSenhaExpress = Boolean(
+    !modoEdicao && form.expressId && form.usaSenhaExpress,
+  );
+  const govConferidoExpress = Boolean(
+    reservaExpress?.govNivel || reservaExpress?.govSituacao,
+  );
 
   return (
     <form noValidate onSubmit={(e) => void salvar(e)} className="space-y-6">
@@ -397,6 +593,7 @@ export default function TelaFormularioCliente() {
             <div className="md:col-span-2">
               <Campo
                 rotulo="Nome completo"
+                tipo="nome"
                 obrigatorio
                 valor={form.nome}
                 aoMudar={(v) => atualizarCampo('nome', v)}
@@ -404,23 +601,50 @@ export default function TelaFormularioCliente() {
               />
             </div>
 
-            <Campo
-              rotulo="CPF"
-              obrigatorio
-              valor={form.cpf}
-              aoMudar={(v) => {
-                atualizarCampo('cpf', formatarCpf(v));
-                if (cpfDuplicado) definirCpfDuplicado(null);
-              }}
-              onBlur={() => void aoSairDoCpf()}
-              placeholder="000.000.000-00"
-              ajuda={verificandoCpf ? 'Verificando CPF...' : undefined}
-              erro={erros.cpf}
-              disabled={modoEdicao}
-            />
+            <div className="space-y-2">
+              <Campo
+                rotulo="CPF"
+                tipo="cpf"
+                obrigatorio
+                valor={form.cpf}
+                aoMudar={(v) => {
+                  atualizarCampo('cpf', v);
+                  if (cpfDuplicado) definirCpfDuplicado(null);
+                  if (reservaExpress && !expressIdUrl) {
+                    definirReservaExpress(null);
+                    definirForm((atual) => ({
+                      ...atual,
+                      expressId: undefined,
+                      usaSenhaExpress: false,
+                      senhaExpressAlterada: false,
+                    }));
+                  }
+                }}
+                onBlur={() => void aoSairDoCpf()}
+                ajuda={verificandoCpf ? 'Verificando CPF...' : undefined}
+                erro={erros.cpf}
+                disabled={cpfTravado}
+              />
+
+              {reservaExpress && (
+                <div
+                  role="status"
+                  className="flex flex-wrap items-center gap-2 rounded-padrao border border-info/30 bg-info-suave px-3 py-2 text-xs text-info"
+                >
+                  <span className="font-medium">
+                    Indicado por {reservaExpress.indicadoPorNome} em{' '}
+                    {formatarDataIsoBr(reservaExpress.respondidoEm)}
+                  </span>
+                  {reservaExpress.emCadastroNoApp && (
+                    <Selo tom="info">Em cadastro no APP</Selo>
+                  )}
+                </div>
+              )}
+            </div>
 
             <Campo
               rotulo="RG"
+              tipo="rg"
               valor={form.rg ?? ''}
               aoMudar={(v) => atualizarCampo('rg', v)}
               erro={erros.rg}
@@ -515,6 +739,16 @@ export default function TelaFormularioCliente() {
                 aoMudar={(v) => atualizarCampo('alfabetizado', v)}
               />
             </div>
+
+            <div className="md:col-span-2">
+              <AreaTexto
+                rotulo="Observações"
+                linhas={3}
+                valor={form.obs ?? ''}
+                aoMudar={(v) => atualizarCampo('obs', v)}
+                erro={erros.obs}
+              />
+            </div>
           </div>
         </CorpoCartao>
       </Cartao>
@@ -522,89 +756,55 @@ export default function TelaFormularioCliente() {
       <Cartao>
         <CabecalhoCartao titulo="Contato e endereço" />
         <CorpoCartao>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Campo
-              rotulo="Telefone"
-              valor={form.telefone}
-              aoMudar={(v) => atualizarCampo('telefone', formatarTelefone(v))}
-              placeholder="(00) 00000-0000"
-              erro={erros.telefone}
-            />
-
-            <Campo
-              rotulo="Telefone secundário"
-              valor={form.telefone2 ?? ''}
-              aoMudar={(v) => atualizarCampo('telefone2', formatarTelefone(v))}
-              placeholder="(00) 00000-0000"
-              erro={erros.telefone2}
-            />
-
-            <Campo
-              rotulo="E-mail"
-              tipo="email"
-              valor={form.email ?? ''}
-              aoMudar={(v) => atualizarCampo('email', v)}
-              erro={erros.email}
-            />
-
-            <Campo
-              rotulo="CEP"
-              valor={form.endereco.cep}
-              aoMudar={(v) => atualizarEndereco('cep', formatarCep(v))}
-              onBlur={() => void aoSairDoCep()}
-              placeholder="00000-000"
-              ajuda={buscandoCep ? 'Buscando CEP...' : undefined}
-              erro={erros.cep}
-            />
-
-            <div className="md:col-span-2 grid grid-cols-1 gap-4 md:grid-cols-4">
-              <div className="md:col-span-3">
-                <Campo
-                  rotulo="Logradouro"
-                  valor={form.endereco.logradouro}
-                  aoMudar={(v) => atualizarEndereco('logradouro', v)}
-                  erro={erros.logradouro}
-                />
-              </div>
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <Campo
-                rotulo="Número"
-                valor={form.endereco.numero}
-                aoMudar={(v) => atualizarEndereco('numero', v)}
-                erro={erros.numero}
+                rotulo="Telefone"
+                tipo="telefone"
+                valor={form.telefone}
+                aoMudar={(v) => atualizarCampo('telefone', v)}
+                erro={erros.telefone}
+              />
+
+              <Campo
+                rotulo="Telefone secundário"
+                tipo="telefone"
+                valor={form.telefone2 ?? ''}
+                aoMudar={(v) => atualizarCampo('telefone2', v)}
+                erro={erros.telefone2}
+              />
+
+              <Campo
+                rotulo="E-mail"
+                tipo="email"
+                valor={form.email ?? ''}
+                aoMudar={(v) => atualizarCampo('email', v)}
+                erro={erros.email}
               />
             </div>
 
-            <Campo
-              rotulo="Complemento"
-              valor={form.endereco.complemento ?? ''}
-              aoMudar={(v) => atualizarEndereco('complemento', v)}
-              erro={erros.complemento}
-            />
-
-            <Campo
-              rotulo="Bairro"
-              valor={form.endereco.bairro}
-              aoMudar={(v) => atualizarEndereco('bairro', v)}
-              erro={erros.bairro}
-            />
-
-            <Campo
-              rotulo="Cidade"
-              valor={form.endereco.cidade}
-              aoMudar={(v) => atualizarEndereco('cidade', v)}
-              erro={erros.cidade}
-            />
-
-            <Selecao
-              rotulo="UF"
-              valor={form.endereco.uf}
-              aoMudar={(v) => atualizarEndereco('uf', v)}
-              placeholder="Selecionar"
-              erro={erros.uf}
-              opcoes={UFS_BRASIL.map((o) => ({
-                valor: o.valor,
-                rotulo: o.rotulo,
-              }))}
+            <CampoEndereco
+              valor={{
+                cep: form.endereco.cep ?? '',
+                logradouro: form.endereco.logradouro ?? '',
+                numero: form.endereco.numero ?? '',
+                complemento: form.endereco.complemento ?? '',
+                bairro: form.endereco.bairro ?? '',
+                cidade: form.endereco.cidade ?? '',
+                uf: form.endereco.uf ?? '',
+              }}
+              aoMudar={atualizarEnderecoCompleto}
+              aoConsultarCep={consultarCep}
+              erros={{
+                cep: erros.cep || erros['endereco.cep'],
+                logradouro: erros.logradouro || erros['endereco.logradouro'],
+                numero: erros.numero || erros['endereco.numero'],
+                complemento: erros.complemento || erros['endereco.complemento'],
+                bairro: erros.bairro || erros['endereco.bairro'],
+                cidade: erros.cidade || erros['endereco.cidade'],
+                uf: erros.uf || erros['endereco.uf'],
+              }}
+              desabilitado={salvando}
             />
           </div>
         </CorpoCartao>
@@ -676,7 +876,36 @@ export default function TelaFormularioCliente() {
         </CorpoCartao>
       </Cartao>
 
-      {!modoEdicao && (
+      {!modoEdicao && usaSecaoSenhaExpress && form.expressId && (
+        <SecaoSenhaGovExpress
+          expressId={form.expressId}
+          govConferidoInicial={govConferidoExpress}
+          valorEditado={form.senhaGovTexto ?? ''}
+          alterada={Boolean(form.senhaExpressAlterada)}
+          nivel={form.senhaGovNivel ?? 'nao_identificado'}
+          situacao={form.senhaGovSituacao ?? 'aguardando'}
+          erroSenha={erros['senha_gov.senha']}
+          erroNivel={erros['senha_gov.nivel']}
+          erroSituacao={erros['senha_gov.situacao']}
+          aoRevelar={revelarSenhaExpress}
+          aoAlterarSenha={(nova) => {
+            definirForm((atual) => ({
+              ...atual,
+              senhaGovTexto: nova,
+              senhaExpressAlterada: true,
+            }));
+            limparErro(['senha_gov.senha']);
+          }}
+          aoAlterarNivel={(nivel) =>
+            atualizarCampo('senhaGovNivel', nivel, ['senha_gov.nivel'])
+          }
+          aoAlterarSituacao={(situacao) =>
+            atualizarCampo('senhaGovSituacao', situacao, ['senha_gov.situacao'])
+          }
+        />
+      )}
+
+      {!modoEdicao && !usaSecaoSenhaExpress && (
         <Cartao>
           <CabecalhoCartao titulo="Senha Gov" />
           <CorpoCartao>

@@ -28,10 +28,12 @@ export function AbaConfiguracoesClientes() {
 
   const {
     checklistApp,
+    reservaExpressDias,
     carregando: carregandoCfg,
     erro: erroCfg,
     recarregar: recarregarCfg,
     salvarChecklist,
+    salvarReservaExpressDias,
     criarLocalidade,
     atualizarLocalidade,
   } = useConfiguracaoClientes();
@@ -40,6 +42,14 @@ export function AbaConfiguracoesClientes() {
   const [novoItemTexto, definirNovoItemTexto] = useState('');
   const [erroChecklist, definirErroChecklist] = useState<string | null>(null);
   const [salvandoChecklist, definirSalvandoChecklist] = useState(false);
+
+  const [diasReserva, definirDiasReserva] = useState(
+    String(reservaExpressDias),
+  );
+  const [erroDiasReserva, definirErroDiasReserva] = useState<
+    string | undefined
+  >(undefined);
+  const [salvandoDiasReserva, definirSalvandoDiasReserva] = useState(false);
 
   const [regiaoSelecionada, definirRegiaoSelecionada] = useState(
     config.unidades[0]?.id ?? '',
@@ -63,6 +73,10 @@ export function AbaConfiguracoesClientes() {
   useEffect(() => {
     definirItensChecklist(checklistApp);
   }, [checklistApp]);
+
+  useEffect(() => {
+    definirDiasReserva(String(reservaExpressDias));
+  }, [reservaExpressDias]);
 
   useEffect(() => {
     if (!regiaoSelecionada && config.unidades.length > 0) {
@@ -147,6 +161,31 @@ export function AbaConfiguracoesClientes() {
     }
   }
 
+  async function handleSalvarReservaExpressDias() {
+    const numero = Number(diasReserva);
+    if (!Number.isInteger(numero) || numero < 1 || numero > 365) {
+      definirErroDiasReserva('Informe um número inteiro entre 1 e 365.');
+      return;
+    }
+
+    definirSalvandoDiasReserva(true);
+    definirErroDiasReserva(undefined);
+    try {
+      await salvarReservaExpressDias(numero);
+      notificar({ tom: 'sucesso', titulo: 'Configuração salva' });
+    } catch (e) {
+      const msgCampo =
+        e instanceof ErroApi ? e.campos?.reserva_express_dias : undefined;
+      const msg =
+        msgCampo ||
+        (e instanceof Error ? e.message : 'Erro ao salvar configuração');
+      definirErroDiasReserva(msg);
+      notificar({ tom: 'perigo', titulo: msg });
+    } finally {
+      definirSalvandoDiasReserva(false);
+    }
+  }
+
   async function handleCriarLocalidade() {
     const nome = novaLocalidadeNome.trim();
     if (!regiaoSelecionada || !nome) return;
@@ -220,9 +259,51 @@ export function AbaConfiguracoesClientes() {
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      <Cartao>
-        <CabecalhoCartao
-          titulo="Checklist da validação do APP"
+      <div className="space-y-6">
+        <Cartao>
+          <CabecalhoCartao
+            titulo="Cadastro Express"
+            acoes={
+              <Botao
+                variante="primaria"
+                tamanho="sm"
+                icone="check"
+                carregando={salvandoDiasReserva}
+                disabled={carregandoCfg || salvandoDiasReserva}
+                onClick={() => void handleSalvarReservaExpressDias()}
+              >
+                Salvar
+              </Botao>
+            }
+          />
+          <CorpoCartao>
+            {carregandoCfg ? (
+              <EstadoCarregando variante="linhas" quantidade={1} />
+            ) : erroCfg ? (
+              <EstadoErro
+                mensagem={erroCfg}
+                aoTentarNovamente={recarregarCfg}
+              />
+            ) : (
+              <Campo
+                rotulo="Reserva do Cadastro Express (dias)"
+                tipo="numero"
+                min={1}
+                max={365}
+                valor={diasReserva}
+                aoMudar={(v) => {
+                  definirDiasReserva(v);
+                  if (erroDiasReserva) definirErroDiasReserva(undefined);
+                }}
+                erro={erroDiasReserva}
+              />
+            )}
+          </CorpoCartao>
+        </Cartao>
+
+        <Cartao>
+          <CabecalhoCartao
+            titulo="Checklist da validação do APP"
           acoes={
             <Botao
               variante="primaria"
@@ -335,6 +416,7 @@ export function AbaConfiguracoesClientes() {
           )}
         </CorpoCartao>
       </Cartao>
+      </div>
 
       <Cartao>
         <CabecalhoCartao titulo="Localidades por região" />

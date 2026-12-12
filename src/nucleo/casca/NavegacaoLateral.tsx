@@ -10,6 +10,7 @@ import { useAcessos } from '../acessos';
 import { useConfiguracao } from '../configuracao';
 import { useNavegacao } from '../navegacao';
 import type { ItemMenu } from '../tipos';
+import { ModalTrocarSenha } from './ModalTrocarSenha';
 import { agruparItensMenuPorSecoes } from './agruparMenu';
 
 export interface PropriedadesNavegacaoLateral {
@@ -32,6 +33,8 @@ export function NavegacaoLateral({
   const { caminhoAtual, irPara } = useNavegacao();
 
   const [menuUsuarioAberto, definirMenuUsuarioAberto] = useState(false);
+  const [modalTrocarSenhaAberto, definirModalTrocarSenhaAberto] =
+    useState(false);
   const [saindo, definirSaindo] = useState(false);
   const menuUsuarioRef = useRef<HTMLDivElement>(null);
 
@@ -211,7 +214,19 @@ export function NavegacaoLateral({
                 </Botao>
               </div>
 
-              <div className="border-t border-borda pt-2">
+              <div className="border-t border-borda pt-2 space-y-1.5">
+                <Botao
+                  variante="fantasma"
+                  tamanho="sm"
+                  icone="key"
+                  className="w-full justify-start"
+                  onClick={() => {
+                    definirMenuUsuarioAberto(false);
+                    definirModalTrocarSenhaAberto(true);
+                  }}
+                >
+                  Trocar senha
+                </Botao>
                 <Botao
                   variante="secundaria"
                   tamanho="sm"
@@ -296,6 +311,10 @@ export function NavegacaoLateral({
           <div className="-m-5 h-full">{renderizarConteudo(false)}</div>
         </Gaveta>
       </div>
+      <ModalTrocarSenha
+        aberto={modalTrocarSenhaAberto}
+        aoFechar={() => definirModalTrocarSenhaAberto(false)}
+      />
     </>
   );
 }

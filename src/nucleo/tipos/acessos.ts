@@ -37,22 +37,106 @@ export interface RegiaoApi {
   ativa: boolean;
 }
 
+export interface PermissaoPerfilApi {
+  chave: string;
+  escopo: EscopoPermissao;
+}
+
+export interface PerfilApi {
+  id: string;
+  nome: string;
+  permissoes: Array<
+    | string
+    | {
+        chave: string;
+        escopo?: string;
+      }
+  >;
+  sistema?: boolean;
+  pessoas?: number;
+  pode_dar?: boolean;
+}
+
+export interface RegimeApi {
+  id: string;
+  nome: string;
+  ativo: boolean;
+}
+
+export interface CargoPerfilResumoApi {
+  id: string;
+  nome: string;
+}
+
+export interface CargoApi {
+  id: string;
+  nome: string;
+  ativo: boolean;
+  perfis: CargoPerfilResumoApi[];
+  pessoas: number;
+}
+
+export interface PayloadCriarPerfilApi {
+  nome: string;
+  permissoes: PermissaoPerfilApi[];
+}
+
+export interface PayloadEditarPerfilApi {
+  nome?: string;
+  permissoes?: PermissaoPerfilApi[];
+}
+
+export interface PayloadCriarCargoApi {
+  nome: string;
+  perfis: string[];
+}
+
+export interface PayloadEditarCargoApi {
+  nome?: string;
+  perfis?: string[];
+  ativo?: boolean;
+}
+
+export interface PayloadCriarRegiaoApi {
+  codigo: string;
+  nome: string;
+}
+
+export interface PayloadEditarRegiaoApi {
+  nome?: string;
+  ativa?: boolean;
+}
+
+export interface PayloadCriarRegimeApi {
+  nome: string;
+}
+
+export interface PayloadEditarRegimeApi {
+  nome?: string;
+  ativo?: boolean;
+}
+
 export interface RespostaLoginApi {
   access_token: string;
   refresh_token: string;
   expira_em: number | string;
+  trocar_senha?: boolean;
   usuario?: {
     id: string;
     nome: string;
-    email: string;
+    email?: string | null;
+    cpf?: string | null;
   };
 }
 
 export interface RespostaEuApi {
+  trocar_senha?: boolean;
   usuario: {
     id: string;
     nome: string;
-    email: string;
+    email?: string | null;
+    cpf?: string | null;
+    trocar_senha?: boolean;
     permissoes: Array<{
       chave: string;
       escopo?: string;

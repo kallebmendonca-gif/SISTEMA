@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  AreaTexto,
   Botao,
   CabecalhoCartao,
   Caixa,
@@ -668,28 +669,23 @@ export function PainelAnaliseCadastroApp({
           </>
         }
       >
-        <div className="space-y-2">
-          <label
-            htmlFor="motivo-acao-app"
-            className="text-sm font-medium text-texto"
-          >
-            {modalAcao === 'devolver'
-              ? 'O que precisa ser corrigido *'
-              : 'Motivo do encerramento *'}
-          </label>
-          <textarea
-            id="motivo-acao-app"
-            rows={4}
-            value={textoAcao}
-            onChange={(e) => definirTextoAcao(e.target.value)}
-            placeholder={
-              modalAcao === 'devolver'
-                ? 'Descreva o ajuste necessário'
-                : 'Descreva o motivo'
-            }
-            className="w-full rounded-padrao border border-borda bg-superficie px-3 py-2 text-sm text-texto placeholder:text-texto-suave/70 focus:border-primaria focus:outline-none focus:ring-2 focus:ring-primaria/25"
-          />
-        </div>
+        <AreaTexto
+          id="motivo-acao-app"
+          rotulo={
+            modalAcao === 'devolver'
+              ? 'O que precisa ser corrigido'
+              : 'Motivo do encerramento'
+          }
+          obrigatorio
+          linhas={4}
+          valor={textoAcao}
+          aoMudar={definirTextoAcao}
+          placeholder={
+            modalAcao === 'devolver'
+              ? 'Descreva o ajuste necessário'
+              : 'Descreva o motivo'
+          }
+        />
       </Modal>
     </div>
   );

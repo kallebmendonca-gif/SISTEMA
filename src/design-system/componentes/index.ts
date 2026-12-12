@@ -2,6 +2,8 @@ export { Abas } from './Abas';
 export type { ItemAba, PropriedadesAbas } from './Abas';
 export { Alternador } from './Alternador';
 export type { PropriedadesAlternador } from './Alternador';
+export { AreaTexto } from './AreaTexto';
+export type { PropriedadesAreaTexto } from './AreaTexto';
 export { ProvedorAviso, useAviso } from './Aviso';
 export type { ItemAviso } from './Aviso';
 export { Botao } from './Botao';
@@ -11,7 +13,17 @@ export type { PropriedadesCabecalhoPagina } from './CabecalhoPagina';
 export { Caixa } from './Caixa';
 export type { PropriedadesCaixa } from './Caixa';
 export { Campo } from './Campo';
-export type { PropriedadesCampo, TipoCampo } from './Campo';
+export type { CaixaCampo, PropriedadesCampo, TipoCampo } from './Campo';
+export {
+  CampoEndereco,
+  ENDERECO_VAZIO,
+  formatarEnderecoResumo,
+} from './CampoEndereco';
+export type {
+  ErrosEndereco,
+  PropriedadesCampoEndereco,
+  ValorEndereco,
+} from './CampoEndereco';
 export {
   CabecalhoCartao,
   Cartao,
@@ -37,7 +49,9 @@ export { Modal } from './Modal';
 export { QuadroVinculo } from './QuadroVinculo';
 export type { EstadoVinculoVisual } from './QuadroVinculo';
 export { Selecao } from './Selecao';
-export type { OpcaoSelecao } from './Selecao';
+export type { OpcaoSelecao, PropriedadesSelecao } from './Selecao';
+export { SelecaoUf } from './SelecaoUf';
+export type { PropriedadesSelecaoUf } from './SelecaoUf';
 export { Selo } from './Selo';
 export type { TomSemantico } from './Selo';
 export { Tabela } from './Tabela';

@@ -5,6 +5,7 @@ import type {
   EventoHistoricoCliente,
   NivelGov,
   SexoCliente,
+  SituacaoExpressResposta,
   SituacaoGov,
   TipoPendenciaCliente,
 } from '../tipos';
@@ -149,35 +150,66 @@ export const ESTILO_PENDENCIA: Record<
   },
 };
 
-export const UFS_BRASIL: ReadonlyArray<{ valor: string; rotulo: string }> = [
-  'AC',
-  'AL',
-  'AP',
-  'AM',
-  'BA',
-  'CE',
-  'DF',
-  'ES',
-  'GO',
-  'MA',
-  'MT',
-  'MS',
-  'MG',
-  'PA',
-  'PB',
-  'PR',
-  'PE',
-  'PI',
-  'RJ',
-  'RN',
-  'RS',
-  'RO',
-  'RR',
-  'SC',
-  'SP',
-  'SE',
-  'TO',
-].map((uf) => ({ valor: uf, rotulo: uf }));
+export const ESTILO_SITUACAO_EXPRESS: Record<
+  SituacaoExpressResposta,
+  { rotulo: string; tom: TomSemantico }
+> = {
+  reservado: { rotulo: 'Reservado', tom: 'info' },
+  reserva_vencida: { rotulo: 'Reserva vencida', tom: 'neutro' },
+  sem_reserva: { rotulo: 'Não reservado', tom: 'alerta' },
+  concluido: { rotulo: 'Cadastrado', tom: 'sucesso' },
+};
+
+export const OPCOES_SITUACAO_EXPRESS: ReadonlyArray<{
+  valor: SituacaoExpressResposta | 'todas';
+  rotulo: string;
+}> = [
+  { valor: 'reservado', rotulo: 'Reservado' },
+  { valor: 'reserva_vencida', rotulo: 'Reserva vencida' },
+  { valor: 'sem_reserva', rotulo: 'Não reservado' },
+  { valor: 'concluido', rotulo: 'Cadastrado' },
+  { valor: 'todas', rotulo: 'Todas' },
+];
+
+export function diasRestantesReserva(
+  reservaAte?: string | null,
+  agora: Date = new Date(),
+): number | null {
+  if (!reservaAte) return null;
+  const limpa = reservaAte.trim();
+  if (!limpa) return null;
+
+  let alvoMs: number;
+  const somenteData = limpa.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (somenteData) {
+    alvoMs = new Date(
+      Number(somenteData[1]),
+      Number(somenteData[2]) - 1,
+      Number(somenteData[3]),
+      23,
+      59,
+      59,
+      999,
+    ).getTime();
+  } else {
+    alvoMs = Date.parse(limpa);
+  }
+
+  if (!Number.isFinite(alvoMs)) return null;
+  const diffMs = alvoMs - agora.getTime();
+  return Math.ceil(diffMs / (24 * 60 * 60 * 1000));
+}
+
+export function reservaPrestesAVencer(
+  reservaAte?: string | null,
+  agora: Date = new Date(),
+): boolean {
+  const dias = diasRestantesReserva(reservaAte, agora);
+  if (dias === null) return false;
+  return dias <= 5;
+}
+
+export { UFS_BRASIL } from '../../../../design-system';
 
 export function rotuloSexo(codigo?: string | null): string | undefined {
   if (!codigo) return undefined;
@@ -465,6 +497,20 @@ export function formatarEventoHistorico(
     tom = 'info';
     const linhas = extrairLinhasDiff(dados);
     if (linhas.length > 0) detalhe = linhas.join('\n');
+  } else if (acao === 'concluir' && entidade === 'express') {
+    titulo = 'Reserva do Express concluída';
+    icone = 'check-circle';
+    tom = 'sucesso';
+  } else if (acao === 'conferir_gov') {
+    titulo = 'Conta gov.br conferida';
+    icone = 'shield-check';
+    tom = 'info';
+    const linhas = extrairLinhasDiff(dados);
+    if (linhas.length > 0) detalhe = linhas.join('\n');
+  } else if (acao === 'revelar_senha') {
+    titulo = 'Senha do Express visualizada';
+    icone = 'eye';
+    tom = 'alerta';
   } else if (acao === 'ver_senha_gov' || acao === 'senha_gov_revelada') {
     titulo = 'Senha Gov visualizada';
     icone = 'eye';

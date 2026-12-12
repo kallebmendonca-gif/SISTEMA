@@ -4,24 +4,24 @@ import type { ItemAba } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { AbaConfiguracoesClientes } from '../componentes/AbaConfiguracoesClientes';
 import { AbaListaClientes } from '../componentes/AbaListaClientes';
-import { AbaValidacaoApp } from '../componentes/AbaValidacaoApp';
-import { useContadorPendentesApp } from '../servicos/useClientes';
+import { AbaValidacao } from '../componentes/AbaValidacao';
+import { useContadoresValidacao } from '../servicos/useClientes';
 
 export default function TelaClientes() {
-  const podeValidarApp = usePermissao('clientes:validacao-app:executar');
+  const podeValidar = usePermissao('clientes:validacao-app:executar');
   const podeConfigurar = usePermissao('clientes:configuracao:editar');
-  const pendentesApp = useContadorPendentesApp(podeValidarApp);
+  const { emAnalise, reservado, total } = useContadoresValidacao(podeValidar);
 
   const abas = useMemo<ItemAba[]>(() => {
     const lista: ItemAba[] = [
       { id: 'clientes', rotulo: 'Clientes', icone: 'users' },
     ];
-    if (podeValidarApp) {
+    if (podeValidar) {
       lista.push({
         id: 'validacao',
-        rotulo: 'Validação do APP',
+        rotulo: 'Validação',
         icone: 'check-circle',
-        contador: pendentesApp,
+        contador: total,
       });
     }
     if (podeConfigurar) {
@@ -32,7 +32,7 @@ export default function TelaClientes() {
       });
     }
     return lista;
-  }, [podeValidarApp, podeConfigurar, pendentesApp]);
+  }, [podeValidar, podeConfigurar, total]);
 
   const [abaAtiva, definirAbaAtiva] = useState('clientes');
 
@@ -53,7 +53,9 @@ export default function TelaClientes() {
       }}
     >
       {abaAtiva === 'clientes' && <AbaListaClientes />}
-      {abaAtiva === 'validacao' && podeValidarApp && <AbaValidacaoApp />}
+      {abaAtiva === 'validacao' && podeValidar && (
+        <AbaValidacao emAnalise={emAnalise} reservado={reservado} />
+      )}
       {abaAtiva === 'configuracoes' && podeConfigurar && (
         <AbaConfiguracoesClientes />
       )}

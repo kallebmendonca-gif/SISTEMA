@@ -2,13 +2,16 @@ import { useState } from 'react';
 import {
   Abas,
   Alternador,
+  AreaTexto,
   Botao,
   CabecalhoCartao,
   CabecalhoPagina,
   Caixa,
   Campo,
+  CampoEndereco,
   Cartao,
   CorpoCartao,
+  ENDERECO_VAZIO,
   EstadoCarregando,
   EstadoErro,
   EstadoVazio,
@@ -21,12 +24,17 @@ import {
   Modal,
   QuadroVinculo,
   Selecao,
+  SelecaoUf,
   Selo,
   Tabela,
   formatarMoedaBrl,
   useAviso,
 } from './index';
-import type { ColunaTabela, EstadoVinculoVisual } from './index';
+import type {
+  ColunaTabela,
+  EstadoVinculoVisual,
+  ValorEndereco,
+} from './index';
 import { useConfiguracao } from '../nucleo/configuracao';
 
 interface LinhaDemo {
@@ -75,12 +83,20 @@ export default function TelaCatalogoDesignSystem() {
   const { notificar } = useAviso();
 
   const [abaDemo, definirAbaDemo] = useState('todos');
-  const [nomeTexto, definirNomeTexto] = useState('João da Silva');
-  const [cpf, definirCpf] = useState('123.456.789-01');
+  const [nomeTexto, definirNomeTexto] = useState('JOÃO DA SILVA');
+  const [textoLivre, definirTextoLivre] = useState('Consultor Jurídico');
+  const [cpf, definirCpf] = useState('529.982.247-25');
+  const [rg, definirRg] = useState('12345678X');
+  const [email, definirEmail] = useState('ana@escritorio.com.br');
+  const [pix, definirPix] = useState('ChaveAleatoria-AbC123');
   const [telefone, definirTelefone] = useState('(91) 98877-6655');
-  const [data, definirData] = useState('2026-12-11');
+  const [data, definirData] = useState('2024-05-10');
   const [moeda, definirMoeda] = useState('R$ 1.412,00');
   const [numero, definirNumero] = useState('12');
+  const [observacao, definirObservacao] = useState('');
+  const [ufDemo, definirUfDemo] = useState('PA');
+  const [enderecoDemo, definirEnderecoDemo] =
+    useState<ValorEndereco>(ENDERECO_VAZIO);
   const [selecao, definirSelecao] = useState('regiao-8');
   const [caixaMarcada, definirCaixaMarcada] = useState(true);
   const [alternadorLigado, definirAlternadorLigado] = useState(true);
@@ -259,28 +275,51 @@ export default function TelaCatalogoDesignSystem() {
         </Cartao>
       </div>
 
-      {/* Campos, Selecao, Caixa, Alternador */}
+      {/* Campos, AreaTexto, SelecaoUf, CampoEndereco, Selecao, Caixa, Alternador */}
       <Cartao>
-        <CabecalhoCartao
-          titulo="Entradas de formulário"
-          descricao="Campo (texto, CPF, telefone, data, moeda BRL, número), Seleção, Caixa e Alternador."
-        />
-        <CorpoCartao className="space-y-5">
+        <CabecalhoCartao titulo="Entradas de formulário" />
+        <CorpoCartao className="space-y-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Campo
               rotulo="Nome completo"
+              tipo="nome"
               valor={nomeTexto}
               aoMudar={definirNomeTexto}
               obrigatorio
             />
             <Campo
-              rotulo="CPF (máscara automática)"
+              rotulo="Texto (caixa livre)"
+              tipo="texto"
+              caixa="livre"
+              valor={textoLivre}
+              aoMudar={definirTextoLivre}
+            />
+            <Campo
+              rotulo="CPF"
               tipo="cpf"
               valor={cpf}
               aoMudar={definirCpf}
             />
             <Campo
-              rotulo="Telefone (máscara automática)"
+              rotulo="RG"
+              tipo="rg"
+              valor={rg}
+              aoMudar={definirRg}
+            />
+            <Campo
+              rotulo="E-mail"
+              tipo="email"
+              valor={email}
+              aoMudar={definirEmail}
+            />
+            <Campo
+              rotulo="Chave Pix"
+              tipo="pix"
+              valor={pix}
+              aoMudar={definirPix}
+            />
+            <Campo
+              rotulo="Telefone"
               tipo="telefone"
               valor={telefone}
               aoMudar={definirTelefone}
@@ -292,21 +331,23 @@ export default function TelaCatalogoDesignSystem() {
               aoMudar={definirData}
             />
             <Campo
-              rotulo="Valor do benefício (BRL)"
+              rotulo="Valor do benefício"
               tipo="moeda"
               valor={moeda}
               aoMudar={definirMoeda}
             />
             <Campo
-              rotulo="Parcelas (número)"
+              rotulo="Parcelas"
               tipo="numero"
               valor={numero}
               aoMudar={definirNumero}
-              erro="Exemplo de validação em tempo real"
+              erro="Exemplo de erro"
             />
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 border-t border-borda pt-5 sm:grid-cols-3 items-center">
+            <SelecaoUf
+              rotulo="UF"
+              valor={ufDemo}
+              aoMudar={definirUfDemo}
+            />
             <Selecao
               rotulo="Unidade"
               valor={selecao}
@@ -317,15 +358,32 @@ export default function TelaCatalogoDesignSystem() {
                 { valor: 'regiao-5', rotulo: 'Região 5' },
               ]}
             />
+          </div>
+
+          <AreaTexto
+            rotulo="Observações"
+            linhas={2}
+            valor={observacao}
+            aoMudar={definirObservacao}
+            placeholder="Digite observações"
+          />
+
+          <div className="space-y-3 border-t border-borda pt-5">
+            <h3 className="text-sm font-semibold text-texto">Endereço</h3>
+            <CampoEndereco
+              valor={enderecoDemo}
+              aoMudar={definirEnderecoDemo}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 border-t border-borda pt-5 sm:grid-cols-2 items-center">
             <Caixa
               rotulo="Confirmar documentação conferida"
-              descricao="Caixa acessível com rótulo vinculado"
               marcado={caixaMarcada}
               aoMudar={definirCaixaMarcada}
             />
             <Alternador
               rotulo="Notificar por e-mail"
-              descricao="Switch acessível (role=switch)"
               ligado={alternadorLigado}
               aoMudar={definirAlternadorLigado}
             />

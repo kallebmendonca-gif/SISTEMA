@@ -7,9 +7,12 @@ import {
   useState,
 } from 'react';
 import type { ReactNode } from 'react';
+import { mascararCpf } from '../../design-system/utilitarios/mascaras';
 import {
+  ErroApi,
   calcularExpiracaoMs,
   inscreverMudancaSessao,
+  inscreverTrocarSenha,
   limparSessaoArmazenada,
   obterSessaoArmazenada,
   renovarSessao,
@@ -34,19 +37,34 @@ interface ValorContextoAcessos {
   regioesApi: RegiaoApi[];
   carregando: boolean;
   erroSessao: string | null;
-  entrar: (email: string, senha: string) => Promise<void>;
+  trocarSenhaObrigatoria: boolean;
+  entrar: (
+    login: string,
+    senha: string,
+  ) => Promise<{ trocarSenha: boolean }>;
+  concluirTrocaSenhaObrigatoria: (novaSenha: string) => Promise<void>;
+  alterarPropriaSenha: (atual: string, nova: string) => Promise<void>;
   sair: () => Promise<void>;
   recarregarSessao: () => Promise<void>;
+  recarregarRegioes: () => Promise<void>;
 }
 
 const ContextoAcessos = createContext<ValorContextoAcessos | null>(null);
 
+function extrairTrocarSenhaDeEu(eu: RespostaEuApi): boolean {
+  return Boolean(eu.trocar_senha || eu.usuario?.trocar_senha);
+}
+
 function mapearUsuarioDeEu(eu: RespostaEuApi): UsuarioAtual {
+  const identificador =
+    eu.usuario.email?.trim() ||
+    (eu.usuario.cpf ? mascararCpf(eu.usuario.cpf) : '');
+
   return {
     pessoaId: eu.usuario.id,
     escritorioId: eu.escritorio.id,
     nome: eu.usuario.nome,
-    emailLogin: eu.usuario.email,
+    emailLogin: identificador,
     permissoes: Array.isArray(eu.usuario.permissoes)
       ? eu.usuario.permissoes.map((p) => ({
           chave: p.chave,
@@ -65,26 +83,42 @@ export function ProvedorAcessos({ children }: { children: ReactNode }) {
     null,
   );
   const [regioesApi, definirRegioesApi] = useState<RegiaoApi[]>([]);
+  const [trocarSenhaObrigatoria, definirTrocarSenhaObrigatoria] =
+    useState<boolean>(false);
   const [carregando, definirCarregando] = useState<boolean>(true);
   const [erroSessao, definirErroSessao] = useState<string | null>(null);
 
+  const limparEstadoLocal = useCallback(() => {
+    definirUsuarioAtual(null);
+    definirEscritorioApi(null);
+    definirRegioesApi([]);
+    definirTrocarSenhaObrigatoria(false);
+  }, []);
+
   const carregarContextoAutenticado = useCallback(async () => {
-    const [eu, regioes] = await Promise.all([
-      servicosNucleo.sessao.obterEu(),
-      servicosNucleo.sessao.listarRegioes().catch(() => [] as RegiaoApi[]),
-    ]);
+    const eu = await servicosNucleo.sessao.obterEu();
+    const precisaTrocar = extrairTrocarSenhaDeEu(eu);
     definirUsuarioAtual(mapearUsuarioDeEu(eu));
     definirEscritorioApi(eu.escritorio);
-    definirRegioesApi(regioes);
+    definirTrocarSenhaObrigatoria(precisaTrocar);
     definirErroSessao(null);
+
+    if (precisaTrocar) {
+      definirRegioesApi([]);
+      return { trocarSenha: true };
+    }
+
+    const regioes = await servicosNucleo.sessao
+      .listarRegioes()
+      .catch(() => [] as RegiaoApi[]);
+    definirRegioesApi(regioes);
+    return { trocarSenha: false };
   }, []);
 
   const recarregarSessao = useCallback(async () => {
     const sessao = obterSessaoArmazenada();
     if (!sessao) {
-      definirUsuarioAtual(null);
-      definirEscritorioApi(null);
-      definirRegioesApi([]);
+      limparEstadoLocal();
       definirCarregando(false);
       return;
     }
@@ -93,17 +127,20 @@ export function ProvedorAcessos({ children }: { children: ReactNode }) {
     try {
       await carregarContextoAutenticado();
     } catch (erro) {
-      limparSessaoArmazenada();
-      definirUsuarioAtual(null);
-      definirEscritorioApi(null);
-      definirRegioesApi([]);
-      definirErroSessao(
-        erro instanceof Error ? erro.message : 'Sessão expirada.',
-      );
+      if (erro instanceof ErroApi && erro.status === 403 && erro.codigo === 'trocar_senha') {
+        definirTrocarSenhaObrigatoria(true);
+        definirErroSessao(null);
+      } else {
+        limparSessaoArmazenada();
+        limparEstadoLocal();
+        definirErroSessao(
+          erro instanceof Error ? erro.message : 'Sessão expirada.',
+        );
+      }
     } finally {
       definirCarregando(false);
     }
-  }, [carregarContextoAutenticado]);
+  }, [carregarContextoAutenticado, limparEstadoLocal]);
 
   useEffect(() => {
     void recarregarSessao();
@@ -127,9 +164,7 @@ export function ProvedorAcessos({ children }: { children: ReactNode }) {
       temporizador = window.setTimeout(() => {
         void renovarSessao().then((renovada) => {
           if (!renovada) {
-            definirUsuarioAtual(null);
-            definirEscritorioApi(null);
-            definirRegioesApi([]);
+            limparEstadoLocal();
           }
         });
       }, atraso);
@@ -137,11 +172,9 @@ export function ProvedorAcessos({ children }: { children: ReactNode }) {
 
     agendarRenovacao();
 
-    const desinscrever = inscreverMudancaSessao((sessao) => {
+    const desinscreverSessao = inscreverMudancaSessao((sessao) => {
       if (!sessao) {
-        definirUsuarioAtual(null);
-        definirEscritorioApi(null);
-        definirRegioesApi([]);
+        limparEstadoLocal();
         if (temporizador !== undefined) {
           window.clearTimeout(temporizador);
           temporizador = undefined;
@@ -151,29 +184,76 @@ export function ProvedorAcessos({ children }: { children: ReactNode }) {
       agendarRenovacao();
     });
 
+    const desinscreverTrocarSenha = inscreverTrocarSenha(() => {
+      definirTrocarSenhaObrigatoria(true);
+    });
+
     return () => {
-      desinscrever();
+      desinscreverSessao();
+      desinscreverTrocarSenha();
       if (temporizador !== undefined) {
         window.clearTimeout(temporizador);
       }
     };
-  }, []);
+  }, [limparEstadoLocal]);
 
   const entrar = useCallback(
-    async (email: string, senha: string) => {
+    async (login: string, senha: string) => {
       definirErroSessao(null);
-      await servicosNucleo.sessao.entrar(email, senha);
+      const respostaLogin = await servicosNucleo.sessao.entrar(login, senha);
+
+      if (respostaLogin.trocar_senha) {
+        definirTrocarSenhaObrigatoria(true);
+        try {
+          await carregarContextoAutenticado();
+        } catch (erro) {
+          if (
+            !(
+              erro instanceof ErroApi &&
+              erro.status === 403 &&
+              erro.codigo === 'trocar_senha'
+            )
+          ) {
+            // Mantem a sessao para concluir a criacao da senha
+          }
+        }
+        definirTrocarSenhaObrigatoria(true);
+        return { trocarSenha: true };
+      }
+
       try {
-        await carregarContextoAutenticado();
+        return await carregarContextoAutenticado();
       } catch (erro) {
+        if (
+          erro instanceof ErroApi &&
+          erro.status === 403 &&
+          erro.codigo === 'trocar_senha'
+        ) {
+          definirTrocarSenhaObrigatoria(true);
+          return { trocarSenha: true };
+        }
         limparSessaoArmazenada();
-        definirUsuarioAtual(null);
-        definirEscritorioApi(null);
-        definirRegioesApi([]);
+        limparEstadoLocal();
         throw erro;
       }
     },
+    [carregarContextoAutenticado, limparEstadoLocal],
+  );
+
+  const concluirTrocaSenhaObrigatoria = useCallback(
+    async (novaSenha: string) => {
+      await servicosNucleo.sessao.alterarSenha({ nova: novaSenha });
+      definirTrocarSenhaObrigatoria(false);
+      await carregarContextoAutenticado();
+    },
     [carregarContextoAutenticado],
+  );
+
+  const alterarPropriaSenha = useCallback(
+    async (atual: string, nova: string) => {
+      await servicosNucleo.sessao.alterarSenha({ atual, nova });
+    },
+    [],
   );
 
   const sair = useCallback(async () => {
@@ -182,9 +262,16 @@ export function ProvedorAcessos({ children }: { children: ReactNode }) {
     } catch {
       limparSessaoArmazenada();
     } finally {
-      definirUsuarioAtual(null);
-      definirEscritorioApi(null);
-      definirRegioesApi([]);
+      limparEstadoLocal();
+    }
+  }, [limparEstadoLocal]);
+
+  const recarregarRegioes = useCallback(async () => {
+    const regioes = await servicosNucleo.sessao
+      .listarRegioes()
+      .catch(() => null);
+    if (regioes) {
+      definirRegioesApi(regioes);
     }
   }, []);
 
@@ -195,9 +282,13 @@ export function ProvedorAcessos({ children }: { children: ReactNode }) {
       regioesApi,
       carregando,
       erroSessao,
+      trocarSenhaObrigatoria,
       entrar,
+      concluirTrocaSenhaObrigatoria,
+      alterarPropriaSenha,
       sair,
       recarregarSessao,
+      recarregarRegioes,
     }),
     [
       usuarioAtual,
@@ -205,9 +296,13 @@ export function ProvedorAcessos({ children }: { children: ReactNode }) {
       regioesApi,
       carregando,
       erroSessao,
+      trocarSenhaObrigatoria,
       entrar,
+      concluirTrocaSenhaObrigatoria,
+      alterarPropriaSenha,
       sair,
       recarregarSessao,
+      recarregarRegioes,
     ],
   );
 

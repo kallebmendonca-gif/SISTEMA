@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Icone, juntarClasses } from '../../../../design-system';
+import { Campo, Icone, juntarClasses } from '../../../../design-system';
 import { normalizarTextoBusca } from '../servicos/codigosClientes';
 import { useLocalidadesRegiao } from '../servicos/useClientes';
 
@@ -36,7 +36,6 @@ export function SeletorLocalidade({
   placeholder,
 }: PropriedadesSeletorLocalidade) {
   const idCampo = useId();
-  const idErro = `${idCampo}-erro`;
   const containerRef = useRef<HTMLDivElement>(null);
 
   const { localidades, carregando } = useLocalidadesRegiao(regiaoId);
@@ -121,31 +120,20 @@ export function SeletorLocalidade({
 
   return (
     <div ref={containerRef} className="relative flex flex-col gap-1.5">
-      {rotulo && (
-        <label
-          htmlFor={idCampo}
-          className="text-sm font-medium text-texto flex items-center gap-1"
-        >
-          <span>{rotulo}</span>
-          {obrigatorio && (
-            <span className="text-perigo" aria-hidden="true">
-              *
-            </span>
-          )}
-        </label>
-      )}
-
-      <div className="relative flex items-center">
-        <input
+      <div className="relative">
+        <Campo
           id={idCampo}
-          type="text"
+          rotulo={rotulo}
+          obrigatorio={obrigatorio}
+          tipo="texto"
+          validarAoSair={false}
           role="combobox"
           aria-expanded={aberto}
           aria-autocomplete="list"
-          aria-invalid={erro ? true : undefined}
-          aria-describedby={erro ? idErro : undefined}
           disabled={bloqueado}
-          value={textoDigitado}
+          valor={textoDigitado}
+          erro={erro}
+          inputClassName="pr-14"
           placeholder={
             placeholder ??
             (semRegiao
@@ -157,8 +145,7 @@ export function SeletorLocalidade({
           onFocus={() => {
             if (!bloqueado) definirAberto(true);
           }}
-          onChange={(e) => {
-            const v = e.target.value;
+          aoMudar={(v) => {
             definirTextoDigitado(v);
             definirAberto(true);
             if (!v.trim()) {
@@ -178,16 +165,14 @@ export function SeletorLocalidade({
               }
             }
           }}
-          className={juntarClasses(
-            'w-full h-campo rounded-padrao bg-superficie pl-3 pr-14 text-sm text-texto placeholder:text-texto-suave',
-            'border transition-colors duration-150',
-            erro ? 'border-perigo' : 'border-borda-forte hover:border-primaria/60',
-            'focus:border-primaria focus:outline-none',
-            'disabled:bg-superficie-elevada disabled:opacity-60 disabled:cursor-not-allowed',
-          )}
         />
 
-        <div className="absolute right-2 flex items-center gap-1">
+        <div
+          className={juntarClasses(
+            'absolute right-2 flex items-center gap-1',
+            rotulo ? 'top-[30px]' : 'top-1.5',
+          )}
+        >
           {!bloqueado && (localidadeId || localidadeNova || textoDigitado) && (
             <button
               type="button"
@@ -276,12 +261,6 @@ export function SeletorLocalidade({
       {localidadeNova && !aberto && (
         <p className="text-xs text-primaria">
           Nova localidade será criada: {localidadeNova}
-        </p>
-      )}
-
-      {erro && (
-        <p id={idErro} role="alert" className="text-xs text-perigo">
-          {erro}
         </p>
       )}
     </div>

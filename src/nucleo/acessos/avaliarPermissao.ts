@@ -78,6 +78,23 @@ export function obterEscopoPermissao(
   return melhorEscopo;
 }
 
+export function escopoCobre(
+  escopoUsuario: EscopoPermissao | null,
+  escopoDesejado: EscopoPermissao,
+): boolean {
+  if (!escopoUsuario) return false;
+  return PESO_ESCOPO[escopoUsuario] >= PESO_ESCOPO[escopoDesejado];
+}
+
+export function usuarioPodeConcederPermissao(
+  usuario: UsuarioAtual | null,
+  chave: string,
+  escopoDesejado: EscopoPermissao = 'proprios',
+): boolean {
+  const escopoAtual = obterEscopoPermissao(usuario, chave);
+  return escopoCobre(escopoAtual, escopoDesejado);
+}
+
 export function usuarioTemPermissao(
   usuario: UsuarioAtual | null,
   permissaoSolicitada: string,

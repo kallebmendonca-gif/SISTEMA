@@ -218,10 +218,15 @@ export default function TelaFichaCliente() {
   const estSitGov = ESTILO_SITUACAO_GOV[situacaoGov];
   const servicos = cliente.servicos ?? [];
 
+  const textoIndicacao = cliente.indicadoPorNome
+    ? `Indicado por ${cliente.indicadoPorNome}${cliente.indicadoEm ? ` em ${formatarDataIsoBr(cliente.indicadoEm)}` : ''}`
+    : undefined;
+
   return (
     <ModeloFicha
       titulo={cliente.nome}
       subtitulo={`${cliente.cpf} · ${nomeRegiao}${cliente.localidadeNome ? ` · ${cliente.localidadeNome}` : ''}`}
+      metadados={textoIndicacao ? [textoIndicacao] : undefined}
       aoVoltar={() => irPara('/clientes')}
       rotuloVoltar="Clientes"
       selos={
@@ -405,11 +410,17 @@ export default function TelaFichaCliente() {
                       )}
                     </dd>
                   </div>
+                  {textoIndicacao && (
+                    <CampoDado rotulo="Indicação" valor={textoIndicacao} />
+                  )}
                   <CampoDado
                     rotulo="Cadastrado em"
                     valor={formatarDataIsoBr(cliente.criadoEm)}
                     tabular
                   />
+                  {cliente.obs && (
+                    <CampoDado rotulo="Observações" valor={cliente.obs} />
+                  )}
                 </dl>
               </CorpoCartao>
             </Cartao>

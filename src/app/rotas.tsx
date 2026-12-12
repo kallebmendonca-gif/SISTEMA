@@ -5,13 +5,14 @@ import TelaCatalogoDesignSystem from '../design-system/TelaCatalogoDesignSystem'
 import { TelaCadastroExpress } from '../modulos/publico/cadastro-express/telas/TelaCadastroExpress';
 import { ProvedorAcessos, useAcessos } from '../nucleo/acessos';
 import { CascaAplicacao } from '../nucleo/casca/CascaAplicacao';
+import { TelaCriarSenha } from '../nucleo/casca/TelaCriarSenha';
 import { TelaInicio } from '../nucleo/casca/TelaInicio';
 import { TelaLogin } from '../nucleo/casca/TelaLogin';
 import { ProvedorConfiguracao } from '../nucleo/configuracao';
 import { ProvedorModulos, useModulos } from '../nucleo/modulos/pontos-extensao';
 
 function ConteudoAutenticado() {
-  const { usuarioAtual, carregando } = useAcessos();
+  const { usuarioAtual, carregando, trocarSenhaObrigatoria } = useAcessos();
   const { rotasAtivas } = useModulos();
 
   if (carregando) {
@@ -22,6 +23,10 @@ function ConteudoAutenticado() {
         </div>
       </div>
     );
+  }
+
+  if (trocarSenhaObrigatoria) {
+    return <TelaCriarSenha />;
   }
 
   if (!usuarioAtual) {
@@ -52,7 +57,7 @@ function ConteudoAutenticado() {
 }
 
 function RotaLogin() {
-  const { usuarioAtual, carregando } = useAcessos();
+  const { usuarioAtual, carregando, trocarSenhaObrigatoria } = useAcessos();
 
   if (carregando) {
     return (
@@ -62,6 +67,10 @@ function RotaLogin() {
         </div>
       </div>
     );
+  }
+
+  if (trocarSenhaObrigatoria) {
+    return <TelaCriarSenha />;
   }
 
   if (usuarioAtual) {

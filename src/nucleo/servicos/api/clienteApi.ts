@@ -98,6 +98,7 @@ const ambiente: AmbienteClienteApi = {
 };
 
 const ouvintesSessao = new Set<OuvinteSessao>();
+const ouvintesTrocarSenha = new Set<() => void>();
 let promessaRenovacaoAtiva: Promise<SessaoArmazenada | null> | null = null;
 
 function obterStorage(): ArmazenamentoSessao | null {
@@ -116,10 +117,21 @@ function notificarOuvintes(sessao: SessaoArmazenada | null) {
   ouvintesSessao.forEach((fn) => fn(sessao));
 }
 
+function notificarTrocarSenha() {
+  ouvintesTrocarSenha.forEach((fn) => fn());
+}
+
 export function inscreverMudancaSessao(ouvinte: OuvinteSessao): () => void {
   ouvintesSessao.add(ouvinte);
   return () => {
     ouvintesSessao.delete(ouvinte);
+  };
+}
+
+export function inscreverTrocarSenha(ouvinte: () => void): () => void {
+  ouvintesTrocarSenha.add(ouvinte);
+  return () => {
+    ouvintesTrocarSenha.delete(ouvinte);
   };
 }
 
@@ -417,7 +429,11 @@ export async function requisitarApi<T = void>(
 
   const corpo = await lerCorpoResposta(resposta);
   if (!resposta.ok) {
-    throw criarErroDeResposta(resposta.status, corpo);
+    const erro = criarErroDeResposta(resposta.status, corpo);
+    if (erro.status === 403 && erro.codigo === 'trocar_senha') {
+      notificarTrocarSenha();
+    }
+    throw erro;
   }
 
   return corpo as T;
