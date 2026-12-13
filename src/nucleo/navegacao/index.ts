@@ -1,16 +1,20 @@
 import { useLocation, useNavigate, useParams } from 'react-router';
+import { useGuardaEdicao } from '../../design-system';
 
 // Adaptador unico de navegacao: na migracao para Next.js, apenas este arquivo muda.
 export function useNavegacao() {
   const navegar = useNavigate();
   const localizacao = useLocation();
+  const { confirmarSaidaSeAlterado } = useGuardaEdicao();
 
   return {
     caminhoAtual: localizacao.pathname,
     buscaAtual: localizacao.search,
     irPara: (caminho: string, opcoes?: { substituir?: boolean }) =>
-      navegar(caminho, { replace: opcoes?.substituir }),
-    voltar: () => navegar(-1),
+      confirmarSaidaSeAlterado(() =>
+        navegar(caminho, { replace: opcoes?.substituir }),
+      ),
+    voltar: () => confirmarSaidaSeAlterado(() => navegar(-1)),
   };
 }
 

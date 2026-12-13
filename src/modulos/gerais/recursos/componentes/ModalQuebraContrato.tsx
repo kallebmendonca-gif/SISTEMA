@@ -26,6 +26,7 @@ export function ModalQuebraContrato({
   const [criterios, definirCriterios] = useState<string[]>([]);
   const [observacao, definirObservacao] = useState('');
   const [erros, definirErros] = useState<Record<string, string>>({});
+  const [erroGeral, definirErroGeral] = useState<string | null>(null);
   const [salvando, definirSalvando] = useState(false);
 
   useEffect(() => {
@@ -33,6 +34,7 @@ export function ModalQuebraContrato({
     definirCriterios(quebraAtual ? [...quebraAtual.criterios] : []);
     definirObservacao(quebraAtual?.observacao ?? '');
     definirErros({});
+    definirErroGeral(null);
   }, [aberto, quebraAtual]);
 
   const criteriosVisiveis = useMemo(
@@ -44,6 +46,7 @@ export function ModalQuebraContrato({
     definirCriterios((atual) =>
       marcado ? [...atual, id] : atual.filter((item) => item !== id),
     );
+    definirErroGeral(null);
     definirErros((a) => {
       const { criterios: _ignorado, ...resto } = a;
       return resto;
@@ -58,12 +61,17 @@ export function ModalQuebraContrato({
     }
 
     definirSalvando(true);
+    definirErroGeral(null);
     try {
       await aoSalvar({ criterios, observacao: observacao.trim() });
       aoFechar();
     } catch (e) {
       if (e instanceof ErroApi && e.campos) {
         definirErros(e.campos);
+      } else {
+        definirErroGeral(
+          e instanceof Error ? e.message : 'Erro ao registrar quebra de contrato',
+        );
       }
     } finally {
       definirSalvando(false);
@@ -74,7 +82,11 @@ export function ModalQuebraContrato({
     <Modal
       aberto={aberto}
       aoFechar={salvando ? () => {} : aoFechar}
-      titulo={quebraAtual ? 'Editar quebra de contrato' : 'Registrar quebra de contrato'}
+      titulo={
+        quebraAtual
+          ? 'Editar quebra de contrato'
+          : 'Registrar quebra de contrato'
+      }
       tamanho="md"
       rodape={
         <>
@@ -123,13 +135,23 @@ export function ModalQuebraContrato({
           valor={observacao}
           aoMudar={(v) => {
             definirObservacao(v);
+            definirErroGeral(null);
             definirErros((a) => {
               const { 'quebra.observacao': _q, observacao: _o, ...resto } = a;
               return resto;
             });
           }}
-          erro={erros['quebra.observacao'] ?? erros.observacao}
+          erro={erros.observacao ?? erros['quebra.observacao']}
         />
+
+        {erroGeral && (
+          <p
+            role="alert"
+            className="rounded-padrao border border-perigo/30 bg-perigo-suave/50 px-3 py-2 text-sm text-perigo"
+          >
+            {erroGeral}
+          </p>
+        )}
       </div>
     </Modal>
   );

@@ -1,54 +1,97 @@
 import type { TomSemantico } from '../../../../design-system';
 import { mascararCpf } from '../../../../design-system/utilitarios/mascaras';
-import { formatarDataIsoBr } from '../../clientes/servicos/codigosClientes';
+import { SITUACOES_DEFESO } from '../../../verticais/defeso/servicos/codigosDefeso';
+import { SITUACOES_PREV } from '../../../verticais/previdenciario/servicos/servicoPrevidenciarioApi';
 import type {
   ConfiguracaoRecursoModulo,
   CriterioQuebraConfig,
   DestinoEncaminhamentoRecurso,
   EventoRecurso,
   FiltrosListaRecursos,
-  GrupoMotivoRecurso,
+  FormaTratamento,
+  GrupoNotificacaoRecurso,
   ItemListaRecurso,
   ModuloRecurso,
-  MotivoRecursoConfig,
-  MotivoRecursoResumo,
+  NotificacaoCasoEntrada,
+  NotificacaoConfig,
+  NotificacaoListaResumo,
+  SituacaoNotificacao,
   SituacaoRecurso,
+  TipoOrigemRecurso,
 } from '../tipos';
 
 export const ID_ABA_RECURSO = 'recurso';
-export const ROTULO_ABA_RECURSO = 'Recurso';
+export const ROTULO_ABA_RECURSO = 'Recursos e acertos';
 export const LIMITE_OBSERVACAO_RECURSO = 3000;
+export const LIMITE_ROTULO_NOTIFICACAO = 120;
 export const DIAS_ALERTA_RECURSO = 30;
 export const VERTICAIS_RECURSO: ModuloRecurso[] = ['defeso', 'previdenciario'];
 
-export const ORDEM_SITUACOES_RECURSO: SituacaoRecurso[] = ['andamento', 'finalizado', 'quebra'];
+export const ORDEM_SITUACOES_RECURSO: SituacaoRecurso[] = [
+  'andamento',
+  'deferido',
+  'encerrado',
+  'quebra',
+];
 
 export const ROTULO_ABA_SITUACAO_RECURSO: Record<SituacaoRecurso, string> = {
   andamento: 'Em andamento',
-  finalizado: 'Finalizados',
+  deferido: 'Deferidos',
+  encerrado: 'Encerrados',
   quebra: 'Quebra de contrato',
 };
 
-export const SITUACAO_RECURSO_META: Record<SituacaoRecurso, { rotulo: string; tom: TomSemantico }> = {
+export const SITUACAO_RECURSO_META: Record<
+  SituacaoRecurso,
+  { rotulo: string; tom: TomSemantico }
+> = {
   andamento: { rotulo: 'Em andamento', tom: 'alerta' },
-  finalizado: { rotulo: 'Finalizado', tom: 'sucesso' },
+  deferido: { rotulo: 'Deferido', tom: 'sucesso' },
+  encerrado: { rotulo: 'Encerrado', tom: 'neutro' },
   quebra: { rotulo: 'Quebra de contrato', tom: 'perigo' },
 };
 
-export const GRUPO_MOTIVO_META: Record<GrupoMotivoRecurso, { rotulo: string; tom: TomSemantico }> = {
+export const GRUPO_NOTIFICACAO_META: Record<
+  GrupoNotificacaoRecurso,
+  { rotulo: string; tom: TomSemantico }
+> = {
   cliente: { rotulo: 'Pendência do cliente', tom: 'alerta' },
   sistema: { rotulo: 'Pendência do sistema', tom: 'info' },
 };
 
+export const ORDEM_FORMAS_TRATAMENTO: FormaTratamento[] = ['acerto', 'recurso'];
+
+export const ROTULO_FORMA_TRATAMENTO: Record<FormaTratamento, string> = {
+  acerto: 'Acerto',
+  recurso: 'Recurso',
+};
+
+export const ORDEM_SITUACOES_NOTIFICACAO: SituacaoNotificacao[] = [
+  'pendente',
+  'em_analise',
+  'liberada',
+  'indeferida',
+];
+
+export const SITUACAO_NOTIFICACAO_META: Record<
+  SituacaoNotificacao,
+  { rotulo: string; tom: TomSemantico }
+> = {
+  pendente: { rotulo: 'Pendente', tom: 'neutro' },
+  em_analise: { rotulo: 'Em análise', tom: 'info' },
+  liberada: { rotulo: 'Liberada', tom: 'sucesso' },
+  indeferida: { rotulo: 'Indeferida', tom: 'perigo' },
+};
+
 export const ORDEM_DESTINOS_ENCAMINHAMENTO: DestinoEncaminhamentoRecurso[] = [
-  'closer',
   'judicial',
+  'closer',
   'financeiro',
 ];
 
 export const ROTULO_DESTINO_ENCAMINHAMENTO: Record<DestinoEncaminhamentoRecurso, string> = {
-  closer: 'Closer',
   judicial: 'Judicial',
+  closer: 'Closer',
   financeiro: 'Financeiro e Cobrança',
 };
 
@@ -62,18 +105,40 @@ export function ehModuloRecurso(valor: unknown): valor is ModuloRecurso {
 }
 
 export function ehSituacaoRecurso(valor: unknown): valor is SituacaoRecurso {
-  return valor === 'andamento' || valor === 'finalizado' || valor === 'quebra';
+  return (
+    valor === 'andamento' ||
+    valor === 'deferido' ||
+    valor === 'encerrado' ||
+    valor === 'quebra'
+  );
 }
 
-export function ehGrupoMotivoRecurso(valor: unknown): valor is GrupoMotivoRecurso {
+export function ehGrupoNotificacaoRecurso(valor: unknown): valor is GrupoNotificacaoRecurso {
   return valor === 'cliente' || valor === 'sistema';
 }
 
-export function ehDestinoEncaminhamento(valor: unknown): valor is DestinoEncaminhamentoRecurso {
-  return valor === 'closer' || valor === 'judicial' || valor === 'financeiro';
+export function ehFormaTratamento(valor: unknown): valor is FormaTratamento {
+  return valor === 'acerto' || valor === 'recurso';
 }
 
-/** Verticais com suporte a Recurso que estão ativos para o escritório. */
+export function ehSituacaoNotificacao(valor: unknown): valor is SituacaoNotificacao {
+  return (
+    valor === 'pendente' ||
+    valor === 'em_analise' ||
+    valor === 'liberada' ||
+    valor === 'indeferida'
+  );
+}
+
+export function ehTipoOrigemRecurso(valor: unknown): valor is TipoOrigemRecurso {
+  return valor === 'requerimento' || valor === 'closer';
+}
+
+export function ehDestinoEncaminhamento(valor: unknown): valor is DestinoEncaminhamentoRecurso {
+  return valor === 'judicial' || valor === 'closer' || valor === 'financeiro';
+}
+
+/** Verticais com suporte a Recursos e acertos ativos para o escritório. */
 export function resolverVerticaisRecursosAtivos(modulosAtivos: string[]): ModuloRecurso[] {
   const ativos = VERTICAIS_RECURSO.filter((v) => modulosAtivos.includes(v));
   return ativos.length > 0 ? ativos : ['defeso'];
@@ -84,39 +149,51 @@ export function rotuloDiasAberto(dias: number): string {
   return inteiro === 1 ? '1 dia' : `${inteiro} dias`;
 }
 
-/** Ordena do mais antigo para o mais novo (aberto_em ascendente). */
-export function ordenarRecursosMaisAntigo<T extends { abertoEm: string; id: string }>(itens: T[]): T[] {
-  return [...itens].sort((a, b) => {
-    const da = Date.parse(a.abertoEm);
-    const db = Date.parse(b.abertoEm);
-    if (!Number.isNaN(da) && !Number.isNaN(db) && da !== db) return da - db;
-    if (a.abertoEm !== b.abertoEm) return a.abertoEm.localeCompare(b.abertoEm);
-    return a.id.localeCompare(b.id);
-  });
+export function caminhoOrigemRecurso(
+  modulo: ModuloRecurso,
+  origem: { tipo: TipoOrigemRecurso; servicoId: string; titulo: string },
+): string | null {
+  if (origem.tipo !== 'requerimento' || !origem.servicoId) return null;
+  if (modulo === 'previdenciario') {
+    return `/previdenciario/${encodeURIComponent(origem.servicoId)}`;
+  }
+  const mCiclo = /(\d{4}(?:[-/]\d{4})?)/.exec(origem.titulo);
+  const ciclo = mCiclo ? mCiclo[1].replace('/', '-') : 'ciclo';
+  return `/defeso/${encodeURIComponent(ciclo)}/${encodeURIComponent(origem.servicoId)}`;
 }
 
-/** Separa os primeiros motivos exibidos na tabela e o restante para o selo +n. */
-export function particionarMotivosVisiveis(
-  motivos: MotivoRecursoResumo[],
+export function metaSituacaoOrigemRecurso(
+  modulo: ModuloRecurso,
+  situacao: string,
+): { rotulo: string; tom: TomSemantico } | null {
+  if (!situacao) return null;
+  if (modulo === 'defeso' && situacao in SITUACOES_DEFESO) {
+    return SITUACOES_DEFESO[situacao as keyof typeof SITUACOES_DEFESO];
+  }
+  if (modulo === 'previdenciario' && situacao in SITUACOES_PREV) {
+    return SITUACOES_PREV[situacao as keyof typeof SITUACOES_PREV];
+  }
+  return { rotulo: situacao, tom: 'neutro' };
+}
+
+/** Separa as primeiras notificações exibidas na tabela e o restante para o selo +n. */
+export function particionarNotificacoesVisiveis(
+  notificacoes: NotificacaoListaResumo[],
   limite = 2,
-): { visiveis: MotivoRecursoResumo[]; restantes: MotivoRecursoResumo[] } {
+): { visiveis: NotificacaoListaResumo[]; restantes: NotificacaoListaResumo[] } {
   return {
-    visiveis: motivos.slice(0, limite),
-    restantes: motivos.slice(limite),
+    visiveis: notificacoes.slice(0, limite),
+    restantes: notificacoes.slice(limite),
   };
 }
 
-/** Mostra motivos ativos e inclui inativos apenas se já estiverem marcados no recurso. */
-export function filtrarMotivosExibicao(
-  motivosConfig: MotivoRecursoConfig[],
-  selecionados: string[],
-): Record<GrupoMotivoRecurso, MotivoRecursoConfig[]> {
-  const marcados = new Set(selecionados);
-  const visiveis = motivosConfig.filter((m) => m.ativo || marcados.has(m.id));
-  return {
-    cliente: visiveis.filter((m) => m.grupo === 'cliente'),
-    sistema: visiveis.filter((m) => m.grupo === 'sistema'),
-  };
+/** Mostra notificações ativas e inclui inativas apenas se já estiverem no caso. */
+export function filtrarNotificacoesExibicao(
+  notificacoesConfig: NotificacaoConfig[],
+  idsNoCaso: string[],
+): NotificacaoConfig[] {
+  const presentes = new Set(idsNoCaso);
+  return notificacoesConfig.filter((n) => n.ativo || presentes.has(n.id));
 }
 
 /** Mostra critérios ativos e inclui inativos apenas se já estiverem marcados na quebra. */
@@ -135,16 +212,55 @@ export function parametrosListaRecursos(filtros: FiltrosListaRecursos): URLSearc
   });
   if (filtros.busca?.trim()) p.set('busca', filtros.busca.trim());
   if (filtros.grupo) p.set('grupo', filtros.grupo);
-  if (filtros.motivo) p.set('motivo', filtros.motivo);
-  if (filtros.regiao) p.set('regiao', filtros.regiao);
+  if (filtros.notificacao) p.set('notificacao', filtros.notificacao);
+  if (filtros.forma) p.set('forma', filtros.forma);
+  if (filtros.regiaoId) p.set('regiao_id', filtros.regiaoId);
   if (filtros.modulo === 'defeso' && filtros.ciclo) p.set('ciclo', filtros.ciclo);
   p.set('pagina', String(filtros.pagina && filtros.pagina > 0 ? filtros.pagina : 1));
+  p.set('por_pagina', String(filtros.porPagina && filtros.porPagina > 0 ? filtros.porPagina : 50));
   return p;
 }
 
-export function validarPendenciasRecurso(dados: { observacao: string }): Record<string, string> {
+export function validarNotificacoesCaso(
+  notificacoes: NotificacaoCasoEntrada[],
+): Record<string, string> {
   const erros: Record<string, string> = {};
-  if (dados.observacao.trim().length > LIMITE_OBSERVACAO_RECURSO) {
+  notificacoes.forEach((n, i) => {
+    if (!n.notificacao) {
+      erros[`notificacoes.${i}.notificacao`] = 'Selecione a notificação';
+    }
+    if (!ehFormaTratamento(n.forma)) {
+      erros[`notificacoes.${i}.forma`] = 'Selecione a forma';
+    }
+    if (!ehSituacaoNotificacao(n.situacao)) {
+      erros[`notificacoes.${i}.situacao`] = 'Selecione a situação';
+    }
+    if (n.observacao.trim().length > LIMITE_OBSERVACAO_RECURSO) {
+      erros[`notificacoes.${i}.observacao`] = `Máximo de ${LIMITE_OBSERVACAO_RECURSO} caracteres`;
+    }
+  });
+  return erros;
+}
+
+export function validarDeferimentoRecurso(deferidoEm: string): Record<string, string> {
+  if (!deferidoEm.trim()) {
+    return { deferido_em: 'Informe a data' };
+  }
+  return {};
+}
+
+export function validarEncerramentoRecurso(dados: {
+  destino: string;
+  observacao: string;
+}): Record<string, string> {
+  const erros: Record<string, string> = {};
+  if (dados.destino && !ehDestinoEncaminhamento(dados.destino)) {
+    erros.destino = 'Destino inválido';
+  }
+  const obs = dados.observacao.trim();
+  if (!obs) {
+    erros.observacao = 'Informe a observação';
+  } else if (obs.length > LIMITE_OBSERVACAO_RECURSO) {
     erros.observacao = `Máximo de ${LIMITE_OBSERVACAO_RECURSO} caracteres`;
   }
   return erros;
@@ -160,9 +276,9 @@ export function validarQuebraRecurso(dados: {
   }
   const obs = dados.observacao.trim();
   if (!obs) {
-    erros['quebra.observacao'] = 'Informe a observação';
+    erros.observacao = 'Informe a observação';
   } else if (obs.length > LIMITE_OBSERVACAO_RECURSO) {
-    erros['quebra.observacao'] = `Máximo de ${LIMITE_OBSERVACAO_RECURSO} caracteres`;
+    erros.observacao = `Máximo de ${LIMITE_OBSERVACAO_RECURSO} caracteres`;
   }
   return erros;
 }
@@ -174,20 +290,29 @@ export function validarEncaminhamentoRecurso(destino: string): Record<string, st
   return {};
 }
 
-export function validarConfiguracaoRecurso(config: ConfiguracaoRecursoModulo): Record<string, string> {
+export function validarConfiguracaoRecurso(
+  config: ConfiguracaoRecursoModulo,
+): Record<string, string> {
   const erros: Record<string, string> = {};
-  const rotulosMotivos = new Set<string>();
-  config.motivos.forEach((m, i) => {
-    const r = m.rotulo.trim();
+  const rotulosNotificacoes = new Set<string>();
+  config.notificacoes.forEach((n, i) => {
+    if (!ehGrupoNotificacaoRecurso(n.grupo)) {
+      erros[`notificacoes.${i}.grupo`] = 'Selecione o grupo';
+    }
+    const r = n.rotulo.trim();
     if (!r) {
-      erros[`motivos.${i}.rotulo`] = 'Informe o rótulo';
+      erros[`notificacoes.${i}.rotulo`] = 'Informe o rótulo';
       return;
     }
-    const chave = `${m.grupo}:${r.toLocaleLowerCase('pt-BR')}`;
-    if (rotulosMotivos.has(chave)) {
-      erros[`motivos.${i}.rotulo`] = 'Motivo duplicado';
+    if (r.length > LIMITE_ROTULO_NOTIFICACAO) {
+      erros[`notificacoes.${i}.rotulo`] = `Máximo de ${LIMITE_ROTULO_NOTIFICACAO} caracteres`;
+      return;
+    }
+    const chave = `${n.grupo}:${r.toLocaleLowerCase('pt-BR')}`;
+    if (rotulosNotificacoes.has(chave)) {
+      erros[`notificacoes.${i}.rotulo`] = 'Notificação duplicada';
     } else {
-      rotulosMotivos.add(chave);
+      rotulosNotificacoes.add(chave);
     }
   });
 
@@ -209,17 +334,17 @@ export function validarConfiguracaoRecurso(config: ConfiguracaoRecursoModulo): R
   return erros;
 }
 
-/** Monta corpo de PUT /configuracao/recursos/:modulo sem enviar em_uso. */
+/** Monta corpo de PUT /configuracao/recursos/:modulo sem enviar em_uso nem id de itens novos. */
 export function montarPayloadConfiguracaoRecurso(config: ConfiguracaoRecursoModulo): {
-  motivos: Array<{ id?: string; grupo: GrupoMotivoRecurso; rotulo: string; ativo: boolean }>;
+  notificacoes: Array<{ id?: string; grupo: GrupoNotificacaoRecurso; rotulo: string; ativo: boolean }>;
   criterios: Array<{ id?: string; rotulo: string; ativo: boolean }>;
 } {
   return {
-    motivos: config.motivos.map((m) => ({
-      ...(m.id && !m.id.startsWith('novo_') ? { id: m.id } : {}),
-      grupo: m.grupo,
-      rotulo: m.rotulo.trim(),
-      ativo: m.ativo,
+    notificacoes: config.notificacoes.map((n) => ({
+      ...(n.id && !n.id.startsWith('novo_') ? { id: n.id } : {}),
+      grupo: n.grupo,
+      rotulo: n.rotulo.trim(),
+      ativo: n.ativo,
     })),
     criterios: config.criterios.map((c) => ({
       ...(c.id && !c.id.startsWith('novo_') ? { id: c.id } : {}),
@@ -229,17 +354,20 @@ export function montarPayloadConfiguracaoRecurso(config: ConfiguracaoRecursoModu
   };
 }
 
-const TITULO_EVENTO_RECURSO: Record<string, { titulo: string; tom: TomSemantico; icone: string }> = {
-  abrir: { titulo: 'Recurso aberto', tom: 'info', icone: 'file-plus' },
-  editar_pendencias: { titulo: 'Pendências atualizadas', tom: 'neutro', icone: 'pencil' },
-  finalizar: { titulo: 'Recurso finalizado', tom: 'sucesso', icone: 'check-circle-2' },
-  reabrir: { titulo: 'Recurso reaberto', tom: 'alerta', icone: 'rotate-ccw' },
-  registrar_quebra: { titulo: 'Quebra de contrato registrada', tom: 'perigo', icone: 'alert-triangle' },
-  editar_quebra: { titulo: 'Quebra de contrato atualizada', tom: 'perigo', icone: 'pencil' },
-  desfazer_quebra: { titulo: 'Quebra de contrato desfeita', tom: 'alerta', icone: 'undo-2' },
+const TITULO_EVENTO_RECURSO: Record<
+  string,
+  { titulo: string; tom: TomSemantico; icone: string }
+> = {
+  abrir: { titulo: 'Caso aberto', tom: 'info', icone: 'file-plus' },
+  editar_notificacoes: { titulo: 'Notificações', tom: 'neutro', icone: 'pencil' },
+  deferir: { titulo: 'Deferido', tom: 'sucesso', icone: 'check-circle-2' },
+  encerrar: { titulo: 'Encerrado', tom: 'neutro', icone: 'archive' },
+  registrar_quebra: { titulo: 'Quebra registrada', tom: 'perigo', icone: 'alert-triangle' },
+  editar_quebra: { titulo: 'Quebra corrigida', tom: 'perigo', icone: 'pencil' },
+  desfazer_quebra: { titulo: 'Quebra desfeita', tom: 'alerta', icone: 'undo-2' },
   encaminhar: { titulo: 'Encaminhado', tom: 'info', icone: 'send' },
   cancelar_encaminhamento: { titulo: 'Encaminhamento cancelado', tom: 'alerta', icone: 'x-circle' },
-  confirmar_recebimento: { titulo: 'Recebimento confirmado', tom: 'sucesso', icone: 'check' },
+  reabrir: { titulo: 'Reaberto', tom: 'alerta', icone: 'rotate-ccw' },
 };
 
 export function descreverEventoRecurso(
@@ -254,25 +382,31 @@ export function descreverEventoRecurso(
   const linhas: string[] = [];
   const dados = ev.dados ?? {};
 
-  if (ehDestinoEncaminhamento(dados.destino)) {
-    linhas.push(`Destino: ${ROTULO_DESTINO_ENCAMINHAMENTO[dados.destino]}`);
-  }
-  if (Array.isArray(dados.motivos) && config) {
-    const mapa = new Map(config.motivos.map((m) => [m.id, m.rotulo]));
-    const nomes = dados.motivos
-      .map((id) => mapa.get(String(id)) ?? String(id))
-      .filter(Boolean);
-    linhas.push(nomes.length > 0 ? `Motivos: ${nomes.join(', ')}` : 'Motivos: nenhum');
-  }
-  if (Array.isArray(dados.criterios) && config) {
-    const mapa = new Map(config.criterios.map((c) => [c.id, c.rotulo]));
-    const nomes = dados.criterios
-      .map((id) => mapa.get(String(id)) ?? String(id))
-      .filter(Boolean);
-    if (nomes.length > 0) linhas.push(`Critérios: ${nomes.join(', ')}`);
-  }
-  if (typeof dados.origem === 'string' && dados.origem.trim()) {
-    linhas.push(`Origem: ${dados.origem}`);
+  if (ev.acao === 'editar_notificacoes') {
+    for (const [nome, valor] of Object.entries(dados)) {
+      if (valor && typeof valor === 'object' && ('de' in valor || 'para' in valor)) {
+        const diff = valor as { de?: unknown; para?: unknown };
+        const de = diff.de !== null && diff.de !== undefined && String(diff.de).trim() ? String(diff.de) : '—';
+        const para = diff.para !== null && diff.para !== undefined && String(diff.para).trim() ? String(diff.para) : '—';
+        linhas.push(`${nome}: ${de} → ${para}`);
+      } else if (valor !== null && valor !== undefined && String(valor).trim()) {
+        linhas.push(`${nome}: ${String(valor)}`);
+      }
+    }
+  } else {
+    if (ehDestinoEncaminhamento(dados.destino)) {
+      linhas.push(`Destino: ${ROTULO_DESTINO_ENCAMINHAMENTO[dados.destino]}`);
+    }
+    if (Array.isArray(dados.criterios) && config) {
+      const mapa = new Map(config.criterios.map((c) => [c.id, c.rotulo]));
+      const nomes = dados.criterios
+        .map((id) => mapa.get(String(id)) ?? String(id))
+        .filter(Boolean);
+      if (nomes.length > 0) linhas.push(`Critérios: ${nomes.join(', ')}`);
+    }
+    if (typeof dados.origem === 'string' && dados.origem.trim()) {
+      linhas.push(`Origem: ${dados.origem}`);
+    }
   }
 
   return {
@@ -281,6 +415,15 @@ export function descreverEventoRecurso(
     tom: meta.tom,
     icone: meta.icone,
   };
+}
+
+export function formatarNotificacoesExportacao(notificacoes: NotificacaoListaResumo[]): string {
+  return notificacoes
+    .map(
+      (n) =>
+        `${n.rotulo} · ${ROTULO_FORMA_TRATAMENTO[n.forma]} · ${SITUACAO_NOTIFICACAO_META[n.situacao].rotulo}`,
+    )
+    .join('; ');
 }
 
 function escaparCelulaCsv(valor: string): string {
@@ -299,29 +442,25 @@ export function gerarCsvExcelRecursos(
     'Região',
     'Localidade',
     'Origem',
-    'Motivos',
-    'Aberto em',
+    'Notificações',
     'Aberto há',
-    ...(incluirEncaminhado ? ['Encaminhado', 'Recebimento'] : []),
+    ...(incluirEncaminhado ? ['Encaminhado'] : []),
   ];
 
   const linhas = itens.map((item) => {
+    const encaminhado = item.encaminhamento
+      ? `${ROTULO_DESTINO_ENCAMINHAMENTO[item.encaminhamento.destino]} · ${item.encaminhamento.recebido ? 'Recebido' : 'Aguardando'}`
+      : '';
     const base = [
       item.nome,
       mascararCpf(item.cpf),
       item.regiao?.nome ?? '',
       item.localidade,
       item.origem.titulo,
-      item.motivos.map((m) => m.rotulo).join(', '),
-      formatarDataIsoBr(item.abertoEm),
+      formatarNotificacoesExportacao(item.notificacoes),
       rotuloDiasAberto(item.dias),
+      ...(incluirEncaminhado ? [encaminhado] : []),
     ];
-    if (incluirEncaminhado) {
-      base.push(
-        item.encaminhado ? ROTULO_DESTINO_ENCAMINHAMENTO[item.encaminhado.destino] : '',
-        item.encaminhado ? (item.encaminhado.recebido ? 'Recebido' : 'Aguardando') : '',
-      );
-    }
     return base.map(escaparCelulaCsv).join(';');
   });
 

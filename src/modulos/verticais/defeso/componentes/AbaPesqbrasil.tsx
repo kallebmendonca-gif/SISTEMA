@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AreaTexto,
-  Botao,
   CabecalhoCartao,
   Campo,
+  CampoLeitura,
   Cartao,
+  CartaoEditavel,
   CorpoCartao,
   EstadoVazio,
   LinhaDoTempo,
+  ListaCamposLeitura,
   Selo,
   useAviso,
+  useModoEdicao,
 } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
@@ -19,7 +22,9 @@ import {
 import {
   DIAS_ALERTA_TRATAMENTO,
   LIMITE_OBSERVACAO_RGP,
+  ROTULO_SITUACAO_RGP,
   ROTULO_TIPO_RGP,
+  TOM_SITUACAO_RGP,
   calcularDiasDesde,
   descreverEventoTratamento,
   filtrarHistoricoTratamento,
@@ -45,6 +50,12 @@ export interface PropriedadesAbaPesqbrasil {
   aoRecarregar: () => Promise<void>;
 }
 
+interface RascunhoRgp {
+  rgp: DadosRgp;
+  numero: string;
+  observacao: string;
+}
+
 function rgpInicial(req: RequerimentoDefeso): DadosRgp {
   const tipo =
     req.rgpTipo && req.rgpTipo in ROTULO_TIPO_RGP
@@ -67,25 +78,25 @@ export function AbaPesqbrasil({
 }: PropriedadesAbaPesqbrasil) {
   const { notificar } = useAviso();
 
-  const [rgp, definirRgp] = useState<DadosRgp>(() => rgpInicial(requerimento));
-  const [numero, definirNumero] = useState(requerimento.rgpNumero ?? '');
-  const [observacao, definirObservacao] = useState(
-    requerimento.tratamento?.observacao ?? '',
+  const valorSalvo = useMemo<RascunhoRgp>(
+    () => ({
+      rgp: rgpInicial(requerimento),
+      numero: requerimento.rgpNumero ?? '',
+      observacao: requerimento.tratamento?.observacao ?? '',
+    }),
+    [requerimento],
   );
-  const [setorAtual, definirSetorAtual] = useState<SetorTratamentoDefeso | string | null>(
-    requerimento.tratamento?.setor ?? requerimento.setor ?? null,
-  );
-  const [erros, definirErros] = useState<Record<string, string>>({});
-  const [salvando, definirSalvando] = useState(false);
+
+  const edicao = useModoEdicao(valorSalvo);
+
+  const [setorAtual, definirSetorAtual] = useState<
+    SetorTratamentoDefeso | string | null
+  >(requerimento.tratamento?.setor ?? requerimento.setor ?? null);
 
   useEffect(() => {
-    definirRgp(rgpInicial(requerimento));
-    definirNumero(requerimento.rgpNumero ?? '');
-    definirObservacao(requerimento.tratamento?.observacao ?? '');
     definirSetorAtual(
       requerimento.tratamento?.setor ?? requerimento.setor ?? null,
     );
-    definirErros({});
   }, [requerimento]);
 
   const historicoFiltrado = useMemo(
@@ -95,38 +106,30 @@ export function AbaPesqbrasil({
 
   const desde = requerimento.tratamento?.desde ?? null;
   const dias = calcularDiasDesde(desde);
-  const desabilitado = !podeEditar || salvando;
-
-  function limparErro(chave: string) {
-    definirErros((atual) => {
-      if (!(chave in atual)) return atual;
-      const proximo = { ...atual };
-      delete proximo[chave];
-      return proximo;
-    });
-  }
 
   async function salvar() {
     const validacao = validarFormularioRgpTratamento({
-      rgp,
-      numero,
-      observacao,
+      rgp: edicao.rascunho.rgp,
+      numero: edicao.rascunho.numero,
+      observacao: edicao.rascunho.observacao,
     });
     if (Object.keys(validacao).length > 0) {
-      definirErros(validacao);
+      edicao.definirErros(validacao);
       return;
     }
 
-    definirSalvando(true);
-    definirErros({});
+    edicao.definirSalvando(true);
+    edicao.definirErros({});
+    edicao.definirErroGeral(null);
     try {
       const resposta = await servicoDefesoApi.salvarRgp(requerimento.id, {
-        rgp,
-        numero,
-        observacao,
+        rgp: edicao.rascunho.rgp,
+        numero: edicao.rascunho.numero,
+        observacao: edicao.rascunho.observacao,
       });
 
       if (resposta.setor === null) {
+        edicao.concluir(edicao.rascunho);
         notificar({
           tom: 'sucesso',
           titulo: `Cliente de volta ao ciclo ${rotuloCiclo}`,
@@ -136,81 +139,109 @@ export function AbaPesqbrasil({
       }
 
       definirSetorAtual(resposta.setor);
+      edicao.concluir(edicao.rascunho);
       notificar({ tom: 'sucesso', titulo: 'RGP salvo' });
       await aoRecarregar();
     } catch (e) {
       if (e instanceof ErroApi) {
-        definirErros(normalizarErrosSalvarRgp(e.campos));
-        notificar({
-          tom: 'perigo',
-          titulo: e.message || 'Erro ao salvar RGP',
-        });
+        edicao.definirErros(normalizarErrosSalvarRgp(e.campos));
+        edicao.definirErroGeral(e.message || 'Erro ao salvar RGP');
       } else {
-        notificar({
-          tom: 'perigo',
-          titulo: e instanceof Error ? e.message : 'Erro ao salvar RGP',
-        });
+        edicao.definirErroGeral(
+          e instanceof Error ? e.message : 'Erro ao salvar RGP',
+        );
       }
     } finally {
-      definirSalvando(false);
+      edicao.definirSalvando(false);
     }
   }
 
   const rotuloSetor = rotuloSetorTratamento(setorAtual);
+  const tipoRotulo =
+    requerimento.rgpTipo && requerimento.rgpTipo in ROTULO_TIPO_RGP
+      ? ROTULO_TIPO_RGP[requerimento.rgpTipo as TipoRgp]
+      : null;
 
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-      <Cartao>
-        <CabecalhoCartao titulo="RGP" />
-        <CorpoCartao className="space-y-4">
-          <CamposRgp
-            valor={rgp}
-            aoMudar={definirRgp}
-            erros={erros}
-            aoLimparErro={limparErro}
-            desabilitado={desabilitado}
-          />
+      <CartaoEditavel
+        titulo="RGP"
+        podeEditar={podeEditar}
+        editando={edicao.editando}
+        outroEmEdicao={edicao.outroEmEdicao}
+        mudou={edicao.mudou}
+        salvando={edicao.salvando}
+        erroGeral={edicao.erroGeral}
+        aoEditar={edicao.editar}
+        aoCancelar={edicao.cancelar}
+        aoSalvar={salvar}
+        leitura={
+          <ListaCamposLeitura colunas={2}>
+            <CampoLeitura
+              rotulo="Situação"
+              valor={
+                requerimento.rgpSituacao ? (
+                  <Selo tom={TOM_SITUACAO_RGP[requerimento.rgpSituacao]}>
+                    {ROTULO_SITUACAO_RGP[requerimento.rgpSituacao]}
+                  </Selo>
+                ) : null
+              }
+            />
+            <CampoLeitura rotulo="Tipo" valor={tipoRotulo} />
+            <CampoLeitura
+              rotulo="Data"
+              valor={
+                requerimento.rgpData
+                  ? formatarDataIsoBr(requerimento.rgpData)
+                  : null
+              }
+              tabular
+            />
+            <CampoLeitura
+              rotulo="Número do RGP"
+              valor={requerimento.rgpNumero}
+              tabular
+            />
+            <CampoLeitura
+              rotulo="Observação"
+              valor={requerimento.tratamento?.observacao}
+              preLinha
+              className="sm:col-span-2"
+            />
+          </ListaCamposLeitura>
+        }
+        edicao={
+          <div className="space-y-4">
+            <CamposRgp
+              valor={edicao.rascunho.rgp}
+              aoMudar={(prox) => edicao.atualizarCampo('rgp', prox)}
+              erros={edicao.erros}
+              aoLimparErro={(chave) => edicao.limparErro(chave)}
+              desabilitado={edicao.salvando}
+            />
 
-          <Campo
-            rotulo="Número do RGP"
-            tipo="texto"
-            disabled={desabilitado}
-            valor={numero}
-            aoMudar={(v) => {
-              definirNumero(v);
-              limparErro('numero');
-            }}
-            erro={erros.numero}
-          />
+            <Campo
+              rotulo="Número do RGP"
+              tipo="texto"
+              disabled={edicao.salvando}
+              valor={edicao.rascunho.numero}
+              aoMudar={(v) => edicao.atualizarCampo('numero', v)}
+              erro={edicao.erros.numero}
+            />
 
-          <AreaTexto
-            rotulo="Observação"
-            linhas={4}
-            maxCaracteres={LIMITE_OBSERVACAO_RGP}
-            maxLength={LIMITE_OBSERVACAO_RGP}
-            disabled={desabilitado}
-            valor={observacao}
-            aoMudar={(v) => {
-              definirObservacao(v);
-              limparErro('observacao');
-            }}
-            erro={erros.observacao}
-          />
-
-          {podeEditar && (
-            <div className="flex justify-end pt-2">
-              <Botao
-                variante="primaria"
-                carregando={salvando}
-                disabled={salvando}
-                onClick={() => void salvar()}
-              >
-                Salvar
-              </Botao>
-            </div>
-          )}
-        </CorpoCartao>
-      </Cartao>
+            <AreaTexto
+              rotulo="Observação"
+              linhas={4}
+              maxCaracteres={LIMITE_OBSERVACAO_RGP}
+              maxLength={LIMITE_OBSERVACAO_RGP}
+              disabled={edicao.salvando}
+              valor={edicao.rascunho.observacao}
+              aoMudar={(v) => edicao.atualizarCampo('observacao', v)}
+              erro={edicao.erros.observacao}
+            />
+          </div>
+        }
+      />
 
       <Cartao>
         <CabecalhoCartao titulo="Tratamento" />

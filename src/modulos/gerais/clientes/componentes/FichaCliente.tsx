@@ -68,7 +68,7 @@ export interface PropriedadesFichaCliente {
   clienteId?: string;
   abasExtras?: AbaExtraFichaCliente[];
   abaInicial?: string;
-  trilha?: string[];
+  trilha?: string[] | ((nomeCliente: string) => string[]);
   aoVoltar?: () => void;
   rotuloVoltar?: string;
   resumoFallback?: ResumoFallbackCliente;
@@ -264,7 +264,9 @@ export function FichaCliente({
       <ModeloFicha
         titulo={resumoFallback.nome}
         subtitulo={subtitulo || undefined}
-        trilha={trilha}
+        trilha={
+          typeof trilha === 'function' ? trilha(resumoFallback.nome) : trilha
+        }
         aoVoltar={lidarVoltar}
         rotuloVoltar={rotuloVoltar}
         abas={{
@@ -346,7 +348,7 @@ export function FichaCliente({
     <ModeloFicha
       titulo={cliente.nome}
       subtitulo={`${cliente.cpf} · ${nomeRegiao}${cliente.localidadeNome ? ` · ${cliente.localidadeNome}` : ''}`}
-      trilha={trilha}
+      trilha={typeof trilha === 'function' ? trilha(cliente.nome) : trilha}
       metadados={textoIndicacao ? [textoIndicacao] : undefined}
       aoVoltar={lidarVoltar}
       rotuloVoltar={rotuloVoltar}

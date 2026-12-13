@@ -9,22 +9,14 @@ export interface PropriedadesBotaoRecursoServico {
   modulo: ModuloRecurso;
   servicoId: string;
   situacao: string;
-  /** Situação que habilita o envio ao Recurso ('notificado' no Defeso, 'exigencia' no Previdenciário). */
+  /** Situação que habilita o envio ('notificado' no Defeso, 'exigencia' no Previdenciário). */
   situacaoElegivel: string;
   recursoId?: string | null;
   podeEditarServico?: boolean;
-  contexto?: {
-    clienteId?: string;
-    nome?: string;
-    cpf?: string;
-    regiao?: { id: string; nome: string } | null;
-    localidade?: string;
-    tituloOrigem?: string;
-  };
 }
 
 /**
- * Botão reutilizável de entrada no Recurso a partir dos verticais (Defeso e Previdenciário).
+ * Botão reutilizável de entrada em Recursos e acertos a partir dos verticais.
  * Nunca aparece em situação indeferido.
  */
 export function BotaoRecursoServico({
@@ -34,7 +26,6 @@ export function BotaoRecursoServico({
   situacaoElegivel,
   recursoId,
   podeEditarServico = true,
-  contexto,
 }: PropriedadesBotaoRecursoServico) {
   const { irPara } = useNavegacao();
   const { notificar } = useAviso();
@@ -51,7 +42,7 @@ export function BotaoRecursoServico({
         icone="file-check"
         onClick={() => irPara(`/recursos/${modulo}/${recursoId}`)}
       >
-        Ver recurso
+        Ver caso
       </Botao>
     );
   }
@@ -64,13 +55,12 @@ export function BotaoRecursoServico({
       const { recursoId: novoId } = await servicoRecursosApi.abrirPorServico(
         modulo,
         servicoId,
-        contexto,
       );
       irPara(`/recursos/${modulo}/${novoId}`);
     } catch (e) {
       notificar({
         tom: 'perigo',
-        titulo: e instanceof Error ? e.message : 'Erro ao enviar para Recurso',
+        titulo: e instanceof Error ? e.message : 'Erro ao enviar para Recursos e acertos',
       });
     } finally {
       definirEnviando(false);
@@ -85,7 +75,7 @@ export function BotaoRecursoServico({
       disabled={enviando}
       onClick={() => void enviar()}
     >
-      Enviar para Recurso
+      Enviar para Recursos e acertos
     </Botao>
   );
 }

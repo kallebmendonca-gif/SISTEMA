@@ -1,98 +1,123 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  configurarAmbienteClienteApi,
+  resetarAmbienteClienteApi,
+  salvarSessaoArmazenada,
+} from '../../../../nucleo/servicos/api/clienteApi';
 import {
   LIMITE_OBSERVACAO_RECURSO,
+  LIMITE_ROTULO_NOTIFICACAO,
+  caminhoOrigemRecurso,
   descreverEventoRecurso,
   filtrarCriteriosExibicao,
-  filtrarMotivosExibicao,
+  filtrarNotificacoesExibicao,
+  formatarNotificacoesExportacao,
   gerarCsvExcelRecursos,
   montarPayloadConfiguracaoRecurso,
-  ordenarRecursosMaisAntigo,
   parametrosListaRecursos,
-  particionarMotivosVisiveis,
+  particionarNotificacoesVisiveis,
   resolverVerticaisRecursosAtivos,
   rotuloDiasAberto,
   validarConfiguracaoRecurso,
+  validarDeferimentoRecurso,
   validarEncaminhamentoRecurso,
-  validarPendenciasRecurso,
+  validarEncerramentoRecurso,
+  validarNotificacoesCaso,
   validarQuebraRecurso,
 } from './codigosRecursos';
-import { CONFIGURACAO_INICIAL_RECURSOS } from './dadosExemploRecursos';
 import {
-  criarServicoRecursosMock,
   mapearConfiguracaoRecurso,
   mapearDetalheRecurso,
   mapearItemListaRecurso,
+  mapearPagamentoRecurso,
+  servicoRecursosApi,
 } from './servicoRecursosApi';
 
-test('parametrosListaRecursos monta query esperada e omite ciclo fora do defeso', () => {
+function criarStorageMemoria() {
+  const dados = new Map<string, string>();
+  return {
+    getItem(chave: string) {
+      return dados.get(chave) ?? null;
+    },
+    setItem(chave: string, valor: string) {
+      dados.set(chave, valor);
+    },
+    removeItem(chave: string) {
+      dados.delete(chave);
+    },
+  };
+}
+
+function respostaJson(status: number, corpo?: unknown): Response {
+  if (status === 204) return new Response(null, { status: 204 });
+  return new Response(JSON.stringify(corpo), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+test('parametrosListaRecursos monta query esperada com notificacao, forma, regiao_id e por_pagina', () => {
   const pDefeso = parametrosListaRecursos({
     modulo: 'defeso',
     situacao: 'andamento',
     busca: '  Maria  ',
     grupo: 'cliente',
-    motivo: 'def_cli_1',
-    regiao: 'reg-1',
-    ciclo: '2025/2026',
+    notificacao: 'not_1',
+    forma: 'recurso',
+    regiaoId: 'reg-1',
+    ciclo: '2028',
     pagina: 2,
+    porPagina: 50,
   });
   assert.equal(pDefeso.get('modulo'), 'defeso');
   assert.equal(pDefeso.get('situacao'), 'andamento');
   assert.equal(pDefeso.get('busca'), 'Maria');
   assert.equal(pDefeso.get('grupo'), 'cliente');
-  assert.equal(pDefeso.get('motivo'), 'def_cli_1');
-  assert.equal(pDefeso.get('regiao'), 'reg-1');
-  assert.equal(pDefeso.get('ciclo'), '2025/2026');
+  assert.equal(pDefeso.get('notificacao'), 'not_1');
+  assert.equal(pDefeso.get('forma'), 'recurso');
+  assert.equal(pDefeso.get('regiao_id'), 'reg-1');
+  assert.equal(pDefeso.get('ciclo'), '2028');
   assert.equal(pDefeso.get('pagina'), '2');
+  assert.equal(pDefeso.get('por_pagina'), '50');
 
   const pPrev = parametrosListaRecursos({
     modulo: 'previdenciario',
-    situacao: 'quebra',
-    ciclo: '2025/2026',
+    situacao: 'encerrado',
+    ciclo: '2028',
   });
   assert.equal(pPrev.get('modulo'), 'previdenciario');
+  assert.equal(pPrev.get('situacao'), 'encerrado');
   assert.equal(pPrev.get('ciclo'), null);
   assert.equal(pPrev.get('pagina'), '1');
+  assert.equal(pPrev.get('por_pagina'), '50');
 });
 
-test('ordenarRecursosMaisAntigo ordena do mais antigo para o mais novo', () => {
-  const ordenados = ordenarRecursosMaisAntigo([
-    { id: 'b', abertoEm: '2026-03-10T10:00:00Z' },
-    { id: 'a', abertoEm: '2026-01-05T10:00:00Z' },
-    { id: 'c', abertoEm: '2026-02-01T10:00:00Z' },
-  ]);
-  assert.deepEqual(
-    ordenados.map((x) => x.id),
-    ['a', 'c', 'b'],
-  );
-});
-
-test('particionarMotivosVisiveis limita a 2 selos e devolve o restante para +n', () => {
+test('particionarNotificacoesVisiveis limita a 2 selos e devolve o restante para +n', () => {
   const lista = [
-    { id: '1', grupo: 'cliente' as const, rotulo: 'Sem CadÚnico' },
-    { id: '2', grupo: 'sistema' as const, rotulo: 'Sem REAP' },
-    { id: '3', grupo: 'sistema' as const, rotulo: 'GPS não paga' },
+    { id: '1', grupo: 'cliente' as const, rotulo: 'Sem CadÚnico', forma: 'acerto' as const, situacao: 'pendente' as const },
+    { id: '2', grupo: 'sistema' as const, rotulo: 'Sem REAP', forma: 'recurso' as const, situacao: 'em_analise' as const },
+    { id: '3', grupo: 'sistema' as const, rotulo: 'GPS não paga', forma: 'recurso' as const, situacao: 'liberada' as const },
   ];
-  const { visiveis, restantes } = particionarMotivosVisiveis(lista, 2);
+  const { visiveis, restantes } = particionarNotificacoesVisiveis(lista, 2);
   assert.equal(visiveis.length, 2);
   assert.equal(restantes.length, 1);
   assert.equal(restantes[0].id, '3');
 });
 
-test('motivos e critérios inativos só aparecem quando já estão marcados', () => {
-  const motivos = filtrarMotivosExibicao(
+test('notificações e critérios inativos só aparecem quando já estão no caso', () => {
+  const notificacoes = filtrarNotificacoesExibicao(
     [
-      { id: 'm1', grupo: 'cliente', rotulo: 'Ativo', ativo: true },
-      { id: 'm2', grupo: 'cliente', rotulo: 'Inativo marcado', ativo: false },
-      { id: 'm3', grupo: 'sistema', rotulo: 'Inativo desmarcado', ativo: false },
+      { id: 'n1', grupo: 'cliente', rotulo: 'Ativa', ativo: true },
+      { id: 'n2', grupo: 'cliente', rotulo: 'Inativa no caso', ativo: false },
+      { id: 'n3', grupo: 'sistema', rotulo: 'Inativa fora', ativo: false },
     ],
-    ['m2'],
+    ['n2'],
   );
   assert.deepEqual(
-    motivos.cliente.map((m) => m.id),
-    ['m1', 'm2'],
+    notificacoes.map((n) => n.id),
+    ['n1', 'n2'],
   );
-  assert.deepEqual(motivos.sistema, []);
 
   const criterios = filtrarCriteriosExibicao(
     [
@@ -108,248 +133,384 @@ test('motivos e critérios inativos só aparecem quando já estão marcados', ()
   );
 });
 
-test('validações de pendências, quebra, encaminhamento e configuração', () => {
-  assert.deepEqual(validarPendenciasRecurso({ observacao: 'Ok' }), {});
-  assert.ok(
-    validarPendenciasRecurso({ observacao: 'a'.repeat(LIMITE_OBSERVACAO_RECURSO + 1) }).observacao,
+test('validações de notificações, deferimento, encerramento, quebra, encaminhamento e configuração', () => {
+  const errosNotif = validarNotificacoesCaso([
+    {
+      notificacao: '',
+      forma: 'acerto',
+      situacao: 'pendente',
+      observacao: 'a'.repeat(LIMITE_OBSERVACAO_RECURSO + 1),
+    },
+  ]);
+  assert.ok(errosNotif['notificacoes.0.notificacao']);
+  assert.ok(errosNotif['notificacoes.0.observacao']);
+  assert.deepEqual(
+    validarNotificacoesCaso([
+      { notificacao: 'n1', forma: 'recurso', situacao: 'liberada', observacao: 'Ok' },
+    ]),
+    {},
+  );
+
+  assert.ok(validarDeferimentoRecurso('').deferido_em);
+  assert.deepEqual(validarDeferimentoRecurso('2026-12-13'), {});
+
+  assert.ok(validarEncerramentoRecurso({ destino: '', observacao: '  ' }).observacao);
+  assert.deepEqual(
+    validarEncerramentoRecurso({ destino: 'judicial', observacao: 'Sem resposta' }),
+    {},
   );
 
   const errosQuebra = validarQuebraRecurso({ criterios: [], observacao: '   ' });
   assert.ok(errosQuebra.criterios);
-  assert.ok(errosQuebra['quebra.observacao']);
-  assert.deepEqual(validarQuebraRecurso({ criterios: ['c1'], observacao: 'Motivo detalhado' }), {});
+  assert.ok(errosQuebra.observacao);
+  assert.deepEqual(
+    validarQuebraRecurso({ criterios: ['c1'], observacao: 'Motivo detalhado' }),
+    {},
+  );
 
   assert.ok(validarEncaminhamentoRecurso('').destino);
   assert.deepEqual(validarEncaminhamentoRecurso('judicial'), {});
 
   const errosCfg = validarConfiguracaoRecurso({
-    motivos: [
+    notificacoes: [
       { id: '1', grupo: 'cliente', rotulo: 'Sem CadÚnico', ativo: true },
       { id: '2', grupo: 'cliente', rotulo: 'sem cadúnico', ativo: true },
+      { id: '3', grupo: 'sistema', rotulo: 'x'.repeat(LIMITE_ROTULO_NOTIFICACAO + 1), ativo: true },
     ],
     criterios: [{ id: 'c1', rotulo: '   ', ativo: true }],
   });
-  assert.ok(errosCfg['motivos.1.rotulo']);
+  assert.ok(errosCfg['notificacoes.1.rotulo']);
+  assert.ok(errosCfg['notificacoes.2.rotulo']);
   assert.ok(errosCfg['criterios.0.rotulo']);
 });
 
 test('montarPayloadConfiguracaoRecurso omite em_uso e ids temporários', () => {
   const payload = montarPayloadConfiguracaoRecurso({
-    motivos: [
-      { id: 'def_cli_1', grupo: 'cliente', rotulo: ' Sem CadÚnico ', ativo: true, emUso: true },
-      { id: 'novo_1', grupo: 'sistema', rotulo: ' Novo motivo ', ativo: false, emUso: false },
+    notificacoes: [
+      { id: 'not_1', grupo: 'cliente', rotulo: ' Sem CadÚnico ', ativo: true, emUso: true },
+      { id: 'novo_1', grupo: 'sistema', rotulo: ' Nova notificação ', ativo: false, emUso: false },
     ],
     criterios: [
-      { id: 'def_crit_1', rotulo: ' CNPJ ativo ', ativo: true, emUso: true },
+      { id: 'crit_1', rotulo: ' CNPJ ativo ', ativo: true, emUso: true },
       { id: 'novo_2', rotulo: ' Outro critério ', ativo: true, emUso: false },
     ],
   });
 
-  assert.deepEqual(payload.motivos, [
-    { id: 'def_cli_1', grupo: 'cliente', rotulo: 'Sem CadÚnico', ativo: true },
-    { grupo: 'sistema', rotulo: 'Novo motivo', ativo: false },
+  assert.deepEqual(payload.notificacoes, [
+    { id: 'not_1', grupo: 'cliente', rotulo: 'Sem CadÚnico', ativo: true },
+    { grupo: 'sistema', rotulo: 'Nova notificação', ativo: false },
   ]);
   assert.deepEqual(payload.criterios, [
-    { id: 'def_crit_1', rotulo: 'CNPJ ativo', ativo: true },
+    { id: 'crit_1', rotulo: 'CNPJ ativo', ativo: true },
     { rotulo: 'Outro critério', ativo: true },
   ]);
 });
 
-test('sementes do Defeso contêm exatamente os motivos e critérios especificados', () => {
-  const def = CONFIGURACAO_INICIAL_RECURSOS.defeso;
-  assert.deepEqual(
-    def.motivos.filter((m) => m.grupo === 'cliente').map((m) => m.rotulo),
-    [
-      'Sem CadÚnico',
-      'Divergência no nome da mãe',
-      'Data de nascimento',
-      'Dados desatualizados na Receita Federal',
-      'Sem biometria',
-      'Divergência no nome do cliente',
-      'Vínculo em aberto',
-    ],
-  );
-  assert.deepEqual(
-    def.motivos.filter((m) => m.grupo === 'sistema').map((m) => m.rotulo),
-    [
-      'Menos de 1 ano de RGP',
-      'GPS não paga',
-      'Sem REAP',
-      'RGP cancelado',
-      'Explorando produto não previsto',
-      'Portaria divergente do pescador',
-      'Recebendo benefício',
-    ],
-  );
-  assert.deepEqual(
-    def.criterios.map((c) => c.rotulo),
-    [
-      'Cliente com vínculo em aberto',
-      'CNPJ ativo',
-      'Sem CadÚnico',
-      'Renda própria',
-      'Inadimplente com o escritório',
-      'Sem retorno do cliente',
-      'Outros',
-    ],
-  );
-});
-
-test('mapeadores HTTP convertem lista, detalhe e configuração corretamente', () => {
+test('mapeadores HTTP convertem lista, pagamentos, detalhe e configuração corretamente', () => {
   const item = mapearItemListaRecurso({
     id: 'r1',
     cliente_id: 'c1',
     nome: 'MARIA',
     cpf: '12345678901',
-    regiao: { id: 'reg1', nome: 'Marajó' },
+    regiao: { id: 'reg1', codigo: '01', nome: 'Marajó' },
     localidade: 'Breves',
-    origem: { modulo: 'defeso', titulo: 'Defeso 2025/2026' },
-    situacao: 'quebra',
-    motivos: [{ id: 'm1', grupo: 'cliente', rotulo: 'Sem CadÚnico' }],
-    encaminhado: { destino: 'financeiro', recebido: true },
+    origem: { tipo: 'requerimento', titulo: 'Defeso 2028' },
+    situacao: 'encerrado',
+    notificacoes: [
+      {
+        id: 'rn1',
+        grupo: 'cliente',
+        rotulo: 'Sem CadÚnico',
+        forma: 'acerto',
+        situacao: 'liberada',
+      },
+    ],
+    encaminhamento: { destino: 'financeiro', recebido: true },
     aberto_em: '2026-01-01T00:00:00Z',
     dias: 45,
   });
   assert.equal(item.clienteId, 'c1');
-  assert.equal(item.encaminhado?.destino, 'financeiro');
-  assert.equal(item.encaminhado?.recebido, true);
-  assert.equal(item.dias, 45);
+  assert.equal(item.regiao?.codigo, '01');
+  assert.equal(item.origem.tipo, 'requerimento');
+  assert.equal(item.notificacoes[0].situacao, 'liberada');
+  assert.equal(item.encaminhamento?.destino, 'financeiro');
+  assert.equal(item.encaminhamento?.recebido, true);
+
+  const pag = mapearPagamentoRecurso({
+    servico_id: 'srv-closer-1',
+    cliente_id: 'c2',
+    nome: 'JOAO',
+    cpf: '99988877766',
+    regiao_id: 'reg1',
+    regiao_codigo: '01',
+    regiao_nome: 'Marajó',
+    titulo: 'Recurso',
+    aberto_em: '2026-12-01T10:00:00Z',
+  });
+  assert.equal(pag.servicoId, 'srv-closer-1');
+  assert.equal(pag.regiaoNome, 'Marajó');
 
   const det = mapearDetalheRecurso({
     recurso: {
       id: 'r1',
       cliente_id: 'c1',
       modulo: 'defeso',
-      origem: { servico_id: 's1', titulo: 'Defeso 2025/2026' },
       situacao: 'andamento',
-      motivos: ['m1'],
-      observacao: 'Obs',
-      finalizado_em: null,
+      origem: { tipo: 'requerimento', servico_id: 's1', titulo: 'Defeso 2028', situacao: 'notificado' },
+      notificacoes: [
+        {
+          id: 'rn1',
+          notificacao: 'not_1',
+          grupo: 'cliente',
+          rotulo: 'Sem CadÚnico',
+          forma: 'recurso',
+          situacao: 'indeferida',
+          observacao: 'Falta documento',
+          atualizado_em: '2026-12-10T12:00:00Z',
+        },
+      ],
       quebra: null,
+      encerramento: null,
       encaminhamento: null,
-      pode_editar: false,
+      aberto_em: '2026-12-01T00:00:00Z',
+      concluido_em: null,
+      dias: 12,
+      pode_deferir: false,
+      sugerir_quebra: true,
+      pode_editar: true,
     },
     config: {
-      motivos: [{ id: 'm1', grupo: 'cliente', rotulo: 'Sem CadÚnico', ativo: true, em_uso: true }],
+      notificacoes: [{ id: 'not_1', grupo: 'cliente', rotulo: 'Sem CadÚnico', ativo: true, em_uso: true }],
       criterios: [{ id: 'k1', rotulo: 'CNPJ ativo', ativo: true, em_uso: false }],
     },
     historico: [],
   });
-  assert.equal(det.recurso.podeEditar, false);
-  assert.equal(det.config.motivos[0].emUso, true);
+  assert.equal(det.recurso.sugerirQuebra, true);
+  assert.equal(det.recurso.podeDeferir, false);
+  assert.equal(det.recurso.notificacoes[0].notificacao, 'not_1');
+  assert.equal(det.config.notificacoes[0].emUso, true);
 
   const cfg = mapearConfiguracaoRecurso({
-    motivos: [{ id: 'm1', grupo: 'sistema', rotulo: 'Sem REAP', ativo: false, em_uso: true }],
+    notificacoes: [{ id: 'n1', grupo: 'sistema', rotulo: 'Sem REAP', ativo: false, em_uso: true }],
     criterios: [{ id: 'k1', rotulo: 'Outros', ativo: true, em_uso: false }],
   });
-  assert.equal(cfg.motivos[0].ativo, false);
-  assert.equal(cfg.motivos[0].emUso, true);
+  assert.equal(cfg.notificacoes[0].ativo, false);
+  assert.equal(cfg.notificacoes[0].emUso, true);
 });
 
-test('gerarCsvExcelRecursos inclui BOM, separador ; e coluna Encaminhado apenas na aba de quebra', () => {
+test('gerarCsvExcelRecursos exporta colunas novas com notificações no formato "rótulo · forma · situação" separadas por "; "', () => {
   const item = mapearItemListaRecurso({
     id: 'r1',
     cliente_id: 'c1',
     nome: 'MARIA SILVA',
     cpf: '12345678901',
-    regiao: { id: 'reg1', nome: 'Marajó' },
+    regiao: { id: 'reg1', codigo: '01', nome: 'Marajó' },
     localidade: 'Breves',
-    origem: { modulo: 'defeso', titulo: 'Defeso 2025/2026' },
-    situacao: 'quebra',
-    motivos: [{ id: 'm1', grupo: 'cliente', rotulo: 'Sem CadÚnico' }],
-    encaminhado: { destino: 'closer', recebido: false },
+    origem: { tipo: 'requerimento', titulo: 'Defeso 2028' },
+    situacao: 'encerrado',
+    notificacoes: [
+      { id: '1', grupo: 'cliente', rotulo: 'Sem CadÚnico', forma: 'acerto', situacao: 'liberada' },
+      { id: '2', grupo: 'sistema', rotulo: 'Sem REAP', forma: 'recurso', situacao: 'em_analise' },
+    ],
+    encaminhamento: { destino: 'closer', recebido: false },
     aberto_em: '2026-01-10T00:00:00Z',
     dias: 1,
   });
 
+  assert.equal(
+    formatarNotificacoesExportacao(item.notificacoes),
+    'Sem CadÚnico · Acerto · Liberada; Sem REAP · Recurso · Em análise',
+  );
+
   const csvSem = gerarCsvExcelRecursos([item], false);
-  assert.ok(csvSem.startsWith('\uFEFFCliente;CPF;'));
-  assert.ok(!csvSem.includes(';Encaminhado;'));
-  assert.ok(csvSem.includes('123.456.789-01'));
-  assert.ok(csvSem.includes('1 dia'));
+  assert.ok(csvSem.startsWith('\uFEFFCliente;CPF;Região;Localidade;Origem;Notificações;Aberto há\r\n'));
+  assert.ok(!csvSem.includes(';Encaminhado'));
+  assert.ok(csvSem.includes('"Sem CadÚnico · Acerto · Liberada; Sem REAP · Recurso · Em análise"'));
 
   const csvCom = gerarCsvExcelRecursos([item], true);
-  assert.ok(csvCom.includes(';Encaminhado;Recebimento'));
-  assert.ok(csvCom.includes(';Closer;Aguardando'));
+  assert.ok(csvCom.includes(';Aberto há;Encaminhado\r\n'));
+  assert.ok(csvCom.includes(';Closer · Aguardando'));
 });
 
-test('resolverVerticaisRecursosAtivos, rotuloDiasAberto e descreverEventoRecurso', () => {
-  assert.deepEqual(resolverVerticaisRecursosAtivos(['clientes', 'previdenciario', 'defeso']), [
-    'defeso',
-    'previdenciario',
-  ]);
+test('descreverEventoRecurso cobre todos os rótulos de ação e diff de editar_notificacoes', () => {
+  assert.equal(
+    descreverEventoRecurso({ id: '1', acao: 'abrir', dados: null, em: '', autor: null }).titulo,
+    'Caso aberto',
+  );
+  assert.equal(
+    descreverEventoRecurso({ id: '2', acao: 'deferir', dados: null, em: '', autor: null }).titulo,
+    'Deferido',
+  );
+  assert.equal(
+    descreverEventoRecurso({ id: '3', acao: 'encerrar', dados: null, em: '', autor: null }).titulo,
+    'Encerrado',
+  );
+  assert.equal(
+    descreverEventoRecurso({ id: '4', acao: 'registrar_quebra', dados: null, em: '', autor: null }).titulo,
+    'Quebra registrada',
+  );
+  assert.equal(
+    descreverEventoRecurso({ id: '5', acao: 'editar_quebra', dados: null, em: '', autor: null }).titulo,
+    'Quebra corrigida',
+  );
+  assert.equal(
+    descreverEventoRecurso({ id: '6', acao: 'desfazer_quebra', dados: null, em: '', autor: null }).titulo,
+    'Quebra desfeita',
+  );
+  assert.equal(
+    descreverEventoRecurso({ id: '7', acao: 'reabrir', dados: null, em: '', autor: null }).titulo,
+    'Reaberto',
+  );
+
+  const evNotif = descreverEventoRecurso({
+    id: '8',
+    acao: 'editar_notificacoes',
+    dados: {
+      'Sem CadÚnico': { de: 'Pendente', para: 'Liberada' },
+    },
+    em: '',
+    autor: 'Ana',
+  });
+  assert.equal(evNotif.titulo, 'Notificações');
+  assert.equal(evNotif.descricao, 'Sem CadÚnico: Pendente → Liberada');
+});
+
+test('caminhoOrigemRecurso, resolverVerticaisRecursosAtivos e rotuloDiasAberto', () => {
+  assert.equal(
+    caminhoOrigemRecurso('defeso', { tipo: 'requerimento', servicoId: 'srv-1', titulo: 'Defeso 2028' }),
+    '/defeso/2028/srv-1',
+  );
+  assert.equal(
+    caminhoOrigemRecurso('previdenciario', { tipo: 'requerimento', servicoId: 'ben-2', titulo: 'Auxílio' }),
+    '/previdenciario/ben-2',
+  );
+  assert.equal(
+    caminhoOrigemRecurso('defeso', { tipo: 'closer', servicoId: 'srv-9', titulo: 'Recurso' }),
+    null,
+  );
   assert.deepEqual(resolverVerticaisRecursosAtivos(['clientes', 'previdenciario']), ['previdenciario']);
   assert.equal(rotuloDiasAberto(1), '1 dia');
   assert.equal(rotuloDiasAberto(30), '30 dias');
-
-  const ev = descreverEventoRecurso(
-    { id: 'e1', acao: 'encaminhar', dados: { destino: 'financeiro' }, em: '2026-02-01T12:00:00Z', autor: 'Ana' },
-    CONFIGURACAO_INICIAL_RECURSOS.defeso,
-  );
-  assert.equal(ev.titulo, 'Encaminhado');
-  assert.equal(ev.descricao, 'Destino: Financeiro e Cobrança');
 });
 
-test('ciclo completo no serviço mock: salvar, finalizar, reabrir, quebra, encaminhar, cancelar, desfazer e abrirPorServico', async () => {
-  const srv = criarServicoRecursosMock();
+test('servicoRecursosApi chama todos os endpoints HTTP com método e payload corretos', async () => {
+  const chamadas: Array<{ url: string; metodo: string; corpo: unknown }> = [];
+  const storage = criarStorageMemoria();
+  configurarAmbienteClienteApi({
+    urlBase: 'https://api.teste.local/api/web/v1',
+    storage,
+    agora: () => 1_700_000_000_000,
+    fetch: async (input, init) => {
+      const url = String(input);
+      const metodo = init?.method ?? 'GET';
+      const corpo = init?.body ? JSON.parse(String(init.body)) : undefined;
+      chamadas.push({ url, metodo, corpo });
 
-  const listaInicial = await srv.listar({ modulo: 'defeso', situacao: 'andamento' });
-  assert.equal(listaInicial.contagem.andamento, 2);
-  assert.equal(listaInicial.contagem.finalizado, 1);
-  assert.equal(listaInicial.contagem.quebra, 2);
-  // Ordenação do mais antigo para o mais novo (rec-def-1 tem 38 dias, rec-def-2 tem 14 dias)
-  assert.equal(listaInicial.itens[0].id, 'rec-def-1');
-
-  await srv.salvarPendencias('rec-def-2', {
-    motivos: ['def_cli_1', 'def_sis_1'],
-    observacao: 'Atualizado na conferência',
+      if (url.includes('/recursos/pagamentos/srv-c1')) {
+        return respostaJson(201, { recurso_id: 'rec-novo-1' });
+      }
+      if (url.includes('/recursos/pagamentos')) {
+        return respostaJson(200, {
+          itens: [
+            {
+              servico_id: 'srv-c1',
+              cliente_id: 'cli-1',
+              nome: 'ANA',
+              cpf: '11122233344',
+              regiao_id: 'reg-1',
+              regiao_codigo: '01',
+              regiao_nome: 'Marajó',
+              titulo: 'Recurso',
+              aberto_em: '2026-12-01T10:00:00Z',
+            },
+          ],
+          pode_confirmar: true,
+        });
+      }
+      if (url.includes('/defeso/servicos/srv-1/recurso')) {
+        return respostaJson(201, { recurso_id: 'rec-def-9' });
+      }
+      if (url.includes('/configuracao/recursos/defeso') && metodo === 'GET') {
+        return respostaJson(200, { notificacoes: [], criterios: [] });
+      }
+      if (url.includes('/recursos?')) {
+        return respostaJson(200, {
+          total: 0,
+          pagina: 1,
+          por_pagina: 50,
+          contagem: { andamento: 1, deferido: 2, encerrado: 3, quebra: 4 },
+          itens: [],
+        });
+      }
+      return respostaJson(204);
+    },
   });
-  let det = await srv.obter('rec-def-2');
-  assert.deepEqual(det.recurso.motivos, ['def_cli_1', 'def_sis_1']);
-  assert.equal(det.recurso.observacao, 'Atualizado na conferência');
 
-  await srv.finalizar('rec-def-2');
-  det = await srv.obter('rec-def-2');
-  assert.equal(det.recurso.situacao, 'finalizado');
-  assert.ok(det.recurso.finalizadoEm);
+  try {
+    salvarSessaoArmazenada({
+      access_token: 'tk',
+      refresh_token: 'rt',
+      expira_em: 1_700_003_600_000,
+    });
 
-  await srv.reabrir('rec-def-2');
-  det = await srv.obter('rec-def-2');
-  assert.equal(det.recurso.situacao, 'andamento');
-  assert.equal(det.recurso.finalizadoEm, null);
+    const lista = await servicoRecursosApi.listar({
+      modulo: 'defeso',
+      situacao: 'andamento',
+      forma: 'acerto',
+      regiaoId: 'reg-1',
+    });
+    assert.deepEqual(lista.contagem, { andamento: 1, deferido: 2, encerrado: 3, quebra: 4 });
 
-  await srv.salvarQuebra('rec-def-2', {
-    criterios: ['def_crit_2'],
-    observacao: 'MEI ativo confirmado',
-  });
-  det = await srv.obter('rec-def-2');
-  assert.equal(det.recurso.situacao, 'quebra');
-  assert.deepEqual(det.recurso.quebra?.criterios, ['def_crit_2']);
+    const pags = await servicoRecursosApi.listarPagamentos();
+    assert.equal(pags.itens.length, 1);
+    assert.equal(pags.podeConfirmar, true);
 
-  await srv.encaminhar('rec-def-2', 'judicial');
-  det = await srv.obter('rec-def-2');
-  assert.equal(det.recurso.encaminhamento?.destino, 'judicial');
-  assert.equal(det.recurso.encaminhamento?.recebidoEm, null);
+    const confirmado = await servicoRecursosApi.confirmarPagamento('srv-c1', 'previdenciario');
+    assert.equal(confirmado.recursoId, 'rec-novo-1');
 
-  // Enquanto encaminhado, desfazer quebra deve falhar
-  await assert.rejects(() => srv.desfazerQuebra('rec-def-2'));
+    await servicoRecursosApi.salvarNotificacoes('rec-1', [
+      { notificacao: 'n1', forma: 'acerto', situacao: 'liberada', observacao: '  ok  ' },
+    ]);
+    await servicoRecursosApi.deferir('rec-1', '2026-12-13');
+    await servicoRecursosApi.encerrar('rec-1', { destino: null, observacao: ' Desistência ' });
+    await servicoRecursosApi.reabrir('rec-1');
+    await servicoRecursosApi.salvarQuebra('rec-1', { criterios: ['c1'], observacao: ' MEI ' });
+    await servicoRecursosApi.desfazerQuebra('rec-1');
+    await servicoRecursosApi.encaminhar('rec-1', 'judicial');
+    await servicoRecursosApi.cancelarEncaminhamento('rec-1');
+    await servicoRecursosApi.obterConfiguracao('defeso');
+    await servicoRecursosApi.salvarConfiguracao('defeso', { notificacoes: [], criterios: [] });
+    const aberto = await servicoRecursosApi.abrirPorServico('defeso', 'srv-1');
+    assert.equal(aberto.recursoId, 'rec-def-9');
 
-  await srv.cancelarEncaminhamento('rec-def-2');
-  det = await srv.obter('rec-def-2');
-  assert.equal(det.recurso.encaminhamento, null);
-
-  await srv.desfazerQuebra('rec-def-2');
-  det = await srv.obter('rec-def-2');
-  assert.equal(det.recurso.quebra, null);
-  assert.equal(det.recurso.situacao, 'andamento');
-
-  // abrirPorServico cria novo e é idempotente
-  const aberto1 = await srv.abrirPorServico('defeso', 'srv-novo-999', {
-    clienteId: 'cli-999',
-    nome: 'PEDRO PESCADOR',
-    cpf: '99988877766',
-    tituloOrigem: 'Defeso 2025/2026',
-  });
-  const aberto2 = await srv.abrirPorServico('defeso', 'srv-novo-999');
-  assert.equal(aberto1.recursoId, aberto2.recursoId);
+    assert.deepEqual(
+      chamadas.map((c) => `${c.metodo} ${c.url.replace('https://api.teste.local/api/web/v1', '')}`),
+      [
+        'GET /recursos?modulo=defeso&situacao=andamento&forma=acerto&regiao_id=reg-1&pagina=1&por_pagina=50',
+        'GET /recursos/pagamentos',
+        'POST /recursos/pagamentos/srv-c1',
+        'PUT /recursos/rec-1/notificacoes',
+        'POST /recursos/rec-1/deferir',
+        'POST /recursos/rec-1/encerrar',
+        'POST /recursos/rec-1/reabrir',
+        'PUT /recursos/rec-1/quebra',
+        'DELETE /recursos/rec-1/quebra',
+        'POST /recursos/rec-1/encaminhar',
+        'DELETE /recursos/rec-1/encaminhamento',
+        'GET /configuracao/recursos/defeso',
+        'PUT /configuracao/recursos/defeso',
+        'POST /defeso/servicos/srv-1/recurso',
+      ],
+    );
+    assert.deepEqual(chamadas[2].corpo, { modulo: 'previdenciario' });
+    assert.deepEqual(chamadas[3].corpo, {
+      notificacoes: [
+        { notificacao: 'n1', forma: 'acerto', situacao: 'liberada', observacao: 'ok' },
+      ],
+    });
+    assert.deepEqual(chamadas[4].corpo, { deferido_em: '2026-12-13' });
+    assert.deepEqual(chamadas[5].corpo, { destino: null, observacao: 'Desistência' });
+  } finally {
+    resetarAmbienteClienteApi();
+  }
 });

@@ -3,16 +3,21 @@ import {
   Botao,
   CabecalhoCartao,
   Campo,
+  CampoLeitura,
   Cartao,
+  CartaoEditavel,
   CorpoCartao,
   EstadoCarregando,
   EstadoErro,
   EstadoVazio,
+  ListaCamposLeitura,
   Modal,
   Selecao,
   Selo,
   useAviso,
+  useModoEdicao,
 } from '../../../../design-system';
+import { usePermissao } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
@@ -23,6 +28,7 @@ import type { Localidade } from '../tipos';
 
 export function AbaConfiguracoesClientes() {
   const { config } = useConfiguracao();
+  const podeEditarConfig = usePermissao('clientes:configuracao:editar');
   const { notificar } = useAviso();
 
   const {
@@ -35,14 +41,7 @@ export function AbaConfiguracoesClientes() {
     atualizarLocalidade,
   } = useConfiguracaoClientes();
 
-
-  const [diasReserva, definirDiasReserva] = useState(
-    String(reservaExpressDias),
-  );
-  const [erroDiasReserva, definirErroDiasReserva] = useState<
-    string | undefined
-  >(undefined);
-  const [salvandoDiasReserva, definirSalvandoDiasReserva] = useState(false);
+  const edicaoExpress = useModoEdicao(String(reservaExpressDias));
 
   const [regiaoSelecionada, definirRegiaoSelecionada] = useState(
     config.unidades[0]?.id ?? '',
@@ -64,10 +63,6 @@ export function AbaConfiguracoesClientes() {
   );
 
   useEffect(() => {
-    definirDiasReserva(String(reservaExpressDias));
-  }, [reservaExpressDias]);
-
-  useEffect(() => {
     if (!regiaoSelecionada && config.unidades.length > 0) {
       definirRegiaoSelecionada(config.unidades[0].id);
     }
@@ -81,29 +76,19 @@ export function AbaConfiguracoesClientes() {
   } = useLocalidadesRegiao(regiaoSelecionada || undefined, { todas: true });
 
   async function handleSalvarReservaExpressDias() {
-
-    const numero = Number(diasReserva);
+    const numero = Number(edicaoExpress.rascunho);
     if (!Number.isInteger(numero) || numero < 1 || numero > 365) {
-      definirErroDiasReserva('Informe um número inteiro entre 1 e 365.');
+      edicaoExpress.definirErros({
+        reserva_express_dias: 'Informe um número inteiro entre 1 e 365.',
+      });
       return;
     }
 
-    definirSalvandoDiasReserva(true);
-    definirErroDiasReserva(undefined);
-    try {
+    await edicaoExpress.executarSalvamento(async () => {
       await salvarReservaExpressDias(numero);
       notificar({ tom: 'sucesso', titulo: 'Configuração salva' });
-    } catch (e) {
-      const msgCampo =
-        e instanceof ErroApi ? e.campos?.reserva_express_dias : undefined;
-      const msg =
-        msgCampo ||
-        (e instanceof Error ? e.message : 'Erro ao salvar configuração');
-      definirErroDiasReserva(msg);
-      notificar({ tom: 'perigo', titulo: msg });
-    } finally {
-      definirSalvandoDiasReserva(false);
-    }
+      return String(numero);
+    });
   }
 
   async function handleCriarLocalidade() {
@@ -180,24 +165,19 @@ export function AbaConfiguracoesClientes() {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <div className="space-y-6">
-        <Cartao>
-          <CabecalhoCartao
-            titulo="Cadastro Express"
-            acoes={
-              <Botao
-                variante="primaria"
-                tamanho="sm"
-                icone="check"
-                carregando={salvandoDiasReserva}
-                disabled={carregandoCfg || salvandoDiasReserva}
-                onClick={() => void handleSalvarReservaExpressDias()}
-              >
-                Salvar
-              </Botao>
-            }
-          />
-          <CorpoCartao>
-            {carregandoCfg ? (
+        <CartaoEditavel
+          titulo="Cadastro Express"
+          podeEditar={podeEditarConfig && !carregandoCfg && !erroCfg}
+          editando={edicaoExpress.editando}
+          outroEmEdicao={edicaoExpress.outroEmEdicao}
+          mudou={edicaoExpress.mudou}
+          salvando={edicaoExpress.salvando}
+          erroGeral={edicaoExpress.erroGeral}
+          aoEditar={edicaoExpress.editar}
+          aoCancelar={edicaoExpress.cancelar}
+          aoSalvar={handleSalvarReservaExpressDias}
+          leitura={
+            carregandoCfg ? (
               <EstadoCarregando variante="linhas" quantidade={1} />
             ) : erroCfg ? (
               <EstadoErro
@@ -205,22 +185,31 @@ export function AbaConfiguracoesClientes() {
                 aoTentarNovamente={recarregarCfg}
               />
             ) : (
-              <Campo
-                rotulo="Reserva do Cadastro Express (dias)"
-                tipo="numero"
-                min={1}
-                max={365}
-                valor={diasReserva}
-                aoMudar={(v) => {
-                  definirDiasReserva(v);
-                  if (erroDiasReserva) definirErroDiasReserva(undefined);
-                }}
-                erro={erroDiasReserva}
-              />
-            )}
-          </CorpoCartao>
-        </Cartao>
-
+              <ListaCamposLeitura colunas={1}>
+                <CampoLeitura
+                  rotulo="Reserva do Cadastro Express (dias)"
+                  valor={String(reservaExpressDias)}
+                  tabular
+                />
+              </ListaCamposLeitura>
+            )
+          }
+          edicao={
+            <Campo
+              rotulo="Reserva do Cadastro Express (dias)"
+              tipo="numero"
+              min={1}
+              max={365}
+              disabled={edicaoExpress.salvando}
+              valor={edicaoExpress.rascunho}
+              aoMudar={(v) => {
+                edicaoExpress.atualizar(v);
+                edicaoExpress.limparErro('reserva_express_dias');
+              }}
+              erro={edicaoExpress.erros.reserva_express_dias}
+            />
+          }
+        />
       </div>
 
       <Cartao>

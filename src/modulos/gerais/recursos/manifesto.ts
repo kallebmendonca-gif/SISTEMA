@@ -7,25 +7,26 @@ const TelaRecursoCliente = lazy(() => import('./telas/TelaRecursoCliente'));
 const TelaConfiguracaoRecurso = lazy(() => import('./telas/TelaConfiguracaoRecurso'));
 
 /**
- * Manifesto do módulo Recurso.
+ * Manifesto do módulo Recursos e acertos.
  *
  * Os componentes `ListaRecursos`, `RecursoCliente` e `ConfiguracaoRecurso` recebem
- * `modulo: 'defeso' | 'previdenciario'` por propriedade. Caso o Recurso passe a ser
- * uma seção dentro de cada vertical, basta mover o registro dessas rotas para os
- * manifestos de Defeso e Previdenciário passando o vertical fixo, sem alterar as telas.
+ * `modulo: 'defeso' | 'previdenciario'` por propriedade.
  */
 export const manifestoRecursos: ManifestoModulo = {
   id: 'recursos',
   tipo: 'geral',
-  nome: 'Recursos',
-  descricao: 'Gestão de requerimentos pendentes e quebras de contrato.',
+  nome: 'Recursos e acertos',
+  descricao: 'Tratamento de notificações, acertos, recursos e quebras de contrato.',
   icone: 'file-check',
   dependeDe: ['clientes', 'rh'],
   permissoes: [
-    { chave: 'recursos:processo:ver', rotulo: 'Visualizar fila de recursos' },
-    { chave: 'recursos:processo:receber', rotulo: 'Confirmar recebimento de encaminhamentos' },
-    { chave: 'recursos:processo:editar', rotulo: 'Protocolar e atualizar recursos' },
-    { chave: 'recursos:config:editar', rotulo: 'Configurar motivos e critérios do recurso' },
+    { chave: 'recursos:processo:ver', rotulo: 'Ver os casos' },
+    { chave: 'recursos:processo:editar', rotulo: 'Tratar os casos' },
+    { chave: 'recursos:config:editar', rotulo: 'Configurar notificações e critérios' },
+    {
+      chave: 'recursos:pagamento:confirmar',
+      rotulo: 'Confirmar o pagamento do Recurso vendido pelo Closer',
+    },
   ],
   rotas: [
     {
@@ -57,7 +58,7 @@ export const manifestoRecursos: ManifestoModulo = {
     return [
       {
         id: 'recursos',
-        rotulo: 'Recursos',
+        rotulo: 'Recursos e acertos',
         caminho: `/recursos/${primeiroVertical}`,
         icone: 'file-check',
         secao: 'operacao',

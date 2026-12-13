@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Botao,
+  CartaoEditavel,
   EstadoCarregando,
   EstadoErro,
   EstadoVazio,
@@ -8,7 +9,10 @@ import {
   Selecao,
   Selo,
   useAviso,
+  useGuardaEdicao,
+  useModoEdicao,
 } from '../../../../design-system';
+import { usePermissao } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
@@ -39,6 +43,10 @@ export function PainelDetalheExpress({
   const { config } = useConfiguracao();
   const { irPara } = useNavegacao();
   const { notificar } = useAviso();
+  const { confirmarSaidaSeAlterado } = useGuardaEdicao();
+  const podeEditarCliente = usePermissao('clientes:cliente:editar');
+  const podeCriarCliente = usePermissao('clientes:cliente:criar');
+  const podeEditarRegiao = podeEditarCliente || podeCriarCliente;
 
   const {
     resposta,
@@ -50,8 +58,7 @@ export function PainelDetalheExpress({
     salvarConferenciaGov,
   } = useDetalheExpressResposta(respostaId);
 
-  const [regiaoSelecionada, definirRegiaoSelecionada] = useState('');
-  const [salvandoRegiao, definirSalvandoRegiao] = useState(false);
+  const edicaoRegiao = useModoEdicao(resposta?.regiaoId ?? '');
 
   const [senhaVisivel, definirSenhaVisivel] = useState<string | null>(null);
   const [revelandoSenha, definirRevelandoSenha] = useState(false);
@@ -69,7 +76,6 @@ export function PainelDetalheExpress({
 
   useEffect(() => {
     if (!resposta) return;
-    definirRegiaoSelecionada(resposta.regiaoId ?? '');
     definirNivelGov(resposta.govNivel ?? 'nao_identificado');
     definirSituacaoGov(resposta.govSituacao ?? 'aguardando');
   }, [resposta]);
@@ -82,6 +88,10 @@ export function PainelDetalheExpress({
     return () => window.clearTimeout(temporizador);
   }, [senhaVisivel]);
 
+  function fecharComGuarda() {
+    confirmarSaidaSeAlterado(aoFechar);
+  }
+
   async function copiarTexto(texto: string, titulo: string) {
     try {
       await navigator.clipboard.writeText(texto);
@@ -92,19 +102,12 @@ export function PainelDetalheExpress({
   }
 
   async function lidarSalvarRegiao() {
-    if (!resposta || !regiaoSelecionada) return;
-    definirSalvandoRegiao(true);
-    try {
-      await atualizarRegiao(regiaoSelecionada);
+    if (!resposta || !edicaoRegiao.rascunho) return;
+    await edicaoRegiao.executarSalvamento(async (regiaoId) => {
+      await atualizarRegiao(regiaoId);
       notificar({ tom: 'sucesso', titulo: 'Região atualizada' });
-    } catch (e) {
-      notificar({
-        tom: 'perigo',
-        titulo: e instanceof Error ? e.message : 'Erro ao atualizar região',
-      });
-    } finally {
-      definirSalvandoRegiao(false);
-    }
+      return regiaoId;
+    });
   }
 
   async function lidarAlternarSenha() {
@@ -152,16 +155,14 @@ export function PainelDetalheExpress({
   const reservado = resposta?.situacao === 'reservado';
   const prestesAVencer =
     reservado && reservaPrestesAVencer(resposta?.reservaAte);
-  const regiaoAlterada =
-    Boolean(resposta) &&
-    regiaoSelecionada.length > 0 &&
-    regiaoSelecionada !== (resposta?.regiaoId ?? '');
 
   const rotuloRegiao = config.escritorio.rotulos.unidade ?? 'Região';
+  const nomeRegiaoAtual =
+    config.unidades.find((u) => u.id === resposta?.regiaoId)?.nome ?? null;
 
   const rodape = resposta ? (
     <>
-      <Botao variante="secundaria" onClick={aoFechar}>
+      <Botao variante="secundaria" onClick={fecharComGuarda}>
         Fechar
       </Botao>
       {reservado && (
@@ -169,8 +170,12 @@ export function PainelDetalheExpress({
           variante="primaria"
           icone="arrow-right"
           onClick={() => {
-            aoFechar();
-            irPara(`/clientes/novo?express=${encodeURIComponent(resposta.id)}`);
+            confirmarSaidaSeAlterado(() => {
+              aoFechar();
+              irPara(
+                `/clientes/novo?express=${encodeURIComponent(resposta.id)}`,
+              );
+            });
           }}
         >
           Concluir cadastro
@@ -181,8 +186,10 @@ export function PainelDetalheExpress({
           variante="primaria"
           icone="arrow-right"
           onClick={() => {
-            aoFechar();
-            irPara(`/clientes/${resposta.clienteId}`);
+            confirmarSaidaSeAlterado(() => {
+              aoFechar();
+              irPara(`/clientes/${resposta.clienteId}`);
+            });
           }}
         >
           Abrir ficha
@@ -194,7 +201,7 @@ export function PainelDetalheExpress({
   return (
     <Gaveta
       aberto={respostaId !== null}
-      aoFechar={aoFechar}
+      aoFechar={fecharComGuarda}
       titulo={resposta?.nome ?? 'Resposta do Express'}
       descricao={resposta?.cpf}
       rodape={rodape}
@@ -286,30 +293,35 @@ export function PainelDetalheExpress({
             </div>
           )}
 
-          <div className="border-t border-borda pt-4 space-y-3">
-            <div className="flex items-end gap-2">
-              <div className="flex-1 min-w-0">
-                <Selecao
-                  rotulo={rotuloRegiao}
-                  valor={regiaoSelecionada}
-                  aoMudar={definirRegiaoSelecionada}
-                  placeholder="Selecionar"
-                  opcoes={config.unidades.map((u) => ({
-                    valor: u.id,
-                    rotulo: u.nome,
-                  }))}
-                />
-              </div>
-              <Botao
-                variante="secundaria"
-                carregando={salvandoRegiao}
-                disabled={!regiaoAlterada || salvandoRegiao}
-                onClick={() => void lidarSalvarRegiao()}
-              >
-                Salvar
-              </Botao>
-            </div>
-          </div>
+          <CartaoEditavel
+            titulo={rotuloRegiao}
+            podeEditar={podeEditarRegiao}
+            editando={edicaoRegiao.editando}
+            outroEmEdicao={edicaoRegiao.outroEmEdicao}
+            mudou={edicaoRegiao.mudou && edicaoRegiao.rascunho.length > 0}
+            salvando={edicaoRegiao.salvando}
+            erroGeral={edicaoRegiao.erroGeral}
+            aoEditar={edicaoRegiao.editar}
+            aoCancelar={edicaoRegiao.cancelar}
+            aoSalvar={lidarSalvarRegiao}
+            leitura={
+              <p className="text-sm text-texto">{nomeRegiaoAtual || '—'}</p>
+            }
+            edicao={
+              <Selecao
+                rotulo={rotuloRegiao}
+                valor={edicaoRegiao.rascunho}
+                aoMudar={edicaoRegiao.atualizar}
+                placeholder="Selecionar"
+                disabled={edicaoRegiao.salvando}
+                opcoes={config.unidades.map((u) => ({
+                  valor: u.id,
+                  rotulo: u.nome,
+                }))}
+                erro={edicaoRegiao.erros.regiao_id || edicaoRegiao.erros.regiaoId}
+              />
+            }
+          />
 
           {reservado && (
             <div className="border-t border-borda pt-4 space-y-4">

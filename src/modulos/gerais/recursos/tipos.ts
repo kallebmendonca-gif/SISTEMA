@@ -1,14 +1,20 @@
 export type ModuloRecurso = 'defeso' | 'previdenciario';
 
-export type SituacaoRecurso = 'andamento' | 'finalizado' | 'quebra';
+export type SituacaoRecurso = 'andamento' | 'deferido' | 'encerrado' | 'quebra';
 
-export type GrupoMotivoRecurso = 'cliente' | 'sistema';
+export type GrupoNotificacaoRecurso = 'cliente' | 'sistema';
 
-export type DestinoEncaminhamentoRecurso = 'closer' | 'judicial' | 'financeiro';
+export type FormaTratamento = 'acerto' | 'recurso';
 
-export interface MotivoRecursoConfig {
+export type SituacaoNotificacao = 'pendente' | 'em_analise' | 'liberada' | 'indeferida';
+
+export type TipoOrigemRecurso = 'requerimento' | 'closer';
+
+export type DestinoEncaminhamentoRecurso = 'judicial' | 'closer' | 'financeiro';
+
+export interface NotificacaoConfig {
   id: string;
-  grupo: GrupoMotivoRecurso;
+  grupo: GrupoNotificacaoRecurso;
   rotulo: string;
   ativo: boolean;
   emUso?: boolean;
@@ -22,14 +28,34 @@ export interface CriterioQuebraConfig {
 }
 
 export interface ConfiguracaoRecursoModulo {
-  motivos: MotivoRecursoConfig[];
+  notificacoes: NotificacaoConfig[];
   criterios: CriterioQuebraConfig[];
 }
 
-export interface MotivoRecursoResumo {
+export interface NotificacaoListaResumo {
   id: string;
-  grupo: GrupoMotivoRecurso;
+  grupo: GrupoNotificacaoRecurso;
   rotulo: string;
+  forma: FormaTratamento;
+  situacao: SituacaoNotificacao;
+}
+
+export interface NotificacaoCaso {
+  id: string;
+  notificacao: string;
+  grupo: GrupoNotificacaoRecurso;
+  rotulo: string;
+  forma: FormaTratamento;
+  situacao: SituacaoNotificacao;
+  observacao: string | null;
+  atualizadoEm: string;
+}
+
+export interface NotificacaoCasoEntrada {
+  notificacao: string;
+  forma: FormaTratamento;
+  situacao: SituacaoNotificacao;
+  observacao: string;
 }
 
 export interface EncaminhamentoListaRecurso {
@@ -42,22 +68,23 @@ export interface ItemListaRecurso {
   clienteId: string;
   nome: string;
   cpf: string;
-  regiao: { id: string; nome: string } | null;
+  regiao: { id: string; codigo: string; nome: string } | null;
   localidade: string;
   origem: {
-    modulo: ModuloRecurso;
+    tipo: TipoOrigemRecurso;
     titulo: string;
   };
   situacao: SituacaoRecurso;
-  motivos: MotivoRecursoResumo[];
-  encaminhado: EncaminhamentoListaRecurso | null;
+  notificacoes: NotificacaoListaResumo[];
+  encaminhamento: EncaminhamentoListaRecurso | null;
   abertoEm: string;
   dias: number;
 }
 
 export interface ContagemRecursos {
   andamento: number;
-  finalizado: number;
+  deferido: number;
+  encerrado: number;
   quebra: number;
 }
 
@@ -73,11 +100,30 @@ export interface FiltrosListaRecursos {
   modulo: ModuloRecurso;
   situacao: SituacaoRecurso;
   busca?: string;
-  grupo?: GrupoMotivoRecurso | '';
-  motivo?: string;
-  regiao?: string;
+  grupo?: GrupoNotificacaoRecurso | '';
+  notificacao?: string;
+  forma?: FormaTratamento | '';
+  regiaoId?: string;
   ciclo?: string;
   pagina?: number;
+  porPagina?: number;
+}
+
+export interface PagamentoRecursoPendente {
+  servicoId: string;
+  clienteId: string;
+  nome: string;
+  cpf: string;
+  regiaoId: string;
+  regiaoCodigo: string;
+  regiaoNome: string;
+  titulo: string;
+  abertoEm: string;
+}
+
+export interface RespostaPagamentosRecursos {
+  itens: PagamentoRecursoPendente[];
+  podeConfirmar: boolean;
 }
 
 export interface QuebraRecurso {
@@ -86,7 +132,13 @@ export interface QuebraRecurso {
   em: string;
 }
 
+export interface EncerramentoRecurso {
+  observacao: string;
+  em: string;
+}
+
 export interface EncaminhamentoRecurso {
+  id: string;
   destino: DestinoEncaminhamentoRecurso;
   em: string;
   recebidoEm: string | null;
@@ -96,24 +148,23 @@ export interface RecursoDetalhe {
   id: string;
   clienteId: string;
   modulo: ModuloRecurso;
+  situacao: SituacaoRecurso;
   origem: {
+    tipo: TipoOrigemRecurso;
     servicoId: string;
     titulo: string;
+    situacao: string;
   };
-  situacao: SituacaoRecurso;
-  motivos: string[];
-  observacao: string;
-  finalizadoEm: string | null;
+  notificacoes: NotificacaoCaso[];
   quebra: QuebraRecurso | null;
+  encerramento: EncerramentoRecurso | null;
   encaminhamento: EncaminhamentoRecurso | null;
+  abertoEm: string;
+  concluidoEm: string | null;
+  dias: number;
+  podeDeferir: boolean;
+  sugerirQuebra: boolean;
   podeEditar: boolean;
-  /** usado apenas como fallback visual quando o cliente ainda não vem do backend */
-  clienteResumo?: {
-    nome: string;
-    cpf: string;
-    regiaoNome?: string | null;
-    localidadeNome?: string | null;
-  };
 }
 
 export interface EventoRecurso {
@@ -132,9 +183,15 @@ export interface RespostaDetalheRecurso {
 
 export interface ServicoRecursos {
   listar(filtros: FiltrosListaRecursos): Promise<ListaRecursosResposta>;
+  listarPagamentos(): Promise<RespostaPagamentosRecursos>;
+  confirmarPagamento(servicoId: string, modulo: ModuloRecurso): Promise<{ recursoId: string }>;
   obter(id: string): Promise<RespostaDetalheRecurso>;
-  salvarPendencias(id: string, dados: { motivos: string[]; observacao: string }): Promise<void>;
-  finalizar(id: string): Promise<void>;
+  salvarNotificacoes(id: string, notificacoes: NotificacaoCasoEntrada[]): Promise<void>;
+  deferir(id: string, deferidoEm: string): Promise<void>;
+  encerrar(
+    id: string,
+    dados: { destino: DestinoEncaminhamentoRecurso | null; observacao: string },
+  ): Promise<void>;
   reabrir(id: string): Promise<void>;
   salvarQuebra(id: string, dados: { criterios: string[]; observacao: string }): Promise<void>;
   desfazerQuebra(id: string): Promise<void>;
@@ -142,16 +199,5 @@ export interface ServicoRecursos {
   cancelarEncaminhamento(id: string): Promise<void>;
   obterConfiguracao(modulo: ModuloRecurso): Promise<ConfiguracaoRecursoModulo>;
   salvarConfiguracao(modulo: ModuloRecurso, config: ConfiguracaoRecursoModulo): Promise<void>;
-  abrirPorServico(
-    modulo: ModuloRecurso,
-    servicoId: string,
-    contexto?: {
-      clienteId?: string;
-      nome?: string;
-      cpf?: string;
-      regiao?: { id: string; nome: string } | null;
-      localidade?: string;
-      tituloOrigem?: string;
-    },
-  ): Promise<{ recursoId: string }>;
+  abrirPorServico(modulo: ModuloRecurso, servicoId: string): Promise<{ recursoId: string }>;
 }

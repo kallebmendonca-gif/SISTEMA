@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { EstadoCarregando, EstadoErro, mascararCpf } from '../../../../design-system';
+import { EstadoCarregando, EstadoErro } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
@@ -19,8 +19,7 @@ export interface PropriedadesRecursoCliente {
 }
 
 /**
- * Tela do Recurso de um cliente: usa a mesma FichaCliente com a aba Recurso aberta primeiro.
- * Parametrizada por vertical para poder ser registrada em Recursos ou dentro de cada vertical.
+ * Tela de um caso em Recursos e acertos: usa a FichaCliente com a aba Recursos e acertos aberta primeiro.
  */
 export function RecursoCliente({ modulo, recursoId }: PropriedadesRecursoCliente) {
   const { irPara } = useNavegacao();
@@ -38,7 +37,7 @@ export function RecursoCliente({ modulo, recursoId }: PropriedadesRecursoCliente
       const r = await servicoRecursosApi.obter(recursoId);
       definirDados(r);
     } catch (e) {
-      definirErro(e instanceof Error ? e.message : 'Erro ao carregar recurso');
+      definirErro(e instanceof Error ? e.message : 'Erro ao carregar caso');
     } finally {
       definirCarregando(false);
     }
@@ -62,23 +61,13 @@ export function RecursoCliente({ modulo, recursoId }: PropriedadesRecursoCliente
     config.escritorio.rotulos[moduloEfetivo] ?? ROTULO_VERTICAL_RECURSO[moduloEfetivo];
   const podeEditar = podeEditarPermissao && recurso.podeEditar;
 
-  const resumoFallback = recurso.clienteResumo
-    ? {
-        nome: recurso.clienteResumo.nome,
-        cpf: mascararCpf(recurso.clienteResumo.cpf),
-        regiaoNome: recurso.clienteResumo.regiaoNome ?? undefined,
-        localidadeNome: recurso.clienteResumo.localidadeNome ?? undefined,
-      }
-    : undefined;
-
   return (
     <FichaCliente
       clienteId={recurso.clienteId}
       abaInicial={ID_ABA_RECURSO}
       aoVoltar={() => irPara(`/recursos/${moduloEfetivo}`)}
-      rotuloVoltar="Recursos"
-      trilha={['Início', 'Recursos', rotuloVertical, recurso.clienteResumo?.nome ?? 'Recurso']}
-      resumoFallback={resumoFallback}
+      rotuloVoltar="Recursos e acertos"
+      trilha={(nome) => ['Início', 'Recursos e acertos', rotuloVertical, nome]}
       abasExtras={[
         {
           id: ID_ABA_RECURSO,

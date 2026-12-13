@@ -1,16 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Botao,
-  CabecalhoCartao,
   Caixa,
-  Cartao,
-  CorpoCartao,
+  CampoLeitura,
+  CartaoEditavel,
   EstadoCarregando,
   EstadoErro,
+  ListaCamposLeitura,
   Modal,
   Selecao,
   Selo,
   useAviso,
+  useModoEdicao,
 } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import type {
@@ -39,7 +40,9 @@ interface PropriedadesCartaoAcessoSistema {
   podeEditarAcesso: boolean;
   ehProprioUsuario: boolean;
   temPerfilSuperior?: boolean;
-  aoSalvarCargo: (dados: PayloadSalvarCargoEquipe) => Promise<PessoaEquipe | null>;
+  aoSalvarCargo: (
+    dados: PayloadSalvarCargoEquipe,
+  ) => Promise<PessoaEquipe | null>;
   aoSalvarAcesso: (
     dados: PayloadSalvarAcessoEquipe,
   ) => Promise<RespostaSalvarAcessoEquipe | null>;
@@ -47,6 +50,11 @@ interface PropriedadesCartaoAcessoSistema {
   aoDesativarAcesso: () => Promise<PessoaEquipe | null>;
   aoReativarAcesso: () => Promise<PessoaEquipe | null>;
   aoAbrirSenhaProvisoria: (dados: DadosSenhaProvisoriaModal) => void;
+}
+
+interface RascunhoAcesso {
+  cargoId: string;
+  regioes: string[];
 }
 
 export function CartaoAcessoSistema({
@@ -68,89 +76,67 @@ export function CartaoAcessoSistema({
 }: PropriedadesCartaoAcessoSistema) {
   const { notificar } = useAviso();
 
-  const [cargoSelecionado, definirCargoSelecionado] = useState(pessoa.cargoId ?? '');
-  const [regioesSelecionadas, definirRegioesSelecionadas] = useState<string[]>(
-    pessoa.regioes.map((r) => r.id),
+  const valorSalvo = useMemo<RascunhoAcesso>(
+    () => ({
+      cargoId: pessoa.cargoId ?? '',
+      regioes: pessoa.regioes.map((r) => r.id),
+    }),
+    [pessoa.cargoId, pessoa.regioes],
   );
-  const [erros, definirErros] = useState<Record<string, string>>({});
-  const [erroGeral, definirErroGeral] = useState<string | null>(null);
-  const [salvando, definirSalvando] = useState(false);
+  const edicao = useModoEdicao(valorSalvo);
+
   const [gerandoSenha, definirGerandoSenha] = useState(false);
   const [alterandoStatus, definirAlterandoStatus] = useState(false);
   const [confirmarDesativar, definirConfirmarDesativar] = useState(false);
 
   const podeOperar = podeEditarAcesso && !ehProprioUsuario && !temPerfilSuperior;
   const semAcesso = !pessoa.temConta && pessoa.situacaoAcesso === 'sem_acesso';
-  // na folha o cargo vem da folha (muda pela promoção); fora dela, escolhe-se aqui entre os cargos fora da folha
   const cargoPelaFolha = Boolean(pessoa.naFolha);
+
   const opcoesCargo = useMemo(
     () =>
       cargosDisponiveis
-        .filter((c) => !c.folha && ((c.ativo && c.pode_dar !== false) || c.id === pessoa.cargoId))
+        .filter(
+          (c) =>
+            !c.folha &&
+            ((c.ativo && c.pode_dar !== false) || c.id === pessoa.cargoId),
+        )
         .map((c) => ({ valor: c.id, rotulo: c.nome })),
     [cargosDisponiveis, pessoa.cargoId],
   );
-  const cargoMudou = !cargoPelaFolha && cargoSelecionado !== (pessoa.cargoId ?? '');
 
   const regioesExibidas = filtrarRegioesParaSelecao(
     regioesDisponiveis,
     pessoa.regioes.map((r) => r.id),
   );
 
-  const chaveInicializacaoRef = useRef<string>('');
-  const chavePessoa = JSON.stringify({
-    id: pessoa.id,
-    temConta: pessoa.temConta,
-    situacao: pessoa.situacaoAcesso,
-    cargoId: pessoa.cargoId ?? '',
-    regioes: pessoa.regioes.map((r) => r.id),
-  });
-
-  useEffect(() => {
-    if (chaveInicializacaoRef.current === chavePessoa) return;
-    chaveInicializacaoRef.current = chavePessoa;
-    definirCargoSelecionado(pessoa.cargoId ?? '');
-    definirRegioesSelecionadas(pessoa.regioes.map((r) => r.id));
-    definirErros({});
-    definirErroGeral(null);
-  }, [chavePessoa, pessoa.cargoId, pessoa.regioes]);
-
-  function alternarItem(
-    lista: string[],
-    id: string,
-    definir: (proxima: string[]) => void,
-    campoErro: string,
-  ) {
-    if (lista.includes(id)) {
-      definir(lista.filter((item) => item !== id));
-    } else {
-      definir([...lista, id]);
-    }
-    if (erros[campoErro]) {
-      definirErros((atual) => ({ ...atual, [campoErro]: '' }));
-    }
-    if (erroGeral) definirErroGeral(null);
+  function alternarRegiao(id: string) {
+    edicao.atualizar((atual) => ({
+      ...atual,
+      regioes: atual.regioes.includes(id)
+        ? atual.regioes.filter((item) => item !== id)
+        : [...atual.regioes, id],
+    }));
+    edicao.limparErro('regioes');
   }
 
-  function tratarErroAcao(erro: unknown, padrao: string) {
-    if (erro instanceof ErroApi) {
-      if (erro.campos) definirErros(erro.campos);
-      definirErroGeral(erro.mensagem);
-      notificar({ tom: 'perigo', titulo: erro.mensagem });
-      return;
-    }
-    const msg = erro instanceof Error ? erro.message : padrao;
-    definirErroGeral(msg);
+  function notificarErroAcao(erro: unknown, padrao: string) {
+    const msg =
+      erro instanceof ErroApi
+        ? erro.mensagem
+        : erro instanceof Error
+          ? erro.message
+          : padrao;
     notificar({ tom: 'perigo', titulo: msg });
   }
 
   async function handleSalvar() {
-    definirSalvando(true);
-    definirErros({});
-    definirErroGeral(null);
-    try {
-      if (cargoMudou) await aoSalvarCargo({ cargo_id: cargoSelecionado || null });
-      const resposta = await aoSalvarAcesso({ regioes: regioesSelecionadas });
+    await edicao.executarSalvamento(async (r) => {
+      const cargoMudou = !cargoPelaFolha && r.cargoId !== (pessoa.cargoId ?? '');
+      if (cargoMudou) {
+        await aoSalvarCargo({ cargo_id: r.cargoId || null });
+      }
+      const resposta = await aoSalvarAcesso({ regioes: r.regioes });
       if (resposta?.senhaProvisoria && resposta.validaAte) {
         notificar({ tom: 'sucesso', titulo: 'Acesso criado' });
         aoAbrirSenhaProvisoria({
@@ -163,16 +149,12 @@ export function CartaoAcessoSistema({
       } else {
         notificar({ tom: 'sucesso', titulo: 'Acesso salvo' });
       }
-    } catch (e) {
-      tratarErroAcao(e, 'Não foi possível salvar o acesso.');
-    } finally {
-      definirSalvando(false);
-    }
+      return r;
+    });
   }
 
   async function handleGerarSenha() {
     definirGerandoSenha(true);
-    definirErroGeral(null);
     try {
       const resposta = await aoGerarSenhaProvisoria();
       if (resposta) {
@@ -186,7 +168,7 @@ export function CartaoAcessoSistema({
         });
       }
     } catch (e) {
-      tratarErroAcao(e, 'Não foi possível gerar nova senha provisória.');
+      notificarErroAcao(e, 'Não foi possível gerar nova senha provisória.');
     } finally {
       definirGerandoSenha(false);
     }
@@ -194,13 +176,12 @@ export function CartaoAcessoSistema({
 
   async function handleDesativar() {
     definirAlterandoStatus(true);
-    definirErroGeral(null);
     try {
       await aoDesativarAcesso();
       definirConfirmarDesativar(false);
       notificar({ tom: 'sucesso', titulo: 'Acesso desativado' });
     } catch (e) {
-      tratarErroAcao(e, 'Não foi possível desativar o acesso.');
+      notificarErroAcao(e, 'Não foi possível desativar o acesso.');
     } finally {
       definirAlterandoStatus(false);
     }
@@ -208,12 +189,11 @@ export function CartaoAcessoSistema({
 
   async function handleReativar() {
     definirAlterandoStatus(true);
-    definirErroGeral(null);
     try {
       await aoReativarAcesso();
       notificar({ tom: 'sucesso', titulo: 'Acesso reativado' });
     } catch (e) {
-      tratarErroAcao(e, 'Não foi possível reativar o acesso.');
+      notificarErroAcao(e, 'Não foi possível reativar o acesso.');
     } finally {
       definirAlterandoStatus(false);
     }
@@ -233,26 +213,40 @@ export function CartaoAcessoSistema({
   const podeReativar =
     pessoa.temConta && pessoa.situacaoAcesso === 'desativado';
 
+  const temAcoesConta =
+    podeOperar && (pessoa.temConta || podeDesativar || podeReativar);
+
+  const nomeCargoAtual =
+    pessoa.cargo ??
+    cargosDisponiveis.find((c) => c.id === pessoa.cargoId)?.nome ??
+    null;
+
   return (
     <>
-      <Cartao>
-        <CabecalhoCartao
-          titulo="Acesso ao sistema"
-          acoes={
-            <div className="flex flex-wrap items-center gap-2">
-              <Selo tom={estiloSituacao.tom}>{estiloSituacao.rotulo}</Selo>
-              {mostrarValidadeProvisoria && pessoa.senhaProvisoriaAte && (
-                <span className="text-xs text-texto-suave tabular-nums">
-                  Válida até{' '}
-                  {formatarDataHoraCompletaBr(pessoa.senhaProvisoriaAte)}
-                </span>
-              )}
-            </div>
-          }
-        />
-
-        <CorpoCartao className="space-y-5">
-          {carregandoCargos ? (
+      <CartaoEditavel
+        titulo="Acesso ao sistema"
+        acoesCabecalho={
+          <>
+            <Selo tom={estiloSituacao.tom}>{estiloSituacao.rotulo}</Selo>
+            {mostrarValidadeProvisoria && pessoa.senhaProvisoriaAte && (
+              <span className="text-xs text-texto-suave tabular-nums">
+                Válida até{' '}
+                {formatarDataHoraCompletaBr(pessoa.senhaProvisoriaAte)}
+              </span>
+            )}
+          </>
+        }
+        podeEditar={podeOperar && !carregandoCargos && !erroCargos}
+        editando={edicao.editando}
+        outroEmEdicao={edicao.outroEmEdicao}
+        mudou={edicao.mudou || semAcesso}
+        salvando={edicao.salvando}
+        erroGeral={edicao.erroGeral}
+        aoEditar={edicao.editar}
+        aoCancelar={edicao.cancelar}
+        aoSalvar={handleSalvar}
+        leitura={
+          carregandoCargos ? (
             <EstadoCarregando variante="linhas" quantidade={3} />
           ) : erroCargos ? (
             <EstadoErro
@@ -260,143 +254,147 @@ export function CartaoAcessoSistema({
               aoTentarNovamente={aoRecarregarCargos}
             />
           ) : (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              <div className="space-y-2.5">
-                {cargoPelaFolha ? (
-                  <div className="space-y-1.5">
-                    <p className="text-sm font-medium text-texto">Cargo</p>
-                    <div className="flex flex-wrap items-center gap-2 text-sm text-texto">
-                      <span>{pessoa.cargo ?? '—'}</span>
+            <ListaCamposLeitura colunas={2}>
+              <CampoLeitura
+                rotulo="Cargo"
+                valor={
+                  cargoPelaFolha ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span>{nomeCargoAtual ?? '—'}</span>
                       <Selo tom="sucesso" semIcone>
                         Folha
                       </Selo>
                     </div>
+                  ) : (
+                    nomeCargoAtual
+                  )
+                }
+              />
+              <CampoLeitura
+                rotulo="Regiões"
+                valor={
+                  pessoa.regioes.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {pessoa.regioes.map((r) => (
+                        <Selo key={r.id} tom="neutro" semIcone>
+                          {r.codigo ? `${r.nome} (${r.codigo})` : r.nome}
+                        </Selo>
+                      ))}
+                    </div>
+                  ) : null
+                }
+              />
+            </ListaCamposLeitura>
+          )
+        }
+        edicao={
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="space-y-2.5">
+              {cargoPelaFolha ? (
+                <div className="space-y-1.5">
+                  <p className="text-sm font-medium text-texto">Cargo</p>
+                  <div className="flex flex-wrap items-center gap-2 text-sm text-texto">
+                    <span>{pessoa.cargo ?? '—'}</span>
+                    <Selo tom="sucesso" semIcone>
+                      Folha
+                    </Selo>
                   </div>
-                ) : (
-                  <Selecao
-                    rotulo="Cargo"
-                    obrigatorio
-                    placeholder="Escolha o cargo"
-                    disabled={!podeOperar || salvando}
-                    valor={cargoSelecionado}
-                    aoMudar={(v) => {
-                      definirCargoSelecionado(v);
-                      if (erros.cargo_id) definirErros((a) => ({ ...a, cargo_id: '' }));
-                      if (erroGeral) definirErroGeral(null);
-                    }}
-                    opcoes={opcoesCargo}
-                    erro={erros.cargo_id || undefined}
-                  />
-                )}
-              </div>
-
-              <div className="space-y-2.5">
-                <p className="text-sm font-medium text-texto">Regiões</p>
-                {regioesExibidas.length === 0 ? (
-                  <p className="text-sm text-texto-suave">—</p>
-                ) : (
-                  <div className="flex flex-col items-start gap-2.5">
-                    {regioesExibidas.map((regiao) => {
-                      const baseRotulo = regiao.codigo
-                        ? `${regiao.nome} (${regiao.codigo})`
-                        : regiao.nome;
-                      const rotulo =
-                        regiao.ativa === false
-                          ? `${baseRotulo} — Inativa`
-                          : baseRotulo;
-                      return (
-                        <Caixa
-                          key={regiao.id}
-                          rotulo={rotulo}
-                          marcado={regioesSelecionadas.includes(regiao.id)}
-                          desabilitado={!podeOperar || salvando}
-                          aoMudar={() =>
-                            alternarItem(
-                              regioesSelecionadas,
-                              regiao.id,
-                              definirRegioesSelecionadas,
-                              'regioes',
-                            )
-                          }
-                        />
-                      );
-                    })}
-                  </div>
-                )}
-                {erros.regioes && (
-                  <p role="alert" className="text-xs text-perigo">
-                    {erros.regioes}
-                  </p>
-                )}
-              </div>
+                </div>
+              ) : (
+                <Selecao
+                  rotulo="Cargo"
+                  obrigatorio
+                  placeholder="Escolha o cargo"
+                  disabled={edicao.salvando}
+                  valor={edicao.rascunho.cargoId}
+                  aoMudar={(v) => {
+                    edicao.atualizarCampo('cargoId', v);
+                    edicao.limparErro('cargo_id');
+                  }}
+                  opcoes={opcoesCargo}
+                  erro={edicao.erros.cargo_id || undefined}
+                />
+              )}
             </div>
-          )}
 
-          {erroGeral && (
-            <p
-              role="alert"
-              className="rounded-padrao border border-perigo/30 bg-perigo-suave/50 px-3 py-2 text-sm text-perigo"
-            >
-              {erroGeral}
-            </p>
-          )}
-
-          {podeOperar && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-borda pt-4">
-              <div className="flex flex-wrap items-center gap-2">
-                {pessoa.temConta && (
-                  <Botao
-                    variante="secundaria"
-                    tamanho="sm"
-                    icone="key"
-                    carregando={gerandoSenha}
-                    disabled={salvando || alterandoStatus}
-                    onClick={() => void handleGerarSenha()}
-                  >
-                    Gerar nova senha provisória
-                  </Botao>
-                )}
-
-                {podeDesativar && (
-                  <Botao
-                    variante="perigo"
-                    tamanho="sm"
-                    icone="ban"
-                    disabled={salvando || gerandoSenha || alterandoStatus}
-                    onClick={() => definirConfirmarDesativar(true)}
-                  >
-                    Desativar acesso
-                  </Botao>
-                )}
-
-                {podeReativar && (
-                  <Botao
-                    variante="secundaria"
-                    tamanho="sm"
-                    icone="check-circle"
-                    carregando={alterandoStatus}
-                    disabled={salvando || gerandoSenha}
-                    onClick={() => void handleReativar()}
-                  >
-                    Reativar acesso
-                  </Botao>
-                )}
-              </div>
-
-              <Botao
-                variante="primaria"
-                tamanho="sm"
-                icone="check"
-                carregando={salvando}
-                disabled={carregandoCargos || gerandoSenha || alterandoStatus}
-                onClick={() => void handleSalvar()}
-              >
-                Salvar
-              </Botao>
+            <div className="space-y-2.5">
+              <p className="text-sm font-medium text-texto">Regiões</p>
+              {regioesExibidas.length === 0 ? (
+                <p className="text-sm text-texto-suave">—</p>
+              ) : (
+                <div className="flex flex-col items-start gap-2.5">
+                  {regioesExibidas.map((regiao) => {
+                    const baseRotulo = regiao.codigo
+                      ? `${regiao.nome} (${regiao.codigo})`
+                      : regiao.nome;
+                    const rotulo =
+                      regiao.ativa === false
+                        ? `${baseRotulo} — Inativa`
+                        : baseRotulo;
+                    return (
+                      <Caixa
+                        key={regiao.id}
+                        rotulo={rotulo}
+                        marcado={edicao.rascunho.regioes.includes(regiao.id)}
+                        desabilitado={edicao.salvando}
+                        aoMudar={() => alternarRegiao(regiao.id)}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+              {edicao.erros.regioes && (
+                <p role="alert" className="text-xs text-perigo">
+                  {edicao.erros.regioes}
+                </p>
+              )}
             </div>
-          )}
-        </CorpoCartao>
-      </Cartao>
+          </div>
+        }
+        rodapeExtra={
+          temAcoesConta ? (
+            <div className="flex flex-wrap items-center gap-2 border-t border-borda pt-4">
+              {pessoa.temConta && (
+                <Botao
+                  variante="secundaria"
+                  tamanho="sm"
+                  icone="key"
+                  carregando={gerandoSenha}
+                  disabled={edicao.salvando || alterandoStatus}
+                  onClick={() => void handleGerarSenha()}
+                >
+                  Gerar nova senha provisória
+                </Botao>
+              )}
+
+              {podeDesativar && (
+                <Botao
+                  variante="perigo"
+                  tamanho="sm"
+                  icone="ban"
+                  disabled={edicao.salvando || gerandoSenha || alterandoStatus}
+                  onClick={() => definirConfirmarDesativar(true)}
+                >
+                  Desativar acesso
+                </Botao>
+              )}
+
+              {podeReativar && (
+                <Botao
+                  variante="secundaria"
+                  tamanho="sm"
+                  icone="check-circle"
+                  carregando={alterandoStatus}
+                  disabled={edicao.salvando || gerandoSenha}
+                  onClick={() => void handleReativar()}
+                >
+                  Reativar acesso
+                </Botao>
+              )}
+            </div>
+          ) : undefined
+        }
+      />
 
       <Modal
         aberto={confirmarDesativar}

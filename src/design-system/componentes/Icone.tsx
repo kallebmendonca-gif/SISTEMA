@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import {
   AlertCircle,
   AlertTriangle,
+  Archive,
   ArrowDown,
   ArrowLeft,
   ArrowRight,
@@ -97,6 +98,7 @@ export const MAPA_ICONES: Record<string, LucideIcon> = {
   alert: AlertCircle,
   alerta: AlertTriangle,
   'alert-triangle': AlertTriangle,
+  archive: Archive,
   'arrow-down': ArrowDown,
   'arrow-left': ArrowLeft,
   'arrow-right': ArrowRight,

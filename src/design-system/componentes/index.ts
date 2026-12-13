@@ -52,6 +52,22 @@ export { LinhaDoTempo } from './LinhaDoTempo';
 export type { EventoLinhaDoTempo } from './LinhaDoTempo';
 export { LogoEscritorio } from './LogoEscritorio';
 export { Modal } from './Modal';
+export {
+  BotaoEditarPagina,
+  CampoLeitura,
+  CartaoEditavel,
+  ListaCamposLeitura,
+  ProvedorModoEdicao,
+  RodapeEdicaoPagina,
+  useGuardaEdicao,
+  useModoEdicao,
+} from './ModoEdicao';
+export type {
+  OpcoesUseModoEdicao,
+  PropriedadesCampoLeitura,
+  PropriedadesCartaoEditavel,
+  RetornoUseModoEdicao,
+} from './ModoEdicao';
 export { QuadroVinculo } from './QuadroVinculo';
 export type { EstadoVinculoVisual } from './QuadroVinculo';
 export { Selecao } from './Selecao';

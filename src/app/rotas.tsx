@@ -1,6 +1,11 @@
 import { Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
-import { EstadoCarregando, IniciaisAnimadas, ProvedorAviso } from '../design-system';
+import {
+  EstadoCarregando,
+  IniciaisAnimadas,
+  ProvedorAviso,
+  ProvedorModoEdicao,
+} from '../design-system';
 import TelaCatalogoDesignSystem from '../design-system/TelaCatalogoDesignSystem';
 import { TelaCadastroExpress } from '../modulos/publico/cadastro-express/telas/TelaCadastroExpress';
 import { ProvedorAcessos, useAcessos } from '../nucleo/acessos';
@@ -82,12 +87,14 @@ function AplicacaoPrivada() {
     <ProvedorAcessos>
       <ProvedorConfiguracao>
         <ProvedorAviso>
-          <ProvedorModulos>
-            <Routes>
-              <Route path="/login" element={<RotaLogin />} />
-              <Route path="/*" element={<ConteudoAutenticado />} />
-            </Routes>
-          </ProvedorModulos>
+          <ProvedorModoEdicao>
+            <ProvedorModulos>
+              <Routes>
+                <Route path="/login" element={<RotaLogin />} />
+                <Route path="/*" element={<ConteudoAutenticado />} />
+              </Routes>
+            </ProvedorModulos>
+          </ProvedorModoEdicao>
         </ProvedorAviso>
       </ProvedorConfiguracao>
     </ProvedorAcessos>

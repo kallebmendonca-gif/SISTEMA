@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { juntarClasses } from '../utilitarios/classes';
 import { Icone } from './Icone';
+import { useGuardaEdicao } from './ModoEdicao';
 
 export interface ItemAba {
   id: string;
@@ -24,6 +25,7 @@ export function Abas({
   className,
 }: PropriedadesAbas) {
   const refAtiva = useRef<HTMLButtonElement | null>(null);
+  const { confirmarSaidaSeAlterado } = useGuardaEdicao();
 
   useEffect(() => {
     refAtiva.current?.scrollIntoView({
@@ -51,7 +53,10 @@ export function Abas({
             role="tab"
             aria-selected={selecionada}
             disabled={item.desabilitada}
-            onClick={() => aoSelecionar(item.id)}
+            onClick={() => {
+              if (item.id === ativa) return;
+              confirmarSaidaSeAlterado(() => aoSelecionar(item.id));
+            }}
             className={juntarClasses(
               'relative inline-flex flex-1 basis-auto items-center justify-center gap-2 px-3.5 py-2.5 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150',
               'border-b-2 -mb-px disabled:opacity-50 disabled:cursor-not-allowed',

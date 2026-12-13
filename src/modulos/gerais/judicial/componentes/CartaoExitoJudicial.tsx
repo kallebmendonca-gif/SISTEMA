@@ -1,19 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   AreaTexto,
   Botao,
-  CabecalhoCartao,
   Campo,
-  Cartao,
-  CorpoCartao,
+  CampoLeitura,
+  CartaoEditavel,
+  ListaCamposLeitura,
   Modal,
   Selecao,
   Selo,
   useAviso,
+  useModoEdicao,
 } from '../../../../design-system';
+import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import { formatarDataIsoBr } from '../../clientes/servicos/codigosClientes';
 import {
   converterMoedaParaNumero,
+  formatarMoedaBr,
   hojeIsoLocal,
   MEIOS_CONTATO,
   numeroParaCampoMoeda,
@@ -33,6 +36,13 @@ export interface PropriedadesCartaoExitoJudicial {
   aoAtualizar: (processo: ProcessoJudicialDetalhe) => void;
 }
 
+interface RascunhoExito {
+  previsto: string;
+  recebido: string;
+  recebidoEm: string;
+  observacao: string;
+}
+
 export function CartaoExitoJudicial({
   processoId,
   exito,
@@ -40,15 +50,19 @@ export function CartaoExitoJudicial({
   aoAtualizar,
 }: PropriedadesCartaoExitoJudicial) {
   const { notificar } = useAviso();
-  const [previsto, definirPrevisto] = useState(
-    numeroParaCampoMoeda(exito.previsto),
+
+  const valorSalvo = useMemo<RascunhoExito>(
+    () => ({
+      previsto: numeroParaCampoMoeda(exito.previsto),
+      recebido: numeroParaCampoMoeda(exito.recebido),
+      recebidoEm: exito.recebidoEm ?? '',
+      observacao: exito.observacao,
+    }),
+    [exito],
   );
-  const [recebido, definirRecebido] = useState(
-    numeroParaCampoMoeda(exito.recebido),
-  );
-  const [recebidoEm, definirRecebidoEm] = useState(exito.recebidoEm ?? '');
-  const [observacao, definirObservacao] = useState(exito.observacao);
-  const [salvando, definirSalvando] = useState(false);
+
+  const edicao = useModoEdicao(valorSalvo);
+  const r = edicao.rascunho;
 
   const [modalContato, definirModalContato] = useState(false);
   const [contatoData, definirContatoData] = useState(hojeIsoLocal());
@@ -58,33 +72,37 @@ export function CartaoExitoJudicial({
   const [erroContato, definirErroContato] = useState('');
   const [salvandoContato, definirSalvandoContato] = useState(false);
 
-  useEffect(() => {
-    definirPrevisto(numeroParaCampoMoeda(exito.previsto));
-    definirRecebido(numeroParaCampoMoeda(exito.recebido));
-    definirRecebidoEm(exito.recebidoEm ?? '');
-    definirObservacao(exito.observacao);
-  }, [exito]);
-
   const sit = SITUACOES_EXITO[exito.situacao];
 
   async function salvarExito() {
-    definirSalvando(true);
+    edicao.definirSalvando(true);
+    edicao.definirErros({});
+    edicao.definirErroGeral(null);
     try {
       const atualizado = await servicoJudicialApi.atualizarExito(processoId, {
-        previsto: converterMoedaParaNumero(previsto),
-        recebido: converterMoedaParaNumero(recebido),
-        recebidoEm: recebidoEm || null,
-        observacao: observacao.trim(),
+        previsto: converterMoedaParaNumero(r.previsto),
+        recebido: converterMoedaParaNumero(r.recebido),
+        recebidoEm: r.recebidoEm || null,
+        observacao: r.observacao.trim(),
+      });
+      edicao.concluir({
+        previsto: numeroParaCampoMoeda(atualizado.exito?.previsto ?? null),
+        recebido: numeroParaCampoMoeda(atualizado.exito?.recebido ?? null),
+        recebidoEm: atualizado.exito?.recebidoEm ?? '',
+        observacao: atualizado.exito?.observacao ?? '',
       });
       aoAtualizar(atualizado);
       notificar({ tom: 'sucesso', titulo: 'Êxito atualizado' });
     } catch (err) {
-      notificar({
-        tom: 'perigo',
-        titulo: err instanceof Error ? err.message : 'Erro ao atualizar êxito',
-      });
+      if (err instanceof ErroApi && err.campos) {
+        edicao.definirErros(err.campos);
+      }
+      const msg =
+        err instanceof Error ? err.message : 'Erro ao atualizar êxito';
+      edicao.definirErroGeral(msg);
+      notificar({ tom: 'perigo', titulo: msg });
     } finally {
-      definirSalvando(false);
+      edicao.definirSalvando(false);
     }
   }
 
@@ -117,7 +135,8 @@ export function CartaoExitoJudicial({
     } catch (err) {
       notificar({
         tom: 'perigo',
-        titulo: err instanceof Error ? err.message : 'Erro ao registrar contato',
+        titulo:
+          err instanceof Error ? err.message : 'Erro ao registrar contato',
       });
     } finally {
       definirSalvandoContato(false);
@@ -125,8 +144,8 @@ export function CartaoExitoJudicial({
   }
 
   return (
-    <Cartao>
-      <CabecalhoCartao
+    <>
+      <CartaoEditavel
         titulo={
           <span className="inline-flex items-center gap-2">
             <span>Êxito</span>
@@ -135,7 +154,7 @@ export function CartaoExitoJudicial({
             </Selo>
           </span>
         }
-        acoes={
+        acoesCabecalho={
           podeEditar ? (
             <Botao
               variante="secundaria"
@@ -147,85 +166,122 @@ export function CartaoExitoJudicial({
             </Botao>
           ) : undefined
         }
-      />
-      <CorpoCartao className="space-y-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Campo
-            rotulo="Previsto"
-            tipo="moeda"
-            disabled={!podeEditar || salvando}
-            valor={previsto}
-            aoMudar={definirPrevisto}
-          />
-          <Campo
-            rotulo="Recebido"
-            tipo="moeda"
-            disabled={!podeEditar || salvando}
-            valor={recebido}
-            aoMudar={definirRecebido}
-          />
-          <Campo
-            rotulo="Recebido em"
-            tipo="data"
-            className="sm:col-span-2"
-            disabled={!podeEditar || salvando}
-            valor={recebidoEm}
-            aoMudar={definirRecebidoEm}
-          />
-        </div>
+        podeEditar={podeEditar}
+        editando={edicao.editando}
+        outroEmEdicao={edicao.outroEmEdicao}
+        mudou={edicao.mudou}
+        salvando={edicao.salvando}
+        erroGeral={edicao.erroGeral}
+        aoEditar={edicao.editar}
+        aoCancelar={edicao.cancelar}
+        aoSalvar={salvarExito}
+        leitura={
+          <ListaCamposLeitura colunas={2}>
+            <CampoLeitura
+              rotulo="Previsto"
+              valor={
+                exito.previsto !== null ? formatarMoedaBr(exito.previsto) : null
+              }
+              tabular
+            />
+            <CampoLeitura
+              rotulo="Recebido"
+              valor={
+                exito.recebido !== null ? formatarMoedaBr(exito.recebido) : null
+              }
+              tabular
+            />
+            <CampoLeitura
+              rotulo="Recebido em"
+              valor={
+                exito.recebidoEm ? formatarDataIsoBr(exito.recebidoEm) : null
+              }
+              tabular
+              className="sm:col-span-2"
+            />
+            <CampoLeitura
+              rotulo="Observação"
+              valor={exito.observacao}
+              preLinha
+              className="sm:col-span-2"
+            />
+          </ListaCamposLeitura>
+        }
+        edicao={
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Campo
+                rotulo="Previsto"
+                tipo="moeda"
+                disabled={edicao.salvando}
+                valor={r.previsto}
+                aoMudar={(v) => edicao.atualizarCampo('previsto', v)}
+                erro={edicao.erros.previsto}
+              />
+              <Campo
+                rotulo="Recebido"
+                tipo="moeda"
+                disabled={edicao.salvando}
+                valor={r.recebido}
+                aoMudar={(v) => edicao.atualizarCampo('recebido', v)}
+                erro={edicao.erros.recebido}
+              />
+              <Campo
+                rotulo="Recebido em"
+                tipo="data"
+                className="sm:col-span-2"
+                disabled={edicao.salvando}
+                valor={r.recebidoEm}
+                aoMudar={(v) => edicao.atualizarCampo('recebidoEm', v)}
+                erro={edicao.erros.recebido_em}
+              />
+            </div>
 
-        <AreaTexto
-          rotulo="Observação"
-          caixa="livre"
-          linhas={2}
-          maxCaracteres={600}
-          placeholder="Detalhes sobre RPV, precatório ou honorários"
-          disabled={!podeEditar || salvando}
-          valor={observacao}
-          aoMudar={definirObservacao}
-        />
-
-        {podeEditar && (
-          <div className="flex justify-end">
-            <Botao
-              variante="primaria"
-              tamanho="sm"
-              carregando={salvando}
-              onClick={() => void salvarExito()}
-            >
-              Salvar êxito
-            </Botao>
+            <AreaTexto
+              rotulo="Observação"
+              caixa="livre"
+              linhas={2}
+              maxCaracteres={600}
+              placeholder="Detalhes sobre RPV, precatório ou honorários"
+              disabled={edicao.salvando}
+              valor={r.observacao}
+              aoMudar={(v) => edicao.atualizarCampo('observacao', v)}
+              erro={edicao.erros.observacao}
+            />
           </div>
-        )}
-
-        <div className="space-y-2 border-t border-borda pt-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">
-            Contatos
-          </p>
-          {exito.contatos.length === 0 ? (
-            <p className="text-sm text-texto-suave">Nenhum contato registrado</p>
-          ) : (
-            <ul className="space-y-2">
-              {exito.contatos.map((c) => (
-                <li
-                  key={c.id}
-                  className="rounded-lg border border-borda p-2.5 space-y-1"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-texto-suave">
-                    <span className="font-medium text-texto">
-                      {MEIOS_CONTATO[c.meio]}
-                    </span>
-                    <span className="tabular-nums">
-                      {formatarDataIsoBr(c.data)} · {c.por}
-                    </span>
-                  </div>
-                  <p className="text-sm text-texto-suave">{c.resumo}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </CorpoCartao>
+        }
+        rodapeExtra={
+          <div className="space-y-2 border-t border-borda pt-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">
+              Contatos
+            </p>
+            {exito.contatos.length === 0 ? (
+              <p className="text-sm text-texto-suave">
+                Nenhum contato registrado
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {exito.contatos.map((c) => (
+                  <li
+                    key={c.id}
+                    className="space-y-1 rounded-lg border border-borda p-2.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-texto-suave">
+                      <span className="font-medium text-texto">
+                        {MEIOS_CONTATO[c.meio]}
+                      </span>
+                      <span className="tabular-nums">
+                        {formatarDataIsoBr(c.data)} · {c.por}
+                      </span>
+                    </div>
+                    <p className="text-sm text-texto-suave">{c.resumo}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        }
+      />
 
       <Modal
         aberto={modalContato}
@@ -286,6 +342,6 @@ export function CartaoExitoJudicial({
           />
         </div>
       </Modal>
-    </Cartao>
+    </>
   );
 }

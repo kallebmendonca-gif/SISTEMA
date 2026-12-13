@@ -2,16 +2,15 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Abas,
   Botao,
-  CabecalhoCartao,
   Campo,
-  Cartao,
-  CorpoCartao,
+  CartaoEditavel,
   EstadoCarregando,
   EstadoErro,
   EstadoVazio,
+  Selo,
   useAviso,
+  useModoEdicao,
 } from '../../../../design-system';
-import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import { servicoClientes } from '../../clientes/servicos/provedorClientes';
 import type { ModuloValidacao } from '../../clientes/tipos';
 
@@ -44,25 +43,28 @@ export function AbaListasValidacao({ podeEditar }: { podeEditar: boolean }) {
   );
 }
 
-function EditorLista({ modulo, podeEditar }: { modulo: ModuloValidacao; podeEditar: boolean }) {
+function EditorLista({
+  modulo,
+  podeEditar,
+}: {
+  modulo: ModuloValidacao;
+  podeEditar: boolean;
+}) {
   const { notificar } = useAviso();
-  const [itens, definirItens] = useState<ItemEdicao[]>([]);
+  const [original, definirOriginal] = useState<ItemEdicao[]>([]);
   const [documentos, definirDocumentos] = useState<string[]>([]);
   const [carregando, definirCarregando] = useState(true);
   const [erro, definirErro] = useState<string | null>(null);
-  const [erros, definirErros] = useState<Record<string, string>>({});
-  const [salvando, definirSalvando] = useState(false);
-  const [alterado, definirAlterado] = useState(false);
+
+  const edicao = useModoEdicao(original);
 
   const carregar = useCallback(async () => {
     definirCarregando(true);
     definirErro(null);
     try {
       const r = await servicoClientes.obterListaValidacao(modulo);
-      definirItens(r.itens.map((i) => ({ ...i, chave: i.id })));
+      definirOriginal(r.itens.map((i) => ({ ...i, chave: i.id })));
       definirDocumentos(r.documentos);
-      definirErros({});
-      definirAlterado(false);
     } catch (e) {
       definirErro(e instanceof Error ? e.message : 'Erro ao carregar');
     } finally {
@@ -74,175 +76,214 @@ function EditorLista({ modulo, podeEditar }: { modulo: ModuloValidacao; podeEdit
     void carregar();
   }, [carregar]);
 
-  function mudar(proximos: ItemEdicao[]) {
-    definirItens(proximos);
-    definirAlterado(true);
-  }
-
   function atualizar(chave: string, parcial: Partial<ItemEdicao>) {
-    mudar(itens.map((i) => (i.chave === chave ? { ...i, ...parcial } : i)));
+    edicao.atualizar((atual) =>
+      atual.map((i) => (i.chave === chave ? { ...i, ...parcial } : i)),
+    );
   }
 
   function mover(indice: number, passo: -1 | 1) {
-    const destino = indice + passo;
-    if (destino < 0 || destino >= itens.length) return;
-    const copia = [...itens];
-    const [item] = copia.splice(indice, 1);
-    copia.splice(destino, 0, item);
-    mudar(copia);
-    definirErros({});
+    edicao.atualizar((atual) => {
+      const destino = indice + passo;
+      if (destino < 0 || destino >= atual.length) return atual;
+      const copia = [...atual];
+      const [item] = copia.splice(indice, 1);
+      copia.splice(destino, 0, item);
+      return copia;
+    });
+    edicao.definirErros({});
   }
 
   async function salvar() {
-    definirSalvando(true);
-    definirErros({});
-    try {
+    await edicao.executarSalvamento(async (itens) => {
       const r = await servicoClientes.salvarListaValidacao(
         modulo,
-        itens.map((i) => ({ ...(i.id ? { id: i.id } : {}), rotulo: i.rotulo.trim(), documentos: i.documentos })),
+        itens.map((i) => ({
+          ...(i.id ? { id: i.id } : {}),
+          rotulo: i.rotulo.trim(),
+          documentos: i.documentos,
+        })),
       );
-      definirItens(r.itens.map((i) => ({ ...i, chave: i.id })));
+      const proximos = r.itens.map((i) => ({ ...i, chave: i.id }));
+      definirOriginal(proximos);
       definirDocumentos(r.documentos);
-      definirAlterado(false);
       notificar({ tom: 'sucesso', titulo: 'Lista salva' });
-    } catch (e) {
-      if (e instanceof ErroApi && e.campos) definirErros(e.campos);
-      notificar({ tom: 'perigo', titulo: e instanceof Error ? e.message : 'Erro ao salvar' });
-    } finally {
-      definirSalvando(false);
-    }
+      return proximos;
+    });
   }
 
+  const itens = edicao.editando ? edicao.rascunho : original;
+
   return (
-    <Cartao>
-      <CabecalhoCartao
-        titulo="Lista de validação"
-        acoes={
-          podeEditar ? (
-            <div className="flex items-center gap-2">
-              {alterado && (
-                <Botao variante="fantasma" tamanho="sm" icone="rotate-ccw" disabled={salvando} onClick={() => void carregar()}>
-                  Descartar
-                </Botao>
-              )}
-              <Botao
-                variante="primaria"
-                tamanho="sm"
-                icone="check"
-                carregando={salvando}
-                disabled={carregando || !alterado}
-                onClick={() => void salvar()}
-              >
-                Salvar
-              </Botao>
-            </div>
-          ) : undefined
-        }
-      />
-      <CorpoCartao>
-        {carregando ? (
+    <CartaoEditavel
+      titulo="Lista de validação"
+      podeEditar={podeEditar && !carregando && !erro}
+      editando={edicao.editando}
+      outroEmEdicao={edicao.outroEmEdicao}
+      mudou={edicao.mudou}
+      salvando={edicao.salvando}
+      erroGeral={edicao.erroGeral}
+      aoEditar={edicao.editar}
+      aoCancelar={edicao.cancelar}
+      aoSalvar={salvar}
+      leitura={
+        carregando ? (
           <EstadoCarregando variante="linhas" quantidade={5} />
         ) : erro ? (
           <EstadoErro mensagem={erro} aoTentarNovamente={() => void carregar()} />
+        ) : itens.length === 0 ? (
+          <EstadoVazio icone="check-circle" titulo="Nenhum item" />
         ) : (
-          <div className="space-y-3">
-            {erros.itens && (
-              <p role="alert" className="text-sm text-perigo">
-                {erros.itens}
-              </p>
-            )}
-            {itens.length === 0 ? (
-              <EstadoVazio icone="check-circle" titulo="Nenhum item" />
-            ) : (
-              <ol className="space-y-2">
-                {itens.map((item, n) => (
-                  <li key={item.chave} className="flex items-start gap-2 rounded-padrao border border-borda bg-superficie-elevada/40 p-2.5">
-                    <span className="mt-2 w-6 shrink-0 text-center text-xs tabular-nums text-texto-suave">{n + 1}</span>
-                    <div className="min-w-0 flex-1 space-y-2">
-                      <Campo
-                        aria-label={`Item ${n + 1}`}
-                        valor={item.rotulo}
-                        maxLength={80}
-                        disabled={!podeEditar}
-                        erro={erros[`itens.${n}.rotulo`]}
-                        aoMudar={(rotulo) => atualizar(item.chave, { rotulo })}
-                      />
-                      {documentos.length > 0 && (
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap gap-1.5">
-                            {documentos.map((d) => {
-                              const marcado = item.documentos.includes(d);
-                              return (
-                                <button
-                                  key={d}
-                                  type="button"
-                                  aria-pressed={marcado}
-                                  disabled={!podeEditar}
-                                  onClick={() =>
-                                    atualizar(item.chave, {
-                                      documentos: marcado ? item.documentos.filter((x) => x !== d) : [...item.documentos, d],
-                                    })
-                                  }
-                                  className={`rounded-full border px-2 py-0.5 text-xs transition-colors disabled:cursor-default ${
-                                    marcado
-                                      ? 'border-primaria bg-primaria/10 text-primaria'
-                                      : 'border-borda text-texto-suave hover:border-primaria/50 hover:text-texto'
-                                  }`}
-                                >
-                                  {d}
-                                </button>
-                              );
-                            })}
-                          </div>
-                          {erros[`itens.${n}.documentos`] && (
-                            <p className="text-xs text-perigo">{erros[`itens.${n}.documentos`]}</p>
-                          )}
-                        </div>
-                      )}
+          <ol className="space-y-2">
+            {itens.map((item, n) => (
+              <li
+                key={item.chave}
+                className="flex items-start gap-3 rounded-padrao border border-borda bg-superficie px-3 py-2.5"
+              >
+                <span className="mt-0.5 w-6 shrink-0 text-center text-xs tabular-nums text-texto-suave">
+                  {n + 1}
+                </span>
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <p className="text-sm font-medium text-texto">
+                    {item.rotulo || '—'}
+                  </p>
+                  {item.documentos.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {item.documentos.map((d) => (
+                        <Selo key={d} tom="neutro" semIcone>
+                          {d}
+                        </Selo>
+                      ))}
                     </div>
-                    {podeEditar && (
-                      <div className="flex shrink-0 items-center gap-1">
-                        <Botao variante="fantasma" tamanho="sm" icone="chevron-up" apenasIcone aria-label="Subir" disabled={n === 0} onClick={() => mover(n, -1)} />
-                        <Botao
-                          variante="fantasma"
-                          tamanho="sm"
-                          icone="chevron-down"
-                          apenasIcone
-                          aria-label="Descer"
-                          disabled={n === itens.length - 1}
-                          onClick={() => mover(n, 1)}
-                        />
-                        <Botao
-                          variante="fantasma"
-                          tamanho="sm"
-                          icone="trash"
-                          apenasIcone
-                          aria-label="Remover"
-                          onClick={() => {
-                            mudar(itens.filter((i) => i.chave !== item.chave));
-                            definirErros({});
-                          }}
-                        />
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+        )
+      }
+      edicao={
+        <div className="space-y-3">
+          {edicao.erros.itens && (
+            <p role="alert" className="text-sm text-perigo">
+              {edicao.erros.itens}
+            </p>
+          )}
+          {itens.length === 0 ? (
+            <EstadoVazio icone="check-circle" titulo="Nenhum item" />
+          ) : (
+            <ol className="space-y-2">
+              {itens.map((item, n) => (
+                <li
+                  key={item.chave}
+                  className="flex items-start gap-2 rounded-padrao border border-borda bg-superficie-elevada/40 p-2.5"
+                >
+                  <span className="mt-2 w-6 shrink-0 text-center text-xs tabular-nums text-texto-suave">
+                    {n + 1}
+                  </span>
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <Campo
+                      aria-label={`Item ${n + 1}`}
+                      valor={item.rotulo}
+                      maxLength={80}
+                      disabled={edicao.salvando}
+                      erro={edicao.erros[`itens.${n}.rotulo`]}
+                      aoMudar={(rotulo) => {
+                        atualizar(item.chave, { rotulo });
+                        edicao.limparErro(`itens.${n}.rotulo`);
+                      }}
+                    />
+                    {documentos.length > 0 && (
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap gap-1.5">
+                          {documentos.map((d) => {
+                            const marcado = item.documentos.includes(d);
+                            return (
+                              <button
+                                key={d}
+                                type="button"
+                                aria-pressed={marcado}
+                                disabled={edicao.salvando}
+                                onClick={() =>
+                                  atualizar(item.chave, {
+                                    documentos: marcado
+                                      ? item.documentos.filter((x) => x !== d)
+                                      : [...item.documentos, d],
+                                  })
+                                }
+                                className={`cursor-pointer rounded-full border px-2 py-0.5 text-xs transition-colors disabled:cursor-default ${
+                                  marcado
+                                    ? 'border-primaria bg-primaria/10 text-primaria'
+                                    : 'border-borda text-texto-suave hover:border-primaria/50 hover:text-texto'
+                                }`}
+                              >
+                                {d}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {edicao.erros[`itens.${n}.documentos`] && (
+                          <p className="text-xs text-perigo">
+                            {edicao.erros[`itens.${n}.documentos`]}
+                          </p>
+                        )}
                       </div>
                     )}
-                  </li>
-                ))}
-              </ol>
-            )}
-            {podeEditar && (
-              <Botao
-                variante="secundaria"
-                tamanho="sm"
-                icone="plus"
-                disabled={itens.length >= 30}
-                onClick={() => mudar([...itens, { chave: novaChave(), rotulo: '', documentos: [] }])}
-              >
-                Item
-              </Botao>
-            )}
-          </div>
-        )}
-      </CorpoCartao>
-    </Cartao>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Botao
+                      variante="fantasma"
+                      tamanho="sm"
+                      icone="chevron-up"
+                      apenasIcone
+                      aria-label="Subir"
+                      disabled={edicao.salvando || n === 0}
+                      onClick={() => mover(n, -1)}
+                    />
+                    <Botao
+                      variante="fantasma"
+                      tamanho="sm"
+                      icone="chevron-down"
+                      apenasIcone
+                      aria-label="Descer"
+                      disabled={edicao.salvando || n === itens.length - 1}
+                      onClick={() => mover(n, 1)}
+                    />
+                    <Botao
+                      variante="fantasma"
+                      tamanho="sm"
+                      icone="trash"
+                      apenasIcone
+                      aria-label="Remover"
+                      disabled={edicao.salvando}
+                      onClick={() => {
+                        edicao.atualizar((atual) =>
+                          atual.filter((i) => i.chave !== item.chave),
+                        );
+                        edicao.definirErros({});
+                      }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+          <Botao
+            variante="secundaria"
+            tamanho="sm"
+            icone="plus"
+            disabled={edicao.salvando || itens.length >= 30}
+            onClick={() =>
+              edicao.atualizar((atual) => [
+                ...atual,
+                { chave: novaChave(), rotulo: '', documentos: [] },
+              ])
+            }
+          >
+            Item
+          </Botao>
+        </div>
+      }
+    />
   );
 }

@@ -310,3 +310,69 @@ export function descreverEventoTratamento(ev: {
   return { titulo, descricao: descricao || undefined };
 }
 
+export type CobrancaHonorario = 'dividir' | 'primeira';
+
+/**
+ * Calcula o valor de cada uma das `nParcelas` conforme classificação e cobrança.
+ * Toda divisão é feita em centavos inteiros; os centavos que sobram vão para a última parcela.
+ */
+export function calcularParcelasHonorario(
+  classificacao: TipoClienteDefeso,
+  valor: number,
+  cobranca: CobrancaHonorario,
+  nParcelas: number,
+): number[] {
+  const n = Math.floor(nParcelas);
+  if (!Number.isFinite(valor) || valor <= 0 || n < 1) return [];
+
+  const centavos = Math.round(valor * 100);
+
+  if (classificacao === 'metade') {
+    if (cobranca === 'primeira') {
+      const primeira = (centavos * n) / 100;
+      return [primeira, ...Array<number>(n - 1).fill(0)];
+    }
+    return Array<number>(n).fill(centavos / 100);
+  }
+
+  // Aditivo / Manutenção (valor é total do ciclo)
+  if (cobranca === 'primeira') {
+    return [centavos / 100, ...Array<number>(n - 1).fill(0)];
+  }
+
+  const base = Math.floor(centavos / n);
+  const resto = centavos - base * n;
+  return Array.from({ length: n }, (_, idx) =>
+    idx === n - 1 ? (base + resto) / 100 : base / 100,
+  );
+}
+
+/** Formata valor numérico da prévia: inteiro sem casas decimais (690, 0), fracionário com 2 casas (85,71). */
+export function formatarValorPreviaHonorario(valor: number): string {
+  const centavos = Math.round(valor * 100);
+  const inteiro = centavos % 100 === 0;
+  return (centavos / 100).toLocaleString('pt-BR', {
+    minimumFractionDigits: inteiro ? 0 : 2,
+    maximumFractionDigits: inteiro ? 0 : 2,
+  });
+}
+
+export function formatarLinhaPreviaHonorario(parcelas: number[]): string {
+  return parcelas.map(formatarValorPreviaHonorario).join(' · ');
+}
+
+export function extrairQuantidadesParcelasAtivas(
+  portarias: ReadonlyArray<{ ativa: boolean; parcelas: string | number }>,
+): number[] {
+  const unicas = new Set<number>();
+  for (const p of portarias) {
+    if (!p.ativa) continue;
+    const n =
+      typeof p.parcelas === 'number'
+        ? Math.floor(p.parcelas)
+        : Number.parseInt(p.parcelas.trim(), 10);
+    if (Number.isFinite(n) && n >= 1) unicas.add(n);
+  }
+  return Array.from(unicas).sort((a, b) => a - b);
+}
+

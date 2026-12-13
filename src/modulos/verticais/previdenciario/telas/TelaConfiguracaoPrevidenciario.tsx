@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Alternador,
   Botao,
+  BotaoEditarPagina,
   CabecalhoCartao,
   CabecalhoPagina,
   Campo,
@@ -10,15 +11,15 @@ import {
   Dica,
   EstadoCarregando,
   EstadoErro,
-  Modal,
   RodapeCartao,
+  RodapeEdicaoPagina,
   Selo,
   useAviso,
+  useModoEdicao,
 } from '../../../../design-system';
-import { useAcessos } from '../../../../nucleo/acessos';
+import { useAcessos, usePermissao } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
-import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
   configuracaoPrevAlterada,
   contarAtivos,
@@ -68,52 +69,35 @@ const CARTAO_PROVAS: ConfigCartaoLista = {
   travarEmUso: true,
 };
 
-export default function TelaConfiguracaoPrevidenciario() {
-  const { config } = useConfiguracao();
-  const { irPara } = useNavegacao();
-  const { recarregarSessao } = useAcessos();
-  const { notificar } = useAviso();
+function comparadorPrev(
+  a: ConfiguracaoPrevEditavel,
+  b: ConfiguracaoPrevEditavel,
+): boolean {
+  return !configuracaoPrevAlterada(a, b);
+}
 
-  const [original, definirOriginal] = useState<ConfiguracaoPrevEditavel | null>(null);
-  const [cfg, definirCfg] = useState<ConfiguracaoPrevEditavel | null>(null);
-  const [erroCarga, definirErroCarga] = useState<string | null>(null);
-  const [erros, definirErros] = useState<Record<string, string>>({});
-  const [erroGeral, definirErroGeral] = useState<string | null>(null);
-  const [salvando, definirSalvando] = useState(false);
-  const [confirmarSaida, definirConfirmarSaida] = useState(false);
+export interface PropriedadesVisaoConfiguracaoPrevidenciario {
+  tituloModulo: string;
+  dadosIniciais: ConfiguracaoPrevEditavel;
+  podeEditar: boolean;
+  aoVoltar: () => void;
+  aoSalvar: (
+    cfg: ConfiguracaoPrevEditavel,
+  ) => Promise<ConfiguracaoPrevEditavel>;
+}
+
+export function VisaoConfiguracaoPrevidenciario({
+  tituloModulo,
+  dadosIniciais,
+  podeEditar,
+  aoVoltar,
+  aoSalvar,
+}: PropriedadesVisaoConfiguracaoPrevidenciario) {
+  const edicao = useModoEdicao(dadosIniciais, { comparador: comparadorPrev });
 
   const contadorNovo = useRef(0);
   const chaveFocoPendente = useRef<string | null>(null);
   const refsInputs = useRef<Record<string, HTMLInputElement | null>>({});
-
-  async function carregar() {
-    definirErroCarga(null);
-    try {
-      const dados = await obterConfiguracaoPrev();
-      definirOriginal(dados);
-      definirCfg(dados);
-      definirErros({});
-      definirErroGeral(null);
-    } catch (e) {
-      definirErroCarga(e instanceof Error ? e.message : 'Erro ao carregar');
-    }
-  }
-
-  useEffect(() => {
-    void carregar();
-  }, []);
-
-  const mudou = Boolean(cfg && original && configuracaoPrevAlterada(cfg, original));
-
-  useEffect(() => {
-    if (!mudou) return;
-    const lidarBeforeUnload = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = '';
-    };
-    window.addEventListener('beforeunload', lidarBeforeUnload);
-    return () => window.removeEventListener('beforeunload', lidarBeforeUnload);
-  }, [mudou]);
 
   useEffect(() => {
     const chave = chaveFocoPendente.current;
@@ -122,29 +106,19 @@ export default function TelaConfiguracaoPrevidenciario() {
     requestAnimationFrame(() => {
       refsInputs.current[chave]?.focus();
     });
-  }, [cfg]);
+  }, [edicao.rascunho]);
 
-  if (erroCarga) {
-    return <EstadoErro mensagem={erroCarga} aoTentarNovamente={() => void carregar()} />;
-  }
-  if (!cfg || !original) {
-    return <EstadoCarregando />;
-  }
-
-  const tituloModulo = config.escritorio.rotulos.previdenciario ?? 'Previdenciário';
+  const cfg = edicao.editando ? edicao.rascunho : dadosIniciais;
+  const classeCartao = edicao.editando
+    ? 'border-primaria ring-1 ring-primaria/20'
+    : undefined;
 
   function limparErroChave(chaveErro: string, lista: ChaveListaPrev) {
-    definirErros((atual) => {
-      if (!atual[chaveErro] && !atual[lista]) return atual;
-      const prox = { ...atual };
-      delete prox[chaveErro];
-      delete prox[lista];
-      return prox;
-    });
+    edicao.limparErro(chaveErro, lista);
   }
 
   function limparErrosLista(lista: ChaveListaPrev) {
-    definirErros((atual) => {
+    edicao.definirErros((atual) => {
       const prox: Record<string, string> = {};
       for (const [k, v] of Object.entries(atual)) {
         if (k !== lista && !k.startsWith(`${lista}.`)) {
@@ -156,7 +130,6 @@ export default function TelaConfiguracaoPrevidenciario() {
   }
 
   function adicionarItem(lista: ChaveListaPrev) {
-    if (!cfg) return;
     contadorNovo.current += 1;
     const novaChave = `${lista}:novo:${contadorNovo.current}`;
     const novo: ItemConfigPrev = {
@@ -166,85 +139,69 @@ export default function TelaConfiguracaoPrevidenciario() {
       emUso: false,
     };
     chaveFocoPendente.current = novaChave;
-    definirCfg({
-      ...cfg,
-      [lista]: ordenarInativosNoFim([...cfg[lista], novo]),
-    });
+    edicao.atualizar((atual) => ({
+      ...atual,
+      [lista]: ordenarInativosNoFim([...atual[lista], novo]),
+    }));
     limparErrosLista(lista);
   }
 
-  function alterarRotulo(lista: ChaveListaPrev, indice: number, rotulo: string) {
-    if (!cfg) return;
-    definirCfg({
-      ...cfg,
-      [lista]: cfg[lista].map((item, i) => (i === indice ? { ...item, rotulo } : item)),
-    });
+  function alterarRotulo(
+    lista: ChaveListaPrev,
+    indice: number,
+    rotulo: string,
+  ) {
+    edicao.atualizar((atual) => ({
+      ...atual,
+      [lista]: atual[lista].map((item, i) =>
+        i === indice ? { ...item, rotulo } : item,
+      ),
+    }));
     limparErroChave(`${lista}.${indice}.rotulo`, lista);
   }
 
-  function alternarAtivo(lista: ChaveListaPrev, indice: number, ativo: boolean) {
-    if (!cfg) return;
-    const atualizada = cfg[lista].map((item, i) =>
-      i === indice ? { ...item, ativo } : item,
-    );
-    definirCfg({
-      ...cfg,
-      [lista]: ordenarInativosNoFim(atualizada),
+  function alternarAtivo(
+    lista: ChaveListaPrev,
+    indice: number,
+    ativo: boolean,
+  ) {
+    edicao.atualizar((atual) => {
+      const atualizada = atual[lista].map((item, i) =>
+        i === indice ? { ...item, ativo } : item,
+      );
+      return {
+        ...atual,
+        [lista]: ordenarInativosNoFim(atualizada),
+      };
     });
     limparErrosLista(lista);
   }
 
   function removerItem(lista: ChaveListaPrev, indice: number) {
-    if (!cfg) return;
-    definirCfg({
-      ...cfg,
-      [lista]: cfg[lista].filter((_, i) => i !== indice),
-    });
+    edicao.atualizar((atual) => ({
+      ...atual,
+      [lista]: atual[lista].filter((_, i) => i !== indice),
+    }));
     limparErrosLista(lista);
   }
 
   async function salvar() {
-    if (!cfg) return;
-    const errosLocais = validarConfiguracaoPrev(cfg);
+    const errosLocais = validarConfiguracaoPrev(edicao.rascunho);
     if (Object.keys(errosLocais).length > 0) {
-      definirErros(errosLocais);
+      edicao.definirErros(errosLocais);
       return;
     }
 
-    definirSalvando(true);
-    definirErroGeral(null);
-    definirErros({});
-    try {
-      const salvo = await salvarConfiguracaoPrev(cfg);
-      definirOriginal(salvo);
-      definirCfg(salvo);
-      await recarregarSessao();
-      notificar({ tom: 'sucesso', titulo: 'Configuração salva' });
-    } catch (e) {
-      if (e instanceof ErroApi && e.campos) {
-        definirErros(e.campos);
-      }
-      definirErroGeral(e instanceof Error ? e.message : 'Erro ao salvar');
-    } finally {
-      definirSalvando(false);
-    }
-  }
-
-  function lidarVoltar() {
-    if (mudou) {
-      definirConfirmarSaida(true);
-      return;
-    }
-    irPara('/previdenciario');
+    await edicao.executarSalvamento(async (rascunho) => aoSalvar(rascunho));
   }
 
   function renderizarCartao(spec: ConfigCartaoLista) {
-    const itens = cfg![spec.chave];
+    const itens = cfg[spec.chave];
     const qtdAtivos = contarAtivos(itens);
-    const erroLista = erros[spec.chave];
+    const erroLista = edicao.erros[spec.chave];
 
     return (
-      <Cartao className="flex flex-col">
+      <Cartao className={`flex flex-col ${classeCartao ?? ''}`}>
         <CabecalhoCartao
           titulo={
             <span className="inline-flex items-center gap-2">
@@ -255,21 +212,23 @@ export default function TelaConfiguracaoPrevidenciario() {
             </span>
           }
           acoes={
-            <Botao
-              variante="secundaria"
-              tamanho="sm"
-              icone="plus"
-              disabled={salvando}
-              onClick={() => adicionarItem(spec.chave)}
-            >
-              {spec.rotuloBotao}
-            </Botao>
+            edicao.editando ? (
+              <Botao
+                variante="secundaria"
+                tamanho="sm"
+                icone="plus"
+                disabled={edicao.salvando}
+                onClick={() => adicionarItem(spec.chave)}
+              >
+                {spec.rotuloBotao}
+              </Botao>
+            ) : undefined
           }
         />
         <CorpoCartao className="flex-1">
           {itens.length === 0 ? (
             <p className="text-sm text-texto-suave">Nenhum item</p>
-          ) : (
+          ) : edicao.editando ? (
             <div
               className={
                 spec.duasColunas
@@ -279,12 +238,14 @@ export default function TelaConfiguracaoPrevidenciario() {
             >
               {itens.map((item, i) => {
                 const somenteLeitura = Boolean(spec.travarEmUso && item.emUso);
-                const erroCampo = erros[`${spec.chave}.${i}.rotulo`];
+                const erroCampo = edicao.erros[`${spec.chave}.${i}.rotulo`];
                 return (
                   <div
                     key={item.chave}
                     className={`flex items-start gap-2.5 rounded-lg border border-borda px-3 py-2.5 transition-colors ${
-                      item.ativo ? 'bg-superficie' : 'bg-superficie-elevada/50 opacity-70'
+                      item.ativo
+                        ? 'bg-superficie'
+                        : 'bg-superficie-elevada/50 opacity-70'
                     }`}
                   >
                     <Campo
@@ -296,7 +257,7 @@ export default function TelaConfiguracaoPrevidenciario() {
                       inputClassName={item.ativo ? undefined : 'text-texto-suave'}
                       valor={item.rotulo}
                       readOnly={somenteLeitura}
-                      disabled={salvando || somenteLeitura}
+                      disabled={edicao.salvando || somenteLeitura}
                       inputRef={(el) => {
                         refsInputs.current[item.chave] = el;
                       }}
@@ -307,7 +268,7 @@ export default function TelaConfiguracaoPrevidenciario() {
                       <Alternador
                         ariaLabel={`${spec.genero === 'm' ? 'Ativo' : 'Ativa'}: ${item.rotulo || `${spec.rotuloBotao} ${i + 1}`}`}
                         ligado={item.ativo}
-                        desabilitado={salvando}
+                        desabilitado={edicao.salvando}
                         aoMudar={(v) => alternarAtivo(spec.chave, i, v)}
                       />
                       <div className="flex h-8 w-8 items-center justify-center">
@@ -320,7 +281,7 @@ export default function TelaConfiguracaoPrevidenciario() {
                             icone="trash"
                             apenasIcone
                             aria-label={`Remover ${item.rotulo || spec.rotuloBotao}`}
-                            disabled={salvando}
+                            disabled={edicao.salvando}
                             onClick={() => removerItem(spec.chave, i)}
                           />
                         )}
@@ -330,6 +291,45 @@ export default function TelaConfiguracaoPrevidenciario() {
                 );
               })}
             </div>
+          ) : (
+            <ul
+              className={
+                spec.duasColunas
+                  ? 'grid grid-cols-1 gap-2 md:grid-cols-2'
+                  : 'space-y-2'
+              }
+            >
+              {itens.map((item) => (
+                <li
+                  key={item.chave}
+                  className={`flex items-center justify-between gap-2 rounded-lg border border-borda px-3 py-2 text-sm ${
+                    item.ativo
+                      ? 'bg-superficie text-texto'
+                      : 'bg-superficie-elevada/50 text-texto-suave opacity-70'
+                  }`}
+                >
+                  <span className="min-w-0 truncate">
+                    {item.rotulo || '—'}
+                  </span>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {item.emUso && (
+                      <Selo tom="neutro" semIcone>
+                        Em uso
+                      </Selo>
+                    )}
+                    <Selo tom={item.ativo ? 'sucesso' : 'neutro'} semIcone>
+                      {item.ativo
+                        ? spec.genero === 'm'
+                          ? 'Ativo'
+                          : 'Ativa'
+                        : spec.genero === 'm'
+                          ? 'Inativo'
+                          : 'Inativa'}
+                    </Selo>
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
         </CorpoCartao>
         {erroLista && (
@@ -349,17 +349,19 @@ export default function TelaConfiguracaoPrevidenciario() {
         titulo="Configuração"
         trilha={['Início', tituloModulo, 'Configuração']}
         acoes={
-          <Botao variante="secundaria" icone="arrow-left" onClick={lidarVoltar}>
-            Voltar
-          </Botao>
+          <div className="flex items-center gap-2">
+            <Botao variante="secundaria" icone="arrow-left" onClick={aoVoltar}>
+              Voltar
+            </Botao>
+            <BotaoEditarPagina
+              podeEditar={podeEditar}
+              editando={edicao.editando}
+              outroEmEdicao={edicao.outroEmEdicao}
+              aoEditar={edicao.editar}
+            />
+          </div>
         }
       />
-
-      {erroGeral && (
-        <p role="alert" className="text-sm text-perigo">
-          {erroGeral}
-        </p>
-      )}
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {renderizarCartao(CARTAO_BENEFICIOS)}
@@ -368,44 +370,72 @@ export default function TelaConfiguracaoPrevidenciario() {
 
       {renderizarCartao(CARTAO_PROVAS)}
 
-      <div className="flex items-center justify-end border-t border-borda pt-4">
-        <Botao
-          variante="primaria"
-          icone="save"
-          disabled={!mudou || salvando}
-          carregando={salvando}
-          onClick={() => void salvar()}
-        >
-          Salvar
-        </Botao>
-      </div>
-
-      <Modal
-        aberto={confirmarSaida}
-        aoFechar={() => definirConfirmarSaida(false)}
-        titulo="Alterações não salvas"
-        tamanho="sm"
-        rodape={
-          <>
-            <Botao variante="secundaria" onClick={() => definirConfirmarSaida(false)}>
-              Continuar editando
-            </Botao>
-            <Botao
-              variante="perigo"
-              onClick={() => {
-                definirConfirmarSaida(false);
-                irPara('/previdenciario');
-              }}
-            >
-              Sair sem salvar
-            </Botao>
-          </>
-        }
-      >
-        <p className="text-sm text-texto-suave">
-          As alterações feitas ainda não foram salvas.
-        </p>
-      </Modal>
+      <RodapeEdicaoPagina
+        editando={edicao.editando}
+        mudou={edicao.mudou}
+        salvando={edicao.salvando}
+        erroGeral={edicao.erroGeral}
+        aoCancelar={edicao.cancelar}
+        aoSalvar={salvar}
+      />
     </div>
+  );
+}
+
+export default function TelaConfiguracaoPrevidenciario() {
+  const { config } = useConfiguracao();
+  const { irPara } = useNavegacao();
+  const { recarregarSessao } = useAcessos();
+  const podeEditar = usePermissao('previdenciario:config:editar');
+  const { notificar } = useAviso();
+
+  const [original, definirOriginal] = useState<ConfiguracaoPrevEditavel | null>(
+    null,
+  );
+  const [erroCarga, definirErroCarga] = useState<string | null>(null);
+
+  async function carregar() {
+    definirErroCarga(null);
+    try {
+      const dados = await obterConfiguracaoPrev();
+      definirOriginal(dados);
+    } catch (e) {
+      definirErroCarga(e instanceof Error ? e.message : 'Erro ao carregar');
+    }
+  }
+
+  useEffect(() => {
+    void carregar();
+  }, []);
+
+  if (erroCarga) {
+    return (
+      <EstadoErro
+        mensagem={erroCarga}
+        aoTentarNovamente={() => void carregar()}
+      />
+    );
+  }
+  if (!original) {
+    return <EstadoCarregando />;
+  }
+
+  const tituloModulo =
+    config.escritorio.rotulos.previdenciario ?? 'Previdenciário';
+
+  return (
+    <VisaoConfiguracaoPrevidenciario
+      tituloModulo={tituloModulo}
+      dadosIniciais={original}
+      podeEditar={podeEditar}
+      aoVoltar={() => irPara('/previdenciario')}
+      aoSalvar={async (cfg) => {
+        const salvo = await salvarConfiguracaoPrev(cfg);
+        definirOriginal(salvo);
+        await recarregarSessao();
+        notificar({ tom: 'sucesso', titulo: 'Configuração salva' });
+        return salvo;
+      }}
+    />
   );
 }

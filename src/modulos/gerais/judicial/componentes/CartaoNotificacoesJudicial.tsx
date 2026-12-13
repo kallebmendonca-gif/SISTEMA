@@ -1,18 +1,19 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Alternador,
   AreaTexto,
   Botao,
-  CabecalhoCartao,
   Caixa,
   Campo,
-  Cartao,
-  CorpoCartao,
+  CampoLeitura,
+  CartaoEditavel,
   Icone,
+  ListaCamposLeitura,
   Modal,
   Selecao,
   Selo,
   useAviso,
+  useModoEdicao,
 } from '../../../../design-system';
 import { formatarDataIsoBr } from '../../clientes/servicos/codigosClientes';
 import {
@@ -38,6 +39,11 @@ export interface PropriedadesCartaoNotificacoesJudicial {
   aoAtualizar: (processo: ProcessoJudicialDetalhe) => void;
 }
 
+interface RascunhoMonitoramento {
+  monitorarSync: boolean;
+  syncId: string;
+}
+
 export function CartaoNotificacoesJudicial({
   processoId,
   monitorarSync,
@@ -47,8 +53,12 @@ export function CartaoNotificacoesJudicial({
   aoAtualizar,
 }: PropriedadesCartaoNotificacoesJudicial) {
   const { notificar } = useAviso();
-  const [syncIdLocal, definirSyncIdLocal] = useState(syncId);
-  const [salvandoSync, definirSalvandoSync] = useState(false);
+
+  const valorSalvo = useMemo<RascunhoMonitoramento>(
+    () => ({ monitorarSync, syncId }),
+    [monitorarSync, syncId],
+  );
+  const edicao = useModoEdicao(valorSalvo);
 
   // Modal Nova Notificação
   const [modalNovaAberto, definirModalNovaAberto] = useState(false);
@@ -72,44 +82,28 @@ export function CartaoNotificacoesJudicial({
   const [prazoData, definirPrazoData] = useState(hojeIsoLocal());
   const [prazoHora, definirPrazoHora] = useState('');
   const [prazoDescricao, definirPrazoDescricao] = useState('');
-  const [errosTratar, definirErrosTratar] = useState<Record<string, string>>({});
+  const [errosTratar, definirErrosTratar] = useState<Record<string, string>>(
+    {},
+  );
   const [salvandoTratar, definirSalvandoTratar] = useState(false);
   const [ocupadoId, definirOcupadoId] = useState<string | null>(null);
 
-  async function alternarMonitorar(ligado: boolean) {
-    definirSalvandoSync(true);
-    try {
-      const atualizado = await servicoJudicialApi.atualizarProcesso(processoId, {
-        monitorarSync: ligado,
-        syncId: syncIdLocal,
-      });
+  async function salvarMonitoramento() {
+    await edicao.executarSalvamento(async (r) => {
+      const atualizado = await servicoJudicialApi.atualizarProcesso(
+        processoId,
+        {
+          monitorarSync: r.monitorarSync,
+          syncId: r.syncId.trim(),
+        },
+      );
       aoAtualizar(atualizado);
-    } catch (err) {
-      notificar({
-        tom: 'perigo',
-        titulo: err instanceof Error ? err.message : 'Erro ao salvar monitoramento',
-      });
-    } finally {
-      definirSalvandoSync(false);
-    }
-  }
-
-  async function salvarSyncId() {
-    if (syncIdLocal.trim() === syncId) return;
-    definirSalvandoSync(true);
-    try {
-      const atualizado = await servicoJudicialApi.atualizarProcesso(processoId, {
-        syncId: syncIdLocal.trim(),
-      });
-      aoAtualizar(atualizado);
-    } catch (err) {
-      notificar({
-        tom: 'perigo',
-        titulo: err instanceof Error ? err.message : 'Erro ao salvar Sync ID',
-      });
-    } finally {
-      definirSalvandoSync(false);
-    }
+      notificar({ tom: 'sucesso', titulo: 'Monitoramento salvo' });
+      return {
+        monitorarSync: atualizado.monitorarSync,
+        syncId: atualizado.syncId,
+      };
+    });
   }
 
   function abrirModalNova() {
@@ -149,7 +143,8 @@ export function CartaoNotificacoesJudicial({
     } catch (err) {
       notificar({
         tom: 'perigo',
-        titulo: err instanceof Error ? err.message : 'Erro ao registrar notificação',
+        titulo:
+          err instanceof Error ? err.message : 'Erro ao registrar notificação',
       });
     } finally {
       definirSalvandoNova(false);
@@ -223,7 +218,8 @@ export function CartaoNotificacoesJudicial({
     } catch (err) {
       notificar({
         tom: 'perigo',
-        titulo: err instanceof Error ? err.message : 'Erro ao tratar notificação',
+        titulo:
+          err instanceof Error ? err.message : 'Erro ao tratar notificação',
       });
     } finally {
       definirSalvandoTratar(false);
@@ -231,10 +227,10 @@ export function CartaoNotificacoesJudicial({
   }
 
   return (
-    <Cartao>
-      <CabecalhoCartao
+    <>
+      <CartaoEditavel
         titulo="Notificações"
-        acoes={
+        acoesCabecalho={
           podeEditar ? (
             <Botao
               variante="secundaria"
@@ -246,110 +242,137 @@ export function CartaoNotificacoesJudicial({
             </Botao>
           ) : undefined
         }
-      />
-      <CorpoCartao className="space-y-4">
-        <div className="flex flex-wrap items-end gap-3 rounded-lg border border-borda bg-superficie-elevada/40 p-3">
-          <Alternador
-            rotulo="Monitorar"
-            ligado={monitorarSync}
-            desabilitado={!podeEditar || salvandoSync}
-            aoMudar={(v) => void alternarMonitorar(v)}
-          />
-          <Campo
-            rotulo="Sync ID"
-            caixa="livre"
-            placeholder="Identificador no Sync"
-            className="min-w-40 flex-1"
-            disabled={!podeEditar || salvandoSync}
-            valor={syncIdLocal}
-            aoMudar={definirSyncIdLocal}
-            onBlur={() => void salvarSyncId()}
-          />
-        </div>
-
-        {notificacoes.length === 0 ? (
-          <p className="text-sm text-texto-suave">Nenhuma notificação</p>
-        ) : (
-          <ul className="space-y-3">
-            {notificacoes.map((n) => {
-              const sit = SITUACOES_NOTIFICACAO[n.situacao];
-              const ocup = ocupadoId === n.id;
-              return (
-                <li
-                  key={n.id}
-                  className="rounded-lg border border-borda p-3 space-y-2"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-texto-suave">
-                        <span className="font-medium">
-                          {TIPOS_NOTIFICACAO[n.tipo]}
-                        </span>
-                        <span className="tabular-nums">
-                          {formatarDataIsoBr(n.data)}
-                        </span>
+        podeEditar={podeEditar}
+        editando={edicao.editando}
+        outroEmEdicao={edicao.outroEmEdicao}
+        mudou={edicao.mudou}
+        salvando={edicao.salvando}
+        erroGeral={edicao.erroGeral}
+        aoEditar={edicao.editar}
+        aoCancelar={edicao.cancelar}
+        aoSalvar={salvarMonitoramento}
+        leitura={
+          <ListaCamposLeitura colunas={2}>
+            <CampoLeitura
+              rotulo="Monitorar"
+              valor={
+                <Selo tom={monitorarSync ? 'sucesso' : 'neutro'} semIcone>
+                  {monitorarSync ? 'Ativo' : 'Desativado'}
+                </Selo>
+              }
+            />
+            <CampoLeitura rotulo="Sync ID" valor={syncId} tabular />
+          </ListaCamposLeitura>
+        }
+        edicao={
+          <div className="flex flex-wrap items-end gap-4">
+            <Alternador
+              rotulo="Monitorar"
+              ligado={edicao.rascunho.monitorarSync}
+              desabilitado={edicao.salvando}
+              aoMudar={(v) => edicao.atualizarCampo('monitorarSync', v)}
+            />
+            <Campo
+              rotulo="Sync ID"
+              caixa="livre"
+              placeholder="Identificador no Sync"
+              className="min-w-40 flex-1"
+              disabled={edicao.salvando}
+              valor={edicao.rascunho.syncId}
+              aoMudar={(v) => edicao.atualizarCampo('syncId', v)}
+              erro={edicao.erros.sync_id || edicao.erros.syncId}
+            />
+          </div>
+        }
+        rodapeExtra={
+          <div className="border-t border-borda pt-4">
+            {notificacoes.length === 0 ? (
+              <p className="text-sm text-texto-suave">Nenhuma notificação</p>
+            ) : (
+              <ul className="space-y-3">
+                {notificacoes.map((n) => {
+                  const sit = SITUACOES_NOTIFICACAO[n.situacao];
+                  const ocup = ocupadoId === n.id;
+                  return (
+                    <li
+                      key={n.id}
+                      className="rounded-lg border border-borda p-3 space-y-2"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-texto-suave">
+                            <span className="font-medium">
+                              {TIPOS_NOTIFICACAO[n.tipo]}
+                            </span>
+                            <span className="tabular-nums">
+                              {formatarDataIsoBr(n.data)}
+                            </span>
+                          </div>
+                          <p className="text-sm font-medium text-texto">
+                            {n.titulo}
+                          </p>
+                        </div>
+                        <Selo tom={sit.tom} semIcone className="shrink-0">
+                          {sit.rotulo}
+                        </Selo>
                       </div>
-                      <p className="text-sm font-medium text-texto">{n.titulo}</p>
-                    </div>
-                    <Selo tom={sit.tom} semIcone className="shrink-0">
-                      {sit.rotulo}
-                    </Selo>
-                  </div>
 
-                  <p className="text-sm text-texto-suave whitespace-pre-line">
-                    {n.texto}
-                  </p>
+                      <p className="text-sm text-texto-suave whitespace-pre-line">
+                        {n.texto}
+                      </p>
 
-                  {n.tratamentoResumo && (
-                    <p className="rounded-md bg-superficie-elevada/60 px-2.5 py-1.5 text-xs text-texto">
-                      {n.tratamentoResumo}
-                    </p>
-                  )}
+                      {n.tratamentoResumo && (
+                        <p className="rounded-md bg-superficie-elevada/60 px-2.5 py-1.5 text-xs text-texto">
+                          {n.tratamentoResumo}
+                        </p>
+                      )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    {n.link ? (
-                      <a
-                        href={n.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-medium text-primaria hover:underline"
-                      >
-                        <Icone nome="external-link" tamanho={13} />
-                        Abrir link
-                      </a>
-                    ) : (
-                      <span />
-                    )}
-
-                    {podeEditar && n.situacao !== 'tratada' && (
-                      <div className="flex items-center gap-1.5">
-                        {n.situacao === 'nova' && (
-                          <Botao
-                            variante="fantasma"
-                            tamanho="sm"
-                            disabled={ocup}
-                            onClick={() => void marcarLida(n)}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        {n.link ? (
+                          <a
+                            href={n.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-primaria hover:underline"
                           >
-                            Marcar como lida
-                          </Botao>
+                            <Icone nome="external-link" tamanho={13} />
+                            Abrir link
+                          </a>
+                        ) : (
+                          <span />
                         )}
-                        <Botao
-                          variante="secundaria"
-                          tamanho="sm"
-                          disabled={ocup}
-                          onClick={() => abrirTratar(n)}
-                        >
-                          Tratar
-                        </Botao>
+
+                        {podeEditar && n.situacao !== 'tratada' && (
+                          <div className="flex items-center gap-1.5">
+                            {n.situacao === 'nova' && (
+                              <Botao
+                                variante="fantasma"
+                                tamanho="sm"
+                                disabled={ocup}
+                                onClick={() => void marcarLida(n)}
+                              >
+                                Marcar como lida
+                              </Botao>
+                            )}
+                            <Botao
+                              variante="secundaria"
+                              tamanho="sm"
+                              disabled={ocup}
+                              onClick={() => abrirTratar(n)}
+                            >
+                              Tratar
+                            </Botao>
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </CorpoCartao>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        }
+      />
 
       <Modal
         aberto={modalNovaAberto}
@@ -502,10 +525,12 @@ export function CartaoNotificacoesJudicial({
                   rotulo="Tipo"
                   valor={prazoTipo}
                   aoMudar={(v) => definirPrazoTipo(v as TipoPrazoJudicial)}
-                  opcoes={Object.entries(TIPOS_PRAZO).map(([valor, rotulo]) => ({
-                    valor,
-                    rotulo,
-                  }))}
+                  opcoes={Object.entries(TIPOS_PRAZO).map(
+                    ([valor, rotulo]) => ({
+                      valor,
+                      rotulo,
+                    }),
+                  )}
                 />
                 <Campo
                   rotulo="Data"
@@ -548,6 +573,6 @@ export function CartaoNotificacoesJudicial({
           )}
         </div>
       </Modal>
-    </Cartao>
+    </>
   );
 }

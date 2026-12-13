@@ -1,13 +1,11 @@
-import { useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
+import { useMemo } from 'react';
 import {
   AreaTexto,
-  Botao,
-  CabecalhoCartao,
   Campo,
   CampoEndereco,
-  Cartao,
-  CorpoCartao,
+  CampoLeitura,
+  CartaoEditavel,
+  ListaCamposLeitura,
   Selecao,
   formatarEnderecoResumo,
   normalizarEmail,
@@ -15,6 +13,7 @@ import {
   normalizarRg,
   normalizarTexto,
   useAviso,
+  useModoEdicao,
   validarCep,
   validarData,
   validarEmail,
@@ -24,7 +23,6 @@ import {
 } from '../../../../design-system';
 import type { ValorEndereco } from '../../../../design-system';
 import { formatarDataBr } from '../../../../design-system/utilitarios/mascaras';
-import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import type {
   EstadoCivilEquipe,
   PayloadEditarPessoaEquipe,
@@ -43,6 +41,18 @@ interface PropriedadesCartaoDadosPessoa {
   aoSalvar: (dados: PayloadEditarPessoaEquipe) => Promise<PessoaEquipe | null>;
 }
 
+interface RascunhoDadosPessoa {
+  nome: string;
+  telefone: string;
+  email: string;
+  rg: string;
+  nascimento: string;
+  estadoCivil: EstadoCivilEquipe | '';
+  chavePix: string;
+  endereco: ValorEndereco;
+  observacoes: string;
+}
+
 function extrairEnderecoPessoa(alvo: PessoaEquipe): ValorEndereco {
   return {
     cep: alvo.cep ?? '',
@@ -55,6 +65,20 @@ function extrairEnderecoPessoa(alvo: PessoaEquipe): ValorEndereco {
   };
 }
 
+function extrairRascunhoPessoa(alvo: PessoaEquipe): RascunhoDadosPessoa {
+  return {
+    nome: alvo.nome,
+    telefone: alvo.telefone ?? '',
+    email: alvo.email ?? '',
+    rg: alvo.rg ?? '',
+    nascimento: (alvo.nascimento ?? '').slice(0, 10),
+    estadoCivil: alvo.estadoCivil ?? '',
+    chavePix: alvo.chavePix ?? '',
+    endereco: extrairEnderecoPessoa(alvo),
+    observacoes: alvo.observacoes ?? '',
+  };
+}
+
 export function CartaoDadosPessoa({
   pessoa,
   podeEditar,
@@ -62,53 +86,13 @@ export function CartaoDadosPessoa({
 }: PropriedadesCartaoDadosPessoa) {
   const { notificar } = useAviso();
 
-  const [editando, definirEditando] = useState(false);
-  const [nome, definirNome] = useState(pessoa.nome);
-  const [telefone, definirTelefone] = useState(pessoa.telefone ?? '');
-  const [email, definirEmail] = useState(pessoa.email ?? '');
-  const [rg, definirRg] = useState(pessoa.rg ?? '');
-  const [nascimento, definirNascimento] = useState(
-    (pessoa.nascimento ?? '').slice(0, 10),
-  );
-  const [estadoCivil, definirEstadoCivil] = useState<EstadoCivilEquipe | ''>(
-    pessoa.estadoCivil ?? '',
-  );
-  const [chavePix, definirChavePix] = useState(pessoa.chavePix ?? '');
-  const [endereco, definirEndereco] = useState<ValorEndereco>(() =>
-    extrairEnderecoPessoa(pessoa),
-  );
-  const [observacoes, definirObservacoes] = useState(pessoa.observacoes ?? '');
-  const [erros, definirErros] = useState<Record<string, string>>({});
-  const [erroGeral, definirErroGeral] = useState<string | null>(null);
-  const [salvando, definirSalvando] = useState(false);
-
+  const valorSalvo = useMemo(() => extrairRascunhoPessoa(pessoa), [pessoa]);
+  const edicao = useModoEdicao(valorSalvo);
   const hojeIso = hojeIsoLocal();
 
-  function sincronizarComPessoa(alvo: PessoaEquipe) {
-    definirNome(alvo.nome);
-    definirTelefone(alvo.telefone ?? '');
-    definirEmail(alvo.email ?? '');
-    definirRg(alvo.rg ?? '');
-    definirNascimento((alvo.nascimento ?? '').slice(0, 10));
-    definirEstadoCivil(alvo.estadoCivil ?? '');
-    definirChavePix(alvo.chavePix ?? '');
-    definirEndereco(extrairEnderecoPessoa(alvo));
-    definirObservacoes(alvo.observacoes ?? '');
-    definirErros({});
-    definirErroGeral(null);
-  }
-
-  useEffect(() => {
-    sincronizarComPessoa(pessoa);
-  }, [pessoa]);
-
-  function limparErro(campo: string) {
-    if (!erros[campo]) return;
-    definirErros((atual) => ({ ...atual, [campo]: '' }));
-  }
-
   function atualizarEndereco(proximo: ValorEndereco) {
-    definirEndereco(proximo);
+    const atual = edicao.rascunho.endereco;
+    edicao.atualizarCampo('endereco', proximo);
     const chaves: Array<keyof ValorEndereco> = [
       'cep',
       'logradouro',
@@ -118,27 +102,17 @@ export function CartaoDadosPessoa({
       'cidade',
       'uf',
     ];
-    for (const chave of chaves) {
-      if (proximo[chave] !== endereco[chave]) {
-        limparErro(chave);
-      }
-    }
+    const alteradas = chaves.filter((chave) => proximo[chave] !== atual[chave]);
+    if (alteradas.length > 0) edicao.limparErro(...alteradas);
   }
 
-  function cancelar() {
-    sincronizarComPessoa(pessoa);
-    definirEditando(false);
-  }
-
-  async function submeter(evento: FormEvent) {
-    evento.preventDefault();
-    definirErroGeral(null);
-
-    const nomeLimpo = normalizarTexto(nome);
-    const emailLimpo = normalizarEmail(email);
-    const rgLimpo = normalizarRg(rg);
-    const pixLimpo = normalizarPix(chavePix);
-    const obsLimpa = normalizarTexto(observacoes);
+  async function salvar() {
+    const r = edicao.rascunho;
+    const nomeLimpo = normalizarTexto(r.nome);
+    const emailLimpo = normalizarEmail(r.email);
+    const rgLimpo = normalizarRg(r.rg);
+    const pixLimpo = normalizarPix(r.chavePix);
+    const obsLimpa = normalizarTexto(r.observacoes);
 
     const novosErros: Record<string, string> = {};
     if (!nomeLimpo) {
@@ -148,7 +122,7 @@ export function CartaoDadosPessoa({
       if (erroNome) novosErros.nome = erroNome;
     }
 
-    const erroTel = validarTelefone(telefone);
+    const erroTel = validarTelefone(r.telefone);
     if (erroTel) novosErros.telefone = erroTel;
 
     const erroEmail = validarEmail(emailLimpo);
@@ -157,312 +131,214 @@ export function CartaoDadosPessoa({
     const erroRg = validarRg(rgLimpo);
     if (erroRg) novosErros.rg = erroRg;
 
-    const erroData = validarData(nascimento, 'Data de nascimento');
+    const erroData = validarData(r.nascimento, 'Data de nascimento');
     if (erroData) novosErros.nascimento = erroData;
 
-    const erroCep = validarCep(endereco.cep);
+    const erroCep = validarCep(r.endereco.cep);
     if (erroCep) novosErros.cep = erroCep;
 
     if (Object.keys(novosErros).length > 0) {
-      definirErros(novosErros);
+      edicao.definirErros(novosErros);
       return;
     }
 
     const alteracoes = calcularAlteracoesPessoa(
       {
         nome: nomeLimpo,
-        telefone,
+        telefone: r.telefone,
         email: emailLimpo,
         rg: rgLimpo,
-        nascimento,
-        estado_civil: estadoCivil,
-        cep: endereco.cep,
-        logradouro: normalizarTexto(endereco.logradouro),
-        numero: normalizarTexto(endereco.numero),
-        complemento: normalizarTexto(endereco.complemento),
-        bairro: normalizarTexto(endereco.bairro),
-        cidade: normalizarTexto(endereco.cidade),
-        uf: endereco.uf,
+        nascimento: r.nascimento,
+        estado_civil: r.estadoCivil,
+        cep: r.endereco.cep,
+        logradouro: normalizarTexto(r.endereco.logradouro),
+        numero: normalizarTexto(r.endereco.numero),
+        complemento: normalizarTexto(r.endereco.complemento),
+        bairro: normalizarTexto(r.endereco.bairro),
+        cidade: normalizarTexto(r.endereco.cidade),
+        uf: r.endereco.uf,
         chave_pix: pixLimpo,
         observacoes: obsLimpa,
       },
       pessoa,
     );
     if (Object.keys(alteracoes).length === 0) {
-      definirEditando(false);
+      edicao.concluir();
       return;
     }
 
-    definirSalvando(true);
-    definirErros({});
-    try {
-      await aoSalvar(alteracoes);
+    await edicao.executarSalvamento(async () => {
+      const atualizada = await aoSalvar(alteracoes);
       notificar({ tom: 'sucesso', titulo: 'Dados pessoais atualizados' });
-      definirEditando(false);
-    } catch (e) {
-      if (e instanceof ErroApi) {
-        if (e.campos) definirErros(e.campos);
-        definirErroGeral(e.mensagem);
-        notificar({ tom: 'perigo', titulo: e.mensagem });
-      } else {
-        const msg =
-          e instanceof Error ? e.message : 'Não foi possível salvar os dados.';
-        definirErroGeral(msg);
-        notificar({ tom: 'perigo', titulo: msg });
-      }
-    } finally {
-      definirSalvando(false);
-    }
+      return atualizada ? extrairRascunhoPessoa(atualizada) : r;
+    });
   }
 
   const resumoEndereco = formatarEnderecoResumo(extrairEnderecoPessoa(pessoa));
 
   return (
-    <Cartao>
-      <CabecalhoCartao
-        titulo="Dados pessoais"
-        acoes={
-          podeEditar && !editando ? (
-            <Botao
-              variante="secundaria"
-              tamanho="sm"
-              icone="edit"
-              onClick={() => definirEditando(true)}
-            >
-              Editar
-            </Botao>
-          ) : undefined
-        }
-      />
-      <CorpoCartao>
-        {editando ? (
-          <form
-            onSubmit={(e) => void submeter(e)}
-            noValidate
-            className="space-y-4"
-          >
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <Campo
-                  rotulo="Nome completo"
-                  tipo="nome"
-                  obrigatorio
-                  valor={nome}
-                  aoMudar={(v) => {
-                    definirNome(v);
-                    limparErro('nome');
-                  }}
-                  erro={erros.nome}
-                />
-              </div>
+    <CartaoEditavel
+      titulo="Dados pessoais"
+      podeEditar={podeEditar}
+      editando={edicao.editando}
+      outroEmEdicao={edicao.outroEmEdicao}
+      mudou={edicao.mudou}
+      salvando={edicao.salvando}
+      erroGeral={edicao.erroGeral}
+      aoEditar={edicao.editar}
+      aoCancelar={edicao.cancelar}
+      aoSalvar={salvar}
+      leitura={
+        <ListaCamposLeitura colunas={2}>
+          <CampoLeitura rotulo="Nome" valor={pessoa.nome} />
+          <CampoLeitura rotulo="CPF" valor={pessoa.cpf} tabular />
+          <CampoLeitura rotulo="RG" valor={pessoa.rg} tabular />
+          <CampoLeitura rotulo="Telefone" valor={pessoa.telefone} tabular />
+          <CampoLeitura
+            rotulo="E-mail"
+            valor={pessoa.email}
+            className="break-all"
+          />
+          <CampoLeitura
+            rotulo="Data de nascimento"
+            valor={pessoa.nascimento ? formatarDataBr(pessoa.nascimento) : null}
+            tabular
+          />
+          <CampoLeitura
+            rotulo="Estado civil"
+            valor={
+              pessoa.estadoCivil
+                ? (ROTULO_ESTADO_CIVIL[pessoa.estadoCivil] ??
+                  pessoa.estadoCivil)
+                : null
+            }
+          />
+          <CampoLeitura
+            rotulo="Chave Pix"
+            valor={pessoa.chavePix}
+            className="break-all"
+          />
+          <CampoLeitura
+            rotulo="Endereço"
+            valor={resumoEndereco}
+            className="sm:col-span-2"
+          />
+          <CampoLeitura
+            rotulo="Observações"
+            valor={pessoa.observacoes}
+            preLinha
+            className="sm:col-span-2"
+          />
+        </ListaCamposLeitura>
+      }
+      edicao={
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <Campo
+              rotulo="Nome completo"
+              tipo="nome"
+              obrigatorio
+              valor={edicao.rascunho.nome}
+              aoMudar={(v) => edicao.atualizarCampo('nome', v)}
+              erro={edicao.erros.nome}
+            />
+          </div>
 
-              <Campo rotulo="CPF" tipo="cpf" valor={pessoa.cpf} disabled />
+          <Campo rotulo="CPF" tipo="cpf" valor={pessoa.cpf} disabled />
 
-              <Campo
-                rotulo="RG"
-                tipo="rg"
-                valor={rg}
-                aoMudar={(v) => {
-                  definirRg(v);
-                  limparErro('rg');
-                }}
-                erro={erros.rg}
-              />
+          <Campo
+            rotulo="RG"
+            tipo="rg"
+            valor={edicao.rascunho.rg}
+            aoMudar={(v) => edicao.atualizarCampo('rg', v)}
+            erro={edicao.erros.rg}
+          />
 
-              <Campo
-                rotulo="Telefone"
-                tipo="telefone"
-                valor={telefone}
-                aoMudar={(v) => {
-                  definirTelefone(v);
-                  limparErro('telefone');
-                }}
-                erro={erros.telefone}
-              />
+          <Campo
+            rotulo="Telefone"
+            tipo="telefone"
+            valor={edicao.rascunho.telefone}
+            aoMudar={(v) => edicao.atualizarCampo('telefone', v)}
+            erro={edicao.erros.telefone}
+          />
 
-              <Campo
-                rotulo="E-mail"
-                tipo="email"
-                valor={email}
-                aoMudar={(v) => {
-                  definirEmail(v);
-                  limparErro('email');
-                }}
-                erro={erros.email}
-                placeholder="nome@escritorio.com.br"
-              />
+          <Campo
+            rotulo="E-mail"
+            tipo="email"
+            valor={edicao.rascunho.email}
+            aoMudar={(v) => edicao.atualizarCampo('email', v)}
+            erro={edicao.erros.email}
+            placeholder="nome@escritorio.com.br"
+          />
 
-              <Campo
-                rotulo="Data de nascimento"
-                tipo="data"
-                max={hojeIso}
-                valor={nascimento}
-                aoMudar={(v) => {
-                  definirNascimento(v);
-                  limparErro('nascimento');
-                }}
-                erro={erros.nascimento}
-              />
+          <Campo
+            rotulo="Data de nascimento"
+            tipo="data"
+            max={hojeIso}
+            valor={edicao.rascunho.nascimento}
+            aoMudar={(v) => edicao.atualizarCampo('nascimento', v)}
+            erro={edicao.erros.nascimento}
+          />
 
-              <Selecao
-                rotulo="Estado civil"
-                valor={estadoCivil}
-                aoMudar={(v) => {
-                  definirEstadoCivil((v || '') as EstadoCivilEquipe | '');
-                  limparErro('estado_civil');
-                }}
-                placeholder="Selecionar"
-                erro={erros.estado_civil}
-                opcoes={OPCOES_ESTADO_CIVIL.map((o) => ({
-                  valor: o.valor,
-                  rotulo: o.rotulo,
-                }))}
-              />
+          <Selecao
+            rotulo="Estado civil"
+            valor={edicao.rascunho.estadoCivil}
+            aoMudar={(v) => {
+              edicao.atualizarCampo(
+                'estadoCivil',
+                (v || '') as EstadoCivilEquipe | '',
+              );
+              edicao.limparErro('estado_civil');
+            }}
+            placeholder="Selecionar"
+            erro={edicao.erros.estado_civil}
+            opcoes={OPCOES_ESTADO_CIVIL.map((o) => ({
+              valor: o.valor,
+              rotulo: o.rotulo,
+            }))}
+          />
 
-              <div className="sm:col-span-2">
-                <Campo
-                  rotulo="Chave Pix"
-                  tipo="pix"
-                  valor={chavePix}
-                  aoMudar={(v) => {
-                    definirChavePix(v);
-                    limparErro('chave_pix');
-                  }}
-                  erro={erros.chave_pix}
-                />
-              </div>
+          <div className="sm:col-span-2">
+            <Campo
+              rotulo="Chave Pix"
+              tipo="pix"
+              valor={edicao.rascunho.chavePix}
+              aoMudar={(v) => {
+                edicao.atualizarCampo('chavePix', v);
+                edicao.limparErro('chave_pix');
+              }}
+              erro={edicao.erros.chave_pix}
+            />
+          </div>
 
-              <div className="sm:col-span-2">
-                <CampoEndereco
-                  valor={endereco}
-                  aoMudar={atualizarEndereco}
-                  erros={{
-                    cep: erros.cep,
-                    logradouro: erros.logradouro,
-                    numero: erros.numero,
-                    complemento: erros.complemento,
-                    bairro: erros.bairro,
-                    cidade: erros.cidade,
-                    uf: erros.uf,
-                  }}
-                  desabilitado={salvando}
-                />
-              </div>
+          <div className="sm:col-span-2">
+            <CampoEndereco
+              valor={edicao.rascunho.endereco}
+              aoMudar={atualizarEndereco}
+              erros={{
+                cep: edicao.erros.cep,
+                logradouro: edicao.erros.logradouro,
+                numero: edicao.erros.numero,
+                complemento: edicao.erros.complemento,
+                bairro: edicao.erros.bairro,
+                cidade: edicao.erros.cidade,
+                uf: edicao.erros.uf,
+              }}
+              desabilitado={edicao.salvando}
+            />
+          </div>
 
-              <div className="sm:col-span-2">
-                <AreaTexto
-                  rotulo="Observações"
-                  linhas={2}
-                  valor={observacoes}
-                  aoMudar={(v) => {
-                    definirObservacoes(v);
-                    limparErro('observacoes');
-                  }}
-                  erro={erros.observacoes}
-                />
-              </div>
-            </div>
-
-            {erroGeral && (
-              <p
-                role="alert"
-                className="rounded-padrao border border-perigo/30 bg-perigo-suave/50 px-3 py-2 text-sm text-perigo"
-              >
-                {erroGeral}
-              </p>
-            )}
-
-            <div className="flex items-center justify-end gap-2">
-              <Botao
-                variante="secundaria"
-                disabled={salvando}
-                onClick={cancelar}
-              >
-                Cancelar
-              </Botao>
-              <Botao
-                type="submit"
-                variante="primaria"
-                carregando={salvando}
-              >
-                Salvar
-              </Botao>
-            </div>
-          </form>
-        ) : (
-          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-xs font-medium text-texto-suave">Nome</dt>
-              <dd className="mt-1 text-sm text-texto">{pessoa.nome}</dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-texto-suave">CPF</dt>
-              <dd className="mt-1 text-sm tabular-nums text-texto">
-                {pessoa.cpf || '—'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-texto-suave">RG</dt>
-              <dd className="mt-1 text-sm tabular-nums text-texto">
-                {pessoa.rg || '—'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-texto-suave">Telefone</dt>
-              <dd className="mt-1 text-sm tabular-nums text-texto">
-                {pessoa.telefone || '—'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-texto-suave">E-mail</dt>
-              <dd className="mt-1 text-sm text-texto break-all">
-                {pessoa.email || '—'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-texto-suave">
-                Data de nascimento
-              </dt>
-              <dd className="mt-1 text-sm tabular-nums text-texto">
-                {pessoa.nascimento ? formatarDataBr(pessoa.nascimento) : '—'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-texto-suave">
-                Estado civil
-              </dt>
-              <dd className="mt-1 text-sm text-texto">
-                {pessoa.estadoCivil
-                  ? (ROTULO_ESTADO_CIVIL[pessoa.estadoCivil] ??
-                    pessoa.estadoCivil)
-                  : '—'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-texto-suave">
-                Chave Pix
-              </dt>
-              <dd className="mt-1 text-sm text-texto break-all">
-                {pessoa.chavePix || '—'}
-              </dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-xs font-medium text-texto-suave">Endereço</dt>
-              <dd className="mt-1 text-sm text-texto">
-                {resumoEndereco || '—'}
-              </dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-xs font-medium text-texto-suave">
-                Observações
-              </dt>
-              <dd className="mt-1 text-sm text-texto whitespace-pre-line">
-                {pessoa.observacoes || '—'}
-              </dd>
-            </div>
-          </dl>
-        )}
-      </CorpoCartao>
-    </Cartao>
+          <div className="sm:col-span-2">
+            <AreaTexto
+              rotulo="Observações"
+              linhas={2}
+              valor={edicao.rascunho.observacoes}
+              aoMudar={(v) => edicao.atualizarCampo('observacoes', v)}
+              erro={edicao.erros.observacoes}
+            />
+          </div>
+        </div>
+      }
+    />
   );
 }

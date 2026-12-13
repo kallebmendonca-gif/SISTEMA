@@ -1,17 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   AreaTexto,
   Botao,
-  CabecalhoCartao,
   Campo,
-  Cartao,
-  CorpoCartao,
+  CampoLeitura,
+  CartaoEditavel,
+  ListaCamposLeitura,
   Modal,
   Selecao,
   Selo,
   Tabela,
   useAviso,
+  useModoEdicao,
 } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import {
@@ -45,10 +46,38 @@ interface PropriedadesCartaoFolhaPessoa {
   regioesDisponiveis: RegiaoApi[];
   regimesDisponiveis: RegimeApi[];
   podeEditar: boolean;
-  aoSalvarFolha: (dados: PayloadSalvarFolhaEquipe) => Promise<FolhaEquipe | null>;
+  aoSalvarFolha: (
+    dados: PayloadSalvarFolhaEquipe,
+  ) => Promise<FolhaEquipe | null>;
   aoRegistrarPromocao: (
     dados: PayloadRegistrarPromocaoEquipe,
   ) => Promise<FolhaEquipe | null>;
+}
+
+interface RascunhoFolha {
+  cargoId: string;
+  lotacaoId: string;
+  regimeId: string;
+  admissao: string;
+  salario: string;
+  bonificacao: string;
+  gratificacao: string;
+  desligamento: string;
+}
+
+function extrairRascunhoFolha(
+  alvo: FolhaEquipe | null | undefined,
+): RascunhoFolha {
+  return {
+    cargoId: alvo?.cargoId ?? '',
+    lotacaoId: alvo?.lotacaoId ?? '',
+    regimeId: alvo?.regimeId ?? '',
+    admissao: (alvo?.admissao ?? '').slice(0, 10),
+    salario: alvo ? formatarNumeroParaCampoMoeda(alvo.salario) : '',
+    bonificacao: formatarNumeroParaCampoMoeda(alvo?.bonificacao ?? 0),
+    gratificacao: formatarNumeroParaCampoMoeda(alvo?.gratificacao ?? 0),
+    desligamento: (alvo?.desligamento ?? '').slice(0, 10),
+  };
 }
 
 export function CartaoFolhaPessoa({
@@ -62,31 +91,10 @@ export function CartaoFolhaPessoa({
 }: PropriedadesCartaoFolhaPessoa) {
   const { notificar } = useAviso();
   const hojeIso = hojeIsoLocal();
-
   const temFolha = Boolean(folha);
 
-  const [editando, definirEditando] = useState(false);
-  const [cargoId, definirCargoId] = useState(folha?.cargoId ?? '');
-  const [lotacaoId, definirLotacaoId] = useState(folha?.lotacaoId ?? '');
-  const [regimeId, definirRegimeId] = useState(folha?.regimeId ?? '');
-  const [admissao, definirAdmissao] = useState(
-    (folha?.admissao ?? '').slice(0, 10),
-  );
-  const [salario, definirSalario] = useState(
-    folha ? formatarNumeroParaCampoMoeda(folha.salario) : '',
-  );
-  const [bonificacao, definirBonificacao] = useState(
-    formatarNumeroParaCampoMoeda(folha?.bonificacao ?? 0),
-  );
-  const [gratificacao, definirGratificacao] = useState(
-    formatarNumeroParaCampoMoeda(folha?.gratificacao ?? 0),
-  );
-  const [desligamento, definirDesligamento] = useState(
-    (folha?.desligamento ?? '').slice(0, 10),
-  );
-  const [erros, definirErros] = useState<Record<string, string>>({});
-  const [erroGeral, definirErroGeral] = useState<string | null>(null);
-  const [salvando, definirSalvando] = useState(false);
+  const valorSalvo = useMemo(() => extrairRascunhoFolha(folha), [folha]);
+  const edicao = useModoEdicao(valorSalvo);
 
   const [modalPromocaoAberto, definirModalPromocaoAberto] = useState(false);
   const [promVigencia, definirPromVigencia] = useState(hojeIso);
@@ -97,23 +105,6 @@ export function CartaoFolhaPessoa({
   const [errosProm, definirErrosProm] = useState<Record<string, string>>({});
   const [erroGeralProm, definirErroGeralProm] = useState<string | null>(null);
   const [salvandoProm, definirSalvandoProm] = useState(false);
-
-  function sincronizarFormulario(alvo: FolhaEquipe | null | undefined) {
-    definirCargoId(alvo?.cargoId ?? '');
-    definirLotacaoId(alvo?.lotacaoId ?? '');
-    definirRegimeId(alvo?.regimeId ?? '');
-    definirAdmissao((alvo?.admissao ?? '').slice(0, 10));
-    definirSalario(alvo ? formatarNumeroParaCampoMoeda(alvo.salario) : '');
-    definirBonificacao(formatarNumeroParaCampoMoeda(alvo?.bonificacao ?? 0));
-    definirGratificacao(formatarNumeroParaCampoMoeda(alvo?.gratificacao ?? 0));
-    definirDesligamento((alvo?.desligamento ?? '').slice(0, 10));
-    definirErros({});
-    definirErroGeral(null);
-  }
-
-  useEffect(() => {
-    sincronizarFormulario(folha);
-  }, [folha]);
 
   const opcoesCargo = useMemo(() => {
     const filtrados = filtrarCargosParaSelecao(
@@ -254,24 +245,9 @@ export function CartaoFolhaPessoa({
     [],
   );
 
-  function limparErro(campo: string) {
-    if (!erros[campo]) return;
-    definirErros((atual) => ({ ...atual, [campo]: '' }));
-  }
-
   function limparErroProm(campo: string) {
     if (!errosProm[campo]) return;
     definirErrosProm((atual) => ({ ...atual, [campo]: '' }));
-  }
-
-  function abrirEdicao() {
-    sincronizarFormulario(folha);
-    definirEditando(true);
-  }
-
-  function cancelarEdicao() {
-    sincronizarFormulario(folha);
-    definirEditando(false);
   }
 
   function abrirModalPromocao() {
@@ -286,59 +262,42 @@ export function CartaoFolhaPessoa({
     definirModalPromocaoAberto(true);
   }
 
-  async function submeterFolha(evento: FormEvent) {
-    evento.preventDefault();
-    definirErroGeral(null);
-
+  async function submeterFolha() {
+    const r = edicao.rascunho;
     const novosErros: Record<string, string> = {};
-    if (!cargoId) novosErros.cargo_id = 'Selecione o cargo.';
-    if (!admissao.trim()) novosErros.admissao = 'Informe a data de admissão.';
-    const valorSalario = parsearMoedaBrl(salario);
-    if (!salario.trim() || valorSalario <= 0) {
+    if (!r.cargoId) novosErros.cargo_id = 'Selecione o cargo.';
+    if (!r.admissao.trim()) novosErros.admissao = 'Informe a data de admissão.';
+    const valorSalario = parsearMoedaBrl(r.salario);
+    if (!r.salario.trim() || valorSalario <= 0) {
       novosErros.salario = 'Informe o salário.';
     }
 
     if (Object.keys(novosErros).length > 0) {
-      definirErros(novosErros);
+      edicao.definirErros(novosErros);
       return;
     }
 
     const payload: PayloadSalvarFolhaEquipe = {
-      cargo_id: cargoId,
-      lotacao_id: lotacaoId || null,
-      regime_id: regimeId || null,
-      admissao: admissao.trim(),
+      cargo_id: r.cargoId,
+      lotacao_id: r.lotacaoId || null,
+      regime_id: r.regimeId || null,
+      admissao: r.admissao.trim(),
       salario: valorSalario,
-      bonificacao: parsearMoedaBrl(bonificacao),
-      gratificacao: parsearMoedaBrl(gratificacao),
+      bonificacao: parsearMoedaBrl(r.bonificacao),
+      gratificacao: parsearMoedaBrl(r.gratificacao),
     };
     if (temFolha) {
-      payload.desligamento = desligamento.trim() || null;
+      payload.desligamento = r.desligamento.trim() || null;
     }
 
-    definirSalvando(true);
-    definirErros({});
-    try {
-      await aoSalvarFolha(payload);
+    await edicao.executarSalvamento(async () => {
+      const atualizada = await aoSalvarFolha(payload);
       notificar({
         tom: 'sucesso',
         titulo: temFolha ? 'Folha atualizada' : 'Incluído na folha',
       });
-      definirEditando(false);
-    } catch (e) {
-      if (e instanceof ErroApi) {
-        if (e.campos) definirErros(e.campos);
-        definirErroGeral(e.mensagem);
-        notificar({ tom: 'perigo', titulo: e.mensagem });
-      } else {
-        const msg =
-          e instanceof Error ? e.message : 'Não foi possível salvar a folha.';
-        definirErroGeral(msg);
-        notificar({ tom: 'perigo', titulo: msg });
-      }
-    } finally {
-      definirSalvando(false);
-    }
+      return atualizada ? extrairRascunhoFolha(atualizada) : r;
+    });
   }
 
   async function submeterPromocao(evento: FormEvent) {
@@ -397,277 +356,193 @@ export function CartaoFolhaPessoa({
 
   return (
     <>
-      <Cartao>
-        <CabecalhoCartao
-          titulo="Folha"
-          acoes={
-            <div className="flex flex-wrap items-center gap-2">
-              {folha &&
-                (folha.desligamento ? (
-                  <Selo tom="perigo">
-                    Desligado em {formatarDataBr(folha.desligamento)}
-                  </Selo>
-                ) : (
-                  <Selo tom="sucesso">Na folha</Selo>
-                ))}
+      <CartaoEditavel
+        titulo="Folha"
+        acoesCabecalho={
+          <>
+            {folha &&
+              (folha.desligamento ? (
+                <Selo tom="perigo">
+                  Desligado em {formatarDataBr(folha.desligamento)}
+                </Selo>
+              ) : (
+                <Selo tom="sucesso">Na folha</Selo>
+              ))}
 
-              {podeEditar && !editando && temFolha && (
-                <>
-                  {!folha?.desligamento && (
-                    <Botao
-                      variante="primaria"
-                      tamanho="sm"
-                      icone="trending-up"
-                      onClick={abrirModalPromocao}
-                    >
-                      Registrar promoção
-                    </Botao>
-                  )}
-                  <Botao
-                    variante="secundaria"
-                    tamanho="sm"
-                    icone="edit"
-                    onClick={abrirEdicao}
-                  >
-                    Editar
-                  </Botao>
-                </>
-              )}
-
-              {podeEditar && !editando && !temFolha && (
-                <Botao
-                  variante="primaria"
-                  tamanho="sm"
-                  icone="plus"
-                  onClick={abrirEdicao}
-                >
-                  Incluir na folha
-                </Botao>
-              )}
-            </div>
-          }
-        />
-
-        <CorpoCartao className="space-y-6">
-          {editando ? (
-            <form
-              onSubmit={(e) => void submeterFolha(e)}
-              noValidate
-              className="space-y-4"
-            >
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <Selecao
-                    rotulo="Cargo"
-                    obrigatorio
-                    valor={cargoId}
-                    aoMudar={(v) => {
-                      definirCargoId(v);
-                      limparErro('cargo_id');
-                    }}
-                    opcoes={opcoesCargo}
-                    erro={erros.cargo_id}
-                  />
-                </div>
-
-                <Selecao
-                  rotulo="Lotação"
-                  valor={lotacaoId}
-                  aoMudar={(v) => {
-                    definirLotacaoId(v);
-                    limparErro('lotacao_id');
-                  }}
-                  opcoes={opcoesLotacao}
-                  erro={erros.lotacao_id}
-                />
-
-                <Selecao
-                  rotulo="Regime"
-                  valor={regimeId}
-                  aoMudar={(v) => {
-                    definirRegimeId(v);
-                    limparErro('regime_id');
-                  }}
-                  opcoes={opcoesRegime}
-                  erro={erros.regime_id}
-                />
-
-                <Campo
-                  rotulo="Admissão"
-                  tipo="data"
-                  obrigatorio
-                  max={hojeIso}
-                  valor={admissao}
-                  aoMudar={(v) => {
-                    definirAdmissao(v);
-                    limparErro('admissao');
-                  }}
-                  erro={erros.admissao}
-                />
-
-                <Campo
-                  rotulo="Salário"
-                  tipo="moeda"
-                  obrigatorio
-                  valor={salario}
-                  aoMudar={(v) => {
-                    definirSalario(v);
-                    limparErro('salario');
-                  }}
-                  erro={erros.salario}
-                />
-
-                <Campo
-                  rotulo="Bonificação"
-                  tipo="moeda"
-                  valor={bonificacao}
-                  aoMudar={(v) => {
-                    definirBonificacao(v);
-                    limparErro('bonificacao');
-                  }}
-                  erro={erros.bonificacao}
-                />
-
-                <Campo
-                  rotulo="Gratificação"
-                  tipo="moeda"
-                  valor={gratificacao}
-                  aoMudar={(v) => {
-                    definirGratificacao(v);
-                    limparErro('gratificacao');
-                  }}
-                  erro={erros.gratificacao}
-                />
-
-                {temFolha && (
-                  <Campo
-                    rotulo="Desligamento"
-                    tipo="data"
-                    min={admissao || undefined}
-                    valor={desligamento}
-                    aoMudar={(v) => {
-                      definirDesligamento(v);
-                      limparErro('desligamento');
-                    }}
-                    erro={erros.desligamento}
-                  />
-                )}
-              </div>
-
-              {erroGeral && (
-                <p
-                  role="alert"
-                  className="rounded-padrao border border-perigo/30 bg-perigo-suave/50 px-3 py-2 text-sm text-perigo"
-                >
-                  {erroGeral}
-                </p>
-              )}
-
-              <div className="flex items-center justify-end gap-2">
-                <Botao
-                  variante="secundaria"
-                  disabled={salvando}
-                  onClick={cancelarEdicao}
-                >
-                  Cancelar
-                </Botao>
-                <Botao
-                  type="submit"
-                  variante="primaria"
-                  carregando={salvando}
-                >
-                  Salvar
-                </Botao>
-              </div>
-            </form>
-          ) : !folha ? (
+            {podeEditar && !edicao.editando && temFolha && !folha?.desligamento && (
+              <Botao
+                variante="primaria"
+                tamanho="sm"
+                icone="trending-up"
+                disabled={edicao.outroEmEdicao}
+                onClick={abrirModalPromocao}
+              >
+                Registrar promoção
+              </Botao>
+            )}
+          </>
+        }
+        podeEditar={podeEditar}
+        editando={edicao.editando}
+        outroEmEdicao={edicao.outroEmEdicao}
+        mudou={edicao.mudou}
+        salvando={edicao.salvando}
+        erroGeral={edicao.erroGeral}
+        rotuloEditar={temFolha ? 'Editar' : 'Incluir na folha'}
+        iconeEditar={temFolha ? 'edit' : 'plus'}
+        aoEditar={edicao.editar}
+        aoCancelar={edicao.cancelar}
+        aoSalvar={submeterFolha}
+        leitura={
+          !folha ? (
             <p className="text-sm text-texto-suave">Fora da folha</p>
           ) : (
-            <>
-              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="sm:col-span-2">
-                  <dt className="text-xs font-medium text-texto-suave">Cargo</dt>
-                  <dd className="mt-1 text-sm font-medium text-texto">
-                    {folha.cargo}
-                  </dd>
-                </div>
+            <ListaCamposLeitura colunas={4}>
+              <CampoLeitura
+                rotulo="Cargo"
+                valor={folha.cargo}
+                destaque
+                className="sm:col-span-2"
+              />
+              <CampoLeitura rotulo="Lotação" valor={folha.lotacao || 'Sede'} />
+              <CampoLeitura rotulo="Regime" valor={folha.regime} />
+              <CampoLeitura
+                rotulo="Admissão"
+                valor={formatarDataBr(folha.admissao)}
+                tabular
+              />
+              <CampoLeitura
+                rotulo="Salário"
+                valor={formatarMoedaBrl(folha.salario)}
+                tabular
+                destaque
+              />
+              <CampoLeitura
+                rotulo="Bonificação"
+                valor={formatarMoedaBrl(folha.bonificacao)}
+                tabular
+              />
+              <CampoLeitura
+                rotulo="Gratificação"
+                valor={formatarMoedaBrl(folha.gratificacao)}
+                tabular
+              />
+              {folha.desligamento && (
                 <div>
                   <dt className="text-xs font-medium text-texto-suave">
-                    Lotação
+                    Desligamento
                   </dt>
-                  <dd className="mt-1 text-sm text-texto">
-                    {folha.lotacao || 'Sede'}
+                  <dd className="mt-1 text-sm tabular-nums text-perigo">
+                    {formatarDataBr(folha.desligamento)}
                   </dd>
                 </div>
-                <div>
-                  <dt className="text-xs font-medium text-texto-suave">
-                    Regime
-                  </dt>
-                  <dd className="mt-1 text-sm text-texto">
-                    {folha.regime || '—'}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-texto-suave">
-                    Admissão
-                  </dt>
-                  <dd className="mt-1 text-sm tabular-nums text-texto">
-                    {formatarDataBr(folha.admissao)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-texto-suave">
-                    Salário
-                  </dt>
-                  <dd className="mt-1 text-sm font-medium tabular-nums text-texto">
-                    {formatarMoedaBrl(folha.salario)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-texto-suave">
-                    Bonificação
-                  </dt>
-                  <dd className="mt-1 text-sm tabular-nums text-texto">
-                    {formatarMoedaBrl(folha.bonificacao)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-texto-suave">
-                    Gratificação
-                  </dt>
-                  <dd className="mt-1 text-sm tabular-nums text-texto">
-                    {formatarMoedaBrl(folha.gratificacao)}
-                  </dd>
-                </div>
-                {folha.desligamento && (
-                  <div>
-                    <dt className="text-xs font-medium text-texto-suave">
-                      Desligamento
-                    </dt>
-                    <dd className="mt-1 text-sm tabular-nums text-perigo">
-                      {formatarDataBr(folha.desligamento)}
-                    </dd>
-                  </div>
-                )}
-              </dl>
+              )}
+            </ListaCamposLeitura>
+          )
+        }
+        edicao={
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <Selecao
+                rotulo="Cargo"
+                obrigatorio
+                valor={edicao.rascunho.cargoId}
+                aoMudar={(v) => {
+                  edicao.atualizarCampo('cargoId', v);
+                  edicao.limparErro('cargo_id');
+                }}
+                opcoes={opcoesCargo}
+                erro={edicao.erros.cargo_id}
+              />
+            </div>
 
-              <div className="space-y-3 border-t border-borda pt-5">
-                <h3 className="text-sm font-semibold text-texto">
-                  Histórico da folha
-                </h3>
-                <Tabela
-                  dados={folha.historico}
-                  colunas={colunasHistorico}
-                  obterChave={(item) => item.id}
-                  vazioTitulo="Sem movimentações"
-                  compacta
-                  itensPorPagina={10}
-                />
-              </div>
-            </>
-          )}
-        </CorpoCartao>
-      </Cartao>
+            <Selecao
+              rotulo="Lotação"
+              valor={edicao.rascunho.lotacaoId}
+              aoMudar={(v) => {
+                edicao.atualizarCampo('lotacaoId', v);
+                edicao.limparErro('lotacao_id');
+              }}
+              opcoes={opcoesLotacao}
+              erro={edicao.erros.lotacao_id}
+            />
+
+            <Selecao
+              rotulo="Regime"
+              valor={edicao.rascunho.regimeId}
+              aoMudar={(v) => {
+                edicao.atualizarCampo('regimeId', v);
+                edicao.limparErro('regime_id');
+              }}
+              opcoes={opcoesRegime}
+              erro={edicao.erros.regime_id}
+            />
+
+            <Campo
+              rotulo="Admissão"
+              tipo="data"
+              obrigatorio
+              max={hojeIso}
+              valor={edicao.rascunho.admissao}
+              aoMudar={(v) => edicao.atualizarCampo('admissao', v)}
+              erro={edicao.erros.admissao}
+            />
+
+            <Campo
+              rotulo="Salário"
+              tipo="moeda"
+              obrigatorio
+              valor={edicao.rascunho.salario}
+              aoMudar={(v) => edicao.atualizarCampo('salario', v)}
+              erro={edicao.erros.salario}
+            />
+
+            <Campo
+              rotulo="Bonificação"
+              tipo="moeda"
+              valor={edicao.rascunho.bonificacao}
+              aoMudar={(v) => edicao.atualizarCampo('bonificacao', v)}
+              erro={edicao.erros.bonificacao}
+            />
+
+            <Campo
+              rotulo="Gratificação"
+              tipo="moeda"
+              valor={edicao.rascunho.gratificacao}
+              aoMudar={(v) => edicao.atualizarCampo('gratificacao', v)}
+              erro={edicao.erros.gratificacao}
+            />
+
+            {temFolha && (
+              <Campo
+                rotulo="Desligamento"
+                tipo="data"
+                min={edicao.rascunho.admissao || undefined}
+                valor={edicao.rascunho.desligamento}
+                aoMudar={(v) => edicao.atualizarCampo('desligamento', v)}
+                erro={edicao.erros.desligamento}
+              />
+            )}
+          </div>
+        }
+        rodapeExtra={
+          folha && !edicao.editando ? (
+            <div className="space-y-3 border-t border-borda pt-5">
+              <h3 className="text-sm font-semibold text-texto">
+                Histórico da folha
+              </h3>
+              <Tabela
+                dados={folha.historico}
+                colunas={colunasHistorico}
+                obterChave={(item) => item.id}
+                vazioTitulo="Sem movimentações"
+                compacta
+                itensPorPagina={10}
+              />
+            </div>
+          ) : undefined
+        }
+      />
 
       <Modal
         aberto={modalPromocaoAberto}

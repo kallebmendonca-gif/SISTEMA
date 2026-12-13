@@ -11,46 +11,72 @@ import {
   mascararCpf,
   useAviso,
 } from '../../../../design-system';
-import type { ColunaTabela, FiltroSelecao, ItemAba, OpcaoSelecao } from '../../../../design-system';
-import { useEscopoPermissao, usePermissao, useUsuarioAtual } from '../../../../nucleo/acessos';
+import type {
+  ColunaTabela,
+  FiltroSelecao,
+  ItemAba,
+  OpcaoSelecao,
+} from '../../../../design-system';
+import {
+  useEscopoPermissao,
+  usePermissao,
+  useUsuarioAtual,
+} from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import {
   DIAS_ALERTA_RECURSO,
-  GRUPO_MOTIVO_META,
+  GRUPO_NOTIFICACAO_META,
+  ORDEM_FORMAS_TRATAMENTO,
   ORDEM_SITUACOES_RECURSO,
   ROTULO_ABA_SITUACAO_RECURSO,
   ROTULO_DESTINO_ENCAMINHAMENTO,
+  ROTULO_FORMA_TRATAMENTO,
   ROTULO_VERTICAL_RECURSO,
-  particionarMotivosVisiveis,
+  SITUACAO_NOTIFICACAO_META,
+  particionarNotificacoesVisiveis,
   resolverVerticaisRecursosAtivos,
   rotuloDiasAberto,
 } from '../servicos/codigosRecursos';
-import { baixarExcelRecursos, imprimirPdfRecursos } from '../servicos/exportarRecursos';
+import {
+  baixarExcelRecursos,
+  imprimirPdfRecursos,
+} from '../servicos/exportarRecursos';
 import { servicoRecursosApi } from '../servicos/servicoRecursosApi';
 import type {
   ConfiguracaoRecursoModulo,
   ContagemRecursos,
-  GrupoMotivoRecurso,
+  FormaTratamento,
+  GrupoNotificacaoRecurso,
   ItemListaRecurso,
   ModuloRecurso,
+  PagamentoRecursoPendente,
   SituacaoRecurso,
 } from '../tipos';
+import { ModalPagamentosRecursos } from './ModalPagamentosRecursos';
 
 export interface PropriedadesListaRecursos {
   modulo: ModuloRecurso;
 }
 
-const CONTAGEM_INICIAL: ContagemRecursos = { andamento: 0, finalizado: 0, quebra: 0 };
+const CONTAGEM_INICIAL: ContagemRecursos = {
+  andamento: 0,
+  deferido: 0,
+  encerrado: 0,
+  quebra: 0,
+};
 
-/** Lista de Recursos parametrizada por vertical (Defeso ou Previdenciário). */
+/** Lista de Recursos e acertos parametrizada por vertical (Defeso ou Previdenciário). */
 export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
   const { config } = useConfiguracao();
   const { irPara } = useNavegacao();
   const { notificar } = useAviso();
   const usuario = useUsuarioAtual();
   const escopo = useEscopoPermissao('recursos:processo:ver');
+  const podeVer = usePermissao('recursos:processo:ver');
+  const podeConfirmarPagamento = usePermissao('recursos:pagamento:confirmar');
   const podeConfigurar = usePermissao('recursos:config:editar');
+  const podeVerPagamentos = podeConfirmarPagamento || podeVer;
 
   const verticaisAtivos = useMemo(
     () => resolverVerticaisRecursosAtivos(config.escritorio.modulosAtivos),
@@ -62,9 +88,10 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
   const [situacao, definirSituacao] = useState<SituacaoRecurso>('andamento');
   const [busca, definirBusca] = useState('');
   const [buscaDebounced, definirBuscaDebounced] = useState('');
-  const [grupo, definirGrupo] = useState<GrupoMotivoRecurso | ''>('');
-  const [motivo, definirMotivo] = useState('');
-  const [regiao, definirRegiao] = useState('');
+  const [grupo, definirGrupo] = useState<GrupoNotificacaoRecurso | ''>('');
+  const [notificacao, definirNotificacao] = useState('');
+  const [forma, definirForma] = useState<FormaTratamento | ''>('');
+  const [regiaoId, definirRegiaoId] = useState('');
   const [ciclo, definirCiclo] = useState('');
   const [pagina, definirPagina] = useState(1);
 
@@ -75,9 +102,13 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
   const [carregando, definirCarregando] = useState(true);
   const [erro, definirErro] = useState<string | null>(null);
   const [configRecurso, definirConfigRecurso] = useState<ConfiguracaoRecursoModulo>({
-    motivos: [],
+    notificacoes: [],
     criterios: [],
   });
+
+  const [pagamentos, definirPagamentos] = useState<PagamentoRecursoPendente[]>([]);
+  const [podeConfirmarApi, definirPodeConfirmarApi] = useState(false);
+  const [modalPagamentosAberto, definirModalPagamentosAberto] = useState(false);
 
   // Limpa filtros específicos ao trocar de vertical
   useEffect(() => {
@@ -85,8 +116,9 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
     definirBusca('');
     definirBuscaDebounced('');
     definirGrupo('');
-    definirMotivo('');
-    definirRegiao('');
+    definirNotificacao('');
+    definirForma('');
+    definirRegiaoId('');
     definirCiclo('');
     definirPagina(1);
   }, [modulo]);
@@ -98,9 +130,9 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
 
   useEffect(() => {
     definirPagina(1);
-  }, [situacao, buscaDebounced, grupo, motivo, regiao, ciclo]);
+  }, [situacao, buscaDebounced, grupo, notificacao, forma, regiaoId, ciclo]);
 
-  // Carrega motivos da configuração do vertical para popular o filtro de Motivo
+  // Carrega notificações da configuração do vertical para popular o filtro de Notificação
   useEffect(() => {
     let cancelado = false;
     void servicoRecursosApi
@@ -109,12 +141,35 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
         if (!cancelado) definirConfigRecurso(c);
       })
       .catch(() => {
-        if (!cancelado) definirConfigRecurso({ motivos: [], criterios: [] });
+        if (!cancelado) definirConfigRecurso({ notificacoes: [], criterios: [] });
       });
     return () => {
       cancelado = true;
     };
   }, [modulo]);
+
+  // Carrega vendas do produto Recurso aguardando pagamento
+  useEffect(() => {
+    if (!podeVerPagamentos) return;
+    let cancelado = false;
+    void servicoRecursosApi
+      .listarPagamentos()
+      .then((r) => {
+        if (!cancelado) {
+          definirPagamentos(r.itens);
+          definirPodeConfirmarApi(r.podeConfirmar);
+        }
+      })
+      .catch(() => {
+        if (!cancelado) {
+          definirPagamentos([]);
+          definirPodeConfirmarApi(false);
+        }
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [podeVerPagamentos, modulo]);
 
   const carregar = useCallback(
     async (sinal?: { cancelado: boolean }) => {
@@ -126,10 +181,12 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
           situacao,
           busca: buscaDebounced,
           grupo,
-          motivo,
-          regiao,
+          notificacao,
+          forma,
+          regiaoId,
           ciclo: modulo === 'defeso' ? ciclo : '',
           pagina,
+          porPagina: 50,
         });
         if (!sinal?.cancelado) {
           definirItens(r.itens);
@@ -139,13 +196,13 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
         }
       } catch (e) {
         if (!sinal?.cancelado) {
-          definirErro(e instanceof Error ? e.message : 'Erro ao carregar recursos');
+          definirErro(e instanceof Error ? e.message : 'Erro ao carregar casos');
         }
       } finally {
         if (!sinal?.cancelado) definirCarregando(false);
       }
     },
-    [modulo, situacao, buscaDebounced, grupo, motivo, regiao, ciclo, pagina],
+    [modulo, situacao, buscaDebounced, grupo, notificacao, forma, regiaoId, ciclo, pagina],
   );
 
   useEffect(() => {
@@ -174,45 +231,57 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
     [config.defeso.ciclos],
   );
 
-  const opcoesMotivos = useMemo<OpcaoSelecao[]>(() => {
-    const lista = configRecurso.motivos.filter((m) => (!grupo || m.grupo === grupo) && m.ativo);
-    return lista.map((m) => ({
-      valor: m.id,
-      rotulo: m.rotulo,
-      grupo: GRUPO_MOTIVO_META[m.grupo].rotulo,
+  const opcoesNotificacoes = useMemo<OpcaoSelecao[]>(() => {
+    const lista = configRecurso.notificacoes.filter(
+      (n) => (!grupo || n.grupo === grupo) && n.ativo,
+    );
+    return lista.map((n) => ({
+      valor: n.id,
+      rotulo: n.rotulo,
+      grupo: GRUPO_NOTIFICACAO_META[n.grupo].rotulo,
     }));
-  }, [configRecurso.motivos, grupo]);
+  }, [configRecurso.notificacoes, grupo]);
 
   const selecoesFiltros = useMemo<FiltroSelecao[]>(() => {
     const lista: FiltroSelecao[] = [
       {
         id: 'grupo',
-        rotulo: 'Tipo de pendência',
+        rotulo: 'Grupo',
         valor: grupo,
         aoMudar: (v) => {
-          definirGrupo(v as GrupoMotivoRecurso | '');
-          definirMotivo('');
+          definirGrupo(v as GrupoNotificacaoRecurso | '');
+          definirNotificacao('');
         },
         opcoes: [
-          { valor: 'cliente', rotulo: GRUPO_MOTIVO_META.cliente.rotulo },
-          { valor: 'sistema', rotulo: GRUPO_MOTIVO_META.sistema.rotulo },
+          { valor: 'cliente', rotulo: GRUPO_NOTIFICACAO_META.cliente.rotulo },
+          { valor: 'sistema', rotulo: GRUPO_NOTIFICACAO_META.sistema.rotulo },
         ],
       },
       {
-        id: 'motivo',
-        rotulo: 'Motivo',
-        valor: motivo,
-        aoMudar: definirMotivo,
-        opcoes: opcoesMotivos,
+        id: 'notificacao',
+        rotulo: 'Notificação',
+        valor: notificacao,
+        aoMudar: definirNotificacao,
+        opcoes: opcoesNotificacoes,
+      },
+      {
+        id: 'forma',
+        rotulo: 'Forma',
+        valor: forma,
+        aoMudar: (v) => definirForma(v as FormaTratamento | ''),
+        opcoes: ORDEM_FORMAS_TRATAMENTO.map((f) => ({
+          valor: f,
+          rotulo: ROTULO_FORMA_TRATAMENTO[f],
+        })),
       },
     ];
 
     if (regioes.length > 1) {
       lista.push({
         id: 'regiao',
-        rotulo: `Todas as ${config.escritorio.rotulos.unidades.toLowerCase()}`,
-        valor: regiao,
-        aoMudar: definirRegiao,
+        rotulo: 'Região',
+        valor: regiaoId,
+        aoMudar: definirRegiaoId,
         opcoes: regioes.map((u) => ({ valor: u.id, rotulo: u.nome })),
       });
     }
@@ -220,7 +289,7 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
     if (modulo === 'defeso' && ciclosDefeso.length > 0) {
       lista.push({
         id: 'ciclo',
-        rotulo: 'Todos os ciclos',
+        rotulo: 'Ciclo',
         valor: ciclo,
         aoMudar: definirCiclo,
         opcoes: ciclosDefeso.map((c) => ({ valor: c.id, rotulo: c.rotulo })),
@@ -230,23 +299,27 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
     return lista;
   }, [
     grupo,
-    motivo,
-    opcoesMotivos,
+    notificacao,
+    opcoesNotificacoes,
+    forma,
     regioes,
-    regiao,
-    config.escritorio.rotulos.unidades,
+    regiaoId,
     modulo,
     ciclosDefeso,
     ciclo,
   ]);
 
-  const temFiltro = Boolean(busca || grupo || motivo || regiao || (modulo === 'defeso' && ciclo));
+  const temFiltro = Boolean(
+    busca || grupo || notificacao || forma || regiaoId || (modulo === 'defeso' && ciclo),
+  );
 
   const abas: ItemAba[] = ORDEM_SITUACOES_RECURSO.map((s) => ({
     id: s,
     rotulo: ROTULO_ABA_SITUACAO_RECURSO[s],
     contador: contagem[s],
   }));
+
+  const mostrarEncaminhado = situacao === 'encerrado' || situacao === 'quebra';
 
   const colunas = useMemo<ColunaTabela<ItemListaRecurso>[]>(() => {
     const base: ColunaTabela<ItemListaRecurso>[] = [
@@ -286,32 +359,39 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
         ),
       },
       {
-        id: 'motivos',
-        cabecalho: 'Motivos',
+        id: 'notificacoes',
+        cabecalho: 'Notificações',
         classeCabecalho: 'hidden sm:table-cell',
         classeCelula: 'hidden sm:table-cell',
         renderizar: (item) => {
-          if (item.motivos.length === 0) {
+          if (item.notificacoes.length === 0) {
             return <span className="text-texto-suave">—</span>;
           }
-          const { visiveis, restantes } = particionarMotivosVisiveis(item.motivos, 2);
+          const { visiveis, restantes } = particionarNotificacoesVisiveis(
+            item.notificacoes,
+            2,
+          );
           return (
             <div className="flex flex-wrap items-center gap-1.5">
-              {visiveis.map((m) => (
-                <Selo key={m.id} tom={GRUPO_MOTIVO_META[m.grupo].tom} semIcone>
-                  {m.rotulo}
+              {visiveis.map((n) => (
+                <Selo
+                  key={n.id}
+                  tom={SITUACAO_NOTIFICACAO_META[n.situacao].tom}
+                  semIcone
+                >
+                  {n.rotulo}
                 </Selo>
               ))}
               {restantes.length > 0 && (
                 <Dica
-                  rotulo={`Mais ${restantes.length} motivos`}
+                  rotulo={`Mais ${restantes.length} notificações`}
                   gatilho={
                     <Selo tom="neutro" semIcone>
                       +{restantes.length}
                     </Selo>
                   }
                 >
-                  {restantes.map((m) => m.rotulo).join(' · ')}
+                  {restantes.map((n) => n.rotulo).join(' · ')}
                 </Dica>
               )}
             </div>
@@ -336,21 +416,24 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
       },
     ];
 
-    if (situacao === 'quebra') {
+    if (mostrarEncaminhado) {
       base.push({
-        id: 'encaminhado',
+        id: 'encaminhamento',
         cabecalho: 'Encaminhado',
         renderizar: (item) => {
-          if (!item.encaminhado) {
+          if (!item.encaminhamento) {
             return <span className="text-texto-suave">—</span>;
           }
           return (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-texto">
-                {ROTULO_DESTINO_ENCAMINHAMENTO[item.encaminhado.destino]}
+                {ROTULO_DESTINO_ENCAMINHAMENTO[item.encaminhamento.destino]}
               </span>
-              <Selo tom={item.encaminhado.recebido ? 'sucesso' : 'alerta'} semIcone>
-                {item.encaminhado.recebido ? 'Recebido' : 'Aguardando'}
+              <Selo
+                tom={item.encaminhamento.recebido ? 'sucesso' : 'alerta'}
+                semIcone
+              >
+                {item.encaminhamento.recebido ? 'Recebido' : 'Aguardando'}
               </Selo>
             </div>
           );
@@ -359,13 +442,16 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
     }
 
     return base;
-  }, [situacao]);
+  }, [mostrarEncaminhado]);
+
+  const temAcoesBarra =
+    (podeVerPagamentos && pagamentos.length > 0) || podeConfigurar;
 
   return (
     <div className="space-y-4">
       <CabecalhoPagina
-        titulo="Recursos"
-        trilha={['Início', 'Recursos', rotuloVertical]}
+        titulo="Recursos e acertos"
+        trilha={['Início', 'Recursos e acertos', rotuloVertical]}
         acoes={
           verticaisAtivos.length > 1 ? (
             <div className="w-44">
@@ -375,7 +461,8 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
                 aoMudar={(v) => irPara(`/recursos/${v}`)}
                 opcoes={verticaisAtivos.map((v) => ({
                   valor: v,
-                  rotulo: config.escritorio.rotulos[v] ?? ROTULO_VERTICAL_RECURSO[v],
+                  rotulo:
+                    config.escritorio.rotulos[v] ?? ROTULO_VERTICAL_RECURSO[v],
                 }))}
               />
             </div>
@@ -397,8 +484,9 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
         aoLimpar={() => {
           definirBusca('');
           definirGrupo('');
-          definirMotivo('');
-          definirRegiao('');
+          definirNotificacao('');
+          definirForma('');
+          definirRegiaoId('');
           definirCiclo('');
         }}
         selecoes={selecoesFiltros}
@@ -424,15 +512,28 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
           },
         ]}
         acoes={
-          podeConfigurar ? (
-            <Botao
-              variante="secundaria"
-              icone="settings"
-              apenasIcone
-              aria-label="Configuração"
-              title="Configuração"
-              onClick={() => irPara(`/recursos/${modulo}/configuracao`)}
-            />
+          temAcoesBarra ? (
+            <div className="flex items-center gap-2">
+              {podeVerPagamentos && pagamentos.length > 0 && (
+                <Botao
+                  variante="secundaria"
+                  icone="wallet"
+                  onClick={() => definirModalPagamentosAberto(true)}
+                >
+                  Pagamentos ({pagamentos.length})
+                </Botao>
+              )}
+              {podeConfigurar && (
+                <Botao
+                  variante="secundaria"
+                  icone="settings"
+                  apenasIcone
+                  aria-label="Configuração"
+                  title="Configuração"
+                  onClick={() => irPara(`/recursos/${modulo}/configuracao`)}
+                />
+              )}
+            </div>
           ) : undefined
         }
       />
@@ -452,8 +553,19 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
           aoMudarPagina: definirPagina,
         }}
         aoClicarLinha={(item) => irPara(`/recursos/${modulo}/${item.id}`)}
-        vazioTitulo="Nenhum recurso"
+        vazioTitulo="Nenhum caso"
         compacta
+      />
+
+      <ModalPagamentosRecursos
+        aberto={modalPagamentosAberto}
+        aoFechar={() => definirModalPagamentosAberto(false)}
+        moduloPadrao={modulo}
+        itens={pagamentos}
+        podeConfirmar={podeConfirmarApi}
+        aoConfirmado={(moduloEscolhido, recursoId) =>
+          irPara(`/recursos/${moduloEscolhido}/${recursoId}`)
+        }
       />
     </div>
   );

@@ -1,20 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   AreaTexto,
   Botao,
   CabecalhoCartao,
   Campo,
+  CampoLeitura,
   Cartao,
+  CartaoEditavel,
   CorpoCartao,
   LinhaDoTempo,
+  ListaCamposLeitura,
   Selecao,
   Selo,
   useAviso,
+  useModoEdicao,
 } from '../../../../design-system';
 import { useNavegacao } from '../../../../nucleo/navegacao';
+import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import { formatarDataIsoBr } from '../../clientes/servicos/codigosClientes';
 import {
   converterMoedaParaNumero,
+  formatarMoedaBr,
   hojeIsoLocal,
   mascararCnj,
   numeroParaCampoMoeda,
@@ -46,6 +52,23 @@ export interface PropriedadesAbaProcessoJudicial {
   aoRecarregarConfig: () => Promise<void>;
 }
 
+interface RascunhoDadosProcesso {
+  numero: string;
+  tipoAcaoId: string;
+  novoTipoRotulo: string;
+  polo: PoloJudicial;
+  parteContraria: string;
+  vara: string;
+  comarca: string;
+  tribunal: string;
+  distribuidoEm: string;
+  advogadoId: string;
+  valorCausa: string;
+  faseId: string;
+  faseDesde: string;
+  observacoes: string;
+}
+
 export function AbaProcessoJudicial({
   processo,
   configuracao,
@@ -57,107 +80,116 @@ export function AbaProcessoJudicial({
   const { irPara } = useNavegacao();
   const { notificar } = useAviso();
 
-  const [numero, definirNumero] = useState(processo.numero ?? '');
-  const [tipoAcaoId, definirTipoAcaoId] = useState(processo.tipoAcaoId);
-  const [novoTipoRotulo, definirNovoTipoRotulo] = useState('');
-  const [polo, definirPolo] = useState<PoloJudicial>(processo.polo);
-  const [parteContraria, definirParteContraria] = useState(
-    processo.parteContraria,
+  const valorSalvo = useMemo<RascunhoDadosProcesso>(
+    () => ({
+      numero: processo.numero ?? '',
+      tipoAcaoId: processo.tipoAcaoId,
+      novoTipoRotulo: '',
+      polo: processo.polo,
+      parteContraria: processo.parteContraria,
+      vara: processo.vara,
+      comarca: processo.comarca,
+      tribunal: processo.tribunal,
+      distribuidoEm: processo.distribuidoEm ?? '',
+      advogadoId: processo.advogadoId ?? '',
+      valorCausa: numeroParaCampoMoeda(processo.valorCausa),
+      faseId: processo.faseId,
+      faseDesde: processo.faseDesde,
+      observacoes: processo.observacoes,
+    }),
+    [processo],
   );
-  const [vara, definirVara] = useState(processo.vara);
-  const [comarca, definirComarca] = useState(processo.comarca);
-  const [tribunal, definirTribunal] = useState(processo.tribunal);
-  const [distribuidoEm, definirDistribuidoEm] = useState(
-    processo.distribuidoEm ?? '',
-  );
-  const [advogadoId, definirAdvogadoId] = useState(processo.advogadoId ?? '');
-  const [valorCausa, definirValorCausa] = useState(
-    numeroParaCampoMoeda(processo.valorCausa),
-  );
-  const [faseId, definirFaseId] = useState(processo.faseId);
-  const [faseDesde, definirFaseDesde] = useState(processo.faseDesde);
-  const [observacoes, definirObservacoes] = useState(processo.observacoes);
-  const [errosDados, definirErrosDados] = useState<Record<string, string>>({});
-  const [salvandoDados, definirSalvandoDados] = useState(false);
+
+  const edicao = useModoEdicao(valorSalvo);
+  const r = edicao.rascunho;
 
   const [andamentoData, definirAndamentoData] = useState(hojeIsoLocal());
   const [andamentoTexto, definirAndamentoTexto] = useState('');
   const [erroAndamento, definirErroAndamento] = useState('');
   const [salvandoAndamento, definirSalvandoAndamento] = useState(false);
 
-  useEffect(() => {
-    definirNumero(processo.numero ?? '');
-    definirTipoAcaoId(processo.tipoAcaoId);
-    definirNovoTipoRotulo('');
-    definirPolo(processo.polo);
-    definirParteContraria(processo.parteContraria);
-    definirVara(processo.vara);
-    definirComarca(processo.comarca);
-    definirTribunal(processo.tribunal);
-    definirDistribuidoEm(processo.distribuidoEm ?? '');
-    definirAdvogadoId(processo.advogadoId ?? '');
-    definirValorCausa(numeroParaCampoMoeda(processo.valorCausa));
-    definirFaseId(processo.faseId);
-    definirFaseDesde(processo.faseDesde);
-    definirObservacoes(processo.observacoes);
-    definirErrosDados({});
-  }, [processo]);
-
-  const faseAlterada = faseId !== processo.faseId;
+  const faseAlterada = r.faseId !== processo.faseId;
   const origemMeta = ORIGENS_JUDICIAL[processo.origem];
+  const advogadoNome =
+    advogados.find((a) => a.id === processo.advogadoId)?.nome ??
+    processo.advogadoNome ??
+    null;
 
   async function salvarDados() {
     const e: Record<string, string> = {};
-    const erroCnj = validarCnjOpcional(numero);
+    const erroCnj = validarCnjOpcional(r.numero);
     if (erroCnj) e.numero = erroCnj;
-    if (!tipoAcaoId) e.tipoAcaoId = 'Escolha o tipo de ação.';
-    if (tipoAcaoId === VALOR_OUTRO_TIPO_ACAO && !novoTipoRotulo.trim()) {
+    if (!r.tipoAcaoId) e.tipoAcaoId = 'Escolha o tipo de ação.';
+    if (r.tipoAcaoId === VALOR_OUTRO_TIPO_ACAO && !r.novoTipoRotulo.trim()) {
       e.tipoAcaoId = 'Informe o novo tipo de ação.';
     }
-    if (!parteContraria.trim()) e.parteContraria = 'Informe a parte contrária.';
-    if (!faseId) e.faseId = 'Escolha a fase.';
+    if (!r.parteContraria.trim()) {
+      e.parteContraria = 'Informe a parte contrária.';
+    }
+    if (!r.faseId) e.faseId = 'Escolha a fase.';
     if (Object.keys(e).length > 0) {
-      definirErrosDados(e);
+      edicao.definirErros(e);
       return;
     }
 
-    definirSalvandoDados(true);
+    edicao.definirSalvando(true);
+    edicao.definirErros({});
+    edicao.definirErroGeral(null);
     try {
       const atualizado = await servicoJudicialApi.atualizarProcesso(
         processo.id,
         {
-          numero: numero.trim() || null,
+          numero: r.numero.trim() || null,
           tipoAcaoId:
-            tipoAcaoId === VALOR_OUTRO_TIPO_ACAO ? undefined : tipoAcaoId,
+            r.tipoAcaoId === VALOR_OUTRO_TIPO_ACAO ? undefined : r.tipoAcaoId,
           tipoAcaoNovoRotulo:
-            tipoAcaoId === VALOR_OUTRO_TIPO_ACAO
-              ? novoTipoRotulo.trim()
+            r.tipoAcaoId === VALOR_OUTRO_TIPO_ACAO
+              ? r.novoTipoRotulo.trim()
               : undefined,
-          polo,
-          parteContraria: parteContraria.trim(),
-          vara,
-          comarca,
-          tribunal,
-          distribuidoEm: distribuidoEm || null,
-          advogadoId: advogadoId || null,
-          valorCausa: converterMoedaParaNumero(valorCausa),
-          faseId,
-          faseDesde: faseDesde || hojeIsoLocal(),
-          observacoes,
+          polo: r.polo,
+          parteContraria: r.parteContraria.trim(),
+          vara: r.vara,
+          comarca: r.comarca,
+          tribunal: r.tribunal,
+          distribuidoEm: r.distribuidoEm || null,
+          advogadoId: r.advogadoId || null,
+          valorCausa: converterMoedaParaNumero(r.valorCausa),
+          faseId: r.faseId,
+          faseDesde: r.faseDesde || hojeIsoLocal(),
+          observacoes: r.observacoes,
         },
       );
-      if (tipoAcaoId === VALOR_OUTRO_TIPO_ACAO) {
+      if (r.tipoAcaoId === VALOR_OUTRO_TIPO_ACAO) {
         await aoRecarregarConfig();
       }
+      edicao.concluir({
+        numero: atualizado.numero ?? '',
+        tipoAcaoId: atualizado.tipoAcaoId,
+        novoTipoRotulo: '',
+        polo: atualizado.polo,
+        parteContraria: atualizado.parteContraria,
+        vara: atualizado.vara,
+        comarca: atualizado.comarca,
+        tribunal: atualizado.tribunal,
+        distribuidoEm: atualizado.distribuidoEm ?? '',
+        advogadoId: atualizado.advogadoId ?? '',
+        valorCausa: numeroParaCampoMoeda(atualizado.valorCausa),
+        faseId: atualizado.faseId,
+        faseDesde: atualizado.faseDesde,
+        observacoes: atualizado.observacoes,
+      });
       aoAtualizar(atualizado);
       notificar({ tom: 'sucesso', titulo: 'Processo salvo' });
     } catch (err) {
-      notificar({
-        tom: 'perigo',
-        titulo: err instanceof Error ? err.message : 'Erro ao salvar processo',
-      });
+      if (err instanceof ErroApi && err.campos) {
+        edicao.definirErros(err.campos);
+      }
+      const msg =
+        err instanceof Error ? err.message : 'Erro ao salvar processo';
+      edicao.definirErroGeral(msg);
+      notificar({ tom: 'perigo', titulo: msg });
     } finally {
-      definirSalvandoDados(false);
+      edicao.definirSalvando(false);
     }
   }
 
@@ -246,172 +278,248 @@ export function AbaProcessoJudicial({
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-4">
-          <Cartao>
-            <CabecalhoCartao titulo="Dados do processo" />
-            <CorpoCartao className="space-y-4">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Campo
+          <CartaoEditavel
+            titulo="Dados do processo"
+            podeEditar={podeEditar}
+            editando={edicao.editando}
+            outroEmEdicao={edicao.outroEmEdicao}
+            mudou={edicao.mudou}
+            salvando={edicao.salvando}
+            erroGeral={edicao.erroGeral}
+            aoEditar={edicao.editar}
+            aoCancelar={edicao.cancelar}
+            aoSalvar={salvarDados}
+            leitura={
+              <ListaCamposLeitura colunas={2}>
+                <CampoLeitura
                   rotulo="Número CNJ"
-                  caixa="livre"
-                  placeholder="0000000-00.0000.0.00.0000"
-                  disabled={!podeEditar || salvandoDados}
-                  valor={numero}
-                  aoMudar={(v) => {
-                    definirNumero(mascararCnj(v));
-                    definirErrosDados((e) => ({ ...e, numero: '' }));
-                  }}
-                  erro={errosDados.numero || undefined}
-                />
-
-                <SeletorTipoAcao
-                  tipos={configuracao.tiposAcao}
-                  tipoAcaoId={tipoAcaoId}
-                  novoRotulo={novoTipoRotulo}
-                  desabilitado={!podeEditar || salvandoDados}
-                  aoMudarTipo={(v) => {
-                    definirTipoAcaoId(v);
-                    definirErrosDados((e) => ({ ...e, tipoAcaoId: '' }));
-                  }}
-                  aoMudarNovoRotulo={(v) => {
-                    definirNovoTipoRotulo(v);
-                    definirErrosDados((e) => ({ ...e, tipoAcaoId: '' }));
-                  }}
-                  erro={errosDados.tipoAcaoId || undefined}
-                />
-
-                <Selecao
-                  rotulo="Polo"
-                  obrigatorio
-                  disabled={!podeEditar || salvandoDados}
-                  valor={polo}
-                  aoMudar={(v) => definirPolo(v as PoloJudicial)}
-                  opcoes={Object.entries(POLOS_JUDICIAL).map(
-                    ([valor, rotulo]) => ({ valor, rotulo }),
-                  )}
-                />
-
-                <Campo
-                  rotulo="Parte contrária"
-                  obrigatorio
-                  caixa="livre"
-                  placeholder="INSS"
-                  disabled={!podeEditar || salvandoDados}
-                  valor={parteContraria}
-                  aoMudar={(v) => {
-                    definirParteContraria(v);
-                    definirErrosDados((e) => ({ ...e, parteContraria: '' }));
-                  }}
-                  erro={errosDados.parteContraria || undefined}
-                />
-
-                <Campo
-                  rotulo="Vara"
-                  caixa="livre"
-                  placeholder="Ex.: 2ª Vara Federal"
-                  disabled={!podeEditar || salvandoDados}
-                  valor={vara}
-                  aoMudar={definirVara}
-                />
-
-                <Campo
-                  rotulo="Comarca / Subseção"
-                  caixa="livre"
-                  placeholder="Comarca ou Subseção Judiciária"
-                  disabled={!podeEditar || salvandoDados}
-                  valor={comarca}
-                  aoMudar={definirComarca}
-                />
-
-                <Campo
-                  rotulo="Tribunal"
-                  caixa="livre"
-                  placeholder="Ex.: TRF1"
-                  disabled={!podeEditar || salvandoDados}
-                  valor={tribunal}
-                  aoMudar={definirTribunal}
-                />
-
-                <Campo
-                  rotulo="Distribuído em"
-                  tipo="data"
-                  disabled={!podeEditar || salvandoDados}
-                  valor={distribuidoEm}
-                  aoMudar={definirDistribuidoEm}
-                />
-
-                <Selecao
-                  rotulo="Advogado responsável"
-                  placeholder="Selecione"
-                  disabled={!podeEditar || salvandoDados}
-                  valor={advogadoId}
-                  aoMudar={definirAdvogadoId}
-                  opcoes={advogados.map((a) => ({ valor: a.id, rotulo: a.nome }))}
-                />
-
-                <Campo
-                  rotulo="Valor da causa"
-                  tipo="moeda"
-                  disabled={!podeEditar || salvandoDados}
-                  valor={valorCausa}
-                  aoMudar={definirValorCausa}
-                />
-
-                <Selecao
-                  rotulo="Fase"
-                  obrigatorio
-                  disabled={!podeEditar || salvandoDados}
-                  valor={faseId}
-                  aoMudar={(v) => {
-                    definirFaseId(v);
-                    if (v !== processo.faseId) {
-                      definirFaseDesde(hojeIsoLocal());
-                    } else {
-                      definirFaseDesde(processo.faseDesde);
-                    }
-                    definirErrosDados((e) => ({ ...e, faseId: '' }));
-                  }}
-                  opcoes={configuracao.fases
-                    .filter((f) => (f.ativo || f.id === faseId) && f.id)
-                    .map((f) => ({ valor: f.id!, rotulo: f.rotulo }))}
-                  erro={errosDados.faseId || undefined}
-                />
-
-                <Campo
-                  rotulo={
-                    faseAlterada ? 'Data de entrada na fase' : 'Na fase desde'
+                  valor={
+                    processo.numero ? (
+                      processo.numero
+                    ) : (
+                      <Selo tom="neutro" semIcone>
+                        A ajuizar
+                      </Selo>
+                    )
                   }
-                  tipo="data"
-                  disabled={!podeEditar || salvandoDados}
-                  valor={faseDesde}
-                  aoMudar={definirFaseDesde}
+                  tabular
+                />
+                <CampoLeitura
+                  rotulo="Tipo de ação"
+                  valor={processo.tipoAcaoRotulo}
+                />
+                <CampoLeitura
+                  rotulo="Polo"
+                  valor={POLOS_JUDICIAL[processo.polo]}
+                />
+                <CampoLeitura
+                  rotulo="Parte contrária"
+                  valor={processo.parteContraria}
+                />
+                <CampoLeitura rotulo="Vara" valor={processo.vara} />
+                <CampoLeitura
+                  rotulo="Comarca / Subseção"
+                  valor={processo.comarca}
+                />
+                <CampoLeitura rotulo="Tribunal" valor={processo.tribunal} />
+                <CampoLeitura
+                  rotulo="Distribuído em"
+                  valor={
+                    processo.distribuidoEm
+                      ? formatarDataIsoBr(processo.distribuidoEm)
+                      : null
+                  }
+                  tabular
+                />
+                <CampoLeitura
+                  rotulo="Advogado responsável"
+                  valor={advogadoNome}
+                />
+                <CampoLeitura
+                  rotulo="Valor da causa"
+                  valor={
+                    processo.valorCausa !== null
+                      ? formatarMoedaBr(processo.valorCausa)
+                      : null
+                  }
+                  tabular
+                />
+                <CampoLeitura
+                  rotulo="Fase"
+                  valor={
+                    <Selo tom="info" semIcone>
+                      {processo.faseRotulo}
+                    </Selo>
+                  }
+                />
+                <CampoLeitura
+                  rotulo="Na fase desde"
+                  valor={
+                    processo.faseDesde
+                      ? formatarDataIsoBr(processo.faseDesde)
+                      : null
+                  }
+                  tabular
+                />
+                <CampoLeitura
+                  rotulo="Observações"
+                  valor={processo.observacoes}
+                  preLinha
+                  className="sm:col-span-2"
+                />
+              </ListaCamposLeitura>
+            }
+            edicao={
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Campo
+                    rotulo="Número CNJ"
+                    caixa="livre"
+                    placeholder="0000000-00.0000.0.00.0000"
+                    disabled={edicao.salvando}
+                    valor={r.numero}
+                    aoMudar={(v) => edicao.atualizarCampo('numero', mascararCnj(v))}
+                    erro={edicao.erros.numero || undefined}
+                  />
+
+                  <SeletorTipoAcao
+                    tipos={configuracao.tiposAcao}
+                    tipoAcaoId={r.tipoAcaoId}
+                    novoRotulo={r.novoTipoRotulo}
+                    desabilitado={edicao.salvando}
+                    aoMudarTipo={(v) => edicao.atualizarCampo('tipoAcaoId', v)}
+                    aoMudarNovoRotulo={(v) => {
+                      edicao.atualizarCampo('novoTipoRotulo', v);
+                      edicao.limparErro('tipoAcaoId');
+                    }}
+                    erro={edicao.erros.tipoAcaoId || undefined}
+                  />
+
+                  <Selecao
+                    rotulo="Polo"
+                    obrigatorio
+                    disabled={edicao.salvando}
+                    valor={r.polo}
+                    aoMudar={(v) =>
+                      edicao.atualizarCampo('polo', v as PoloJudicial)
+                    }
+                    opcoes={Object.entries(POLOS_JUDICIAL).map(
+                      ([valor, rotulo]) => ({ valor, rotulo }),
+                    )}
+                  />
+
+                  <Campo
+                    rotulo="Parte contrária"
+                    obrigatorio
+                    caixa="livre"
+                    placeholder="INSS"
+                    disabled={edicao.salvando}
+                    valor={r.parteContraria}
+                    aoMudar={(v) => edicao.atualizarCampo('parteContraria', v)}
+                    erro={edicao.erros.parteContraria || undefined}
+                  />
+
+                  <Campo
+                    rotulo="Vara"
+                    caixa="livre"
+                    placeholder="Ex.: 2ª Vara Federal"
+                    disabled={edicao.salvando}
+                    valor={r.vara}
+                    aoMudar={(v) => edicao.atualizarCampo('vara', v)}
+                  />
+
+                  <Campo
+                    rotulo="Comarca / Subseção"
+                    caixa="livre"
+                    placeholder="Comarca ou Subseção Judiciária"
+                    disabled={edicao.salvando}
+                    valor={r.comarca}
+                    aoMudar={(v) => edicao.atualizarCampo('comarca', v)}
+                  />
+
+                  <Campo
+                    rotulo="Tribunal"
+                    caixa="livre"
+                    placeholder="Ex.: TRF1"
+                    disabled={edicao.salvando}
+                    valor={r.tribunal}
+                    aoMudar={(v) => edicao.atualizarCampo('tribunal', v)}
+                  />
+
+                  <Campo
+                    rotulo="Distribuído em"
+                    tipo="data"
+                    disabled={edicao.salvando}
+                    valor={r.distribuidoEm}
+                    aoMudar={(v) => edicao.atualizarCampo('distribuidoEm', v)}
+                  />
+
+                  <Selecao
+                    rotulo="Advogado responsável"
+                    placeholder="Selecione"
+                    disabled={edicao.salvando}
+                    valor={r.advogadoId}
+                    aoMudar={(v) => edicao.atualizarCampo('advogadoId', v)}
+                    opcoes={advogados.map((a) => ({
+                      valor: a.id,
+                      rotulo: a.nome,
+                    }))}
+                  />
+
+                  <Campo
+                    rotulo="Valor da causa"
+                    tipo="moeda"
+                    disabled={edicao.salvando}
+                    valor={r.valorCausa}
+                    aoMudar={(v) => edicao.atualizarCampo('valorCausa', v)}
+                  />
+
+                  <Selecao
+                    rotulo="Fase"
+                    obrigatorio
+                    disabled={edicao.salvando}
+                    valor={r.faseId}
+                    aoMudar={(v) => {
+                      edicao.atualizar((atual) => ({
+                        ...atual,
+                        faseId: v,
+                        faseDesde:
+                          v !== processo.faseId
+                            ? hojeIsoLocal()
+                            : processo.faseDesde,
+                      }));
+                      edicao.limparErro('faseId');
+                    }}
+                    opcoes={configuracao.fases
+                      .filter((f) => (f.ativo || f.id === r.faseId) && f.id)
+                      .map((f) => ({ valor: f.id!, rotulo: f.rotulo }))}
+                    erro={edicao.erros.faseId || undefined}
+                  />
+
+                  <Campo
+                    rotulo={
+                      faseAlterada ? 'Data de entrada na fase' : 'Na fase desde'
+                    }
+                    tipo="data"
+                    disabled={edicao.salvando}
+                    valor={r.faseDesde}
+                    aoMudar={(v) => edicao.atualizarCampo('faseDesde', v)}
+                  />
+                </div>
+
+                <AreaTexto
+                  rotulo="Observações"
+                  caixa="livre"
+                  linhas={3}
+                  maxCaracteres={3000}
+                  placeholder="Anotações do processo"
+                  disabled={edicao.salvando}
+                  valor={r.observacoes}
+                  aoMudar={(v) => edicao.atualizarCampo('observacoes', v)}
                 />
               </div>
-
-              <AreaTexto
-                rotulo="Observações"
-                caixa="livre"
-                linhas={3}
-                maxCaracteres={3000}
-                placeholder="Anotações do processo"
-                disabled={!podeEditar || salvandoDados}
-                valor={observacoes}
-                aoMudar={definirObservacoes}
-              />
-
-              {podeEditar && (
-                <div className="flex justify-end">
-                  <Botao
-                    variante="primaria"
-                    icone="save"
-                    carregando={salvandoDados}
-                    onClick={() => void salvarDados()}
-                  >
-                    Salvar
-                  </Botao>
-                </div>
-              )}
-            </CorpoCartao>
-          </Cartao>
+            }
+          />
 
           <Cartao>
             <CabecalhoCartao titulo="Andamentos" />

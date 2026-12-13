@@ -1,10 +1,10 @@
 import { mascararCpf } from '../../../../design-system';
-import { formatarDataIsoBr } from '../../clientes/servicos/codigosClientes';
 import type { ItemListaRecurso, ModuloRecurso, SituacaoRecurso } from '../tipos';
 import {
   ROTULO_ABA_SITUACAO_RECURSO,
   ROTULO_DESTINO_ENCAMINHAMENTO,
   ROTULO_VERTICAL_RECURSO,
+  formatarNotificacoesExportacao,
   gerarCsvExcelRecursos,
   rotuloDiasAberto,
 } from './codigosRecursos';
@@ -22,13 +22,14 @@ export function baixarExcelRecursos(
   modulo: ModuloRecurso,
   situacao: SituacaoRecurso,
 ): void {
-  const conteudo = gerarCsvExcelRecursos(itens, situacao === 'quebra');
+  const incluirEncaminhado = situacao === 'encerrado' || situacao === 'quebra';
+  const conteudo = gerarCsvExcelRecursos(itens, incluirEncaminhado);
   const blob = new Blob([conteudo], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   const data = new Date().toISOString().slice(0, 10);
   link.href = url;
-  link.download = `recursos-${modulo}-${situacao}-${data}.csv`;
+  link.download = `recursos-e-acertos-${modulo}-${situacao}-${data}.csv`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -41,33 +42,34 @@ export function imprimirPdfRecursos(
   situacao: SituacaoRecurso,
   rotuloVertical?: string,
 ): void {
-  const incluirEncaminhado = situacao === 'quebra';
-  const titulo = `Recursos — ${rotuloVertical || ROTULO_VERTICAL_RECURSO[modulo]} · ${ROTULO_ABA_SITUACAO_RECURSO[situacao]}`;
+  const incluirEncaminhado = situacao === 'encerrado' || situacao === 'quebra';
+  const titulo = `Recursos e acertos — ${rotuloVertical || ROTULO_VERTICAL_RECURSO[modulo]} · ${ROTULO_ABA_SITUACAO_RECURSO[situacao]}`;
 
   const cabecalhos = [
     'Cliente',
     'CPF',
-    'Região / Localidade',
+    'Região',
+    'Localidade',
     'Origem',
-    'Motivos',
+    'Notificações',
     'Aberto há',
     ...(incluirEncaminhado ? ['Encaminhado'] : []),
   ];
 
   const linhasHtml = itens
     .map((item) => {
-      const regiaoLocal = [item.regiao?.nome, item.localidade].filter(Boolean).join(' · ') || '—';
-      const motivos = item.motivos.map((m) => m.rotulo).join(', ') || '—';
-      const encaminhado = item.encaminhado
-        ? `${ROTULO_DESTINO_ENCAMINHAMENTO[item.encaminhado.destino]} (${item.encaminhado.recebido ? 'Recebido' : 'Aguardando'})`
+      const notificacoes = formatarNotificacoesExportacao(item.notificacoes) || '—';
+      const encaminhado = item.encaminhamento
+        ? `${ROTULO_DESTINO_ENCAMINHAMENTO[item.encaminhamento.destino]} · ${item.encaminhamento.recebido ? 'Recebido' : 'Aguardando'}`
         : '—';
       const celulas = [
         item.nome,
         mascararCpf(item.cpf),
-        regiaoLocal,
+        item.regiao?.nome || '—',
+        item.localidade || '—',
         item.origem.titulo || '—',
-        motivos,
-        `${rotuloDiasAberto(item.dias)} (${formatarDataIsoBr(item.abertoEm)})`,
+        notificacoes,
+        rotuloDiasAberto(item.dias),
         ...(incluirEncaminhado ? [encaminhado] : []),
       ];
       return `<tr>${celulas.map((c) => `<td>${escaparHtml(c)}</td>`).join('')}</tr>`;
