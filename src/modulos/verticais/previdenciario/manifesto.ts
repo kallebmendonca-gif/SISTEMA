@@ -2,6 +2,7 @@ import { lazy } from 'react';
 import type { ManifestoModulo } from '../../../nucleo/tipos';
 
 const TelaPrevidenciario = lazy(() => import('./telas/TelaPrevidenciario'));
+const TelaBeneficioPrevidenciario = lazy(() => import('./telas/TelaBeneficioPrevidenciario'));
 
 export const manifestoPrevidenciario: ManifestoModulo = {
   id: 'previdenciario',
@@ -12,15 +13,18 @@ export const manifestoPrevidenciario: ManifestoModulo = {
   dependeDe: ['clientes', 'rh'],
   permissoes: [
     { chave: 'previdenciario:beneficio:ver', rotulo: 'Consultar benefícios previdenciários' },
-    { chave: 'previdenciario:beneficio:criar', rotulo: 'Abrir novo requerimento previdenciário' },
-    { chave: 'previdenciario:beneficio:editar', rotulo: 'Atualizar exigências e status no INSS' },
-    { chave: 'previdenciario:config:editar', rotulo: 'Configurar espécies e etapas do vertical' },
+    { chave: 'previdenciario:beneficio:editar', rotulo: 'Atualizar requerimento, exigências e decisão no INSS' },
   ],
   rotas: [
     {
       caminho: '/previdenciario',
       permissao: 'previdenciario:beneficio:ver',
       componente: TelaPrevidenciario,
+    },
+    {
+      caminho: '/previdenciario/:servicoId',
+      permissao: 'previdenciario:beneficio:ver',
+      componente: TelaBeneficioPrevidenciario,
     },
   ],
   menu: () => [

@@ -4,6 +4,8 @@ import type {
   EstadoCivilCliente,
   EventoHistoricoCliente,
   NivelGov,
+  CanalCliente,
+  OrigemCliente,
   SexoCliente,
   SituacaoExpressResposta,
   SituacaoGov,
@@ -49,6 +51,7 @@ export const OPCOES_ESCOLARIDADE: ReadonlyArray<{
   valor: EscolaridadeCliente;
   rotulo: string;
 }> = [
+  { valor: 'nao_alfabetizado', rotulo: 'Não alfabetizado' },
   {
     valor: 'fund1_incompleto',
     rotulo: 'Fundamental I incompleto (1º ao 5º ano)',
@@ -67,6 +70,7 @@ export const OPCOES_ESCOLARIDADE: ReadonlyArray<{
 ];
 
 export const ROTULO_ESCOLARIDADE: Record<EscolaridadeCliente, string> = {
+  nao_alfabetizado: 'Não alfabetizado',
   fund1_incompleto: 'Fundamental I incompleto (1º ao 5º ano)',
   fund1_completo: 'Fundamental I completo',
   fund2_incompleto: 'Fundamental II incompleto (6º ao 9º ano)',
@@ -77,6 +81,30 @@ export const ROTULO_ESCOLARIDADE: Record<EscolaridadeCliente, string> = {
   superior_completo: 'Superior completo',
   outros: 'Outros',
 };
+
+export const ESTILO_ORIGEM: Record<OrigemCliente, { rotulo: string; tom: TomSemantico }> = {
+  organico_base: { rotulo: 'Orgânico · Base', tom: 'neutro' },
+  organico_prospectador: { rotulo: 'Orgânico · Prospectador', tom: 'info' },
+  digital_closer: { rotulo: 'Digital · Closer', tom: 'info' },
+};
+
+export const OPCOES_ORIGEM: ReadonlyArray<{ valor: OrigemCliente; rotulo: string }> = (
+  Object.keys(ESTILO_ORIGEM) as OrigemCliente[]
+).map((valor) => ({ valor, rotulo: ESTILO_ORIGEM[valor].rotulo }));
+
+export const ROTULO_CANAL: Record<CanalCliente, string> = {
+  app: 'APP',
+  express: 'Express',
+  sistema: 'Sistema',
+};
+
+export function normalizarOrigem(valor?: string | null): OrigemCliente {
+  return valor && valor in ESTILO_ORIGEM ? (valor as OrigemCliente) : 'organico_base';
+}
+
+export function normalizarCanal(valor?: string | null): CanalCliente {
+  return valor && valor in ROTULO_CANAL ? (valor as CanalCliente) : 'sistema';
+}
 
 export const OPCOES_NIVEL_GOV: ReadonlyArray<{
   valor: NivelGov;
@@ -294,7 +322,6 @@ const ROTULO_CAMPO_HISTORICO: Record<string, string> = {
   nome_mae: 'Nome da mãe',
   nome_pai: 'Nome do pai',
   escolaridade: 'Escolaridade',
-  alfabetizado: 'Alfabetizado',
   telefone: 'Telefone',
   telefone2: 'Telefone secundário',
   email: 'E-mail',

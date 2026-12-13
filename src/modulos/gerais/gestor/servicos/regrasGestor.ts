@@ -15,7 +15,8 @@ import {
 import type {
   EscopoPermissao,
   ManifestoModulo,
-  PerfilApi,
+  CargoApi,
+  ConfigEscritorio,
   PermissaoPerfilApi,
   UsuarioAtual,
 } from '../../../../nucleo/tipos';
@@ -28,6 +29,10 @@ export interface ItemCatalogoPermissao {
 export interface GrupoCatalogoPermissoes {
   moduloId: string;
   moduloNome: string;
+  /** a permissão que põe a seção na sidebar (a do item de menu); sem menu, a de "ver" ou a primeira */
+  chaveEntrada: string;
+  /** a seção aparece para todos: não há o que ligar ou desligar */
+  paraTodos: boolean;
   permissoes: ItemCatalogoPermissao[];
 }
 
@@ -46,12 +51,17 @@ export const ROTULO_ESCOPO_PERMISSAO: Record<EscopoPermissao, string> = {
   todas: 'Todas',
 };
 
+export const DESCRICAO_ESCOPO_PERMISSAO: Record<EscopoPermissao, string> = {
+  proprios: 'Só o que a própria pessoa cadastrou ou de que é responsável.',
+  'minhas-unidades': 'Os próprios e tudo das regiões marcadas na ficha da pessoa.',
+  todas: 'Tudo do escritório, sem filtro de região.',
+};
+
 export const OPCOES_ENTIDADE_AUDITORIA: ReadonlyArray<{
   valor: string;
   rotulo: string;
 }> = [
   { valor: 'pessoa', rotulo: 'Pessoa' },
-  { valor: 'perfil', rotulo: 'Perfil' },
   { valor: 'cargo', rotulo: 'Cargo' },
   { valor: 'regiao', rotulo: 'Região' },
   { valor: 'regime', rotulo: 'Regime' },
@@ -69,7 +79,8 @@ export const ROTULO_ACAO_AUDITORIA: Record<string, string> = {
   criar: 'Criado',
   editar: 'Alterado',
   apagar: 'Apagado',
-  editar_acesso: 'Perfis ou regiões alterados',
+  editar_acesso: 'Regiões alteradas',
+  editar_cargo: 'Cargo alterado',
   dar_acesso: 'Acesso criado',
   gerar_senha_provisoria: 'Nova senha provisória',
   trocar_senha: 'Senha criada pela pessoa',
@@ -80,23 +91,50 @@ export const ROTULO_ACAO_AUDITORIA: Record<string, string> = {
   incluir_folha: 'Incluído na folha',
   editar_folha: 'Folha corrigida',
   promocao: 'Promoção',
-  incluir_parceiro: 'Incluído como parceiro',
-  editar_parceiro: 'Parceiro alterado',
 };
 
 export function montarCatalogoPermissoes(
   manifestos: ManifestoModulo[],
+  config?: ConfigEscritorio,
 ): GrupoCatalogoPermissoes[] {
   return manifestos
     .filter((m) => Array.isArray(m.permissoes) && m.permissoes.length > 0)
-    .map((m) => ({
-      moduloId: m.id,
-      moduloNome: m.nome,
-      permissoes: m.permissoes.map((p) => ({
-        chave: p.chave,
-        rotulo: p.rotulo,
-      })),
-    }));
+    .map((m) => {
+      const chaves = m.permissoes.map((p) => p.chave);
+      const doMenu = config
+        ? m.menu(config).map((i) => i.permissao).find((c): c is string => !!c && chaves.includes(c))
+        : undefined;
+      return {
+        moduloId: m.id,
+        moduloNome: m.nome,
+        chaveEntrada: doMenu ?? chaves.find((c) => c.endsWith(':ver')) ?? chaves[0],
+        paraTodos: Boolean(m.paraTodos),
+        permissoes: m.permissoes.map((p) => ({
+          chave: p.chave,
+          rotulo: p.rotulo,
+        })),
+      };
+    });
+}
+
+/** a seção aparece na sidebar quando a permissão de entrada está marcada */
+export function secaoLigada(
+  selecionadas: Record<string, EscopoPermissao>,
+  grupo: GrupoCatalogoPermissoes,
+): boolean {
+  return Boolean(selecionadas[grupo.chaveEntrada]);
+}
+
+/** ligar marca a permissão de entrada; desligar desmarca todas as da seção */
+export function alternarSecao(
+  selecionadas: Record<string, EscopoPermissao>,
+  grupo: GrupoCatalogoPermissoes,
+  ligar: boolean,
+  escopo: EscopoPermissao,
+): Record<string, EscopoPermissao> {
+  if (ligar) return { ...selecionadas, [grupo.chaveEntrada]: selecionadas[grupo.chaveEntrada] ?? escopo };
+  const chaves = new Set(grupo.permissoes.map((p) => p.chave));
+  return Object.fromEntries(Object.entries(selecionadas).filter(([c]) => !chaves.has(c)));
 }
 
 export function montarMapaRotulosPermissoes(
@@ -116,7 +154,7 @@ export function montarMapaRotulosPermissoes(
 }
 
 export function normalizarPermissoesPerfilApi(
-  permissoes: PerfilApi['permissoes'] | undefined,
+  permissoes: CargoApi['permissoes'] | undefined,
 ): PermissaoPerfilApi[] {
   if (!Array.isArray(permissoes)) return [];
   return permissoes
@@ -137,7 +175,7 @@ export function normalizarPermissoesPerfilApi(
 }
 
 export function expandirPermissoesPerfil(
-  permissoes: PerfilApi['permissoes'] | undefined,
+  permissoes: CargoApi['permissoes'] | undefined,
   catalogo: GrupoCatalogoPermissoes[],
 ): Record<string, EscopoPermissao> {
   const normalizadas = normalizarPermissoesPerfilApi(permissoes);

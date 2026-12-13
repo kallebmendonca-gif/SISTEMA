@@ -13,6 +13,8 @@ export type { PropriedadesCabecalhoPagina } from './CabecalhoPagina';
 export { Caixa } from './Caixa';
 export type { PropriedadesCaixa } from './Caixa';
 export { Campo } from './Campo';
+export { CampoArquivo } from './CampoArquivo';
+export type { PropriedadesCampoArquivo } from './CampoArquivo';
 export type { CaixaCampo, PropriedadesCampo, TipoCampo } from './Campo';
 export {
   CampoEndereco,
@@ -30,12 +32,16 @@ export {
   CorpoCartao,
   RodapeCartao,
 } from './Cartao';
+export { Dica } from './Dica';
+export type { PropriedadesDica } from './Dica';
 export { EstadoCarregando } from './EstadoCarregando';
+export { IniciaisAnimadas } from './IniciaisAnimadas';
+export type { PropriedadesIniciaisAnimadas } from './IniciaisAnimadas';
 export type { VarianteEsqueleto } from './EstadoCarregando';
 export { EstadoErro } from './EstadoErro';
 export { EstadoVazio } from './EstadoVazio';
 export { Filtros } from './Filtros';
-export type { FiltroSelecao, PropriedadesFiltros } from './Filtros';
+export type { FiltroSelecao, OpcaoTransferencia, PropriedadesFiltros } from './Filtros';
 export { Gaveta } from './Gaveta';
 export { Grafico } from './Grafico';
 export type { PontoGrafico, SerieGrafico, TipoGrafico } from './Grafico';

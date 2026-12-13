@@ -13,13 +13,10 @@ import type {
   EventoHistoricoEquipe,
   FiltroAcessoEquipe,
   PayloadEditarPessoaEquipe,
-  PerfilApi,
-  PerfilResumoEquipe,
   PessoaEquipe,
   RegiaoApi,
   RegimeApi,
   SituacaoAcessoEquipe,
-  TipoParceiroEquipe,
 } from '../../../../nucleo/tipos';
 
 export const ESTILO_SITUACAO_ACESSO: Record<
@@ -60,19 +57,6 @@ export const ROTULO_ESTADO_CIVIL: Record<EstadoCivilEquipe, string> = {
   uniao_estavel: 'União estável',
   divorciado: 'Divorciado(a)',
   viuvo: 'Viúvo(a)',
-};
-
-export const OPCOES_TIPO_PARCEIRO: ReadonlyArray<{
-  valor: TipoParceiroEquipe;
-  rotulo: string;
-}> = [
-  { valor: 'prospectador', rotulo: 'Prospectador' },
-  { valor: 'closer', rotulo: 'Closer' },
-];
-
-export const ROTULO_TIPO_PARCEIRO: Record<TipoParceiroEquipe, string> = {
-  prospectador: 'Prospectador',
-  closer: 'Closer',
 };
 
 export const ROTULO_MOTIVO_FOLHA: Record<string, string> = {
@@ -164,8 +148,11 @@ export function filtrarCargosParaSelecao(
   todos: CargoApi[],
   idJaUsado?: string | null,
 ): CargoApi[] {
+  // só cargos da folha: os fora da folha (gestor, parceiros) não entram na folha de pagamento
   return todos.filter(
-    (c) => c.ativo !== false || (Boolean(idJaUsado) && c.id === idJaUsado),
+    (c) =>
+      c.folha !== false &&
+      (c.ativo !== false || (Boolean(idJaUsado) && c.id === idJaUsado)),
   );
 }
 
@@ -179,45 +166,10 @@ export function conjuntosIdsIguais(a: string[], b: string[]): boolean {
   return true;
 }
 
-export function calcularPerfisSugeridosDoCargo(
-  perfisDoCargo: PerfilResumoEquipe[] | undefined,
-  perfisDisponiveis: PerfilApi[],
-): string[] {
-  if (!Array.isArray(perfisDoCargo) || perfisDoCargo.length === 0) return [];
-  const mapaDisponiveis = new Map(perfisDisponiveis.map((p) => [p.id, p]));
-  const sugeridos: string[] = [];
-  const vistos = new Set<string>();
-  for (const perfilCargo of perfisDoCargo) {
-    if (vistos.has(perfilCargo.id)) continue;
-    const catalogo = mapaDisponiveis.get(perfilCargo.id);
-    if (!catalogo || catalogo.pode_dar === false) continue;
-    vistos.add(perfilCargo.id);
-    sugeridos.push(perfilCargo.id);
-  }
-  return sugeridos;
-}
-
-export function perfisDiferemDoCargo(
-  perfisAtuaisIds: string[],
-  perfisDoCargo: PerfilResumoEquipe[] | undefined,
-): boolean {
-  if (!Array.isArray(perfisDoCargo) || perfisDoCargo.length === 0) return false;
-  return !conjuntosIdsIguais(
-    perfisAtuaisIds,
-    perfisDoCargo.map((p) => p.id),
-  );
-}
-
-export function pessoaTemPerfilSuperior(
-  pessoa: PessoaEquipe,
-  perfisCatalogo: PerfilApi[],
-): boolean {
-  if (pessoa.perfis.some((p) => p.podeDar === false)) {
-    return true;
-  }
-  if (perfisCatalogo.length === 0) return false;
-  const mapaPodeDar = new Map(perfisCatalogo.map((p) => [p.id, p.pode_dar]));
-  return pessoa.perfis.some((p) => mapaPodeDar.get(p.id) === false);
+/** a pessoa tem um cargo acima de quem está vendo (ex.: Gestor): ninguém de nível menor mexe nela */
+export function pessoaTemCargoSuperior(pessoa: PessoaEquipe, cargos: CargoApi[]): boolean {
+  if (!pessoa.cargoId) return false;
+  return cargos.find((c) => c.id === pessoa.cargoId)?.pode_dar === false;
 }
 
 export function montarUrlWhatsAppAcesso(opcoes: {
@@ -421,7 +373,6 @@ const ROTULO_CAMPO_HISTORICO: Record<string, string> = {
   endereco: 'Endereço',
   chave_pix: 'Chave Pix',
   observacoes: 'Observações',
-  perfis: 'Perfis',
   regioes: 'Regiões',
   ativo: 'Situação',
   acesso: 'Acesso',
@@ -467,9 +418,6 @@ function formatarValorHistorico(campo: string, valor: unknown): string {
   if (!texto) return '—';
   if (campo === 'estado_civil' && texto in ROTULO_ESTADO_CIVIL) {
     return ROTULO_ESTADO_CIVIL[texto as EstadoCivilEquipe];
-  }
-  if (campo === 'tipo' && texto in ROTULO_TIPO_PARCEIRO) {
-    return ROTULO_TIPO_PARCEIRO[texto as TipoParceiroEquipe];
   }
   if (CAMPOS_DATA_HISTORICO.has(campo) && /^\d{4}-\d{2}-\d{2}/.test(texto)) {
     return formatarDataBr(texto);
@@ -552,8 +500,9 @@ const META_ACAO_HISTORICO: Record<
 > = {
   criar: { titulo: 'Cadastrado', icone: 'user-check', tom: 'sucesso' },
   editar: { titulo: 'Dados alterados', icone: 'edit', tom: 'info' },
+  editar_cargo: { titulo: 'Cargo alterado', icone: 'briefcase', tom: 'info' },
   editar_acesso: {
-    titulo: 'Perfis ou regiões alterados',
+    titulo: 'Regiões alteradas',
     icone: 'shield',
     tom: 'info',
   },
@@ -593,16 +542,6 @@ const META_ACAO_HISTORICO: Record<
     icone: 'trending-up',
     tom: 'sucesso',
   },
-  incluir_parceiro: {
-    titulo: 'Incluído como parceiro',
-    icone: 'handshake',
-    tom: 'sucesso',
-  },
-  editar_parceiro: {
-    titulo: 'Parceiro alterado',
-    icone: 'handshake',
-    tom: 'info',
-  },
 };
 
 const ACOES_COM_DIFF = new Set([
@@ -610,7 +549,7 @@ const ACOES_COM_DIFF = new Set([
   'editar_acesso',
   'editar_folha',
   'promocao',
-  'editar_parceiro',
+  'editar_cargo',
 ]);
 
 export function formatarEventoHistoricoEquipe(

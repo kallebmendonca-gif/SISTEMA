@@ -18,11 +18,54 @@ export interface CicloDefesoConfig {
   campanha: ConfiguracaoCampanhaDefeso | null;
   campos: string[];
   itemDeMenuProprio: boolean;
+  /** Metade = valor por parcela (taxas embutidas); Aditivo/Manutenção = valor na 1ª parcela ou dividido */
+  honorarios?: HonorariosCiclo;
+}
+
+export interface HonorariosCiclo {
+  metade: number | null;
+  manutencao: number | null;
+  manutencaoCobranca: 'primeira' | 'dividir';
+}
+
+/** atraso das parcelas: prazo depois do recebimento, multa e juros ao mês (do gestor) */
+export interface ConfiguracaoCobranca {
+  prazoHoras: number;
+  multa: number;
+  jurosMes: number;
 }
 
 export interface ConfiguracaoDefeso {
   menuUnificado: boolean;
   ciclos: CicloDefesoConfig[];
+  /** o ciclo que recebe os clientes novos */
+  cicloEntrada: string | null;
+  /** portarias que a base escolhe ao colocar o cliente no ciclo */
+  portarias: PortariaDefeso[];
+}
+
+/** início e fim do defeso em DD/MM; fim antes do início (atravessa o ano) = biênio */
+export interface PortariaDefeso {
+  id: string;
+  numero: string;
+  agua: 'doce' | 'salgada';
+  inicio: string | null;
+  fim: string | null;
+  ativa: boolean;
+  /** períodos do 1º recebimento cadastrados: "2028" ou "2028-2029" */
+  periodos: string[];
+  parcelas: number | null;
+}
+
+export interface OpcaoConfig {
+  id: string;
+  rotulo: string;
+}
+
+/** listas do Previdenciário: o que a base escolhe ao abrir o serviço */
+export interface ConfiguracaoPrevidenciario {
+  beneficios: OpcaoConfig[];
+  categorias: OpcaoConfig[];
 }
 
 export interface SecaoMenuConfig {
@@ -50,4 +93,22 @@ export interface ConfigEscritorio {
   casca: ConfiguracaoCasca;
   unidades: Unidade[];
   defeso: ConfiguracaoDefeso;
+  previdenciario: ConfiguracaoPrevidenciario;
+  closer: ConfiguracaoCloser;
+  cobranca: ConfiguracaoCobranca;
+}
+
+/** setor que o produto vendido pelo closer abre */
+export type SetorProduto = 'defeso' | 'previdenciario' | 'judicial' | 'recursos';
+
+export interface ProdutoCloser {
+  id: string;
+  nome: string;
+  valor: number;
+  setor: SetorProduto;
+  ativo: boolean;
+}
+
+export interface ConfiguracaoCloser {
+  produtos: ProdutoCloser[];
 }

@@ -27,6 +27,8 @@ interface ValorContextoConfiguracao {
   definirModo: (modo: ModoTema) => void;
 }
 
+const numeroPositivo = (v: unknown, padrao: number) => (typeof v === 'number' && v >= 0 ? v : padrao);
+
 const ContextoConfiguracao = createContext<ValorContextoConfiguracao | null>(
   null,
 );
@@ -34,6 +36,7 @@ const ContextoConfiguracao = createContext<ValorContextoConfiguracao | null>(
 const MODULOS_PADRAO = [
   'regras',
   'clientes',
+  'controladoria',
   'rh',
   'recursos',
   'judicial',
@@ -120,7 +123,15 @@ function montarConfiguracaoDeApi(
     bruto.rotulos
   ) as Record<string, string> | undefined;
 
-  const defesoBruto = bruto.defeso as ConfigEscritorio['defeso'] | undefined;
+  const defesoBruto = bruto.defeso as Partial<ConfigEscritorio['defeso']> | undefined;
+  const prevBruto = bruto.previdenciario as Partial<ConfigEscritorio['previdenciario']> | undefined;
+  const cobrancaBruto = bruto.cobranca as Record<string, unknown> | undefined;
+  const closerBruto = bruto.closer as { produtos?: Array<Record<string, unknown>> } | undefined;
+  const SETORES = ['defeso', 'previdenciario', 'judicial', 'recursos'];
+  const opcoes = (v: unknown) =>
+    Array.isArray(v)
+      ? v.filter((o): o is { id: string; rotulo: string } => typeof o?.id === 'string' && typeof o?.rotulo === 'string')
+      : [];
 
   const escritorioId = escritorio?.id ?? temaBase.id;
   const tipoUnidade = rotulosBrutos?.unidade ?? 'Região';
@@ -154,7 +165,55 @@ function montarConfiguracaoDeApi(
     unidades,
     defeso: {
       menuUnificado: Boolean(defesoBruto?.menuUnificado),
-      ciclos: Array.isArray(defesoBruto?.ciclos) ? defesoBruto.ciclos : [],
+      ciclos: Array.isArray(defesoBruto?.ciclos)
+        ? defesoBruto.ciclos.map((c) => {
+            const h = (c as { honorarios?: Record<string, unknown> }).honorarios ?? {};
+            const num = (v: unknown) => (typeof v === 'number' && v > 0 ? v : null);
+            return {
+              ...c,
+              honorarios: {
+                metade: num(h.metade),
+                manutencao: num(h.manutencao),
+                manutencaoCobranca: h.manutencao_cobranca === 'dividir' ? ('dividir' as const) : ('primeira' as const),
+              },
+            };
+          })
+        : [],
+      cicloEntrada: typeof defesoBruto?.cicloEntrada === 'string' ? defesoBruto.cicloEntrada : null,
+      portarias: Array.isArray(defesoBruto?.portarias)
+        ? defesoBruto.portarias
+            .filter((p) => typeof p?.id === 'string')
+            .map((p) => ({
+              id: p.id,
+              numero: typeof p.numero === 'string' ? p.numero : p.id,
+              agua: p.agua === 'salgada' ? ('salgada' as const) : ('doce' as const),
+              inicio: typeof p.inicio === 'string' ? p.inicio : null,
+              fim: typeof p.fim === 'string' ? p.fim : null,
+              ativa: p.ativa !== false,
+              periodos: Array.isArray(p.periodos) ? p.periodos.filter((x) => typeof x === 'string') : [],
+              parcelas: typeof p.parcelas === 'number' && p.parcelas > 0 ? p.parcelas : null,
+            }))
+        : [],
+    },
+    previdenciario: {
+      beneficios: opcoes(prevBruto?.beneficios),
+      categorias: opcoes(prevBruto?.categorias),
+    },
+    cobranca: {
+      prazoHoras: numeroPositivo(cobrancaBruto?.prazoHoras, 48),
+      multa: numeroPositivo(cobrancaBruto?.multa, 2),
+      jurosMes: numeroPositivo(cobrancaBruto?.jurosMes, 1),
+    },
+    closer: {
+      produtos: (Array.isArray(closerBruto?.produtos) ? closerBruto.produtos : [])
+        .filter((p) => typeof p?.id === 'string' && typeof p?.nome === 'string' && SETORES.includes(String(p?.setor)))
+        .map((p) => ({
+          id: String(p.id),
+          nome: String(p.nome),
+          valor: Number(p.valor) || 0,
+          setor: p.setor as ConfigEscritorio['closer']['produtos'][number]['setor'],
+          ativo: p.ativo !== false,
+        })),
     },
   };
 

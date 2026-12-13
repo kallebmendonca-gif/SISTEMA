@@ -8,7 +8,6 @@ import {
   EstadoCarregando,
   EstadoErro,
   EstadoVazio,
-  Icone,
   LinhaDoTempo,
   Modal,
   ModeloFicha,
@@ -16,17 +15,18 @@ import {
   Selo,
   useAviso,
 } from '../../../../design-system';
-import type { TomSemantico } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao, useParametrosRota } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
   ESTILO_NIVEL_GOV,
+  ESTILO_ORIGEM,
   ESTILO_PENDENCIA,
   ESTILO_SITUACAO_GOV,
   OPCOES_NIVEL_GOV,
   OPCOES_SITUACAO_GOV,
+  ROTULO_CANAL,
   formatarDataHoraBr,
   formatarDataIsoBr,
   formatarMoedaSimples,
@@ -35,26 +35,30 @@ import {
   rotuloSexo,
 } from '../servicos/codigosClientes';
 import { useFichaCliente } from '../servicos/useClientes';
+import { Acervo } from '../componentes/Acervo';
+import { ListaServicos } from '../componentes/ListaServicos';
+import { ModalNovoServico } from '../componentes/ModalNovoServico';
+import { SITUACOES_DEFESO } from '../../../verticais/defeso/servicos/codigosDefeso';
 import type { NivelGov, SituacaoGov } from '../tipos';
 
 const TEMPO_OCULTAR_SENHA_MS = 30_000;
 
-const ESTILO_MODULO: Record<string, { icone: string; tom: TomSemantico }> = {
-  defeso: { icone: 'waves', tom: 'marca' },
-  previdenciario: { icone: 'scale', tom: 'info' },
-  recursos: { icone: 'file-check', tom: 'alerta' },
-  judicial: { icone: 'gavel', tom: 'info' },
-  closer: { icone: 'handshake', tom: 'neutro' },
+const ROTULOS_SITUACAO: Record<string, Record<string, string>> = {
+  defeso: Object.fromEntries(Object.entries(SITUACOES_DEFESO).map(([k, v]) => [k, v.rotulo])),
+  previdenciario: { em_preparacao: 'Em preparação' },
 };
+
 
 export default function TelaFichaCliente() {
   const { config } = useConfiguracao();
-  const { irPara } = useNavegacao();
+  const { irPara, buscaAtual } = useNavegacao();
   const { clienteId } = useParametrosRota<{ clienteId: string }>();
   const { notificar } = useAviso();
 
   const permissaoEditar = usePermissao('clientes:cliente:editar');
   const permissaoVerSenha = usePermissao('clientes:senhagov:ver');
+  const permissaoVerEquipe = usePermissao('rh:equipe:ver');
+  const permissaoAbrirServico = usePermissao('clientes:cliente:criar');
 
   const {
     cliente,
@@ -66,7 +70,16 @@ export default function TelaFichaCliente() {
     atualizarSenhaGov,
   } = useFichaCliente(clienteId);
 
-  const [abaAtiva, definirAbaAtiva] = useState('dados');
+  const abaPedida = new URLSearchParams(buscaAtual).get('aba');
+  const [abaAtiva, definirAbaAtiva] = useState(
+    abaPedida && ['dados', 'servicos', 'acervo', 'historico'].includes(abaPedida) ? abaPedida : 'dados',
+  );
+  const [modalServicoAberto, definirModalServicoAberto] = useState(false);
+
+  function fecharModalServico() {
+    definirModalServicoAberto(false);
+  }
+  const [subpastaAcervo, definirSubpastaAcervo] = useState<string | null>(null);
   const [senhaVisivel, definirSenhaVisivel] = useState<string | null>(null);
   const [revelandoSenha, definirRevelandoSenha] = useState(false);
 
@@ -236,7 +249,12 @@ export default function TelaFichaCliente() {
           </Selo>
           <Selo tom={estNivelGov.tom}>gov.br {estNivelGov.rotulo}</Selo>
           <Selo tom={estSitGov.tom}>{estSitGov.rotulo}</Selo>
-          {cliente.pendencias.map((p) => {
+          {(cliente.saldoRemanescente ?? 0) > 0 && (
+            <Selo tom="alerta" icone="wallet">
+              Saldo {formatarMoedaSimples(cliente.saldoRemanescente)}
+            </Selo>
+          )}
+          {cliente.pendencias.filter((p) => p !== 'saldo_devedor').map((p) => {
             const cfg = ESTILO_PENDENCIA[p];
             return (
               <Selo key={p} tom={cfg.tom} icone={cfg.icone}>
@@ -269,6 +287,7 @@ export default function TelaFichaCliente() {
             icone: 'briefcase',
             contador: servicos.length,
           },
+          { id: 'acervo', rotulo: 'Acervo', icone: 'folder' },
           {
             id: 'historico',
             rotulo: 'Histórico',
@@ -313,16 +332,6 @@ export default function TelaFichaCliente() {
                   <CampoDado
                     rotulo="Escolaridade"
                     valor={rotuloEscolaridade(cliente.escolaridade)}
-                  />
-                  <CampoDado
-                    rotulo="Alfabetizado"
-                    valor={
-                      cliente.alfabetizado === undefined
-                        ? undefined
-                        : cliente.alfabetizado
-                          ? 'Sim'
-                          : 'Não'
-                    }
                   />
                 </dl>
               </CorpoCartao>
@@ -410,9 +419,27 @@ export default function TelaFichaCliente() {
                       )}
                     </dd>
                   </div>
-                  {textoIndicacao && (
-                    <CampoDado rotulo="Indicação" valor={textoIndicacao} />
-                  )}
+                  <div>
+                    <dt className="text-xs text-texto-suave">Origem</dt>
+                    <dd className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-texto">
+                      <Selo tom={ESTILO_ORIGEM[cliente.origem].tom}>
+                        {ESTILO_ORIGEM[cliente.origem].rotulo}
+                      </Selo>
+                      {cliente.indicadoPorNome &&
+                        (permissaoVerEquipe && cliente.indicadoPorId ? (
+                          <button
+                            type="button"
+                            className="text-marca hover:underline"
+                            onClick={() => irPara(`/rh/equipe/${cliente.indicadoPorId}`)}
+                          >
+                            · {cliente.indicadoPorNome}
+                          </button>
+                        ) : (
+                          <span>· {cliente.indicadoPorNome}</span>
+                        ))}
+                    </dd>
+                  </div>
+                  <CampoDado rotulo="Canal" valor={ROTULO_CANAL[cliente.canal]} />
                   <CampoDado
                     rotulo="Cadastrado em"
                     valor={formatarDataIsoBr(cliente.criadoEm)}
@@ -493,59 +520,32 @@ export default function TelaFichaCliente() {
         </div>
       )}
 
-      {abaAtiva === 'servicos' &&
-        (servicos.length === 0 ? (
-          <EstadoVazio
-            icone="briefcase"
-            titulo="Nenhum serviço aberto para este cliente."
-          />
-        ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {servicos.map((serv) => {
-              const estilo = ESTILO_MODULO[serv.modulo.toLowerCase()] ?? {
-                icone: 'briefcase',
-                tom: 'neutro' as TomSemantico,
-              };
-              return (
-                <Cartao key={serv.id}>
-                  <CorpoCartao>
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-2.5 min-w-0">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-padrao bg-superficie-elevada text-texto-suave">
-                          <Icone nome={estilo.icone} tamanho={16} />
-                        </div>
-                        <div className="min-w-0 space-y-0.5">
-                          <p className="text-sm font-medium text-texto truncate">
-                            {serv.titulo}
-                          </p>
-                          <p className="text-xs text-texto-suave capitalize">
-                            {serv.tipo || serv.modulo}
-                          </p>
-                          {serv.abertoEm && (
-                            <p className="text-xs text-texto-suave tabular-nums">
-                              Aberto em {formatarDataIsoBr(serv.abertoEm)}
-                              {serv.encerradoEm
-                                ? ` · Encerrado em ${formatarDataIsoBr(serv.encerradoEm)}`
-                                : ''}
-                            </p>
-                          )}
-                          {typeof serv.saldoRemanescente === 'number' &&
-                            serv.saldoRemanescente > 0 && (
-                              <p className="text-xs font-medium text-alerta tabular-nums">
-                                Saldo remanescente:{' '}
-                                {formatarMoedaSimples(serv.saldoRemanescente)}
-                              </p>
-                            )}
-                        </div>
-                      </div>
-                      <Selo tom={estilo.tom}>{serv.situacao}</Selo>
-                    </div>
-                  </CorpoCartao>
-                </Cartao>
-              );
-            })}
-          </div>
-        ))}
+      {abaAtiva === 'servicos' && permissaoAbrirServico && (
+        <div className="flex justify-end">
+          <Botao tamanho="sm" icone="plus" onClick={() => definirModalServicoAberto(true)}>
+            Novo serviço
+          </Botao>
+        </div>
+      )}
+
+      {abaAtiva === 'servicos' && (
+        <ListaServicos
+          servicos={servicos}
+          rotulosSituacao={ROTULOS_SITUACAO}
+          aoVerArquivos={(sub) => {
+            definirSubpastaAcervo(sub);
+            definirAbaAtiva('acervo');
+          }}
+        />
+      )}
+
+      {abaAtiva === 'acervo' && (
+        <Acervo
+          origem={{ tipo: 'cliente', id: cliente.id }}
+          subpasta={subpastaAcervo}
+          aoLimparSubpasta={() => definirSubpastaAcervo(null)}
+        />
+      )}
 
       {abaAtiva === 'historico' &&
         (historico.length === 0 ? (
@@ -567,6 +567,18 @@ export default function TelaFichaCliente() {
             </CorpoCartao>
           </Cartao>
         ))}
+
+      {permissaoAbrirServico && (
+        <ModalNovoServico
+          aberto={modalServicoAberto}
+          clienteId={cliente.id}
+          aoFechar={fecharModalServico}
+          aoEnviar={() => {
+            fecharModalServico();
+            notificar({ tom: 'sucesso', titulo: 'Enviado para validação' });
+          }}
+        />
+      )}
 
       <Modal
         aberto={modalSenhaAberto}

@@ -63,7 +63,7 @@ export default function TelaEquipe() {
         classeCelula: 'px-2.5 max-w-[165px]',
         renderizar: (p) => {
           const mostrarFolha = Boolean(p.naFolha);
-          const mostrarParceiro = Boolean(p.parceiroTipo && p.parceiroAtivo);
+          const mostrarParceiro = p.cargoNaFolha === false;
           return (
             <div className="flex flex-col gap-1 min-w-0">
               <span
@@ -81,7 +81,7 @@ export default function TelaEquipe() {
                   )}
                   {mostrarParceiro && (
                     <Selo tom="info" semIcone>
-                      Parceiro
+                      Fora da folha
                     </Selo>
                   )}
                 </div>
@@ -111,23 +111,6 @@ export default function TelaEquipe() {
             {p.telefone || '—'}
           </span>
         ),
-      },
-      {
-        id: 'perfis',
-        cabecalho: 'Perfis',
-        classeCabecalho: 'px-2',
-        classeCelula: 'px-2 max-w-[130px]',
-        renderizar: (p) => {
-          if (p.perfis.length === 0) {
-            return <span className="text-xs text-texto-suave">—</span>;
-          }
-          const nomes = p.perfis.map((item) => item.nome).join(', ');
-          return (
-            <span className="block text-xs text-texto truncate" title={nomes}>
-              {nomes}
-            </span>
-          );
-        },
       },
       {
         id: 'regioes',
@@ -176,27 +159,16 @@ export default function TelaEquipe() {
     <ModeloLista
       titulo="Equipe"
       trilha={['Início', 'RH']}
-      acoes={
-        <SePode permissao="rh:equipe:editar">
-          <Botao
-            variante="primaria"
-            icone="plus"
-            onClick={() => definirModalNovaAberto(true)}
-          >
-            Nova pessoa
-          </Botao>
-        </SePode>
-      }
     >
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="text-sm text-texto-suave tabular-nums">
-            {pessoas.length}{' '}
-            {pessoas.length === 1 ? 'pessoa' : 'pessoas'}
-          </span>
-        </div>
-
         <Filtros
+          acoes={
+            <SePode permissao="rh:equipe:editar">
+              <Botao variante="primaria" icone="plus" onClick={() => definirModalNovaAberto(true)}>
+                Nova pessoa
+              </Botao>
+            </SePode>
+          }
           busca={busca}
           aoMudarBusca={definirBusca}
           placeholderBusca="Nome, e-mail ou CPF"
@@ -210,6 +182,7 @@ export default function TelaEquipe() {
               id: 'filtro-acesso-equipe',
               rotulo: 'Acesso',
               valor: acesso,
+              padrao: 'todos',
               aoMudar: (v) =>
                 definirAcesso((v || 'todos') as FiltroAcessoEquipe),
               opcoes: OPCOES_FILTRO_ACESSO.map((o) => ({

@@ -29,7 +29,7 @@ export function gerarMenuPorManifestos(
 ): ItemMenu[] {
   const itens: ItemMenu[] = [];
   for (const modulo of obterModulosAtivos(manifestos, config)) {
-    if (!usuarioTemAlgumaPermissaoNoModulo(usuario, modulo.id)) continue;
+    if (!modulo.paraTodos && !usuarioTemAlgumaPermissaoNoModulo(usuario, modulo.id)) continue;
     for (const item of modulo.menu(config)) {
       if (item.permissao && !usuarioTemPermissao(usuario, item.permissao)) {
         continue;

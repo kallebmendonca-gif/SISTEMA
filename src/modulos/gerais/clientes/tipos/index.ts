@@ -12,6 +12,7 @@ export type EstadoCivilCliente =
   | 'viuvo';
 
 export type EscolaridadeCliente =
+  | 'nao_alfabetizado'
   | 'fund1_incompleto'
   | 'fund1_completo'
   | 'fund2_incompleto'
@@ -38,6 +39,11 @@ export type TipoPendenciaCliente =
 
 export type FiltroPendenciaCliente = '' | 'qualquer' | TipoPendenciaCliente;
 
+import type { OrigemCliente } from '../../../../nucleo/tipos';
+export type { OrigemCliente };
+
+export type CanalCliente = 'app' | 'express' | 'sistema';
+
 export interface Localidade {
   id: string;
   nome: string;
@@ -63,14 +69,22 @@ export interface DadosSenhaGov {
   atualizadaEm?: string;
 }
 
+export type TomServico = 'neutro' | 'info' | 'sucesso' | 'alerta' | 'perigo';
+
+/** Serviço do cliente: o mesmo formato para todos os módulos (Defeso, Previdenciário…). */
 export interface ServicoClienteApiItem {
   id: string;
   modulo: string;
   tipo?: string;
+  chave?: string;
   titulo: string;
   situacao: string;
+  tom: TomServico;
+  setor?: string | null;
+  subpasta?: string | null;
   saldoRemanescente?: number;
   abertoEm?: string;
+  atualizadoEm?: string;
   encerradoEm?: string | null;
 }
 
@@ -99,7 +113,6 @@ export interface Cliente {
   naturalidade?: string;
   nomeMae?: string;
   nomePai?: string;
-  alfabetizado?: boolean;
   escolaridade?: EscolaridadeCliente;
   telefone: string;
   telefone2?: string;
@@ -119,6 +132,9 @@ export interface Cliente {
   historico?: EventoHistoricoCliente[];
   podeEditar?: boolean;
   podeVerSenha?: boolean;
+  origem: OrigemCliente;
+  canal: CanalCliente;
+  indicadoPorId?: string;
   indicadoPorNome?: string;
   indicadoEm?: string;
   obs?: string;
@@ -136,7 +152,6 @@ export interface DadosFormularioCliente {
   naturalidade?: string;
   nomeMae?: string;
   nomePai?: string;
-  alfabetizado: boolean;
   escolaridade?: EscolaridadeCliente;
   telefone: string;
   telefone2?: string;
@@ -234,10 +249,33 @@ export interface FiltrosExpressRespostas {
   busca?: string;
 }
 
-export interface ItemChecklistApp {
+export type SituacaoItemValidacao = 'pendente' | 'aprovado' | 'reprovado';
+
+/** Item da lista de validação do módulo (o gestor cadastra). `documentos`: o que ele confere no acervo. */
+export interface ItemListaValidacao {
   id: string;
   rotulo: string;
-  marcado: boolean;
+  documentos: string[];
+}
+
+export interface ItemChecklistApp extends ItemListaValidacao {
+  situacao: SituacaoItemValidacao;
+  motivo: string | null;
+}
+
+export type ModuloValidacao = 'defeso' | 'previdenciario';
+
+export interface ListaValidacao {
+  itens: ItemListaValidacao[];
+  /** documentos que o APP envia (o item pode apontar para eles no acervo) */
+  documentos: string[];
+}
+
+/** o que vai para a API: só os itens que não estão pendentes */
+export interface MarcacaoChecklist {
+  id: string;
+  situacao: Exclude<SituacaoItemValidacao, 'pendente'>;
+  motivo?: string;
 }
 
 export interface ArquivoFinalCadastroApp {
@@ -257,6 +295,10 @@ export interface VersaoAnteriorCadastroApp {
 export interface CadastroApp {
   id: string;
   escritorioId: string;
+  /** app, base, ficha (Novo serviço) ou closer */
+  origem: OrigemEntrada;
+  /** o serviço pedido; o do APP chega vazio e quem valida completa */
+  servico?: NovoServicoCliente | null;
   registroApp?: string;
   versao: number;
   recebidoEm: string;
@@ -279,7 +321,6 @@ export interface CadastroApp {
   nomeMae?: string;
   nomePai?: string;
   escolaridade?: EscolaridadeCliente;
-  alfabetizado?: boolean;
   telefone: string;
   telefone2?: string;
   email?: string;
@@ -291,7 +332,7 @@ export interface CadastroApp {
   pastaFinal?: string | null;
   qtdArquivos?: number;
   arquivosFinais?: ArquivoFinalCadastroApp[];
-  checklistModelo?: string[];
+  checklistModelo?: ItemListaValidacao[];
   checklist: ItemChecklistApp[];
   analisadoEm?: string | null;
   analisadoPorNome?: string | null;
@@ -303,18 +344,11 @@ export interface ContagemCadastrosApp {
   devolvido: number;
 }
 
-export interface ResultadoAprovacaoLote {
-  aprovados: Array<{ id: string; clienteId: string }>;
-  recusados: Array<{ id: string; codigo: string; mensagem: string }>;
-}
-
 export interface ConfiguracaoClientesApi {
-  checklistApp: string[];
   reservaExpressDias: number;
 }
 
 export interface PayloadSalvarConfiguracaoClientes {
-  checklistApp?: string[];
   reservaExpressDias?: number;
 }
 
@@ -326,6 +360,8 @@ export interface FiltrosClientes {
   nivelGov?: NivelGov | '';
   situacaoGov?: SituacaoGov | '';
   pendencia?: FiltroPendenciaCliente;
+  origem?: OrigemCliente | '';
+  indicadoPor?: string;
   pagina?: number;
   porPagina?: number;
 }
@@ -336,10 +372,80 @@ export interface FiltrosCadastroApp {
   enviadoPor?: string;
 }
 
+/** De onde vem a autorização de leitura do acervo. */
+export type OrigemAcervo = { tipo: 'cadastro' | 'cliente'; id: string };
+
+/** a situação do RGP ao entrar no Defeso: ativo e em rascunho levam tipo e data */
+export type RgpServico = { situacao: string; tipo?: string; data?: string };
+
+export type NovoServicoCliente =
+  | { modulo: 'defeso'; tipo_cliente: 'metade' | 'manutencao'; portaria: string; primeiro_recebimento: string; rgp: RgpServico }
+  | { modulo: 'previdenciario'; beneficio: string; categoria: string; provas: string }
+  /** vendido pelo closer: o setor recebe e define o resto */
+  | { modulo: 'judicial' }
+  | { modulo: 'recursos' };
+
+/** Autorização da API para ler UMA pasta direto no servidor de arquivos (vale 1 hora). */
+export interface AcessoAcervo {
+  pasta: string;
+  listaUrl: string;
+  arquivoUrl: string;
+  token: string;
+  expiraEm: string;
+}
+
+export interface ArquivoAcervo {
+  caminho: string;
+  nome: string;
+  subpasta: string;
+  tamanho: number;
+  modificado: string;
+  tipo: string;
+}
+
+export interface ListaAcervo {
+  pasta: string;
+  existe: boolean;
+  arquivos: ArquivoAcervo[];
+  cortado: boolean;
+}
+
 export interface RespostaCep {
   cep: string;
   logradouro: string;
   bairro: string;
   cidade: string;
   uf: string;
+}
+
+/** de onde veio o cadastro que está na fila de validação */
+export type OrigemEntrada = 'app' | 'base' | 'ficha' | 'closer';
+
+/** os documentos que vão para a pasta do cliente (os mesmos do APP) */
+export type DocumentoEntrada = 'identificacao' | 'video_aceite' | 'contrato' | 'foto';
+export type TipoIdentificacao = 'rg' | 'cin' | 'cnh';
+
+export interface ArquivoEntrada {
+  documento: DocumentoEntrada;
+  tipoIdentificacao?: TipoIdentificacao;
+  arquivo: File;
+}
+
+/** o que o closer informa da venda */
+export interface VendaEntrada {
+  produto: string;
+  origemLead: string;
+  assinadoEm: string;
+  viaIa: boolean;
+  observacoes: string;
+}
+
+/** cadastro novo (base ou closer) ou serviço novo de quem já é cliente (ficha) */
+export interface NovaEntrada {
+  origem: 'base' | 'ficha' | 'closer';
+  cliente?: DadosFormularioCliente;
+  clienteId?: string;
+  servico: NovoServicoCliente;
+  venda?: VendaEntrada;
+  arquivos: ArquivoEntrada[];
 }

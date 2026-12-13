@@ -42,58 +42,42 @@ export interface PermissaoPerfilApi {
   escopo: EscopoPermissao;
 }
 
-export interface PerfilApi {
-  id: string;
-  nome: string;
-  permissoes: Array<
-    | string
-    | {
-        chave: string;
-        escopo?: string;
-      }
-  >;
-  sistema?: boolean;
-  pessoas?: number;
-  pode_dar?: boolean;
-}
-
 export interface RegimeApi {
   id: string;
   nome: string;
   ativo: boolean;
 }
 
-export interface CargoPerfilResumoApi {
-  id: string;
-  nome: string;
-}
+/** De onde vêm os clientes (carimbada pela API no cadastro, pelo vínculo de quem indicou). */
+export type OrigemCliente = 'organico_base' | 'organico_prospectador' | 'digital_closer';
 
 export interface CargoApi {
   id: string;
   nome: string;
+  /** origem dos clientes que quem ocupa o cargo indica; null = o cargo não faz cadastro */
+  origem: OrigemCliente | null;
   ativo: boolean;
-  perfis: CargoPerfilResumoApi[];
+  /** false = fora da folha (parceiros, gestor): não entra na folha de pagamento */
+  folha: boolean;
+  permissoes: Array<string | { chave: string; escopo?: string }>;
+  /** o cargo Gestor (acesso total): não se altera */
+  sistema?: boolean;
+  pode_dar?: boolean;
   pessoas: number;
-}
-
-export interface PayloadCriarPerfilApi {
-  nome: string;
-  permissoes: PermissaoPerfilApi[];
-}
-
-export interface PayloadEditarPerfilApi {
-  nome?: string;
-  permissoes?: PermissaoPerfilApi[];
 }
 
 export interface PayloadCriarCargoApi {
   nome: string;
-  perfis: string[];
+  origem: OrigemCliente | null;
+  folha: boolean;
+  permissoes: PermissaoPerfilApi[];
 }
 
 export interface PayloadEditarCargoApi {
   nome?: string;
-  perfis?: string[];
+  origem?: OrigemCliente | null;
+  folha?: boolean;
+  permissoes?: PermissaoPerfilApi[];
   ativo?: boolean;
 }
 

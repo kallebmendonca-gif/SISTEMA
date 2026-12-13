@@ -6,6 +6,8 @@ import type {
 } from '../../../nucleo/tipos';
 
 const TelaDefeso = lazy(() => import('./telas/TelaDefeso'));
+const TelaConfiguracaoDefeso = lazy(() => import('./telas/TelaConfiguracaoDefeso'));
+const TelaRequerimentoDefeso = lazy(() => import('./telas/TelaRequerimentoDefeso'));
 
 export function gerarMenuDefeso(config: ConfigEscritorio): ItemMenu[] {
   const nomeModulo = config.escritorio.rotulos.defeso ?? 'Defeso';
@@ -51,6 +53,7 @@ export const manifestoDefeso: ManifestoModulo = {
     { chave: 'defeso:cliente:ver', rotulo: 'Consultar clientes e ciclos do Defeso' },
     { chave: 'defeso:cliente:criar', rotulo: 'Lançar novo cliente no ciclo' },
     { chave: 'defeso:validacao:executar', rotulo: 'Validar e rejeitar cadastros na campanha' },
+    { chave: 'defeso:requerimento:editar', rotulo: 'Mudar a etapa do requerimento' },
     { chave: 'defeso:pagamento:ver', rotulo: 'Visualizar valores a pagar e parcelas' },
     { chave: 'defeso:campanha:ver', rotulo: 'Acessar painel e abas de campanha' },
     { chave: 'defeso:config:editar', rotulo: 'Criar ciclos e configurar campanha do Defeso' },
@@ -61,6 +64,16 @@ export const manifestoDefeso: ManifestoModulo = {
       caminho: '/defeso',
       permissao: 'defeso:cliente:ver',
       componente: TelaDefeso,
+    },
+    {
+      caminho: '/defeso/configuracao',
+      permissao: 'defeso:config:editar',
+      componente: TelaConfiguracaoDefeso,
+    },
+    {
+      caminho: '/defeso/:ciclo/:servicoId',
+      permissao: 'defeso:cliente:ver',
+      componente: TelaRequerimentoDefeso,
     },
     {
       caminho: '/defeso/:ciclo',

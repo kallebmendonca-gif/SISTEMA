@@ -8,38 +8,38 @@ import {
   EstadoCarregando,
   EstadoErro,
   Modal,
+  Selecao,
   Selo,
   useAviso,
 } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import type {
+  CargoApi,
   PayloadSalvarAcessoEquipe,
-  PerfilApi,
+  PayloadSalvarCargoEquipe,
   PessoaEquipe,
   RegiaoApi,
   RespostaSalvarAcessoEquipe,
   RespostaSenhaProvisoriaEquipe,
 } from '../../../../nucleo/tipos';
 import {
-  calcularPerfisSugeridosDoCargo,
-  conjuntosIdsIguais,
   ESTILO_SITUACAO_ACESSO,
   filtrarRegioesParaSelecao,
   formatarDataHoraCompletaBr,
-  perfisDiferemDoCargo,
 } from '../servicos/regrasEquipe';
 import type { DadosSenhaProvisoriaModal } from './ModalSenhaProvisoria';
 
 interface PropriedadesCartaoAcessoSistema {
   pessoa: PessoaEquipe;
-  perfisDisponiveis: PerfilApi[];
-  carregandoPerfis: boolean;
-  erroPerfis: string | null;
-  aoRecarregarPerfis: () => void;
+  cargosDisponiveis: CargoApi[];
+  carregandoCargos: boolean;
+  erroCargos: string | null;
+  aoRecarregarCargos: () => void;
   regioesDisponiveis: RegiaoApi[];
   podeEditarAcesso: boolean;
   ehProprioUsuario: boolean;
   temPerfilSuperior?: boolean;
+  aoSalvarCargo: (dados: PayloadSalvarCargoEquipe) => Promise<PessoaEquipe | null>;
   aoSalvarAcesso: (
     dados: PayloadSalvarAcessoEquipe,
   ) => Promise<RespostaSalvarAcessoEquipe | null>;
@@ -51,14 +51,15 @@ interface PropriedadesCartaoAcessoSistema {
 
 export function CartaoAcessoSistema({
   pessoa,
-  perfisDisponiveis,
-  carregandoPerfis,
-  erroPerfis,
-  aoRecarregarPerfis,
+  cargosDisponiveis,
+  carregandoCargos,
+  erroCargos,
+  aoRecarregarCargos,
   regioesDisponiveis,
   podeEditarAcesso,
   ehProprioUsuario,
   temPerfilSuperior = false,
+  aoSalvarCargo,
   aoSalvarAcesso,
   aoGerarSenhaProvisoria,
   aoDesativarAcesso,
@@ -67,9 +68,7 @@ export function CartaoAcessoSistema({
 }: PropriedadesCartaoAcessoSistema) {
   const { notificar } = useAviso();
 
-  const [perfisSelecionados, definirPerfisSelecionados] = useState<string[]>(
-    pessoa.perfis.map((p) => p.id),
-  );
+  const [cargoSelecionado, definirCargoSelecionado] = useState(pessoa.cargoId ?? '');
   const [regioesSelecionadas, definirRegioesSelecionadas] = useState<string[]>(
     pessoa.regioes.map((r) => r.id),
   );
@@ -82,27 +81,16 @@ export function CartaoAcessoSistema({
 
   const podeOperar = podeEditarAcesso && !ehProprioUsuario && !temPerfilSuperior;
   const semAcesso = !pessoa.temConta && pessoa.situacaoAcesso === 'sem_acesso';
-  const jaTemAcesso = !semAcesso;
-  const perfisDoCargo = useMemo(
-    () => pessoa.folha?.perfisDoCargo ?? [],
-    [pessoa.folha?.perfisDoCargo],
+  // na folha o cargo vem da folha (muda pela promoção); fora dela, escolhe-se aqui entre os cargos fora da folha
+  const cargoPelaFolha = Boolean(pessoa.naFolha);
+  const opcoesCargo = useMemo(
+    () =>
+      cargosDisponiveis
+        .filter((c) => !c.folha && ((c.ativo && c.pode_dar !== false) || c.id === pessoa.cargoId))
+        .map((c) => ({ valor: c.id, rotulo: c.nome })),
+    [cargosDisponiveis, pessoa.cargoId],
   );
-  const perfisSugeridosDoCargo = useMemo(
-    () => calcularPerfisSugeridosDoCargo(perfisDoCargo, perfisDisponiveis),
-    [perfisDoCargo, perfisDisponiveis],
-  );
-  const perfisSalvosIds = useMemo(
-    () => pessoa.perfis.map((p) => p.id),
-    [pessoa.perfis],
-  );
-  const perfisDiferentesDoCargo = useMemo(
-    () => jaTemAcesso && perfisDiferemDoCargo(perfisSalvosIds, perfisDoCargo),
-    [jaTemAcesso, perfisSalvosIds, perfisDoCargo],
-  );
-  const selecaoIgualSugestaoCargo = useMemo(
-    () => conjuntosIdsIguais(perfisSelecionados, perfisSugeridosDoCargo),
-    [perfisSelecionados, perfisSugeridosDoCargo],
-  );
+  const cargoMudou = !cargoPelaFolha && cargoSelecionado !== (pessoa.cargoId ?? '');
 
   const regioesExibidas = filtrarRegioesParaSelecao(
     regioesDisponiveis,
@@ -114,47 +102,18 @@ export function CartaoAcessoSistema({
     id: pessoa.id,
     temConta: pessoa.temConta,
     situacao: pessoa.situacaoAcesso,
-    perfis: perfisSalvosIds,
+    cargoId: pessoa.cargoId ?? '',
     regioes: pessoa.regioes.map((r) => r.id),
-    cargoId: pessoa.folha?.cargoId ?? '',
-    cargoPerfis: perfisDoCargo.map((p) => p.id),
   });
 
   useEffect(() => {
-    if (semAcesso) {
-      if (carregandoPerfis) return;
-      const chaveCompleta = `${chavePessoa}|sug:${perfisSugeridosDoCargo.join(',')}`;
-      if (chaveInicializacaoRef.current === chaveCompleta) return;
-      chaveInicializacaoRef.current = chaveCompleta;
-      definirPerfisSelecionados(perfisSugeridosDoCargo);
-      definirRegioesSelecionadas(pessoa.regioes.map((r) => r.id));
-      definirErros({});
-      definirErroGeral(null);
-      return;
-    }
-
     if (chaveInicializacaoRef.current === chavePessoa) return;
     chaveInicializacaoRef.current = chavePessoa;
-    definirPerfisSelecionados(perfisSalvosIds);
+    definirCargoSelecionado(pessoa.cargoId ?? '');
     definirRegioesSelecionadas(pessoa.regioes.map((r) => r.id));
     definirErros({});
     definirErroGeral(null);
-  }, [
-    semAcesso,
-    carregandoPerfis,
-    chavePessoa,
-    perfisSugeridosDoCargo,
-    perfisSalvosIds,
-    pessoa.regioes,
-  ]);
-
-  function usarPerfisDoCargo() {
-    definirPerfisSelecionados(perfisSugeridosDoCargo);
-    if (erros.perfis) {
-      definirErros((atual) => ({ ...atual, perfis: '' }));
-    }
-    if (erroGeral) definirErroGeral(null);
-  }
+  }, [chavePessoa, pessoa.cargoId, pessoa.regioes]);
 
   function alternarItem(
     lista: string[],
@@ -190,10 +149,8 @@ export function CartaoAcessoSistema({
     definirErros({});
     definirErroGeral(null);
     try {
-      const resposta = await aoSalvarAcesso({
-        perfis: perfisSelecionados,
-        regioes: regioesSelecionadas,
-      });
+      if (cargoMudou) await aoSalvarCargo({ cargo_id: cargoSelecionado || null });
+      const resposta = await aoSalvarAcesso({ regioes: regioesSelecionadas });
       if (resposta?.senhaProvisoria && resposta.validaAte) {
         notificar({ tom: 'sucesso', titulo: 'Acesso criado' });
         aoAbrirSenhaProvisoria({
@@ -284,9 +241,6 @@ export function CartaoAcessoSistema({
           acoes={
             <div className="flex flex-wrap items-center gap-2">
               <Selo tom={estiloSituacao.tom}>{estiloSituacao.rotulo}</Selo>
-              {perfisDiferentesDoCargo && (
-                <Selo tom="alerta">Perfis diferentes do cargo</Selo>
-              )}
               {mostrarValidadeProvisoria && pessoa.senhaProvisoriaAte && (
                 <span className="text-xs text-texto-suave tabular-nums">
                   Válida até{' '}
@@ -298,60 +252,41 @@ export function CartaoAcessoSistema({
         />
 
         <CorpoCartao className="space-y-5">
-          {carregandoPerfis ? (
+          {carregandoCargos ? (
             <EstadoCarregando variante="linhas" quantidade={3} />
-          ) : erroPerfis ? (
+          ) : erroCargos ? (
             <EstadoErro
-              mensagem={erroPerfis}
-              aoTentarNovamente={aoRecarregarPerfis}
+              mensagem={erroCargos}
+              aoTentarNovamente={aoRecarregarCargos}
             />
           ) : (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <div className="space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-medium text-texto">Perfis</p>
-                  {perfisDiferentesDoCargo && podeOperar && (
-                    <Botao
-                      variante="secundaria"
-                      tamanho="sm"
-                      disabled={salvando || selecaoIgualSugestaoCargo}
-                      onClick={usarPerfisDoCargo}
-                    >
-                      Usar perfis do cargo
-                    </Botao>
-                  )}
-                </div>
-                {perfisDisponiveis.length === 0 ? (
-                  <p className="text-sm text-texto-suave">—</p>
-                ) : (
-                  <div className="flex flex-col items-start gap-2.5">
-                    {perfisDisponiveis.map((perfil) => {
-                      const bloqueadoPorHierarquia = perfil.pode_dar === false;
-                      return (
-                        <Caixa
-                          key={perfil.id}
-                          rotulo={perfil.nome}
-                          marcado={perfisSelecionados.includes(perfil.id)}
-                          desabilitado={
-                            !podeOperar || salvando || bloqueadoPorHierarquia
-                          }
-                          aoMudar={() =>
-                            alternarItem(
-                              perfisSelecionados,
-                              perfil.id,
-                              definirPerfisSelecionados,
-                              'perfis',
-                            )
-                          }
-                        />
-                      );
-                    })}
+                {cargoPelaFolha ? (
+                  <div className="space-y-1.5">
+                    <p className="text-sm font-medium text-texto">Cargo</p>
+                    <div className="flex flex-wrap items-center gap-2 text-sm text-texto">
+                      <span>{pessoa.cargo ?? '—'}</span>
+                      <Selo tom="sucesso" semIcone>
+                        Folha
+                      </Selo>
+                    </div>
                   </div>
-                )}
-                {erros.perfis && (
-                  <p role="alert" className="text-xs text-perigo">
-                    {erros.perfis}
-                  </p>
+                ) : (
+                  <Selecao
+                    rotulo="Cargo"
+                    obrigatorio
+                    placeholder="Escolha o cargo"
+                    disabled={!podeOperar || salvando}
+                    valor={cargoSelecionado}
+                    aoMudar={(v) => {
+                      definirCargoSelecionado(v);
+                      if (erros.cargo_id) definirErros((a) => ({ ...a, cargo_id: '' }));
+                      if (erroGeral) definirErroGeral(null);
+                    }}
+                    opcoes={opcoesCargo}
+                    erro={erros.cargo_id || undefined}
+                  />
                 )}
               </div>
 
@@ -453,7 +388,7 @@ export function CartaoAcessoSistema({
                 tamanho="sm"
                 icone="check"
                 carregando={salvando}
-                disabled={carregandoPerfis || gerandoSenha || alterandoStatus}
+                disabled={carregandoCargos || gerandoSenha || alterandoStatus}
                 onClick={() => void handleSalvar()}
               >
                 Salvar

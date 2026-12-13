@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
-import { EstadoCarregando, ProvedorAviso } from '../design-system';
+import { EstadoCarregando, IniciaisAnimadas, ProvedorAviso } from '../design-system';
 import TelaCatalogoDesignSystem from '../design-system/TelaCatalogoDesignSystem';
 import { TelaCadastroExpress } from '../modulos/publico/cadastro-express/telas/TelaCadastroExpress';
 import { ProvedorAcessos, useAcessos } from '../nucleo/acessos';
@@ -8,21 +8,24 @@ import { CascaAplicacao } from '../nucleo/casca/CascaAplicacao';
 import { TelaCriarSenha } from '../nucleo/casca/TelaCriarSenha';
 import { TelaInicio } from '../nucleo/casca/TelaInicio';
 import { TelaLogin } from '../nucleo/casca/TelaLogin';
-import { ProvedorConfiguracao } from '../nucleo/configuracao';
+import { ProvedorConfiguracao, useConfiguracao } from '../nucleo/configuracao';
 import { ProvedorModulos, useModulos } from '../nucleo/modulos/pontos-extensao';
+
+function CarregandoAplicacao() {
+  const { tema } = useConfiguracao();
+  return (
+    <div className="min-h-screen bg-fundo flex items-center justify-center p-6">
+      <IniciaisAnimadas sigla={tema.sigla} className="h-20 sm:h-24" />
+    </div>
+  );
+}
 
 function ConteudoAutenticado() {
   const { usuarioAtual, carregando, trocarSenhaObrigatoria } = useAcessos();
   const { rotasAtivas } = useModulos();
 
   if (carregando) {
-    return (
-      <div className="min-h-screen bg-fundo flex items-center justify-center p-6">
-        <div className="w-full max-w-md">
-          <EstadoCarregando variante="cartoes" quantidade={2} />
-        </div>
-      </div>
-    );
+    return <CarregandoAplicacao />;
   }
 
   if (trocarSenhaObrigatoria) {
@@ -60,13 +63,7 @@ function RotaLogin() {
   const { usuarioAtual, carregando, trocarSenhaObrigatoria } = useAcessos();
 
   if (carregando) {
-    return (
-      <div className="min-h-screen bg-fundo flex items-center justify-center p-6">
-        <div className="w-full max-w-md">
-          <EstadoCarregando variante="cartoes" quantidade={1} />
-        </div>
-      </div>
-    );
+    return <CarregandoAplicacao />;
   }
 
   if (trocarSenhaObrigatoria) {

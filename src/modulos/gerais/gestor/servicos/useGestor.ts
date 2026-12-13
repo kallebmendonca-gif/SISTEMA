@@ -5,85 +5,16 @@ import type {
   CargoApi,
   FiltrosAuditoriaApi,
   PayloadCriarCargoApi,
-  PayloadCriarPerfilApi,
   PayloadCriarRegiaoApi,
   PayloadCriarRegimeApi,
   PayloadEditarCargoApi,
-  PayloadEditarPerfilApi,
   PayloadEditarRegiaoApi,
   PayloadEditarRegimeApi,
-  PerfilApi,
   PessoaEquipe,
   RegiaoApi,
   RegimeApi,
   RegistroAuditoriaApi,
 } from '../../../../nucleo/tipos';
-
-export function usePerfisGestor(habilitado = true) {
-  const [perfis, definirPerfis] = useState<PerfilApi[]>([]);
-  const [carregando, definirCarregando] = useState(habilitado);
-  const [erro, definirErro] = useState<string | null>(null);
-
-  const recarregar = useCallback(async () => {
-    if (!habilitado) {
-      definirPerfis([]);
-      definirCarregando(false);
-      return;
-    }
-    definirCarregando(true);
-    definirErro(null);
-    try {
-      const lista = await servicosNucleo.gestor.listarPerfis();
-      definirPerfis(lista);
-    } catch (e) {
-      definirErro(
-        e instanceof Error ? e.message : 'Não foi possível carregar os perfis.',
-      );
-    } finally {
-      definirCarregando(false);
-    }
-  }, [habilitado]);
-
-  useEffect(() => {
-    void recarregar();
-  }, [recarregar]);
-
-  const criarPerfil = useCallback(
-    async (dados: PayloadCriarPerfilApi) => {
-      const res = await servicosNucleo.gestor.criarPerfil(dados);
-      await recarregar();
-      return res;
-    },
-    [recarregar],
-  );
-
-  const editarPerfil = useCallback(
-    async (id: string, dados: PayloadEditarPerfilApi) => {
-      const atualizado = await servicosNucleo.gestor.editarPerfil(id, dados);
-      await recarregar();
-      return atualizado;
-    },
-    [recarregar],
-  );
-
-  const apagarPerfil = useCallback(
-    async (id: string) => {
-      await servicosNucleo.gestor.apagarPerfil(id);
-      await recarregar();
-    },
-    [recarregar],
-  );
-
-  return {
-    perfis,
-    carregando,
-    erro,
-    recarregar,
-    criarPerfil,
-    editarPerfil,
-    apagarPerfil,
-  };
-}
 
 export function useCargosGestor(habilitado = true) {
   const [cargos, definirCargos] = useState<CargoApi[]>([]);

@@ -3,13 +3,11 @@ import {
   AreaTexto,
   Botao,
   CabecalhoCartao,
-  Caixa,
   Cartao,
   CorpoCartao,
   EstadoCarregando,
   EstadoErro,
   EstadoVazio,
-  Icone,
   Modal,
   Selo,
   useAviso,
@@ -19,6 +17,14 @@ import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
+  CamposServico,
+  corpoServico,
+  ehErroDeServico,
+  faltasServico,
+  servicoParaDados,
+  type DadosServico,
+} from './CamposServico';
+import {
   ESTILO_NIVEL_GOV,
   ESTILO_SITUACAO_GOV,
   formatarDataHoraBr,
@@ -27,12 +33,16 @@ import {
   rotuloEstadoCivil,
   rotuloSexo,
 } from '../servicos/codigosClientes';
-import { formatarTamanhoArquivo } from '../servicos/regrasClientes';
 import type {
   CadastroApp,
   ItemChecklistApp,
+  MarcacaoChecklist,
   SituacaoCadastroApp,
+  RgpServico,
+  NovoServicoCliente,
 } from '../tipos';
+import { Acervo } from './Acervo';
+import { ConferenciaValidacao, linhasReprovadas, marcacoesDe } from './ConferenciaValidacao';
 import { SeletorLocalidade } from './SeletorLocalidade';
 
 const ROTULO_SITUACAO: Record<
@@ -52,14 +62,14 @@ export interface PropriedadesPainelAnaliseCadastroApp {
   aoTentarNovamente: () => void;
   processando: boolean;
   aoVoltar: () => void;
-  aoSalvarChecklist: (
-    checklist: Array<{ item: string; ok: boolean }>,
-  ) => Promise<void>;
-  aoAprovar: (opcoes?: {
+  aoAprovar: (opcoes: {
+    checklist: MarcacaoChecklist[];
     localidadeId?: string;
     localidadeNova?: string;
+    rgp?: RgpServico;
+    servico?: NovoServicoCliente;
   }) => Promise<{ clienteId: string; atualizado?: boolean }>;
-  aoDevolver: (texto: string) => Promise<{ situacao: string }>;
+  aoDevolver: (texto: string, checklist: MarcacaoChecklist[]) => Promise<{ situacao: string }>;
   aoEncerrar: (texto: string) => Promise<{ situacao: string }>;
 }
 
@@ -70,7 +80,6 @@ export function PainelAnaliseCadastroApp({
   aoTentarNovamente,
   processando,
   aoVoltar,
-  aoSalvarChecklist,
   aoAprovar,
   aoDevolver,
   aoEncerrar,
@@ -82,7 +91,8 @@ export function PainelAnaliseCadastroApp({
   const [checklistLocal, definirChecklistLocal] = useState<ItemChecklistApp[]>(
     [],
   );
-  const [salvandoChecklist, definirSalvandoChecklist] = useState(false);
+  const [errosChecklist, definirErrosChecklist] = useState<Record<string, string>>({});
+  const [focoAcervo, definirFocoAcervo] = useState<{ documentos: string[]; pedido: number } | null>(null);
   const [erroAprovacao, definirErroAprovacao] = useState<{
     mensagem: string;
     sugerirDevolver?: boolean;
@@ -99,6 +109,13 @@ export function PainelAnaliseCadastroApp({
     string | undefined
   >(undefined);
 
+  // o cliente aprovado entra no setor: quem valida confere e completa o serviço (o do APP chega vazio e vai para o Defeso)
+  const [servico, definirServico] = useState<DadosServico>(() => servicoParaDados(cadastro?.servico, 'defeso'));
+  const [errosServico, definirErrosServico] = useState<Record<string, string>>({});
+  // Judicial e Recursos vêm do produto do closer: não têm campos a completar
+  const moduloPedido = cadastro?.servico?.modulo;
+  const semCampos = moduloPedido === 'judicial' || moduloPedido === 'recursos';
+
   const [modalAcao, definirModalAcao] = useState<
     null | 'devolver' | 'encerrar'
   >(null);
@@ -106,11 +123,15 @@ export function PainelAnaliseCadastroApp({
 
   useEffect(() => {
     definirChecklistLocal(cadastro?.checklist ?? []);
+    definirFocoAcervo(null);
+    definirErrosChecklist({});
     definirErroAprovacao(null);
     definirModalLocalidadeAberto(false);
     definirLocalidadeIdEscolhida(cadastro?.localidadeId);
     definirLocalidadeNovaEscolhida(undefined);
     definirErroLocalidadeModal(undefined);
+    definirServico(servicoParaDados(cadastro?.servico, 'defeso'));
+    definirErrosServico({});
   }, [cadastro?.id, cadastro?.checklist, cadastro?.localidadeId]);
 
   const nomeRegiao = useMemo(() => {
@@ -175,30 +196,23 @@ export function PainelAnaliseCadastroApp({
     ROTULO_SITUACAO[cadastro.situacao] ?? ROTULO_SITUACAO.em_analise;
   const seloGovNivel = ESTILO_NIVEL_GOV[cadastro.govNivel];
   const seloGovSit = ESTILO_SITUACAO_GOV[cadastro.govSituacao];
-  const arquivos = cadastro.arquivosFinais ?? [];
   const anteriores = cadastro.anteriores ?? [];
+  const reprovadas = linhasReprovadas(checklistLocal);
+  const tudoAprovado = checklistLocal.every((i) => i.situacao === 'aprovado');
+  const reprovadoSemMotivo = checklistLocal.some(
+    (i) => i.situacao === 'reprovado' && (i.motivo ?? '').trim().length < 3,
+  );
 
-  async function alternarItemChecklist(itemId: string, marcado: boolean) {
-    const anterior = checklistLocal;
-    const proximo = checklistLocal.map((item) =>
-      item.id === itemId ? { ...item, marcado } : item,
-    );
-    definirChecklistLocal(proximo);
-    definirErroAprovacao(null);
-    definirSalvandoChecklist(true);
-    try {
-      await aoSalvarChecklist(
-        proximo.map((item) => ({ item: item.rotulo, ok: item.marcado })),
-      );
-    } catch (e) {
-      definirChecklistLocal(anterior);
-      notificar({
-        tom: 'perigo',
-        titulo: e instanceof Error ? e.message : 'Erro ao salvar conferência',
-      });
-    } finally {
-      definirSalvandoChecklist(false);
+  /** erros por item (checklist.<id>) devolvidos no envio */
+  function pegarErrosChecklist(e: ErroApi) {
+    const porItem: Record<string, string> = {};
+    for (const [k, v] of Object.entries(e.campos ?? {})) {
+      if (k.startsWith('checklist.')) porItem[k.slice('checklist.'.length)] = v;
     }
+    if (!Object.keys(porItem).length) return false;
+    definirErrosChecklist(porItem);
+    notificar({ tom: 'perigo', titulo: e.message });
+    return true;
   }
 
   async function executarAprovar(opcoes?: {
@@ -207,8 +221,21 @@ export function PainelAnaliseCadastroApp({
   }) {
     definirErroAprovacao(null);
     definirErroLocalidadeModal(undefined);
+    const faltas = semCampos ? {} : faltasServico(servico, config.defeso.portarias);
+    definirErrosServico(faltas);
+    if (Object.keys(faltas).length) {
+      definirModalLocalidadeAberto(false);
+      notificar({ tom: 'perigo', titulo: 'Complete o serviço.' });
+      return;
+    }
+    const corpo = semCampos ? null : corpoServico(servico);
     try {
-      const resultado = await aoAprovar(opcoes);
+      const resultado = await aoAprovar({
+        ...opcoes,
+        checklist: marcacoesDe(checklistLocal),
+        ...(corpo ? { servico: corpo } : {}),
+        ...(corpo?.modulo === 'defeso' ? { rgp: corpo.rgp } : {}),
+      });
       definirModalLocalidadeAberto(false);
       notificar({
         tom: 'sucesso',
@@ -225,9 +252,17 @@ export function PainelAnaliseCadastroApp({
           definirModalLocalidadeAberto(true);
           return;
         }
+        if (pegarErrosChecklist(e)) return;
+        if (Object.keys(e.campos ?? {}).some(ehErroDeServico)) {
+          definirErrosServico(e.campos ?? {});
+          definirModalLocalidadeAberto(false);
+          notificar({ tom: 'perigo', titulo: 'Complete o serviço.' });
+          return;
+        }
         if (
           e.codigo === 'gov_invalido' ||
-          e.codigo === 'checklist_incompleto'
+          e.codigo === 'checklist_incompleto' ||
+          e.codigo === 'item_reprovado'
         ) {
           definirErroAprovacao({ mensagem: e.message });
           notificar({ tom: 'perigo', titulo: e.message });
@@ -266,13 +301,14 @@ export function PainelAnaliseCadastroApp({
   }
 
   async function confirmarModal() {
-    if (!textoAcao.trim()) {
+    const devolvendoComItens = modalAcao === 'devolver' && reprovadas.length > 0;
+    if (!devolvendoComItens && textoAcao.trim().length < 3) {
       notificar({ tom: 'alerta', titulo: 'Informe o motivo' });
       return;
     }
     try {
       if (modalAcao === 'devolver') {
-        await aoDevolver(textoAcao.trim());
+        await aoDevolver(textoAcao.trim(), marcacoesDe(checklistLocal));
         notificar({ tom: 'sucesso', titulo: 'Cadastro devolvido' });
       } else if (modalAcao === 'encerrar') {
         await aoEncerrar(textoAcao.trim());
@@ -282,6 +318,10 @@ export function PainelAnaliseCadastroApp({
       definirTextoAcao('');
       aoVoltar();
     } catch (e) {
+      if (e instanceof ErroApi && pegarErrosChecklist(e)) {
+        definirModalAcao(null);
+        return;
+      }
       notificar({
         tom: 'perigo',
         titulo: e instanceof Error ? e.message : 'Erro ao processar',
@@ -338,7 +378,7 @@ export function PainelAnaliseCadastroApp({
                 variante="secundaria"
                 tamanho="sm"
                 icone="rotate-ccw"
-                disabled={processando}
+                disabled={processando || reprovadoSemMotivo}
                 onClick={() => {
                   definirTextoAcao('');
                   definirModalAcao('devolver');
@@ -351,7 +391,7 @@ export function PainelAnaliseCadastroApp({
                 tamanho="sm"
                 icone="check"
                 carregando={processando}
-                disabled={processando || salvandoChecklist}
+                disabled={processando || !tudoAprovado}
                 onClick={() => void executarAprovar()}
               >
                 Aprovar
@@ -407,7 +447,7 @@ export function PainelAnaliseCadastroApp({
           role="status"
           className="rounded-lg border border-alerta/40 bg-alerta-suave px-4 py-3 text-sm"
         >
-          <p className="font-medium text-alerta">{cadastro.devolutiva}</p>
+          <p className="whitespace-pre-line font-medium text-alerta">{cadastro.devolutiva}</p>
         </div>
       )}
 
@@ -439,7 +479,7 @@ export function PainelAnaliseCadastroApp({
                       )}
                     </div>
                     {ant.devolutiva && (
-                      <p className="text-sm text-texto">{ant.devolutiva}</p>
+                      <p className="whitespace-pre-line text-sm text-texto">{ant.devolutiva}</p>
                     )}
                   </div>
                 );
@@ -449,8 +489,46 @@ export function PainelAnaliseCadastroApp({
         </Cartao>
       )}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="space-y-4">
+          <Cartao>
+            <CabecalhoCartao titulo="Conferência" />
+            <CorpoCartao>
+              <ConferenciaValidacao
+                itens={checklistLocal}
+                aoMudar={(itens) => {
+                  definirChecklistLocal(itens);
+                  definirErrosChecklist({});
+                }}
+                erros={errosChecklist}
+                desabilitado={!podeEditar || processando}
+                aoVerDocumentos={(documentos) =>
+                  definirFocoAcervo((f) => ({ documentos, pedido: (f?.pedido ?? 0) + 1 }))
+                }
+              />
+            </CorpoCartao>
+          </Cartao>
+
+          <Cartao>
+            <CabecalhoCartao titulo="Serviço" />
+            <CorpoCartao>
+              {semCampos ? (
+                <p className="text-sm font-medium text-texto">{moduloPedido === 'judicial' ? 'Judicial' : 'Recursos'}</p>
+              ) : (
+                <CamposServico
+                  valor={servico}
+                  aoMudar={definirServico}
+                  erros={errosServico}
+                  aoLimparErros={(chaves) =>
+                    definirErrosServico((a) => Object.fromEntries(Object.entries(a).filter(([k]) => !chaves.includes(k))))
+                  }
+                  desabilitado={!podeEditar || processando}
+                  setorFixo={cadastro?.origem === 'closer'}
+                />
+              )}
+            </CorpoCartao>
+          </Cartao>
+
           <Cartao>
             <CabecalhoCartao titulo="Dados do cadastro" />
             <CorpoCartao>
@@ -481,16 +559,6 @@ export function PainelAnaliseCadastroApp({
                 <ItemDado
                   rotulo="Escolaridade"
                   valor={rotuloEscolaridade(cadastro.escolaridade)}
-                />
-                <ItemDado
-                  rotulo="Alfabetizado"
-                  valor={
-                    cadastro.alfabetizado === undefined
-                      ? undefined
-                      : cadastro.alfabetizado
-                        ? 'Sim'
-                        : 'Não'
-                  }
                 />
                 <ItemDado
                   rotulo="Telefone"
@@ -543,68 +611,11 @@ export function PainelAnaliseCadastroApp({
             </CorpoCartao>
           </Cartao>
 
-          <Cartao>
-            <CabecalhoCartao titulo="Conferência" />
-            <CorpoCartao>
-              {checklistLocal.length === 0 ? (
-                <p className="text-sm text-texto-suave">
-                  Sem itens de conferência.
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  {checklistLocal.map((item) => (
-                    <Caixa
-                      key={item.id}
-                      rotulo={item.rotulo}
-                      marcado={item.marcado}
-                      desabilitado={!podeEditar || processando}
-                      aoMudar={(marcado) =>
-                        void alternarItemChecklist(item.id, marcado)
-                      }
-                    />
-                  ))}
-                </div>
-              )}
-            </CorpoCartao>
-          </Cartao>
         </div>
 
-        <Cartao>
-          <CabecalhoCartao titulo={`Arquivos (${arquivos.length})`} />
-          <CorpoCartao>
-            {arquivos.length === 0 ? (
-              <EstadoVazio icone="file" titulo="Nenhum arquivo enviado" />
-            ) : (
-              <div className="space-y-2">
-                {arquivos.map((arq) => {
-                  const tamanho = formatarTamanhoArquivo(arq.tamanho);
-                  return (
-                    <div
-                      key={arq.chave}
-                      className="flex items-center justify-between gap-3 rounded-padrao border border-borda bg-superficie-elevada/40 px-3 py-2.5 text-sm"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <Icone
-                          nome="file"
-                          tamanho={16}
-                          className="shrink-0 text-texto-suave"
-                        />
-                        <span className="truncate font-medium text-texto">
-                          {arq.nome}
-                        </span>
-                      </div>
-                      {tamanho && (
-                        <span className="shrink-0 text-xs tabular-nums text-texto-suave">
-                          {tamanho}
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </CorpoCartao>
-        </Cartao>
+        <div className="min-w-0 xl:sticky xl:top-4 xl:self-start">
+          <Acervo origem={{ tipo: 'cadastro', id: cadastro.id }} focar={focoAcervo} />
+        </div>
       </div>
 
       <Modal
@@ -669,14 +680,23 @@ export function PainelAnaliseCadastroApp({
           </>
         }
       >
+        {modalAcao === 'devolver' && reprovadas.length > 0 && (
+          <ul className="mb-3 space-y-1 rounded-padrao border border-perigo/30 bg-perigo-suave/40 px-3 py-2 text-sm text-texto">
+            {reprovadas.map((linha) => (
+              <li key={linha}>{linha}</li>
+            ))}
+          </ul>
+        )}
         <AreaTexto
           id="motivo-acao-app"
           rotulo={
             modalAcao === 'devolver'
-              ? 'O que precisa ser corrigido'
+              ? reprovadas.length > 0
+                ? 'Observação'
+                : 'O que precisa ser corrigido'
               : 'Motivo do encerramento'
           }
-          obrigatorio
+          obrigatorio={modalAcao !== 'devolver' || reprovadas.length === 0}
           linhas={4}
           valor={textoAcao}
           aoMudar={definirTextoAcao}

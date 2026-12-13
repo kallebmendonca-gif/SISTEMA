@@ -52,7 +52,6 @@ test('montarPayloadCriacaoCliente envia campos planos sem forcar maiusculas e co
     nome: 'jose da silva',
     cpf: '529.982.247-25',
     telefone: '(91) 98765-4321',
-    alfabetizado: false,
     escolaridade: 'fund1_incompleto',
     sexo: 'masculino',
     endereco: { ...END_VAZIO, cep: '68780-000', uf: 'PA' },
@@ -66,7 +65,7 @@ test('montarPayloadCriacaoCliente envia campos planos sem forcar maiusculas e co
 
   assert.equal(payload.nome, 'jose da silva');
   assert.equal(payload.cpf, '52998224725');
-  assert.equal(payload.alfabetizado, false);
+  assert.equal('alfabetizado' in payload, false);
   assert.equal(payload.localidade_nova, 'Vila Nova do Pescador');
   assert.equal('localidade_id' in payload, false);
   assert.equal(payload.cep, '68780-000');
@@ -84,7 +83,6 @@ test('montarPayloadCriacaoCliente com Express omite senha_gov.senha quando nao a
     cpf: '529.982.247-25',
     telefone: '(91) 98888-7777',
     obs: 'Atendimento na comunidade',
-    alfabetizado: true,
     endereco: { ...END_VAZIO },
     regiaoId: 'reg-1',
     localidadeId: 'loc-1',
@@ -112,7 +110,6 @@ test('montarPayloadCriacaoCliente com Express omite senha_gov.senha quando nao a
     nome: 'MARIA PESCADORA',
     cpf: '529.982.247-25',
     telefone: '(91) 98888-7777',
-    alfabetizado: true,
     endereco: { ...END_VAZIO },
     regiaoId: 'reg-1',
     localidadeId: 'loc-1',
@@ -137,13 +134,14 @@ test('montarPayloadAlteracoesCliente envia apenas o campo alterado e nunca envia
   const anterior: Cliente = {
     id: 'cli-1',
     escritorioId: 'esc-1',
+    origem: 'organico_base',
+    canal: 'sistema',
     nome: 'MARIA SILVA',
     cpf: '529.982.247-25',
     telefone: '',
     regiaoId: 'reg-1',
     localidadeId: 'loc-1',
     localidadeNome: 'SEDE',
-    alfabetizado: false,
     situacao: 'ativo',
     pendencias: [],
     criadoEm: '2026-01-01',
@@ -158,7 +156,6 @@ test('montarPayloadAlteracoesCliente envia apenas o campo alterado e nunca envia
     nome: 'MARIA SILVA',
     cpf: '529.982.247-25',
     telefone: '(91) 99999-0000',
-    alfabetizado: false,
     endereco: { ...END_VAZIO },
     regiaoId: 'reg-1',
     localidadeId: 'loc-1',
@@ -171,7 +168,7 @@ test('montarPayloadAlteracoesCliente envia apenas o campo alterado e nunca envia
   assert.equal('senha_gov' in diff, false);
 });
 
-test('servicoClientesApi executa lista paginada, busca CPF, checklist, aprovacao lote, localidades e configuracao', async () => {
+test('servicoClientesApi executa lista paginada, busca CPF, checklist, aprovacao, localidades e configuracao', async () => {
   const requisicoes: Array<{ url: string; method: string; body?: unknown }> =
     [];
   const storage = criarStorageMemoria();
@@ -250,40 +247,26 @@ test('servicoClientesApi executa lista paginada, busca CPF, checklist, aprovacao
       }
 
       if (method === 'PATCH' && url.endsWith('/cadastros-app/cad-1/checklist')) {
-        return jsonResp(200, { ok: true });
+        return jsonResp(200, {
+          checklist: [{ id: 'video', rotulo: 'Vídeo', documentos: ['VIDEO ACEITE'], situacao: 'reprovado', motivo: 'Sem áudio' }],
+        });
       }
 
       if (method === 'POST' && url.endsWith('/cadastros-app/cad-1/aprovar')) {
         return jsonResp(200, { cliente_id: 'cli-10', atualizado: false });
       }
 
-      if (method === 'POST' && url.endsWith('/cadastros-app/aprovar-lote')) {
-        return jsonResp(200, {
-          aprovados: [{ id: 'cad-1', cliente_id: 'cli-10' }],
-          recusados: [
-            {
-              id: 'cad-2',
-              codigo: 'checklist_incompleto',
-              mensagem: 'Marque todos os itens',
-            },
-          ],
-        });
-      }
-
       if (method === 'GET' && url.endsWith('/configuracao/clientes')) {
         return jsonResp(200, {
-          checklist_app: ['CPF confere', 'RG legível'],
           reserva_express_dias: 30,
         });
       }
 
       if (method === 'PUT' && url.endsWith('/configuracao/clientes')) {
         const b = body as {
-          checklist_app?: string[];
           reserva_express_dias?: number;
         };
         return jsonResp(200, {
-          checklist_app: b.checklist_app ?? ['CPF confere', 'RG legível'],
           reserva_express_dias: b.reserva_express_dias ?? 30,
         });
       }
@@ -322,7 +305,6 @@ test('servicoClientesApi executa lista paginada, busca CPF, checklist, aprovacao
         nome: 'Teste',
         cpf: '529.982.247-25',
         telefone: '',
-        alfabetizado: false,
         endereco: { ...END_VAZIO },
         regiaoId: 'reg-1',
         situacao: 'ativo',
@@ -344,8 +326,15 @@ test('servicoClientesApi executa lista paginada, busca CPF, checklist, aprovacao
   const contagem = await servicoClientesApi.contarCadastrosApp('esc-1');
   assert.deepEqual(contagem, { emAnalise: 4, devolvido: 2 });
 
-  await servicoClientesApi.salvarChecklistApp('esc-1', 'cad-1', [
-    { item: 'CPF confere', ok: true },
+  const salvo = await servicoClientesApi.salvarChecklistApp('esc-1', 'cad-1', [
+    { id: 'video', situacao: 'reprovado', motivo: 'Sem áudio' },
+  ]);
+  assert.deepEqual(
+    requisicoes.find((r) => r.url.endsWith('/checklist'))?.body,
+    { checklist: [{ id: 'video', situacao: 'reprovado', motivo: 'Sem áudio' }] },
+  );
+  assert.deepEqual(salvo, [
+    { id: 'video', rotulo: 'Vídeo', documentos: ['VIDEO ACEITE'], situacao: 'reprovado', motivo: 'Sem áudio' },
   ]);
 
   const aprovado = await servicoClientesApi.aprovar('esc-1', 'cad-1', {
@@ -357,32 +346,16 @@ test('servicoClientesApi executa lista paginada, busca CPF, checklist, aprovacao
     { localidade_nova: 'Vila Nova' },
   );
 
-  const lote = await servicoClientesApi.aprovarLote('esc-1', [
-    'cad-1',
-    'cad-2',
-  ]);
-  assert.equal(lote.aprovados.length, 1);
-  assert.equal(lote.recusados[0].codigo, 'checklist_incompleto');
 
   const cfg = await servicoClientesApi.obterConfiguracao('esc-1');
-  assert.deepEqual(cfg.checklistApp, ['CPF confere', 'RG legível']);
   assert.equal(cfg.reservaExpressDias, 30);
-
-  const cfgSalva = await servicoClientesApi.salvarConfiguracao('esc-1', {
-    checklistApp: ['CPF confere', 'RG legível', 'Gov OK'],
-  });
-  assert.equal(cfgSalva.checklistApp.length, 3);
-  assert.deepEqual(
-    requisicoes.filter((r) => r.method === 'PUT' && r.url.endsWith('/configuracao/clientes'))[0]?.body,
-    { checklist_app: ['CPF confere', 'RG legível', 'Gov OK'] },
-  );
 
   const cfgDias = await servicoClientesApi.salvarConfiguracao('esc-1', {
     reservaExpressDias: 45,
   });
   assert.equal(cfgDias.reservaExpressDias, 45);
   assert.deepEqual(
-    requisicoes.filter((r) => r.method === 'PUT' && r.url.endsWith('/configuracao/clientes'))[1]?.body,
+    requisicoes.filter((r) => r.method === 'PUT' && r.url.endsWith('/configuracao/clientes'))[0]?.body,
     { reserva_express_dias: 45 },
   );
 

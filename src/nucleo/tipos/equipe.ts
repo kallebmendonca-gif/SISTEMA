@@ -20,8 +20,6 @@ export type EstadoCivilEquipe =
   | 'divorciado'
   | 'viuvo';
 
-export type TipoParceiroEquipe = 'prospectador' | 'closer';
-
 export type MotivoHistoricoFolha = 'admissao' | 'promocao' | (string & {});
 
 export interface PerfilResumoEquipe {
@@ -50,8 +48,7 @@ export type AcaoHistoricoEquipe =
   | 'incluir_folha'
   | 'editar_folha'
   | 'promocao'
-  | 'incluir_parceiro'
-  | 'editar_parceiro'
+  | 'editar_cargo'
   | (string & {});
 
 export interface EventoHistoricoEquipe {
@@ -79,7 +76,6 @@ export interface EventoFolhaEquipe {
 export interface FolhaEquipe {
   cargoId: string | null;
   cargo: string;
-  perfisDoCargo: PerfilResumoEquipe[];
   lotacaoId: string | null;
   lotacao?: string | null;
   regimeId: string | null;
@@ -92,17 +88,10 @@ export interface FolhaEquipe {
   historico: EventoFolhaEquipe[];
 }
 
-export interface ParceiroEquipe {
-  tipo: TipoParceiroEquipe;
-  regiaoId: string | null;
-  regiao?: string | null;
-  ativo: boolean;
-}
-
 export interface VinculoSistema {
   estado: EstadoVinculo;
   emailLogin: string;
-  perfis: string[];
+  cargo?: string;
   unidades: string[];
 }
 
@@ -121,18 +110,10 @@ export interface VinculoFolha {
   chavePix?: string;
 }
 
-export interface VinculoParceiro {
-  estado: EstadoVinculo;
-  tipo: TipoParceiroEquipe;
-  unidade: string;
-  comissaoPadrao?: string;
-}
-
 export interface VinculosPessoa {
   sistema?: VinculoSistema;
   servidor?: VinculoServidor;
   folha?: VinculoFolha;
-  parceiro?: VinculoParceiro;
 }
 
 export type TipoVinculoChave = keyof VinculosPessoa;
@@ -156,20 +137,19 @@ export interface PessoaEquipe {
   uf?: string;
   chavePix?: string;
   observacoes?: string;
+  /** o cargo diz o que a pessoa pode; fora da folha = parceiro ou gestor */
+  cargoId?: string | null;
   cargo?: string;
+  cargoNaFolha?: boolean | null;
   naFolha?: boolean;
-  parceiroTipo?: TipoParceiroEquipe | null;
-  parceiroAtivo?: boolean;
   ativo: boolean;
   acesso: boolean;
   temConta: boolean;
   senhaProvisoriaAte?: string | null;
   criadoEm?: string;
-  perfis: PerfilResumoEquipe[];
   regioes: RegiaoResumoEquipe[];
   situacaoAcesso: SituacaoAcessoEquipe;
   folha?: FolhaEquipe | null;
-  parceiro?: ParceiroEquipe | null;
   historico?: EventoHistoricoEquipe[];
   vinculos: VinculosPessoa;
 }
@@ -217,8 +197,11 @@ export interface PayloadEditarPessoaEquipe {
 }
 
 export interface PayloadSalvarAcessoEquipe {
-  perfis: string[];
   regioes: string[];
+}
+
+export interface PayloadSalvarCargoEquipe {
+  cargo_id: string | null;
 }
 
 export interface RespostaSalvarAcessoEquipe {
@@ -250,10 +233,4 @@ export interface PayloadRegistrarPromocaoEquipe {
   salario: number;
   regime_id?: string | null;
   observacao?: string | null;
-}
-
-export interface PayloadSalvarParceiroEquipe {
-  tipo: TipoParceiroEquipe;
-  regiao_id: string | null;
-  ativo: boolean;
 }
