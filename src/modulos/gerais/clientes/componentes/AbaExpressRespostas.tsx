@@ -71,7 +71,8 @@ export function AbaExpressRespostas({ abas }: { abas?: ReactNode }) {
             key={r.id}
             nome={r.nome}
             apoio={[r.indicadoPorNome, regiao, tempoDesde(r.respondidoEm)].filter(Boolean).join(' · ')}
-            pilula={situacaoDe(r).rotulo}
+            // igual ao filtro já está no título
+            pilula={situacaoDe(r).rotulo === rotuloFiltro ? undefined : situacaoDe(r).rotulo}
             tomPilula={situacaoDe(r).tom}
             ativo={r.id === abertoId}
             aoClicar={() => definirAbertoId(r.id)}

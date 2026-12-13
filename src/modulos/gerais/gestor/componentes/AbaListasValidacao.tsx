@@ -12,6 +12,7 @@ import {
   useModoEdicao,
 } from '../../../../design-system';
 import { servicoClientes } from '../../clientes/servicos/provedorClientes';
+import { CAMPOS_CONFERENCIA, camposDoItem, rotuloCampo } from '../../clientes/servicos/camposConferencia';
 import type { ModuloValidacao } from '../../clientes/tipos';
 
 const MODULOS: Array<{ id: ModuloValidacao; rotulo: string }> = [
@@ -24,6 +25,7 @@ interface ItemEdicao {
   id?: string;
   rotulo: string;
   documentos: string[];
+  campos?: string[];
 }
 
 let sequencia = 0;
@@ -102,6 +104,7 @@ function EditorLista({
           ...(i.id ? { id: i.id } : {}),
           rotulo: i.rotulo.trim(),
           documentos: i.documentos,
+          campos: camposDoItem({ ...i, id: i.id ?? i.chave }),
         })),
       );
       const proximos = r.itens.map((i) => ({ ...i, chave: i.id }));
@@ -156,6 +159,9 @@ function EditorLista({
                       ))}
                     </div>
                   )}
+                  {camposDoItem({ ...item, id: item.chave }).length > 0 && (
+                    <p className="text-xs text-texto-suave">{camposDoItem({ ...item, id: item.chave }).map(rotuloCampo).join(' · ')}</p>
+                  )}
                 </div>
               </li>
             ))}
@@ -194,41 +200,23 @@ function EditorLista({
                       }}
                     />
                     {documentos.length > 0 && (
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap gap-1.5">
-                          {documentos.map((d) => {
-                            const marcado = item.documentos.includes(d);
-                            return (
-                              <button
-                                key={d}
-                                type="button"
-                                aria-pressed={marcado}
-                                disabled={edicao.salvando}
-                                onClick={() =>
-                                  atualizar(item.chave, {
-                                    documentos: marcado
-                                      ? item.documentos.filter((x) => x !== d)
-                                      : [...item.documentos, d],
-                                  })
-                                }
-                                className={`cursor-pointer rounded-full border px-2 py-0.5 text-xs transition-colors disabled:cursor-default ${
-                                  marcado
-                                    ? 'border-primaria bg-primaria/10 text-primaria'
-                                    : 'border-borda text-texto-suave hover:border-primaria/50 hover:text-texto'
-                                }`}
-                              >
-                                {d}
-                              </button>
-                            );
-                          })}
-                        </div>
-                        {edicao.erros[`itens.${n}.documentos`] && (
-                          <p className="text-xs text-perigo">
-                            {edicao.erros[`itens.${n}.documentos`]}
-                          </p>
-                        )}
-                      </div>
+                      <Alternaveis
+                        rotulo="Documentos"
+                        opcoes={documentos.map((d) => ({ id: d, rotulo: d }))}
+                        marcados={item.documentos}
+                        desabilitado={edicao.salvando}
+                        erro={edicao.erros[`itens.${n}.documentos`]}
+                        aoMudar={(docs) => atualizar(item.chave, { documentos: docs })}
+                      />
                     )}
+                    <Alternaveis
+                      rotulo="Campos"
+                      opcoes={CAMPOS_CONFERENCIA.map((c) => ({ id: c.id, rotulo: c.rotulo }))}
+                      marcados={camposDoItem({ ...item, id: item.id ?? item.chave })}
+                      desabilitado={edicao.salvando}
+                      erro={edicao.erros[`itens.${n}.campos`]}
+                      aoMudar={(campos) => atualizar(item.chave, { campos })}
+                    />
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     <Botao
@@ -285,5 +273,51 @@ function EditorLista({
         </div>
       }
     />
+  );
+}
+
+function Alternaveis({
+  rotulo,
+  opcoes,
+  marcados,
+  desabilitado,
+  erro,
+  aoMudar,
+}: {
+  rotulo: string;
+  opcoes: Array<{ id: string; rotulo: string }>;
+  marcados: string[];
+  desabilitado?: boolean;
+  erro?: string;
+  aoMudar: (marcados: string[]) => void;
+}) {
+  return (
+    <div className="space-y-1">
+      <p className="text-[11px] font-medium text-texto-suave">{rotulo}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {opcoes.map((o) => {
+          const marcado = marcados.includes(o.id);
+          return (
+            <button
+              key={o.id}
+              type="button"
+              aria-pressed={marcado}
+              disabled={desabilitado}
+              onClick={() =>
+                aoMudar(marcado ? marcados.filter((x) => x !== o.id) : opcoes.map((x) => x.id).filter((x) => x === o.id || marcados.includes(x)))
+              }
+              className={`cursor-pointer rounded-full border px-2 py-0.5 text-xs transition-colors disabled:cursor-default ${
+                marcado
+                  ? 'border-primaria bg-primaria/10 text-primaria'
+                  : 'border-borda text-texto-suave hover:border-primaria/50 hover:text-texto'
+              }`}
+            >
+              {o.rotulo}
+            </button>
+          );
+        })}
+      </div>
+      {erro && <p className="text-xs text-perigo">{erro}</p>}
+    </div>
   );
 }

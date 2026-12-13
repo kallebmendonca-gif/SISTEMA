@@ -78,10 +78,14 @@ export interface PropriedadesAcervo {
   aoLimparSubpasta?: () => void;
   /** pede para selecionar o primeiro arquivo de um destes documentos (ex.: RG, CIN, CNH) */
   focar?: { documentos: string[]; pedido: number } | null;
+  /** só os arquivos destes documentos (a conferência de um item); sem nenhum, oferece a pasta toda */
+  documentos?: string[] | null;
+  /** sem a barra da pasta: os arquivos em etiquetas e o visualizador alto */
+  enxuto?: boolean;
 }
 
 /** Arquivos do cliente lidos direto do servidor de arquivos: lista à esquerda, visualizador à direita. */
-export function Acervo({ origem, subpasta, aoLimparSubpasta, focar }: PropriedadesAcervo) {
+export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, enxuto }: PropriedadesAcervo) {
   const { notificar } = useAviso();
   const [acesso, definirAcesso] = useState<AcessoAcervo | null>(null);
   const [lista, definirLista] = useState<ListaAcervo | null>(null);
@@ -89,6 +93,10 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar }: Propriedad
   const [falha, definirFalha] = useState<FalhaAcervo | null>(null);
   const [selecionado, definirSelecionado] = useState<string | null>(null);
   const [zoom, definirZoom] = useState(false);
+  const [giro, definirGiro] = useState(0);
+  const [verPasta, definirVerPasta] = useState(false);
+  const chaveDocs = (documentos ?? []).join('|');
+  useEffect(() => definirVerPasta(false), [chaveDocs]);
   const raiz = useRef<HTMLDivElement>(null);
 
   const carregar = useCallback(async () => {
@@ -142,8 +150,10 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar }: Propriedad
 
   const arquivos = useMemo(() => {
     const todos = lista?.arquivos ?? [];
-    return subpasta ? todos.filter((a) => a.subpasta === subpasta || a.subpasta.startsWith(`${subpasta}/`)) : todos;
-  }, [lista, subpasta]);
+    const daSubpasta = subpasta ? todos.filter((a) => a.subpasta === subpasta || a.subpasta.startsWith(`${subpasta}/`)) : todos;
+    if (!documentos || verPasta) return daSubpasta;
+    return daSubpasta.filter((a) => documentos.some((d) => nomeSemExtensao(a.nome).startsWith(d.toUpperCase())));
+  }, [lista, subpasta, chaveDocs, verPasta]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const grupos = useMemo(() => {
     const mapa = new Map<string, ArquivoAcervo[]>();
@@ -168,7 +178,10 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar }: Propriedad
     if (alvo) definirSelecionado(alvo.caminho);
   }, [focar?.pedido]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => definirZoom(false), [selecionado]);
+  useEffect(() => {
+    definirZoom(false);
+    definirGiro(0);
+  }, [selecionado]);
 
   const atual = ordem.find((a) => a.caminho === selecionado) ?? null;
   const urlDe = (a: ArquivoAcervo) =>
@@ -206,12 +219,94 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar }: Propriedad
 
   const pasta = lista?.pasta ?? acesso?.pasta;
 
+  // conferência de um item: os arquivos dele em etiquetas, o visualizador grande e nada da pasta
+  if (enxuto) {
+    const filtrando = Boolean(documentos) && !verPasta;
+    const ehImagem = atual ? tipoVisual(atual.tipo) === 'imagem' : false;
+    return (
+      <div
+        ref={raiz}
+        tabIndex={0}
+        onKeyDown={aoTeclar}
+        className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-borda bg-superficie outline-none focus-visible:ring-2 focus-visible:ring-primaria/40"
+      >
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-borda px-2.5 py-2">
+          {ordem.map((a) => {
+            const ativo = a.caminho === selecionado;
+            return (
+              <button
+                key={a.caminho}
+                type="button"
+                onClick={() => definirSelecionado(a.caminho)}
+                className={`flex max-w-[14rem] items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors ${
+                  ativo ? 'border-primaria bg-primaria/10 font-medium text-texto' : 'border-borda text-texto hover:bg-superficie-elevada'
+                }`}
+              >
+                <Icone nome={ICONE_TIPO[tipoVisual(a.tipo)]} tamanho={14} className="shrink-0 text-texto-suave" />
+                <span className="truncate">{a.nome}</span>
+              </button>
+            );
+          })}
+          {documentos && (
+            <Botao variante="fantasma" tamanho="sm" icone={filtrando ? 'folder' : 'x'} onClick={() => definirVerPasta((v) => !v)}>
+              {filtrando ? 'Pasta' : 'Só do item'}
+            </Botao>
+          )}
+          <span className="ml-auto flex items-center gap-0.5">
+            {ehImagem && (
+              <Botao variante="fantasma" tamanho="sm" icone="rotate-cw" apenasIcone aria-label="Girar" onClick={() => definirGiro((g) => (g + 90) % 360)} />
+            )}
+            {atual && (
+              <a
+                href={urlDe(atual)}
+                download={atual.nome}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Baixar"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-padrao text-texto-suave hover:bg-superficie-elevada hover:text-texto"
+              >
+                <Icone nome="download" tamanho={15} />
+              </a>
+            )}
+          </span>
+        </div>
+        <div className="flex h-[clamp(22rem,62vh,46rem)] min-w-0 flex-col">
+          {carregando && !lista ? (
+            <div className="p-4">
+              <EstadoCarregando variante="linhas" quantidade={4} />
+            </div>
+          ) : falha ? (
+            <div className="p-4">
+              {falha.tipo === 'indisponivel' ? (
+                <EstadoErro mensagem="Servidor de arquivos indisponível" aoTentarNovamente={() => void carregar()} />
+              ) : (
+                <p role="alert" className="rounded-padrao border border-perigo/30 bg-perigo-suave/50 px-3 py-2 text-sm text-perigo">
+                  {falha.texto}
+                </p>
+              )}
+            </div>
+          ) : !lista?.existe ? (
+            <EstadoVazio icone="folder" titulo="Pasta não encontrada no servidor" className="m-3 flex-1" />
+          ) : !atual ? (
+            <EstadoVazio
+              icone="file"
+              titulo={filtrando ? `Sem ${(documentos ?? []).join(', ')} na pasta` : 'Pasta vazia'}
+              className="m-3 flex-1"
+            />
+          ) : (
+            <Visualizador arquivo={atual} url={urlDe(atual)} zoom={zoom} giro={giro} aoAlternarZoom={() => definirZoom((z) => !z)} />
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       ref={raiz}
       tabIndex={0}
       onKeyDown={aoTeclar}
-      className="rounded-padrao border border-borda bg-superficie outline-none focus-visible:ring-2 focus-visible:ring-primaria/40"
+      className="@container rounded-padrao border border-borda bg-superficie outline-none focus-visible:ring-2 focus-visible:ring-primaria/40"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-borda px-3 py-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -258,14 +353,14 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar }: Propriedad
       ) : ordem.length === 0 ? (
         <EstadoVazio icone="folder" titulo="Pasta vazia" />
       ) : (
-        <div className="flex flex-col lg:h-[34rem] lg:flex-row">
-          <ul className="max-h-64 shrink-0 overflow-y-auto border-b border-borda lg:max-h-none lg:w-72 lg:border-b-0 lg:border-r">
+        <div className="flex flex-col @2xl:h-[34rem] @2xl:flex-row">
+          <ul className="shrink-0 space-y-1 border-b border-borda p-2 @2xl:w-64 @2xl:space-y-0 @2xl:overflow-y-auto @2xl:border-b-0 @2xl:border-r @2xl:p-0">
             {grupos.map(([grupo, itens]) => (
               <li key={grupo || '__raiz'}>
-                <p className="sticky top-0 bg-superficie-elevada px-3 py-1 text-xs font-medium text-texto-suave">
+                <p className="px-1 py-0.5 text-[11px] font-medium text-texto-suave @2xl:sticky @2xl:top-0 @2xl:bg-superficie-elevada @2xl:px-3 @2xl:py-1 @2xl:text-xs">
                   {grupo || 'Pasta do cliente'}
                 </p>
-                <ul>
+                <ul className="flex flex-wrap gap-1.5 @2xl:block">
                   {itens.map((a) => {
                     const ativo = a.caminho === selecionado;
                     return (
@@ -273,14 +368,14 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar }: Propriedad
                         <button
                           type="button"
                           onClick={() => definirSelecionado(a.caminho)}
-                          className={`flex w-full items-start gap-2 px-3 py-2 text-left text-sm transition-colors ${
-                            ativo ? 'bg-primaria/10 text-texto' : 'text-texto hover:bg-superficie-elevada'
+                          className={`flex max-w-[14rem] items-center gap-1.5 rounded-full border px-2.5 py-1 text-left text-xs transition-colors @2xl:w-full @2xl:max-w-none @2xl:items-start @2xl:gap-2 @2xl:rounded-none @2xl:border-0 @2xl:px-3 @2xl:py-2 @2xl:text-sm ${
+                            ativo ? 'border-primaria bg-primaria/10 text-texto' : 'border-borda text-texto hover:bg-superficie-elevada'
                           }`}
                         >
                           <Icone nome={ICONE_TIPO[tipoVisual(a.tipo)]} tamanho={15} className="mt-0.5 shrink-0 text-texto-suave" />
                           <span className="min-w-0 flex-1">
                             <span className={`block truncate ${ativo ? 'font-medium' : ''}`}>{a.nome}</span>
-                            <span className="block text-xs tabular-nums text-texto-suave">
+                            <span className="hidden text-xs tabular-nums text-texto-suave @2xl:block">
                               {formatarTamanho(a.tamanho)} · {formatarDataHoraBr(a.modificado)}
                             </span>
                           </span>
@@ -293,7 +388,7 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar }: Propriedad
             ))}
           </ul>
 
-          <div className="flex min-h-80 min-w-0 flex-1 flex-col">
+          <div className="flex min-h-[26rem] min-w-0 flex-1 flex-col">
             {atual && (
               <>
                 <div className="flex items-center justify-between gap-2 border-b border-borda px-3 py-1.5">
@@ -326,11 +421,13 @@ function Visualizador({
   arquivo,
   url,
   zoom,
+  giro = 0,
   aoAlternarZoom,
 }: {
   arquivo: ArquivoAcervo;
   url: string;
   zoom: boolean;
+  giro?: number;
   aoAlternarZoom: () => void;
 }) {
   const tipo = tipoVisual(arquivo.tipo);
@@ -342,7 +439,8 @@ function Visualizador({
           src={url}
           alt={arquivo.nome}
           onClick={aoAlternarZoom}
-          className={zoom ? 'max-w-none cursor-zoom-out' : 'max-h-full max-w-full cursor-zoom-in object-contain'}
+          style={giro ? { transform: `rotate(${giro}deg)` } : undefined}
+          className={`transition-transform ${zoom ? 'max-w-none cursor-zoom-out' : 'max-h-full max-w-full cursor-zoom-in object-contain'}`}
         />
       </div>
     );

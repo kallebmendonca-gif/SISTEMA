@@ -269,6 +269,8 @@ export interface ItemListaValidacao {
   id: string;
   rotulo: string;
   documentos: string[];
+  /** campos do cadastro comparados com o documento; sem a escolha do gestor, vale o padrão do item */
+  campos?: string[];
 }
 
 export interface ItemChecklistApp extends ItemListaValidacao {

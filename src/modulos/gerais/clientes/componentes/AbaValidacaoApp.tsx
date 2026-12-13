@@ -212,7 +212,8 @@ export function AbaValidacaoApp({ abas }: { abas?: ReactNode }) {
             key={c.id}
             nome={c.nome}
             apoio={apoio}
-            pilula={sit.rotulo}
+            // com o filtro numa situação só, ela já está no título
+            pilula={situacao === "todas" ? sit.rotulo : undefined}
             tomPilula={sit.tom}
             ativo={c.id === abertoId}
             aoClicar={() => definirAbertoId(c.id)}
@@ -230,6 +231,7 @@ export function AbaValidacaoApp({ abas }: { abas?: ReactNode }) {
         acoes={acoes}
         fila={fila}
         filaNoTopo={noTopo}
+        ocultarSituacao={situacao !== "todas"}
         cadastro={detalheCadastro}
         carregando={carregandoDetalhe}
         erro={erroDetalhe}

@@ -1,3 +1,4 @@
+import { demonstracaoGuardada } from '../../../../demonstracao/ativacao';
 import {
   ErroApi,
   requisitarApi,
@@ -749,6 +750,10 @@ export function criarServicoFinanceiroMock(
   };
 }
 
-/** Troque para `servicoFinanceiroHttp` quando os endpoints do Financeiro forem publicados. */
-export const servicoFinanceiroApi: ServicoFinanceiro =
-  criarServicoFinanceiroMock();
+/**
+ * Troque para `servicoFinanceiroHttp` quando os endpoints do Financeiro forem publicados.
+ * No modo demonstração já usa a API (respondida pelo servidor de demonstração).
+ */
+export const servicoFinanceiroApi: ServicoFinanceiro = demonstracaoGuardada()
+  ? servicoFinanceiroHttp
+  : criarServicoFinanceiroMock();

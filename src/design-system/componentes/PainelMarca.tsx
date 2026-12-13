@@ -1,3 +1,4 @@
+import { createContext, useContext, useState } from 'react';
 import type { ReactNode } from 'react';
 import { juntarClasses } from '../utilitarios/classes';
 import { Icone } from './Icone';
@@ -25,9 +26,13 @@ export interface PropriedadesPainelMarca {
   lateral?: ReactNode;
   /** fila curta: vai para o alto, em grade, e o conteúdo usa a largura toda */
   lateralNoTopo?: boolean;
+  /** a fila ao lado pode ficar estreita (só as iniciais), dando a largura ao item aberto */
+  filaRecolhivel?: boolean;
   children?: ReactNode;
   className?: string;
 }
+
+const ContextoFila = createContext<{ recolhida: boolean; alternar?: () => void }>({ recolhida: false });
 
 /** até quantos itens a fila fica no alto (acima disso, coluna ao lado com a altura da tela) */
 export const LIMITE_FILA_NO_TOPO = 6;
@@ -35,8 +40,11 @@ export function filaNoTopo(quantidade: number) {
   return quantidade <= LIMITE_FILA_NO_TOPO;
 }
 
-export function PainelMarca({ abas, titulo, acoes, lateral, lateralNoTopo, children, className }: PropriedadesPainelMarca) {
+export function PainelMarca({ abas, titulo, acoes, lateral, lateralNoTopo, filaRecolhivel, children, className }: PropriedadesPainelMarca) {
   const temCabecalho = Boolean(abas || titulo || acoes);
+  const [recolher, definirRecolher] = useState(true);
+  const podeRecolher = Boolean(filaRecolhivel && !lateralNoTopo && lateral && children);
+  const recolhida = podeRecolher && recolher;
   return (
     <div className={juntarClasses('sobre-marca rounded-[2rem] bg-lateral px-3 pb-3 shadow-sm', !temCabecalho && 'pt-3', className)}>
       {temCabecalho && (
@@ -53,8 +61,13 @@ export function PainelMarca({ abas, titulo, acoes, lateral, lateralNoTopo, child
           </div>
         </div>
       )}
-      <div className={juntarClasses('grid grid-cols-1 gap-3', !lateralNoTopo && Boolean(lateral && children) && 'lg:grid-cols-[19rem_minmax(0,1fr)]')}>
-        {lateral}
+      <div
+        className={juntarClasses(
+          'grid grid-cols-1 gap-3',
+          !lateralNoTopo && Boolean(lateral && children) && (recolhida ? 'lg:grid-cols-[3.5rem_minmax(0,1fr)]' : 'lg:grid-cols-[19rem_minmax(0,1fr)]'),
+        )}
+      >
+        <ContextoFila.Provider value={{ recolhida, alternar: podeRecolher ? () => definirRecolher((r) => !r) : undefined }}>{lateral}</ContextoFila.Provider>
         {children && <div className="min-w-0">{children}</div>}
       </div>
     </div>
@@ -93,6 +106,11 @@ export function ColunaFila({
       </div>
     );
   }
+  return <ColunaLateral ocultarNoCelular={ocultarNoCelular}>{children}</ColunaLateral>;
+}
+
+function ColunaLateral({ children, ocultarNoCelular }: { children: ReactNode; ocultarNoCelular?: boolean }) {
+  const { recolhida, alternar } = useContext(ContextoFila);
   return (
     <aside
       className={juntarClasses(
@@ -100,7 +118,28 @@ export function ColunaFila({
         ocultarNoCelular && 'hidden lg:flex',
       )}
     >
-      <div className="-mx-1 min-h-0 flex-1 space-y-1.5 overflow-y-auto px-1 py-0.5 [scrollbar-width:thin]">{children}</div>
+      {alternar && (
+        <button
+          type="button"
+          onClick={alternar}
+          aria-label={recolhida ? 'Abrir a fila' : 'Recolher a fila'}
+          title={recolhida ? 'Abrir a fila' : 'Recolher a fila'}
+          className={juntarClasses(
+            'hidden h-9 items-center justify-center rounded-xl text-lateral-texto/80 transition-colors hover:bg-white/10 hover:text-lateral-texto lg:flex',
+            recolhida ? 'w-full' : 'w-9 self-end',
+          )}
+        >
+          <Icone nome={recolhida ? 'panel-open' : 'panel-close'} tamanho={18} />
+        </button>
+      )}
+      <div
+        className={juntarClasses(
+          'min-h-0 flex-1 space-y-1.5 overflow-y-auto py-0.5',
+          recolhida ? '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : '-mx-1 px-1',
+        )}
+      >
+        {children}
+      </div>
     </aside>
   );
 }
@@ -144,7 +183,7 @@ export function AvatarIniciais({ nome, tamanho = 'md' }: { nome: string; tamanho
   );
 }
 
-/** item da fila: avatar, nome, linha de apoio e pílula; o escolhido ganha o degradê */
+/** item da fila: nome, linha de apoio e pílula; o escolhido ganha o degradê (recolhida, só as iniciais) */
 export interface PropriedadesItemFila {
   nome: string;
   apoio?: ReactNode;
@@ -155,6 +194,27 @@ export interface PropriedadesItemFila {
 }
 
 export function ItemFila({ nome, apoio, pilula, tomPilula, ativo, aoClicar }: PropriedadesItemFila) {
+  const { recolhida } = useContext(ContextoFila);
+  if (recolhida) {
+    return (
+      <button
+        type="button"
+        onClick={aoClicar}
+        aria-current={ativo || undefined}
+        aria-label={nome}
+        title={nome}
+        className={juntarClasses(
+          'relative flex w-full items-center justify-center rounded-2xl py-2 transition-all cursor-pointer',
+          ativo ? 'destaque-marca shadow-lg ring-1 ring-[color:var(--color-borda-forte)]' : 'hover:bg-white/10',
+        )}
+      >
+        <AvatarIniciais nome={nome} />
+        {pilula && tomPilula && (
+          <span aria-hidden className={juntarClasses('absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full ring-2 ring-lateral', COR_PONTO[tomPilula])} />
+        )}
+      </button>
+    );
+  }
   return (
     <button
       type="button"
@@ -167,7 +227,6 @@ export function ItemFila({ nome, apoio, pilula, tomPilula, ativo, aoClicar }: Pr
           : 'bg-superficie hover:bg-superficie-elevada',
       )}
     >
-      <AvatarIniciais nome={nome} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold">{nome}</span>
         {apoio && <span className="block truncate text-xs text-texto-suave">{apoio}</span>}

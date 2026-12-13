@@ -90,10 +90,12 @@ export interface PropriedadesCamposServico {
   desabilitado?: boolean;
   /** o setor já vem definido (pelo produto do closer): não se escolhe */
   setorFixo?: boolean;
+  /** o setor chega decidido: aparece, sem escolha */
+  setorSomenteLeitura?: boolean;
 }
 
 /** Setor do cliente e os campos do setor: Defeso (classificação, portaria, 1º recebimento, RGP) ou Previdenciário. */
-export function CamposServico({ valor: d, aoMudar, erros, aoLimparErros, desabilitado, setorFixo }: PropriedadesCamposServico) {
+export function CamposServico({ valor: d, aoMudar, erros, aoLimparErros, desabilitado, setorFixo, setorSomenteLeitura }: PropriedadesCamposServico) {
   const { config } = useConfiguracao();
   const { setores, nomes } = useSetores();
   const portarias = config.defeso.portarias.filter((p) => p.ativa && p.inicio && p.fim);
@@ -105,7 +107,13 @@ export function CamposServico({ valor: d, aoMudar, erros, aoLimparErros, desabil
 
   return (
     <div className="space-y-4">
-      <div className={setorFixo ? 'hidden' : 'space-y-1.5'}>
+      {setorSomenteLeitura && (
+        <div>
+          <p className="text-xs text-texto-suave">Setor</p>
+          <p className="mt-0.5 text-sm font-semibold text-texto">{d.setor ? nomes[d.setor] : '—'}</p>
+        </div>
+      )}
+      <div className={setorFixo || setorSomenteLeitura ? 'hidden' : 'space-y-1.5'}>
         <p className="text-sm font-medium text-texto">Setor</p>
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Setor">
           {setores.map((s) => (

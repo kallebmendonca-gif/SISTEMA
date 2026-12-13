@@ -177,6 +177,6 @@ export interface ServicoClientes {
 
   salvarListaValidacao(
     modulo: ModuloValidacao,
-    itens: Array<{ id?: string; rotulo: string; documentos: string[] }>,
+    itens: Array<{ id?: string; rotulo: string; documentos: string[]; campos?: string[] }>,
   ): Promise<ListaValidacao>;
 }

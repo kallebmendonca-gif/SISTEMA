@@ -4,6 +4,7 @@ import { useBuscaClientes } from '../../modulos/gerais/clientes/servicos/useClie
 import { useAcessos, usePermissao } from '../acessos';
 import { useConfiguracao } from '../configuracao';
 import { useNavegacao } from '../navegacao';
+import { emDemonstracao } from '../../demonstracao/ativacao';
 import { ModalTrocarSenha } from './ModalTrocarSenha';
 
 export interface PropriedadesBarraSuperior {
@@ -88,6 +89,15 @@ export function BarraSuperior({ aoAbrirMenuMobile, menuRecolhido }: Propriedades
         <div id={ID_TOPO_TITULO} className="flex min-w-0 shrink items-center md:pl-1 lg:pl-5" />
 
         <div className="flex min-w-0 flex-1 items-center justify-end gap-3">
+          {emDemonstracao() && (
+            <a
+              href="?demo=0"
+              title="Sair da demonstração"
+              className="shrink-0 rounded-full bg-alerta px-3 py-1 text-xs font-semibold text-white"
+            >
+              Demonstração
+            </a>
+          )}
           {podeVerClientes && (
             <div ref={containerBuscaRef} className="relative w-full max-w-md">
               <Campo

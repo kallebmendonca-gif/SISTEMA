@@ -209,12 +209,13 @@ interface ChecklistApiDto {
   id: string;
   rotulo: string;
   documentos?: string[] | null;
+  campos?: string[] | null;
   situacao?: string | null;
   motivo?: string | null;
 }
 
 interface ListaValidacaoDto {
-  itens?: Array<{ id: string; rotulo: string; documentos?: string[] | null }> | null;
+  itens?: Array<{ id: string; rotulo: string; documentos?: string[] | null; campos?: string[] | null }> | null;
   documentos?: string[] | null;
 }
 
@@ -225,6 +226,7 @@ function mapearListaValidacao(dto: ListaValidacaoDto | null | undefined): ListaV
           id: i.id,
           rotulo: i.rotulo,
           documentos: Array.isArray(i.documentos) ? i.documentos : [],
+          ...(Array.isArray(i.campos) ? { campos: i.campos } : {}),
         }))
       : [],
     documentos: Array.isArray(dto?.documentos) ? dto.documentos : [],
@@ -239,6 +241,7 @@ export function mapearChecklistApi(lista?: ChecklistApiDto[] | null): ItemCheckl
       id: i.id,
       rotulo: i.rotulo ?? i.id,
       documentos: Array.isArray(i.documentos) ? i.documentos : [],
+      ...(Array.isArray(i.campos) ? { campos: i.campos } : {}),
       situacao: i.situacao === 'aprovado' || i.situacao === 'reprovado' ? i.situacao : 'pendente',
       motivo: i.situacao === 'reprovado' ? (i.motivo ?? '') : null,
     }));
@@ -247,7 +250,7 @@ export function mapearChecklistApi(lista?: ChecklistApiDto[] | null): ItemCheckl
 interface CadastroAppDetalheApiDto extends CadastroAppListaApiDto {
   dados?: Record<string, unknown> | null;
   checklist?: ChecklistApiDto[] | null;
-  checklist_modelo?: Array<{ id: string; rotulo: string; documentos?: string[] | null }> | null;
+  checklist_modelo?: Array<{ id: string; rotulo: string; documentos?: string[] | null; campos?: string[] | null }> | null;
   pasta_final?: string | null;
   arquivos_finais?: Array<{
     chave?: string;
@@ -705,6 +708,7 @@ export function mapearCadastroAppDetalheApi(
         id: m.id,
         rotulo: m.rotulo,
         documentos: Array.isArray(m.documentos) ? m.documentos : [],
+        ...(Array.isArray(m.campos) ? { campos: m.campos } : {}),
       }))
     : [];
   const checklist = mapearChecklistApi(dto.checklist);

@@ -1,3 +1,4 @@
+import { demonstracaoGuardada } from '../../../../demonstracao/ativacao';
 import {
   ErroApi,
   requisitarApi,
@@ -1017,5 +1018,10 @@ export function criarServicoJudicialMock(
   };
 }
 
-/** Troque para `servicoJudicialHttp` quando os endpoints do Judicial forem publicados. */
-export const servicoJudicialApi: ServicoJudicial = criarServicoJudicialMock();
+/**
+ * Troque para `servicoJudicialHttp` quando os endpoints do Judicial forem publicados.
+ * No modo demonstração já usa a API (respondida pelo servidor de demonstração).
+ */
+export const servicoJudicialApi: ServicoJudicial = demonstracaoGuardada()
+  ? servicoJudicialHttp
+  : criarServicoJudicialMock();
