@@ -199,13 +199,6 @@ export function AbaExpressRespostas() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-sm text-texto-suave tabular-nums">
-          {respostas.length}{' '}
-          {respostas.length === 1 ? 'resposta' : 'respostas'}
-        </span>
-      </div>
-
       <Filtros
         busca={busca}
         aoMudarBusca={definirBusca}
@@ -220,6 +213,7 @@ export function AbaExpressRespostas() {
             id: 'situacao-express',
             rotulo: 'Situação',
             valor: situacao,
+            padrao: 'reservado',
             aoMudar: (v) =>
               definirSituacao((v || 'todas') as FiltroSituacaoExpress),
             opcoes: OPCOES_SITUACAO_EXPRESS.map((o) => ({

@@ -10,15 +10,14 @@ export const manifestoRegras: ManifestoModulo = {
   descricao: 'Regulamento publicado para consulta da equipe e edição pelo gestor.',
   icone: 'book-open',
   dependeDe: [],
+  paraTodos: true,
   permissoes: [
-    { chave: 'regras:regulamento:ver', rotulo: 'Consultar regulamento publicado' },
     { chave: 'regras:regulamento:editar', rotulo: 'Publicar e editar regras' },
     { chave: 'regras:versao:ver', rotulo: 'Consultar versões anteriores do regulamento' },
   ],
   rotas: [
     {
       caminho: '/regras',
-      permissao: 'regras:regulamento:ver',
       componente: TelaRegras,
     },
   ],
@@ -29,7 +28,6 @@ export const manifestoRegras: ManifestoModulo = {
       caminho: '/regras',
       icone: 'book-open',
       secao: 'gestao',
-      permissao: 'regras:regulamento:ver',
     },
   ],
 };

@@ -10,8 +10,7 @@ import type {
   PayloadRegistrarPromocaoEquipe,
   PayloadSalvarAcessoEquipe,
   PayloadSalvarFolhaEquipe,
-  PayloadSalvarParceiroEquipe,
-  PerfilApi,
+  PayloadSalvarCargoEquipe,
   PessoaEquipe,
   RegimeApi,
 } from '../../../../nucleo/tipos';
@@ -61,40 +60,6 @@ export function useEquipe(filtros: FiltrosEquipe = {}) {
   }, [carregar]);
 
   return { pessoas, carregando, erro, recarregar: carregar };
-}
-
-export function usePerfisEquipe(ativo = true) {
-  const { config } = useConfiguracao();
-  const escritorioId = config.escritorio.id;
-
-  const [perfis, definirPerfis] = useState<PerfilApi[]>([]);
-  const [carregando, definirCarregando] = useState(ativo);
-  const [erro, definirErro] = useState<string | null>(null);
-
-  const carregar = useCallback(async () => {
-    if (!ativo) {
-      definirCarregando(false);
-      return;
-    }
-    definirCarregando(true);
-    definirErro(null);
-    try {
-      const lista = await servicosNucleo.equipe.listarPerfis(escritorioId);
-      definirPerfis(lista);
-    } catch (e) {
-      definirErro(
-        e instanceof Error ? e.message : 'Erro ao carregar os perfis.',
-      );
-    } finally {
-      definirCarregando(false);
-    }
-  }, [escritorioId, ativo]);
-
-  useEffect(() => {
-    void carregar();
-  }, [carregar]);
-
-  return { perfis, carregando, erro, recarregar: carregar };
 }
 
 export function useRegimesEquipe(ativo = true) {
@@ -232,10 +197,6 @@ export function usePessoaEquipe(pessoaId?: string) {
         ...atualizada,
         folha:
           atualizada.folha !== undefined ? atualizada.folha : anterior?.folha,
-        parceiro:
-          atualizada.parceiro !== undefined
-            ? atualizada.parceiro
-            : anterior?.parceiro,
         historico: atualizada.historico ?? anterior?.historico,
       }));
       void atualizarSilenciosamente();
@@ -258,10 +219,6 @@ export function usePessoaEquipe(pessoaId?: string) {
           resposta.pessoa.folha !== undefined
             ? resposta.pessoa.folha
             : anterior?.folha,
-        parceiro:
-          resposta.pessoa.parceiro !== undefined
-            ? resposta.pessoa.parceiro
-            : anterior?.parceiro,
         historico: resposta.pessoa.historico ?? anterior?.historico,
       }));
       void atualizarSilenciosamente();
@@ -283,10 +240,6 @@ export function usePessoaEquipe(pessoaId?: string) {
           resposta.pessoa!.folha !== undefined
             ? resposta.pessoa!.folha
             : anterior?.folha,
-        parceiro:
-          resposta.pessoa!.parceiro !== undefined
-            ? resposta.pessoa!.parceiro
-            : anterior?.parceiro,
         historico: resposta.pessoa!.historico ?? anterior?.historico,
       }));
     }
@@ -304,10 +257,6 @@ export function usePessoaEquipe(pessoaId?: string) {
       ...atualizada,
       folha:
         atualizada.folha !== undefined ? atualizada.folha : anterior?.folha,
-      parceiro:
-        atualizada.parceiro !== undefined
-          ? atualizada.parceiro
-          : anterior?.parceiro,
       historico: atualizada.historico ?? anterior?.historico,
     }));
     void atualizarSilenciosamente();
@@ -324,10 +273,6 @@ export function usePessoaEquipe(pessoaId?: string) {
       ...atualizada,
       folha:
         atualizada.folha !== undefined ? atualizada.folha : anterior?.folha,
-      parceiro:
-        atualizada.parceiro !== undefined
-          ? atualizada.parceiro
-          : anterior?.parceiro,
       historico: atualizada.historico ?? anterior?.historico,
     }));
     void atualizarSilenciosamente();
@@ -379,27 +324,19 @@ export function usePessoaEquipe(pessoaId?: string) {
     [pessoaId, atualizarSilenciosamente],
   );
 
-  const salvarParceiro = useCallback(
-    async (dados: PayloadSalvarParceiroEquipe) => {
+  const salvarCargo = useCallback(
+    async (dados: PayloadSalvarCargoEquipe) => {
       if (!pessoaId) return null;
-      const parceiro = await servicosNucleo.equipe.salvarParceiro(
-        pessoaId,
-        dados,
-      );
-      definirPessoa((anterior) =>
-        anterior
-          ? {
-              ...anterior,
-              parceiro,
-              parceiroTipo: parceiro.tipo,
-              parceiroAtivo: parceiro.ativo,
-            }
-          : anterior,
-      );
+      const atualizada = await servicosNucleo.equipe.salvarCargo(escritorioId, pessoaId, dados);
+      definirPessoa((anterior) => ({
+        ...atualizada,
+        folha: atualizada.folha !== undefined ? atualizada.folha : anterior?.folha,
+        historico: atualizada.historico ?? anterior?.historico,
+      }));
       void atualizarSilenciosamente();
-      return parceiro;
+      return atualizada;
     },
-    [pessoaId, atualizarSilenciosamente],
+    [escritorioId, pessoaId, atualizarSilenciosamente],
   );
 
   return {
@@ -414,6 +351,6 @@ export function usePessoaEquipe(pessoaId?: string) {
     reativarAcesso,
     salvarFolha,
     registrarPromocao,
-    salvarParceiro,
+    salvarCargo,
   };
 }

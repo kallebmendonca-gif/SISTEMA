@@ -1,25 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
-import type { OrigemCliente } from '../../../../nucleo/tipos';
-import { ESTILO_ORIGEM, OPCOES_ORIGEM } from '../../clientes/servicos/codigosClientes';
-import {
-  Botao,
-  Caixa,
-  Campo,
-  EstadoCarregando,
-  EstadoErro,
-  Modal,
-  Selecao,
-  Selo,
-  Tabela,
-  useAviso,
-} from '../../../../design-system';
+import { useMemo, useState } from 'react';
+import { ESTILO_ORIGEM } from '../../clientes/servicos/codigosClientes';
+import { Botao, Selo, Tabela, useAviso } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
-import { normalizarTexto } from '../../../../design-system/utilitarios/regrasCampo';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
-import type { CargoApi, PayloadEditarCargoApi } from '../../../../nucleo/tipos';
-import { conjuntosIdsIguais } from '../../rh/servicos/regrasEquipe';
-import { useCargosGestor, usePerfisGestor } from '../servicos/useGestor';
+import type { CargoApi } from '../../../../nucleo/tipos';
+import { useCargosGestor } from '../servicos/useGestor';
+import { ModalCargo } from './ModalCargo';
 
 interface PropriedadesAbaCargos {
   podeEditar: boolean;
@@ -35,33 +21,10 @@ export function AbaCargos({ podeEditar }: PropriedadesAbaCargos) {
     criarCargo,
     editarCargo,
   } = useCargosGestor(true);
-  const {
-    perfis,
-    carregando: carregandoPerfis,
-    erro: erroPerfis,
-    recarregar: recarregarPerfis,
-  } = usePerfisGestor(podeEditar);
 
   const [modalAberto, definirModalAberto] = useState(false);
   const [editando, definirEditando] = useState<CargoApi | null>(null);
-  const [nome, definirNome] = useState('');
-  const [origem, definirOrigem] = useState<OrigemCliente | ''>('');
-  const [perfisSelecionados, definirPerfisSelecionados] = useState<string[]>(
-    [],
-  );
-  const [erros, definirErros] = useState<Record<string, string>>({});
-  const [erroGeral, definirErroGeral] = useState<string | null>(null);
-  const [salvando, definirSalvando] = useState(false);
   const [alternandoId, definirAlternandoId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!modalAberto) return;
-    definirNome(editando?.nome ?? '');
-    definirOrigem(editando?.origem ?? '');
-    definirPerfisSelecionados(editando ? editando.perfis.map((p) => p.id) : []);
-    definirErros({});
-    definirErroGeral(null);
-  }, [modalAberto, editando]);
 
   function abrirNovo() {
     definirEditando(null);
@@ -71,92 +34,6 @@ export function AbaCargos({ podeEditar }: PropriedadesAbaCargos) {
   function abrirEdicao(cargo: CargoApi) {
     definirEditando(cargo);
     definirModalAberto(true);
-  }
-
-  function alternarPerfil(perfilId: string) {
-    definirPerfisSelecionados((atual) =>
-      atual.includes(perfilId)
-        ? atual.filter((id) => id !== perfilId)
-        : [...atual, perfilId],
-    );
-    if (erros.perfis) {
-      definirErros((a) => ({ ...a, perfis: '' }));
-    }
-  }
-
-  async function submeter(evento: FormEvent) {
-    evento.preventDefault();
-    definirErroGeral(null);
-
-    const nomeLimpo = normalizarTexto(nome);
-    if (!nomeLimpo) {
-      definirErros({ nome: 'Informe o nome.' });
-      return;
-    }
-
-    if (editando) {
-      const payload: PayloadEditarCargoApi = {};
-      if (nomeLimpo !== normalizarTexto(editando.nome)) {
-        payload.nome = nomeLimpo;
-      }
-      if ((origem || null) !== editando.origem) payload.origem = origem || null;
-      if (
-        !conjuntosIdsIguais(
-          perfisSelecionados,
-          editando.perfis.map((p) => p.id),
-        )
-      ) {
-        payload.perfis = perfisSelecionados;
-      }
-
-      if (Object.keys(payload).length === 0) {
-        definirModalAberto(false);
-        return;
-      }
-
-      definirSalvando(true);
-      definirErros({});
-      try {
-        await editarCargo(editando.id, payload);
-        notificar({ tom: 'sucesso', titulo: 'Cargo atualizado' });
-        definirModalAberto(false);
-      } catch (e) {
-        if (e instanceof ErroApi) {
-          if (e.campos) definirErros(e.campos);
-          definirErroGeral(e.mensagem);
-          notificar({ tom: 'perigo', titulo: e.mensagem });
-        } else {
-          const msg =
-            e instanceof Error ? e.message : 'Não foi possível salvar o cargo.';
-          definirErroGeral(msg);
-          notificar({ tom: 'perigo', titulo: msg });
-        }
-      } finally {
-        definirSalvando(false);
-      }
-      return;
-    }
-
-    definirSalvando(true);
-    definirErros({});
-    try {
-      await criarCargo({ nome: nomeLimpo, origem: origem || null, perfis: perfisSelecionados });
-      notificar({ tom: 'sucesso', titulo: 'Cargo criado' });
-      definirModalAberto(false);
-    } catch (e) {
-      if (e instanceof ErroApi) {
-        if (e.campos) definirErros(e.campos);
-        definirErroGeral(e.mensagem);
-        notificar({ tom: 'perigo', titulo: e.mensagem });
-      } else {
-        const msg =
-          e instanceof Error ? e.message : 'Não foi possível criar o cargo.';
-        definirErroGeral(msg);
-        notificar({ tom: 'perigo', titulo: msg });
-      }
-    } finally {
-      definirSalvando(false);
-    }
   }
 
   async function alternarAtivo(cargo: CargoApi) {
@@ -193,19 +70,19 @@ export function AbaCargos({ podeEditar }: PropriedadesAbaCargos) {
         ),
       },
       {
-        id: 'perfis',
-        cabecalho: 'Perfis',
+        id: 'folha',
+        cabecalho: 'Folha',
+        classeCabecalho: 'w-36',
+        classeCelula: 'w-36',
         renderizar: (c) =>
-          c.perfis.length === 0 ? (
-            <span className="text-sm text-texto-suave">—</span>
+          c.folha ? (
+            <Selo tom="sucesso" semIcone>
+              Folha
+            </Selo>
           ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {c.perfis.map((p) => (
-                <Selo key={p.id} tom="neutro" semIcone>
-                  {p.nome}
-                </Selo>
-              ))}
-            </div>
+            <Selo tom="info" semIcone>
+              Fora da folha
+            </Selo>
           ),
       },
       {
@@ -264,8 +141,9 @@ export function AbaCargos({ podeEditar }: PropriedadesAbaCargos) {
                     icone="edit"
                     onClick={() => abrirEdicao(c)}
                   >
-                    Editar
+                    {c.sistema || c.pode_dar === false ? 'Ver' : 'Editar'}
                   </Botao>
+                  {!c.sistema && c.pode_dar !== false && (
                   <Botao
                     variante="fantasma"
                     tamanho="sm"
@@ -274,6 +152,7 @@ export function AbaCargos({ podeEditar }: PropriedadesAbaCargos) {
                   >
                     {c.ativo ? 'Desativar' : 'Ativar'}
                   </Botao>
+                  )}
                 </div>
               ),
             },
@@ -311,106 +190,14 @@ export function AbaCargos({ podeEditar }: PropriedadesAbaCargos) {
         }
       />
 
-      <Modal
+      <ModalCargo
         aberto={modalAberto}
-        aoFechar={() => {
-          if (!salvando) definirModalAberto(false);
-        }}
-        titulo={editando ? 'Editar cargo' : 'Novo cargo'}
-        tamanho="md"
-        rodape={
-          <>
-            <Botao
-              variante="secundaria"
-              disabled={salvando}
-              onClick={() => definirModalAberto(false)}
-            >
-              Cancelar
-            </Botao>
-            <Botao
-              type="submit"
-              form="form-cargo-gestor"
-              variante="primaria"
-              carregando={salvando}
-            >
-              Salvar
-            </Botao>
-          </>
-        }
-      >
-        <form
-          id="form-cargo-gestor"
-          onSubmit={(e) => void submeter(e)}
-          noValidate
-          className="space-y-4"
-        >
-          <Campo
-            rotulo="Nome"
-            tipo="texto"
-            obrigatorio
-            disabled={salvando}
-            valor={nome}
-            aoMudar={(v) => {
-              definirNome(v);
-              if (erros.nome) definirErros((a) => ({ ...a, nome: '' }));
-            }}
-            erro={erros.nome}
-            placeholder="Ex.: ANALISTA"
-          />
-
-          <Selecao
-            rotulo="Origem dos clientes"
-            disabled={salvando}
-            valor={origem}
-            aoMudar={(v) => definirOrigem(v as OrigemCliente | '')}
-            opcoes={[
-              { valor: '', rotulo: 'Não faz cadastro' },
-              ...OPCOES_ORIGEM.map((o) => ({ valor: o.valor, rotulo: o.rotulo })),
-            ]}
-            erro={erros.origem}
-          />
-
-          <div className="space-y-2.5">
-            <p className="text-sm font-medium text-texto">Perfis</p>
-            {carregandoPerfis ? (
-              <EstadoCarregando variante="linhas" quantidade={3} />
-            ) : erroPerfis ? (
-              <EstadoErro
-                mensagem={erroPerfis}
-                aoTentarNovamente={() => void recarregarPerfis()}
-              />
-            ) : perfis.length === 0 ? (
-              <p className="text-sm text-texto-suave">—</p>
-            ) : (
-              <div className="flex flex-col items-start gap-2.5 rounded-padrao border border-borda bg-superficie-elevada/40 p-3">
-                {perfis.map((perfil) => (
-                  <Caixa
-                    key={perfil.id}
-                    rotulo={perfil.nome}
-                    marcado={perfisSelecionados.includes(perfil.id)}
-                    desabilitado={salvando}
-                    aoMudar={() => alternarPerfil(perfil.id)}
-                  />
-                ))}
-              </div>
-            )}
-            {erros.perfis && (
-              <p role="alert" className="text-xs text-perigo">
-                {erros.perfis}
-              </p>
-            )}
-          </div>
-
-          {erroGeral && (
-            <p
-              role="alert"
-              className="rounded-padrao border border-perigo/30 bg-perigo-suave/50 px-3 py-2 text-sm text-perigo"
-            >
-              {erroGeral}
-            </p>
-          )}
-        </form>
-      </Modal>
+        cargo={editando}
+        somenteLeitura={!podeEditar || editando?.pode_dar === false}
+        aoFechar={() => definirModalAberto(false)}
+        aoCriar={criarCargo}
+        aoEditar={editarCargo}
+      />
     </div>
   );
 }

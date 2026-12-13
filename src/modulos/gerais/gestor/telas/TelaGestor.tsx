@@ -9,11 +9,10 @@ import { usePermissao } from '../../../../nucleo/acessos';
 import { AbaAuditoria } from '../componentes/AbaAuditoria';
 import { AbaCargos } from '../componentes/AbaCargos';
 import { AbaListasValidacao } from '../componentes/AbaListasValidacao';
-import { AbaPerfis } from '../componentes/AbaPerfis';
 import { AbaRegimes } from '../componentes/AbaRegimes';
 import { AbaRegioes } from '../componentes/AbaRegioes';
 
-type AbaGestorId = 'perfis' | 'cargos' | 'regioes' | 'regimes' | 'validacao' | 'auditoria';
+type AbaGestorId = 'cargos' | 'regioes' | 'regimes' | 'validacao' | 'auditoria';
 
 export default function TelaGestor() {
   const podeVerAcessos = usePermissao('gestor:acessos:ver');
@@ -26,7 +25,6 @@ export default function TelaGestor() {
     const lista: ItemAba[] = [];
     if (podeVerAcessos) {
       lista.push(
-        { id: 'perfis', rotulo: 'Perfis', icone: 'shield' },
         { id: 'cargos', rotulo: 'Cargos', icone: 'user-cog' },
         { id: 'regioes', rotulo: 'Regiões', icone: 'building' },
         { id: 'regimes', rotulo: 'Regimes', icone: 'briefcase' },
@@ -42,7 +40,7 @@ export default function TelaGestor() {
   }, [podeVerAcessos, podeVerAuditoria, podeEditarValidacao]);
 
   const [abaAtiva, definirAbaAtiva] = useState<AbaGestorId>(
-    (abas[0]?.id as AbaGestorId | undefined) ?? 'perfis',
+    (abas[0]?.id as AbaGestorId | undefined) ?? 'cargos',
   );
 
   useEffect(() => {
@@ -68,9 +66,6 @@ export default function TelaGestor() {
             aoSelecionar={(id) => definirAbaAtiva(id as AbaGestorId)}
           />
 
-          {abaAtiva === 'perfis' && podeVerAcessos && (
-            <AbaPerfis podeEditar={podeEditarAcessos} />
-          )}
           {abaAtiva === 'cargos' && podeVerAcessos && (
             <AbaCargos podeEditar={podeEditarAcessos} />
           )}

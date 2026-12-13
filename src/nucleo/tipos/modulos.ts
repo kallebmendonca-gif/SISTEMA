@@ -76,6 +76,8 @@ export interface ManifestoModulo {
   descricao: string;
   icone: string;
   dependeDe: string[];
+  /** aparece para toda pessoa com acesso, sem depender do cargo (ex.: Regras) */
+  paraTodos?: boolean;
   permissoes: DefinicaoPermissao[];
   rotas: DefinicaoRota[];
   menu: (config: ConfigEscritorio) => ItemMenu[];

@@ -5,8 +5,9 @@ import {
   usuarioPodeConcederPermissao,
 } from '../../../../nucleo/acessos/avaliarPermissao';
 import { MANIFESTOS_MODULOS } from '../../../../nucleo/modulos/registro';
-import type { EscopoPermissao, UsuarioAtual } from '../../../../nucleo/tipos';
+import type { ConfigEscritorio, EscopoPermissao, UsuarioAtual } from '../../../../nucleo/tipos';
 import {
+  alternarSecao,
   compactarPermissoesPerfil,
   escopoPadraoPermitidoParaUsuario,
   escoposPermitidosParaUsuario,
@@ -16,6 +17,7 @@ import {
   montarCatalogoPermissoes,
   montarMapaRotulosPermissoes,
   OPCOES_ENTIDADE_AUDITORIA,
+  secaoLigada,
 } from './regrasGestor';
 
 const USUARIO_PARCIAL: UsuarioAtual = {
@@ -222,5 +224,33 @@ describe('formatarDetalhesAuditoria', () => {
       ),
       false,
     );
+  });
+});
+
+describe('toggle de seção no cargo', () => {
+  // só o menu do Defeso lê a configuração (rótulo e ciclos)
+  const config = {
+    escritorio: { rotulos: {} },
+    defeso: { ciclos: [], menuUnificado: true },
+  } as unknown as ConfigEscritorio;
+  const catalogo = montarCatalogoPermissoes(MANIFESTOS_MODULOS, config);
+  const grupo = (id: string) => catalogo.find((g) => g.moduloId === id)!;
+
+  it('a permissão de entrada é a do item da sidebar', () => {
+    assert.equal(grupo('rh').chaveEntrada, 'rh:equipe:ver');
+    assert.equal(grupo('previdenciario').chaveEntrada, 'previdenciario:beneficio:ver');
+  });
+
+  it('ligar marca a entrada; desligar tira todas as da seção e mais nada', () => {
+    const rh = grupo('rh');
+    const ligado = alternarSecao({ 'clientes:cliente:ver': 'todas' }, rh, true, 'minhas-unidades');
+    assert.equal(ligado['rh:equipe:ver'], 'minhas-unidades');
+    assert.equal(secaoLigada(ligado, rh), true);
+    const comMais = { ...ligado, 'rh:folha:ver': 'todas' as EscopoPermissao };
+    const desligado = alternarSecao(comMais, rh, false, 'todas');
+    assert.deepEqual(desligado, { 'clientes:cliente:ver': 'todas' });
+    assert.equal(secaoLigada(desligado, rh), false);
+    // ligar de novo não troca o alcance que já estava
+    assert.equal(alternarSecao(ligado, rh, true, 'proprios')['rh:equipe:ver'], 'minhas-unidades');
   });
 });

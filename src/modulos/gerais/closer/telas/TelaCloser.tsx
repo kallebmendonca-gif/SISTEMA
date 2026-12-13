@@ -158,29 +158,17 @@ export default function TelaCloser() {
                 Produtos
               </Botao>
             )}
-            {podeVender && (
-              <Botao icone="plus" onClick={() => irPara('/clientes/novo')}>
-                Nova venda
-              </Botao>
-            )}
           </div>
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Indicador rotulo="Vendas no mês" valor={String(total)} />
-        <Indicador
-          rotulo="Qualificadas"
-          valor={String(lista.contagem.qualificada ?? 0)}
-          detalhe={veValores ? formatarMoedaSimples(lista.totais.qualificadas ?? 0) : undefined}
-        />
-        <Indicador
-          rotulo="Em validação"
-          valor={String(lista.contagem.em_validacao ?? 0)}
-          detalhe={veValores ? formatarMoedaSimples(lista.totais.emValidacao ?? 0) : undefined}
-        />
-        <Indicador rotulo="Desqualificadas" valor={String(lista.contagem.desqualificada ?? 0)} />
-      </div>
+      {/* as quantidades ficam nas abas; aqui só os valores */}
+      {veValores && (
+        <div className="grid grid-cols-2 gap-3">
+          <Indicador rotulo="Valor qualificado" valor={formatarMoedaSimples(lista.totais.qualificadas ?? 0)} />
+          <Indicador rotulo="Valor em validação" valor={formatarMoedaSimples(lista.totais.emValidacao ?? 0)} />
+        </div>
+      )}
 
       <Abas itens={abas} ativa={situacao} aoSelecionar={(id) => definirSituacao(id as SituacaoVenda | '')} />
 
@@ -188,6 +176,13 @@ export default function TelaCloser() {
         busca={busca}
         aoMudarBusca={definirBusca}
         placeholderBusca="Nome ou CPF"
+        acoes={
+          podeVender && (
+            <Botao variante="primaria" icone="plus" onClick={() => irPara('/clientes/novo')}>
+              Nova venda
+            </Botao>
+          )
+        }
         temFiltroAtivo={Boolean(closerId || busca)}
         aoLimpar={() => {
           definirCloserId('');
@@ -209,6 +204,7 @@ export default function TelaCloser() {
       />
 
       <Tabela
+        contagem={false}
         dados={lista.vendas}
         colunas={colunas}
         obterChave={(v) => v.id}

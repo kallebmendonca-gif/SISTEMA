@@ -26,7 +26,7 @@ export function Abas({
     <div
       role="tablist"
       className={juntarClasses(
-        'flex items-center gap-1 overflow-x-auto border-b border-borda',
+        'flex items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-borda',
         className,
       )}
     >
@@ -41,7 +41,7 @@ export function Abas({
             disabled={item.desabilitada}
             onClick={() => aoSelecionar(item.id)}
             className={juntarClasses(
-              'relative inline-flex items-center gap-2 px-3.5 py-2.5 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150',
+              'relative inline-flex flex-1 basis-auto items-center justify-center gap-2 px-3.5 py-2.5 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150',
               'border-b-2 -mb-px disabled:opacity-50 disabled:cursor-not-allowed',
               selecionada
                 ? 'border-primaria text-texto'

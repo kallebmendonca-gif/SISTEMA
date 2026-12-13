@@ -670,7 +670,7 @@ export default function TelaFormularioCliente() {
       )}
 
       {!modoEdicao && escolheTipo && (
-        <div className="grid max-w-md grid-cols-2 gap-2" role="radiogroup" aria-label="Cadastro">
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Cadastro">
           {(['geral', 'closer'] as const).map((t) => (
             <button
               key={t}

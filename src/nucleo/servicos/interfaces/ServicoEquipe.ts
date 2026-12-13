@@ -2,14 +2,12 @@ import type {
   CargoApi,
   FiltrosEquipe,
   FolhaEquipe,
-  ParceiroEquipe,
   PayloadCriarPessoaEquipe,
   PayloadEditarPessoaEquipe,
   PayloadRegistrarPromocaoEquipe,
   PayloadSalvarAcessoEquipe,
   PayloadSalvarFolhaEquipe,
-  PayloadSalvarParceiroEquipe,
-  PerfilApi,
+  PayloadSalvarCargoEquipe,
   PessoaEquipe,
   RegimeApi,
   RespostaSalvarAcessoEquipe,
@@ -34,7 +32,6 @@ export interface ServicoEquipe {
     pessoaId: string,
     dados: PayloadEditarPessoaEquipe,
   ): Promise<PessoaEquipe>;
-  listarPerfis(escritorioId: string): Promise<PerfilApi[]>;
   listarRegimes(): Promise<RegimeApi[]>;
   listarCargos(): Promise<CargoApi[]>;
   salvarAcesso(
@@ -62,8 +59,6 @@ export interface ServicoEquipe {
     pessoaId: string,
     dados: PayloadRegistrarPromocaoEquipe,
   ): Promise<FolhaEquipe | null>;
-  salvarParceiro(
-    pessoaId: string,
-    dados: PayloadSalvarParceiroEquipe,
-  ): Promise<ParceiroEquipe>;
+  /** cargo fora da folha; quem está na folha troca pela promoção */
+  salvarCargo(escritorioId: string, pessoaId: string, dados: PayloadSalvarCargoEquipe): Promise<PessoaEquipe>;
 }

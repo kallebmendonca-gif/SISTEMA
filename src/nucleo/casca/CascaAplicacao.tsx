@@ -30,22 +30,23 @@ export function CascaAplicacao({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div className="flex min-h-screen bg-fundo text-texto">
-      {config.casca.navegacao === 'lateral' && (
-        <NavegacaoLateral
-          itens={itensMenu}
-          recolhida={recolhida}
-          aoAlternarRecolhida={() => definirRecolhida((atual) => !atual)}
-          gavetaMobileAberta={gavetaMobileAberta}
-          aoFecharGavetaMobile={() => definirGavetaMobileAberta(false)}
-        />
-      )}
-
-      <div className="flex min-w-0 flex-1 flex-col overflow-x-clip">
-        <BarraSuperior
-          aoAbrirMenuMobile={() => definirGavetaMobileAberta(true)}
-        />
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-8">
+    // fundo do cabeçalho atrás da barra lateral: o canto arredondado dela "sai" do cabeçalho
+    <div className="flex min-h-screen flex-col bg-superficie text-texto">
+      <BarraSuperior
+        aoAbrirMenuMobile={() => definirGavetaMobileAberta(true)}
+        menuRecolhido={recolhida}
+      />
+      <div className="flex min-h-0 flex-1">
+        {config.casca.navegacao === 'lateral' && (
+          <NavegacaoLateral
+            itens={itensMenu}
+            recolhida={recolhida}
+            aoAlternarRecolhida={() => definirRecolhida((atual) => !atual)}
+            gavetaMobileAberta={gavetaMobileAberta}
+            aoFecharGavetaMobile={() => definirGavetaMobileAberta(false)}
+          />
+        )}
+        <main className="w-full min-w-0 flex-1 overflow-x-clip px-4 py-6 lg:px-8">
           <Suspense fallback={<EstadoCarregando variante="cartoes" quantidade={4} />}>
             {children}
           </Suspense>

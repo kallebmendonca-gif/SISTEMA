@@ -1,16 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Botao,
-  Gaveta,
-  Icone,
-  LogoEscritorio,
-  juntarClasses,
-} from '../../design-system';
-import { useAcessos } from '../acessos';
+import { useMemo } from 'react';
+import { Botao, Gaveta, Icone, juntarClasses } from '../../design-system';
 import { useConfiguracao } from '../configuracao';
 import { useNavegacao } from '../navegacao';
 import type { ItemMenu } from '../tipos';
-import { ModalTrocarSenha } from './ModalTrocarSenha';
 import { agruparItensMenuPorSecoes } from './agruparMenu';
 
 export interface PropriedadesNavegacaoLateral {
@@ -21,6 +13,10 @@ export interface PropriedadesNavegacaoLateral {
   aoFecharGavetaMobile: () => void;
 }
 
+/**
+ * Barra lateral na cor principal, abaixo do cabeçalho, com o canto de cima arredondado
+ * (o logo e o usuário ficam no cabeçalho).
+ */
 export function NavegacaoLateral({
   itens,
   recolhida,
@@ -28,29 +24,8 @@ export function NavegacaoLateral({
   gavetaMobileAberta,
   aoFecharGavetaMobile,
 }: PropriedadesNavegacaoLateral) {
-  const { config, tema, modo, alternarModo } = useConfiguracao();
-  const { usuarioAtual, sair } = useAcessos();
+  const { config, tema } = useConfiguracao();
   const { caminhoAtual, irPara } = useNavegacao();
-
-  const [menuUsuarioAberto, definirMenuUsuarioAberto] = useState(false);
-  const [modalTrocarSenhaAberto, definirModalTrocarSenhaAberto] =
-    useState(false);
-  const [saindo, definirSaindo] = useState(false);
-  const menuUsuarioRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!menuUsuarioAberto) return;
-    function aoClicarFora(evento: MouseEvent) {
-      if (
-        menuUsuarioRef.current &&
-        !menuUsuarioRef.current.contains(evento.target as Node)
-      ) {
-        definirMenuUsuarioAberto(false);
-      }
-    }
-    document.addEventListener('mousedown', aoClicarFora);
-    return () => document.removeEventListener('mousedown', aoClicarFora);
-  }, [menuUsuarioAberto]);
 
   const grupos = useMemo(
     () => agruparItensMenuPorSecoes(itens, config.casca.secoes ?? []),
@@ -62,96 +37,43 @@ export function NavegacaoLateral({
     aoFecharGavetaMobile();
   }
 
-  async function executarSaida() {
-    definirSaindo(true);
-    try {
-      await sair();
-    } finally {
-      definirSaindo(false);
-      definirMenuUsuarioAberto(false);
-      navegarPara('/login');
-    }
-  }
-
-  function renderizarConteudo(modoCompacto: boolean) {
+  function renderizarConteudo(compacto: boolean) {
     return (
-      <div className="flex h-full flex-col bg-superficie">
-        <div
-          className={juntarClasses(
-            'flex h-topo shrink-0 items-center border-b border-borda px-3',
-            modoCompacto ? 'justify-center' : 'justify-between gap-2',
-          )}
-        >
-          <button
-            type="button"
-            onClick={() => navegarPara('/')}
-            title={tema.nomeEscritorio}
-            className={juntarClasses(
-              'flex min-w-0 items-center gap-2.5 rounded-padrao p-1 text-left transition-colors hover:bg-superficie-elevada cursor-pointer',
-              modoCompacto && 'justify-center',
-            )}
-          >
-            <LogoEscritorio logo={tema.logo} className="h-8 w-8 shrink-0" />
-            {!modoCompacto && (
-              <div className="min-w-0">
-                <p className="font-titulo text-sm font-semibold leading-tight text-texto truncate">
-                  {tema.sigla}
-                </p>
-                <p className="text-xs leading-tight text-texto-suave truncate">
-                  {tema.nomeEscritorio}
-                </p>
-              </div>
-            )}
-          </button>
-
-          {!modoCompacto && (
-            <Botao
-              variante="fantasma"
-              tamanho="sm"
-              apenasIcone
-              icone="panel-close"
-              aria-label="Recolher menu"
-              onClick={aoAlternarRecolhida}
-              className="hidden md:inline-flex"
-            />
-          )}
-        </div>
-
+      <div className="flex h-full flex-col bg-primaria text-primaria-texto">
         <nav
           aria-label="Navegação principal"
-          className="flex-1 overflow-y-auto px-2.5 py-3 space-y-5"
+          className={juntarClasses('flex-1 space-y-5 overflow-y-auto py-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', compacto ? 'px-2' : 'px-4')}
         >
           <div className="space-y-1">
             <BotaoItemMenu
               rotulo="Início"
               icone="home"
               ativo={caminhoAtual === '/'}
-              compacto={modoCompacto}
+              compacto={compacto}
               aoClicar={() => navegarPara('/')}
             />
           </div>
 
           {grupos.map((grupo) => (
             <div key={grupo.id} className="space-y-1">
-              {!modoCompacto ? (
-                <p className="px-2.5 pb-1 text-xs font-medium text-texto-suave">
+              {compacto ? (
+                <div className="mx-3 my-2 border-t border-primaria-texto/20" />
+              ) : (
+                <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-primaria-texto/60">
                   {grupo.rotulo}
                 </p>
-              ) : (
-                <div className="mx-2 my-2 border-t border-borda" />
               )}
               {grupo.itens.map((item) => {
                 const ativo =
                   caminhoAtual === item.caminho ||
-                  (item.caminho !== '/' &&
-                    caminhoAtual.startsWith(`${item.caminho}/`));
+                  (item.caminho !== '/' && caminhoAtual.startsWith(`${item.caminho}/`));
                 return (
                   <BotaoItemMenu
                     key={item.id}
                     rotulo={item.rotulo}
                     icone={item.icone}
                     ativo={ativo}
-                    compacto={modoCompacto}
+                    compacto={compacto}
                     aoClicar={() => navegarPara(item.caminho)}
                   />
                 );
@@ -160,130 +82,17 @@ export function NavegacaoLateral({
           ))}
         </nav>
 
-        <div
-          ref={menuUsuarioRef}
-          className="relative shrink-0 border-t border-borda p-2.5 space-y-2"
-        >
-          {modoCompacto && (
-            <div className="hidden md:flex justify-center">
-              <Botao
-                variante="fantasma"
-                tamanho="sm"
-                apenasIcone
-                icone="panel-open"
-                aria-label="Expandir menu"
-                onClick={aoAlternarRecolhida}
-              />
-            </div>
-          )}
-
-          {menuUsuarioAberto && usuarioAtual && (
-            <div
-              role="dialog"
-              aria-label="Menu do usuário"
-              className="absolute bottom-full left-2.5 right-2.5 mb-2 z-50 min-w-56 rounded-lg border border-borda-forte bg-superficie p-3 space-y-2.5"
-            >
-              <div className="min-w-0 px-1">
-                <p className="text-sm font-medium text-texto truncate">
-                  {usuarioAtual.nome}
-                </p>
-                <p className="text-xs text-texto-suave truncate">
-                  {usuarioAtual.emailLogin}
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between gap-2 border-t border-borda pt-2">
-                <Botao
-                  variante="fantasma"
-                  tamanho="sm"
-                  icone={modo === 'escuro' ? 'sun' : 'moon'}
-                  onClick={alternarModo}
-                >
-                  {modo === 'escuro' ? 'Modo claro' : 'Modo escuro'}
-                </Botao>
-                <Botao
-                  variante="fantasma"
-                  tamanho="sm"
-                  icone="palette"
-                  onClick={() => {
-                    definirMenuUsuarioAberto(false);
-                    navegarPara('/design-system');
-                  }}
-                >
-                  Catálogo
-                </Botao>
-              </div>
-
-              <div className="border-t border-borda pt-2 space-y-1.5">
-                <Botao
-                  variante="fantasma"
-                  tamanho="sm"
-                  icone="key"
-                  className="w-full justify-start"
-                  onClick={() => {
-                    definirMenuUsuarioAberto(false);
-                    definirModalTrocarSenhaAberto(true);
-                  }}
-                >
-                  Trocar senha
-                </Botao>
-                <Botao
-                  variante="secundaria"
-                  tamanho="sm"
-                  icone="log-out"
-                  className="w-full"
-                  carregando={saindo}
-                  onClick={() => void executarSaida()}
-                >
-                  Sair
-                </Botao>
-              </div>
-            </div>
-          )}
-
-          {usuarioAtual && (
-            <button
-              type="button"
-              aria-label="Menu do usuário"
-              aria-expanded={menuUsuarioAberto}
-              onClick={() => definirMenuUsuarioAberto((v) => !v)}
-              title={`${usuarioAtual.nome} · ${usuarioAtual.emailLogin}`}
-              className={juntarClasses(
-                'flex w-full items-center rounded-padrao bg-superficie-elevada/60 p-2 text-left transition-colors hover:bg-superficie-elevada cursor-pointer',
-                modoCompacto ? 'justify-center' : 'justify-between gap-2',
-              )}
-            >
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-padrao bg-primaria text-xs font-semibold text-primaria-texto">
-                  {usuarioAtual.nome
-                    .split(' ')
-                    .filter(Boolean)
-                    .slice(0, 2)
-                    .map((p) => p[0])
-                    .join('')
-                    .toUpperCase()}
-                </span>
-                {!modoCompacto && (
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-texto truncate">
-                      {usuarioAtual.nome}
-                    </p>
-                    <p className="text-xs text-texto-suave truncate">
-                      {usuarioAtual.emailLogin}
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {!modoCompacto && (
-                <Icone
-                  nome={menuUsuarioAberto ? 'chevron-down' : 'chevron-up'}
-                  tamanho={15}
-                  className="shrink-0 text-texto-suave"
-                />
-              )}
-            </button>
-          )}
+        <div className={juntarClasses('hidden shrink-0 pb-5 md:flex', compacto ? 'justify-center' : 'px-4')}>
+          <button
+            type="button"
+            onClick={aoAlternarRecolhida}
+            aria-label={compacto ? 'Expandir menu' : 'Recolher menu'}
+            title={compacto ? 'Expandir menu' : 'Recolher menu'}
+            className="inline-flex h-9 items-center gap-2 rounded-full px-3 text-sm text-primaria-texto/70 transition-colors hover:bg-primaria-texto/10 hover:text-primaria-texto cursor-pointer"
+          >
+            <Icone nome={compacto ? 'panel-open' : 'panel-close'} tamanho={17} />
+            {!compacto && <span>Recolher</span>}
+          </button>
         </div>
       </div>
     );
@@ -294,7 +103,7 @@ export function NavegacaoLateral({
       <aside
         aria-label="Barra lateral de navegação"
         className={juntarClasses(
-          'hidden md:flex md:flex-col shrink-0 border-r border-borda transition-all duration-200',
+          'sticky top-topo hidden h-[calc(100vh-var(--spacing-topo))] shrink-0 overflow-hidden rounded-tr-[2.5rem] transition-all duration-200 md:flex md:flex-col',
           recolhida ? 'w-menu-recolhido' : 'w-menu',
         )}
       >
@@ -302,19 +111,10 @@ export function NavegacaoLateral({
       </aside>
 
       <div className="md:hidden">
-        <Gaveta
-          aberto={gavetaMobileAberta}
-          aoFechar={aoFecharGavetaMobile}
-          titulo={tema.nomeEscritorio}
-          lado="esquerda"
-        >
+        <Gaveta aberto={gavetaMobileAberta} aoFechar={aoFecharGavetaMobile} titulo={tema.nomeEscritorio} lado="esquerda">
           <div className="-m-5 h-full">{renderizarConteudo(false)}</div>
         </Gaveta>
       </div>
-      <ModalTrocarSenha
-        aberto={modalTrocarSenhaAberto}
-        aoFechar={() => definirModalTrocarSenhaAberto(false)}
-      />
     </>
   );
 }
@@ -339,14 +139,14 @@ function BotaoItemMenu({
       title={compacto ? rotulo : undefined}
       aria-current={ativo ? 'page' : undefined}
       className={juntarClasses(
-        'flex w-full items-center rounded-padrao text-sm font-medium transition-colors duration-150 cursor-pointer',
-        compacto ? 'justify-center h-9 px-0' : 'gap-2.5 px-2.5 py-2',
+        'flex w-full items-center rounded-full text-sm font-medium transition-colors duration-150 cursor-pointer',
+        compacto ? 'h-10 justify-center px-0' : 'gap-3 px-3 py-2.5',
         ativo
-          ? 'bg-primaria-suave text-primaria'
-          : 'text-texto-suave hover:bg-superficie-elevada hover:text-texto',
+          ? 'bg-primaria-texto text-primaria shadow-sm'
+          : 'text-primaria-texto/80 hover:bg-primaria-texto/10 hover:text-primaria-texto',
       )}
     >
-      <Icone nome={icone} tamanho={17} className="shrink-0" />
+      <Icone nome={icone} tamanho={18} className="shrink-0" />
       {!compacto && <span className="truncate">{rotulo}</span>}
     </button>
   );

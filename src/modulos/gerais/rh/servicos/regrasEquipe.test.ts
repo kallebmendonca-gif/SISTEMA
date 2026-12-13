@@ -17,7 +17,6 @@ const PESSOA_BASE: PessoaEquipe = {
   ativo: true,
   acesso: true,
   temConta: true,
-  perfis: [],
   regioes: [],
   situacaoAcesso: 'ativo',
   vinculos: {},
@@ -109,7 +108,7 @@ describe('formatarEventoHistoricoEquipe', () => {
     const esperado: Record<string, string> = {
       criar: 'Cadastrado',
       editar: 'Dados alterados',
-      editar_acesso: 'Perfis ou regiões alterados',
+      editar_acesso: 'Regiões alteradas',
       dar_acesso: 'Acesso criado',
       gerar_senha_provisoria: 'Nova senha provisória',
       trocar_senha: 'Senha criada pela pessoa',
@@ -154,14 +153,13 @@ describe('formatarEventoHistoricoEquipe', () => {
       em: '2026-06-15T11:00:00',
       autor: 'Ana',
       dados: {
-        perfis: { de: ['Atendimento'], para: ['Atendimento', 'Jurídico'] },
         regioes: { de: ['Belém'], para: ['Belém', 'Marajó'] },
       },
     });
 
     assert.equal(
       evAcesso.descricao,
-      'Perfis: Atendimento → Atendimento, Jurídico\nRegiões: Belém → Belém, Marajó',
+      'Regiões: Belém → Belém, Marajó',
     );
 
     const evSenha = formatarEventoHistoricoEquipe({
@@ -174,13 +172,12 @@ describe('formatarEventoHistoricoEquipe', () => {
     assert.equal(evSenha.descricao, undefined);
   });
 
-  it('mapeia ações de folha e parceiro e formata campos sensíveis como alterado sem valor', () => {
+  it('mapeia ações de folha e cargo e formata campos sensíveis como alterado sem valor', () => {
     const mapaNovasAcoes: Record<string, string> = {
       incluir_folha: 'Incluído na folha',
       editar_folha: 'Folha corrigida',
       promocao: 'Promoção',
-      incluir_parceiro: 'Incluído como parceiro',
-      editar_parceiro: 'Parceiro alterado',
+      editar_cargo: 'Cargo alterado',
     };
 
     for (const [acao, titulo] of Object.entries(mapaNovasAcoes)) {
@@ -278,23 +275,15 @@ describe('regras da ficha completa do RH (dados pessoais, hierarquia, folha e fi
     assert.equal(mod.parsearMoedaBrl(''), 0);
 
     assert.equal(
-      mod.pessoaTemPerfilSuperior(
-        {
-          ...PESSOA_BASE,
-          perfis: [{ id: 'perf-gestor', nome: 'Gestor' }],
-        },
-        [{ id: 'perf-gestor', nome: 'Gestor', permissoes: [], pode_dar: false }],
-      ),
+      mod.pessoaTemCargoSuperior({ ...PESSOA_BASE, cargoId: 'c-gestor' }, [
+        { id: 'c-gestor', nome: 'GESTOR', origem: null, ativo: true, folha: false, permissoes: [], pode_dar: false, pessoas: 1 },
+      ]),
       true,
     );
     assert.equal(
-      mod.pessoaTemPerfilSuperior(
-        {
-          ...PESSOA_BASE,
-          perfis: [{ id: 'perf-atend', nome: 'Atendimento' }],
-        },
-        [{ id: 'perf-atend', nome: 'Atendimento', permissoes: [], pode_dar: true }],
-      ),
+      mod.pessoaTemCargoSuperior({ ...PESSOA_BASE, cargoId: 'c-atend' }, [
+        { id: 'c-atend', nome: 'ATENDENTE', origem: null, ativo: true, folha: true, permissoes: [], pode_dar: true, pessoas: 1 },
+      ]),
       false,
     );
 
@@ -326,9 +315,10 @@ describe('regras da ficha completa do RH (dados pessoais, hierarquia, folha e fi
 
     const cargos = mod.filtrarCargosParaSelecao(
       [
-        { id: 'c1', nome: 'ATENDENTE', origem: 'organico_base', ativo: true, perfis: [], pessoas: 3 },
-        { id: 'c2', nome: 'AUXILIAR', origem: 'organico_base', ativo: false, perfis: [], pessoas: 1 },
-        { id: 'c3', nome: 'ANTIGO', origem: 'organico_base', ativo: false, perfis: [], pessoas: 0 },
+        { id: 'c1', nome: 'ATENDENTE', origem: 'organico_base', ativo: true, folha: true, permissoes: [], pessoas: 3 },
+        { id: 'c2', nome: 'AUXILIAR', origem: 'organico_base', ativo: false, folha: true, permissoes: [], pessoas: 1 },
+        { id: 'c3', nome: 'ANTIGO', origem: 'organico_base', ativo: false, folha: true, permissoes: [], pessoas: 0 },
+        { id: 'c4', nome: 'PARCEIRO', origem: 'organico_prospectador', ativo: true, folha: false, permissoes: [], pessoas: 2 },
       ],
       'c2',
     );
@@ -337,36 +327,5 @@ describe('regras da ficha completa do RH (dados pessoais, hierarquia, folha e fi
       ['c1', 'c2'],
     );
 
-    const sugeridos = mod.calcularPerfisSugeridosDoCargo(
-      [
-        { id: 'p-atend', nome: 'Atendimento' },
-        { id: 'p-gestor', nome: 'Gestor' },
-        { id: 'p-inexistente', nome: 'Outro' },
-      ],
-      [
-        { id: 'p-atend', nome: 'Atendimento', permissoes: [], pode_dar: true },
-        { id: 'p-gestor', nome: 'Gestor', permissoes: [], pode_dar: false },
-      ],
-    );
-    assert.deepEqual(sugeridos, ['p-atend']);
-
-    assert.equal(
-      mod.perfisDiferemDoCargo(
-        ['p-fin'],
-        [{ id: 'p-atend', nome: 'Atendimento' }],
-      ),
-      true,
-    );
-    assert.equal(
-      mod.perfisDiferemDoCargo(
-        ['p-atend', 'p-fin'],
-        [
-          { id: 'p-fin', nome: 'Financeiro' },
-          { id: 'p-atend', nome: 'Atendimento' },
-        ],
-      ),
-      false,
-    );
-    assert.equal(mod.perfisDiferemDoCargo(['p-atend'], []), false);
   });
 });

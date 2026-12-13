@@ -13,9 +13,6 @@ import type {
   EventoFolhaEquipe,
   EventoHistoricoEquipe,
   FolhaEquipe,
-  ParceiroEquipe,
-  PerfilApi,
-  PerfilResumoEquipe,
   PessoaEquipe,
   RegiaoApi,
   RegiaoResumoEquipe,
@@ -25,7 +22,6 @@ import type {
   RespostaEuApi,
   RespostaLoginApi,
   SituacaoAcessoEquipe,
-  TipoParceiroEquipe,
 } from '../../tipos';
 import type { ServicoEquipe, ServicoGestor } from '../interfaces';
 import {
@@ -58,7 +54,6 @@ interface EventoFolhaApiDto {
 interface FolhaApiDto {
   cargo_id?: string | null;
   cargo: RelacaoNomeApiDto;
-  perfis_do_cargo?: Array<{ id: string; nome: string }> | null;
   lotacao_id?: string | null;
   lotacao?: RelacaoNomeApiDto;
   regime_id?: string | null;
@@ -76,13 +71,11 @@ interface CargoApiDto {
   nome: string;
   origem?: string | null;
   ativo?: boolean;
-  perfis?: Array<{ id: string; nome: string }> | null;
+  folha?: boolean | null;
+  permissoes?: CargoApi['permissoes'] | null;
+  sistema?: boolean | null;
+  pode_dar?: boolean | null;
   pessoas?: number | string | null;
-}
-
-interface ParceiroApiDto {
-  tipo: TipoParceiroEquipe;
-  ativo: boolean;
 }
 
 interface PessoaEquipeApiDto {
@@ -103,16 +96,15 @@ interface PessoaEquipeApiDto {
   uf?: string | null;
   chave_pix?: string | null;
   observacoes?: string | null;
+  cargo_id?: string | null;
   cargo?: string | null;
+  cargo_na_folha?: boolean | null;
   na_folha?: boolean | null;
-  parceiro_tipo?: TipoParceiroEquipe | null;
-  parceiro_ativo?: boolean | null;
   ativo?: boolean;
   acesso?: boolean;
   tem_conta?: boolean;
   senha_provisoria_ate?: string | null;
   criado_em?: string | null;
-  perfis?: Array<{ id: string; nome: string; pode_dar?: boolean }> | null;
   regioes?: Array<{
     id: string;
     codigo?: string | null;
@@ -121,7 +113,6 @@ interface PessoaEquipeApiDto {
   }> | null;
   situacao_acesso?: SituacaoAcessoEquipe | null;
   folha?: FolhaApiDto | null;
-  parceiro?: ParceiroApiDto | null;
   historico?: Array<{
     id?: string;
     acao: string;
@@ -167,9 +158,10 @@ function mapearCargoApi(dto: CargoApiDto): CargoApi {
         ? dto.origem
         : null,
     ativo: dto.ativo !== false,
-    perfis: Array.isArray(dto.perfis)
-      ? dto.perfis.map((p) => ({ id: p.id, nome: p.nome }))
-      : [],
+    folha: dto.folha !== false,
+    permissoes: Array.isArray(dto.permissoes) ? dto.permissoes : [],
+    sistema: dto.sistema === true,
+    pode_dar: dto.pode_dar !== false,
     pessoas: paraNumeroSeguro(dto.pessoas),
   };
 }
@@ -178,9 +170,6 @@ function mapearFolhaApi(dto: FolhaApiDto): FolhaEquipe {
   const cargo = extrairRelacaoApi(dto.cargo_id, dto.cargo);
   const lotacao = extrairRelacaoApi(dto.lotacao_id, dto.lotacao);
   const regime = extrairRelacaoApi(dto.regime_id, dto.regime);
-  const perfisDoCargo: PerfilResumoEquipe[] = Array.isArray(dto.perfis_do_cargo)
-    ? dto.perfis_do_cargo.map((p) => ({ id: p.id, nome: p.nome }))
-    : [];
   const historico: EventoFolhaEquipe[] = Array.isArray(dto.historico)
     ? dto.historico.map((ev, idx) => {
         const cargoEv = extrairRelacaoApi(ev.cargo_id, ev.cargo);
@@ -204,7 +193,6 @@ function mapearFolhaApi(dto: FolhaApiDto): FolhaEquipe {
   return {
     cargoId: cargo.id,
     cargo: cargo.nome ?? '',
-    perfisDoCargo,
     lotacaoId: lotacao.id,
     lotacao: lotacao.nome,
     regimeId: regime.id,
@@ -216,10 +204,6 @@ function mapearFolhaApi(dto: FolhaApiDto): FolhaEquipe {
     gratificacao: paraNumeroSeguro(dto.gratificacao),
     historico,
   };
-}
-
-function mapearParceiroApi(dto: ParceiroApiDto): ParceiroEquipe {
-  return { tipo: dto.tipo, ativo: Boolean(dto.ativo) };
 }
 
 function derivarSituacaoAcesso(dto: PessoaEquipeApiDto): SituacaoAcessoEquipe {
@@ -246,13 +230,6 @@ export function mapearPessoaEquipeApi(
   escritorioId: string,
   dto: PessoaEquipeApiDto,
 ): PessoaEquipe {
-  const perfis: PerfilResumoEquipe[] = Array.isArray(dto.perfis)
-    ? dto.perfis.map((p) => ({
-        id: p.id,
-        nome: p.nome,
-        podeDar: p.pode_dar,
-      }))
-    : [];
   const regioes: RegiaoResumoEquipe[] = Array.isArray(dto.regioes)
     ? dto.regioes.map((r) => ({
         id: r.id,
@@ -273,13 +250,6 @@ export function mapearPessoaEquipeApi(
       : dto.folha === null
         ? null
         : mapearFolhaApi(dto.folha);
-
-  const parceiro =
-    dto.parceiro === undefined
-      ? undefined
-      : dto.parceiro === null
-        ? null
-        : mapearParceiroApi(dto.parceiro);
 
   const historico: EventoHistoricoEquipe[] | undefined = Array.isArray(
     dto.historico,
@@ -312,37 +282,29 @@ export function mapearPessoaEquipeApi(
     uf: dto.uf?.trim().toUpperCase() || undefined,
     chavePix: dto.chave_pix?.trim() || undefined,
     observacoes: dto.observacoes?.trim() || undefined,
+    cargoId: dto.cargo_id ?? null,
     cargo: dto.cargo?.trim() || folha?.cargo || undefined,
+    cargoNaFolha: dto.cargo_na_folha ?? null,
     naFolha:
       dto.na_folha !== undefined && dto.na_folha !== null
         ? Boolean(dto.na_folha)
         : folha
           ? !folha.desligamento
           : undefined,
-    parceiroTipo:
-      dto.parceiro_tipo !== undefined
-        ? dto.parceiro_tipo
-        : parceiro?.tipo ?? undefined,
-    parceiroAtivo:
-      dto.parceiro_ativo !== undefined && dto.parceiro_ativo !== null
-        ? Boolean(dto.parceiro_ativo)
-        : parceiro?.ativo,
     ativo: dto.ativo ?? true,
     acesso: dto.acesso ?? false,
     temConta: dto.tem_conta ?? false,
     senhaProvisoriaAte: dto.senha_provisoria_ate ?? null,
     criadoEm: dto.criado_em ?? undefined,
-    perfis,
     regioes,
     situacaoAcesso,
     folha,
-    parceiro,
     historico,
     vinculos: {
       sistema: {
         estado: derivarEstadoVinculoSistema(situacaoAcesso),
         emailLogin: emailTexto ?? cpfFormatado,
-        perfis: perfis.map((p) => p.id),
+        cargo: dto.cargo?.trim() || undefined,
         unidades: regioes.map((r) => r.id),
       },
     },
@@ -527,11 +489,6 @@ export const servicoEquipeApi: ServicoEquipe = {
     return mapearPessoaEquipeApi(escritorioId, resposta.pessoa);
   },
 
-  async listarPerfis() {
-    const resposta = await requisitarApi<{ perfis: PerfilApi[] }>('/perfis');
-    return Array.isArray(resposta?.perfis) ? resposta.perfis : [];
-  },
-
   async listarRegimes() {
     const resposta = await requisitarApi<{ regimes: RegimeApi[] }>('/regimes');
     return Array.isArray(resposta?.regimes) ? resposta.regimes : [];
@@ -551,10 +508,7 @@ export const servicoEquipeApi: ServicoEquipe = {
       valida_ate?: string;
     }>(`/equipe/${encodeURIComponent(pessoaId)}/acesso`, {
       metodo: 'PUT',
-      corpo: {
-        perfis: dados.perfis,
-        regioes: dados.regioes,
-      },
+      corpo: { regioes: dados.regioes },
     });
     return {
       pessoa: mapearPessoaEquipeApi(escritorioId, resposta.pessoa),
@@ -645,58 +599,16 @@ export const servicoEquipeApi: ServicoEquipe = {
     return resposta?.folha ? mapearFolhaApi(resposta.folha) : null;
   },
 
-  async salvarParceiro(pessoaId, dados) {
-    const resposta = await requisitarApi<{ parceiro: ParceiroApiDto }>(
-      `/equipe/${encodeURIComponent(pessoaId)}/parceiro`,
-      {
-        metodo: 'PUT',
-        corpo: {
-          tipo: dados.tipo,
-          ativo: dados.ativo,
-        },
-      },
+  async salvarCargo(escritorioId, pessoaId, dados) {
+    const resposta = await requisitarApi<{ pessoa: PessoaEquipeApiDto }>(
+      `/equipe/${encodeURIComponent(pessoaId)}/cargo`,
+      { metodo: 'PUT', corpo: { cargo_id: dados.cargo_id } },
     );
-    return mapearParceiroApi(resposta.parceiro);
+    return mapearPessoaEquipeApi(escritorioId, resposta.pessoa);
   },
 };
 
 export const servicoGestorApi: ServicoGestor = {
-  async listarPerfis() {
-    const resposta = await requisitarApi<{ perfis: PerfilApi[] }>('/perfis');
-    return Array.isArray(resposta?.perfis) ? resposta.perfis : [];
-  },
-
-  async criarPerfil(dados) {
-    const resposta = await requisitarApi<{ perfil_id: string }>('/perfis', {
-      metodo: 'POST',
-      corpo: {
-        nome: dados.nome.trim(),
-        permissoes: dados.permissoes,
-      },
-    });
-    return { perfilId: resposta.perfil_id };
-  },
-
-  async editarPerfil(id, dados) {
-    const corpo: Record<string, unknown> = {};
-    if (dados.nome !== undefined) corpo.nome = dados.nome.trim();
-    if (dados.permissoes !== undefined) corpo.permissoes = dados.permissoes;
-    const resposta = await requisitarApi<{ perfil: PerfilApi }>(
-      `/perfis/${encodeURIComponent(id)}`,
-      {
-        metodo: 'PATCH',
-        corpo,
-      },
-    );
-    return resposta.perfil;
-  },
-
-  async apagarPerfil(id) {
-    await requisitarApi<void>(`/perfis/${encodeURIComponent(id)}`, {
-      metodo: 'DELETE',
-    });
-  },
-
   async listarCargos() {
     const resposta = await requisitarApi<{ cargos: CargoApiDto[] }>('/cargos');
     return Array.isArray(resposta?.cargos)
@@ -712,7 +624,8 @@ export const servicoGestorApi: ServicoGestor = {
       corpo: {
         nome: normalizarTexto(dados.nome),
         origem: dados.origem,
-        perfis: dados.perfis,
+        folha: dados.folha,
+        permissoes: dados.permissoes,
       },
     });
     if (resposta?.cargo) return mapearCargoApi(resposta.cargo);
@@ -722,7 +635,8 @@ export const servicoGestorApi: ServicoGestor = {
   async editarCargo(id, dados) {
     const corpo: Record<string, unknown> = {};
     if (dados.nome !== undefined) corpo.nome = normalizarTexto(dados.nome);
-    if (dados.perfis !== undefined) corpo.perfis = dados.perfis;
+    if (dados.permissoes !== undefined) corpo.permissoes = dados.permissoes;
+    if (dados.folha !== undefined) corpo.folha = dados.folha;
     if (dados.origem !== undefined) corpo.origem = dados.origem;
     if (dados.ativo !== undefined) corpo.ativo = dados.ativo;
     const resposta = await requisitarApi<{ cargo?: CargoApiDto } | undefined>(

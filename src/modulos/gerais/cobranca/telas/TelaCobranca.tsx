@@ -177,8 +177,8 @@ export default function TelaCobranca() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Indicador rotulo="Atrasados" valor={String(indicadores.atrasados)} perigo={indicadores.atrasados > 0} />
+      {/* quantos estão atrasados já aparece na aba Atrasados */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Indicador rotulo="A receber" valor={formatarMoedaSimples(indicadores.aReceber)} />
         <Indicador rotulo="Multa e juros" valor={formatarMoedaSimples(indicadores.encargos)} />
         <Indicador rotulo="Parcelas a vencer" valor={String(indicadores.aVencer)} />
@@ -211,6 +211,7 @@ export default function TelaCobranca() {
       />
 
       <Tabela
+        contagem={false}
         dados={lista.clientes}
         colunas={colunas}
         obterChave={(c) => c.id}

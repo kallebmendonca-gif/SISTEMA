@@ -169,7 +169,9 @@ describe('servicosNucleoApi (sessão, trocar senha e equipe RH)', () => {
       acesso: true,
       tem_conta: true,
       situacao_acesso: 'ativo' as const,
-      perfis: [{ id: 'perf-1', nome: 'Atendimento' }],
+      cargo_id: 'cg-1',
+      cargo: 'ANALISTA',
+      cargo_na_folha: true,
       regioes: [{ id: 'reg-1', codigo: 'PA-BEL', nome: 'Belém' }],
       historico: [
         {
@@ -268,17 +270,18 @@ describe('servicosNucleoApi (sessão, trocar senha e equipe RH)', () => {
       uf: 'PA',
     });
 
-    // 5. listarPerfis
+    // 5. salvarCargo (fora da folha)
     responder = () =>
       new Response(
-        JSON.stringify({
-          perfis: [{ id: 'perf-1', nome: 'Atendimento', permissoes: ['clientes:ver'] }],
-        }),
+        JSON.stringify({ pessoa: { ...dtoBase, cargo_id: 'cg-9', cargo: 'PARCEIRO', cargo_na_folha: false } }),
         { status: 200 },
       );
-    const perfis = await servicoEquipeApi.listarPerfis('gkm');
-    assert.equal(perfis.length, 1);
-    assert.equal(perfis[0].nome, 'Atendimento');
+    const comCargo = await servicoEquipeApi.salvarCargo('gkm', 'pes-10', { cargo_id: 'cg-9' });
+    assert.equal(comCargo.cargoId, 'cg-9');
+    assert.equal(comCargo.cargoNaFolha, false);
+    assert.equal(chamadas[5].metodo, 'PUT');
+    assert.ok(chamadas[5].url.endsWith('/equipe/pes-10/cargo'));
+    assert.deepEqual(chamadas[5].corpo, { cargo_id: 'cg-9' });
 
     // 6. salvarAcesso (201 com senha provisória)
     responder = () =>
@@ -291,7 +294,6 @@ describe('servicosNucleoApi (sessão, trocar senha e equipe RH)', () => {
         { status: 201 },
       );
     const acesso = await servicoEquipeApi.salvarAcesso('gkm', 'pes-10', {
-      perfis: ['perf-1'],
       regioes: ['reg-1'],
     });
     assert.equal(acesso.senhaProvisoria, 'Gkm@1234');
@@ -353,7 +355,8 @@ describe('servicosNucleoApi (sessão, trocar senha e equipe RH)', () => {
               id: 'cg-1',
               nome: 'ANALISTA',
               ativo: true,
-              perfis: [{ id: 'p-1', nome: 'Atendimento' }],
+              folha: true,
+              permissoes: [{ chave: 'clientes:*:*', escopo: 'todas' }],
               pessoas: 4,
             },
           ],
@@ -367,7 +370,10 @@ describe('servicosNucleoApi (sessão, trocar senha e equipe RH)', () => {
         nome: 'ANALISTA',
         origem: null,
         ativo: true,
-        perfis: [{ id: 'p-1', nome: 'Atendimento' }],
+        folha: true,
+        permissoes: [{ chave: 'clientes:*:*', escopo: 'todas' }],
+        sistema: false,
+        pode_dar: true,
         pessoas: 4,
       },
     ]);
@@ -378,7 +384,6 @@ describe('servicosNucleoApi (sessão, trocar senha e equipe RH)', () => {
           folha: {
             cargo_id: 'cg-1',
             cargo: 'ANALISTA',
-            perfis_do_cargo: [{ id: 'p-1', nome: 'Atendimento' }],
             lotacao: { id: 'reg-1', codigo: 'PA-BEL', nome: 'Belém' },
             regime: { id: 'rg-1', nome: 'CLT' },
             admissao: '2025-01-15',
@@ -414,7 +419,6 @@ describe('servicosNucleoApi (sessão, trocar senha e equipe RH)', () => {
     });
     assert.equal(folha.cargoId, 'cg-1');
     assert.equal(folha.cargo, 'ANALISTA');
-    assert.deepEqual(folha.perfisDoCargo, [{ id: 'p-1', nome: 'Atendimento' }]);
     assert.equal(folha.historico[0].cargoId, 'cg-1');
     assert.equal(folha.salario, 3500);
     assert.equal(chamadas[2].metodo, 'PUT');
@@ -435,24 +439,9 @@ describe('servicosNucleoApi (sessão, trocar senha e equipe RH)', () => {
     assert.equal((chamadas[3].corpo as Record<string, unknown>).cargo_id, 'cg-2');
     assert.equal('cargo' in (chamadas[3].corpo as Record<string, unknown>), false);
 
-    responder = () =>
-      new Response(
-        JSON.stringify({
-          parceiro: { tipo: 'prospectador', ativo: true },
-        }),
-        { status: 201 },
-      );
-    const parceiro = await servicoEquipeApi.salvarParceiro('pes-10', {
-      tipo: 'prospectador',
-      ativo: true,
-    });
-    assert.deepEqual(parceiro, { tipo: 'prospectador', ativo: true });
-    assert.deepEqual(chamadas[4].corpo, { tipo: 'prospectador', ativo: true });
-    assert.equal(chamadas[4].metodo, 'PUT');
-    assert.ok(chamadas[4].url.endsWith('/equipe/pes-10/parceiro'));
   });
 
-  it('cobre endpoints do Painel do Gestor (Perfis, Regiões, Regimes e Auditoria)', async () => {
+  it('cobre endpoints do Painel do Gestor (Cargos, Regiões, Regimes e Auditoria)', async () => {
     salvarSessaoArmazenada({
       access_token: 'tk-gestor',
       refresh_token: 'rf-gestor',
@@ -462,60 +451,51 @@ describe('servicosNucleoApi (sessão, trocar senha e equipe RH)', () => {
     responder = () =>
       new Response(
         JSON.stringify({
-          perfis: [
+          cargos: [
             {
-              id: 'p-1',
-              nome: 'Gestor',
+              id: 'cg-g',
+              nome: 'GESTOR',
+              folha: false,
               permissoes: [{ chave: '*', escopo: 'todas' }],
               sistema: true,
-              pessoas: 2,
+              pessoas: 1,
               pode_dar: true,
             },
           ],
         }),
         { status: 200 },
       );
-    const perfis = await servicoGestorApi.listarPerfis();
-    assert.equal(perfis[0].sistema, true);
-    assert.equal(perfis[0].pessoas, 2);
+    const doSistema = await servicoGestorApi.listarCargos();
+    assert.equal(doSistema[0].sistema, true);
+    assert.equal(doSistema[0].folha, false);
 
     responder = () =>
-      new Response(JSON.stringify({ perfil_id: 'p-novo' }), { status: 201 });
-    const criadoPerfil = await servicoGestorApi.criarPerfil({
+      new Response(JSON.stringify({ cargo_id: 'cg-novo' }), { status: 201 });
+    const criado = await servicoGestorApi.criarCargo({
       nome: 'Coordenação',
+      origem: null,
+      folha: false,
       permissoes: [{ chave: 'rh:*:*', escopo: 'todas' }],
     });
-    assert.equal(criadoPerfil.perfilId, 'p-novo');
+    assert.deepEqual(criado, { cargoId: 'cg-novo' });
 
     responder = () =>
-      new Response(
-        JSON.stringify({
-          perfil: {
-            id: 'p-novo',
-            nome: 'Coordenação Geral',
-            permissoes: [{ chave: 'rh:*:*', escopo: 'todas' }],
-          },
-        }),
-        { status: 200 },
-      );
-    await servicoGestorApi.editarPerfil('p-novo', {
-      nome: 'Coordenação Geral',
-    });
+      new Response(JSON.stringify({ cargo: { id: 'cg-novo', nome: 'COORDENAÇÃO GERAL', pessoas: 0 } }), {
+        status: 200,
+      });
+    await servicoGestorApi.editarCargo('cg-novo', { nome: 'Coordenação Geral' });
     assert.equal(chamadas[2].metodo, 'PATCH');
 
     responder = () =>
       new Response(
         JSON.stringify({
-          erro: {
-            codigo: 'perfil_em_uso',
-            mensagem: 'Este perfil está em uso por 3 pessoas.',
-          },
+          erro: { codigo: 'cargo_do_sistema', mensagem: 'O cargo Gestor não se altera.' },
         }),
         { status: 409 },
       );
     await assert.rejects(
-      () => servicoGestorApi.apagarPerfil('p-novo'),
-      (e: unknown) => e instanceof ErroApi && e.codigo === 'perfil_em_uso',
+      () => servicoGestorApi.editarCargo('cg-g', { ativo: false }),
+      (e: unknown) => e instanceof ErroApi && e.codigo === 'cargo_do_sistema',
     );
 
     responder = () =>
@@ -575,7 +555,6 @@ describe('servicosNucleoApi (sessão, trocar senha e equipe RH)', () => {
               id: 'cg-1',
               nome: 'PROSPECTADOR',
               ativo: true,
-              perfis: [{ id: 'p-1', nome: 'APP' }],
               pessoas: 7,
             },
           ],
@@ -593,18 +572,23 @@ describe('servicosNucleoApi (sessão, trocar senha e equipe RH)', () => {
             id: 'cg-2',
             nome: 'CONSULTOR',
             ativo: true,
-            perfis: [{ id: 'p-1', nome: 'APP' }],
             pessoas: 0,
           },
         }),
         { status: 201 },
       );
-    await servicoGestorApi.criarCargo({ nome: '  consultor ', origem: 'digital_closer', perfis: ['p-1'] });
+    await servicoGestorApi.criarCargo({
+      nome: '  consultor ',
+      origem: 'digital_closer',
+      folha: true,
+      permissoes: [{ chave: 'clientes:cadastro:criar', escopo: 'proprios' }],
+    });
     assert.equal(chamadas[8].metodo, 'POST');
     assert.deepEqual(chamadas[8].corpo, {
       nome: 'CONSULTOR',
       origem: 'digital_closer',
-      perfis: ['p-1'],
+      folha: true,
+      permissoes: [{ chave: 'clientes:cadastro:criar', escopo: 'proprios' }],
     });
 
     responder = () =>
@@ -614,7 +598,6 @@ describe('servicosNucleoApi (sessão, trocar senha e equipe RH)', () => {
             id: 'cg-2',
             nome: 'CONSULTOR SÊNIOR',
             ativo: false,
-            perfis: [],
             pessoas: 0,
           },
         }),
@@ -622,13 +605,13 @@ describe('servicosNucleoApi (sessão, trocar senha e equipe RH)', () => {
       );
     await servicoGestorApi.editarCargo('cg-2', {
       nome: 'consultor sênior',
-      perfis: [],
+      permissoes: [],
       ativo: false,
     });
     assert.equal(chamadas[9].metodo, 'PATCH');
     assert.deepEqual(chamadas[9].corpo, {
       nome: 'CONSULTOR SÊNIOR',
-      perfis: [],
+      permissoes: [],
       ativo: false,
     });
   });

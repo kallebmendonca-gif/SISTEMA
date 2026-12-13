@@ -489,6 +489,7 @@ export function AbaListaClientes() {
         id: 'situacao',
         rotulo: 'Situação',
         valor: situacao,
+        padrao: 'ativo',
         aoMudar: (v: string) => {
           definirSituacao((v || 'todos') as FiltroSituacaoCliente);
           definirPagina(1);
@@ -600,47 +601,6 @@ export function AbaListaClientes() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-sm text-texto-suave tabular-nums">
-          <span>
-            {total} {total === 1 ? 'cliente' : 'clientes'}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Botao
-            variante="secundaria"
-            tamanho="sm"
-            icone="file-spreadsheet"
-            carregando={exportando === 'csv'}
-            disabled={total === 0 || exportando !== null}
-            onClick={() => void exportarCsv()}
-          >
-            Exportar Excel
-          </Botao>
-          <Botao
-            variante="secundaria"
-            tamanho="sm"
-            icone="printer"
-            carregando={exportando === 'pdf'}
-            disabled={total === 0 || exportando !== null}
-            onClick={() => void exportarPdf()}
-          >
-            Exportar PDF
-          </Botao>
-          <SePode permissao="clientes:cliente:criar">
-            <Botao
-              variante="primaria"
-              tamanho="sm"
-              icone="plus"
-              onClick={() => irPara('/clientes/novo')}
-            >
-              Cadastrar cliente
-            </Botao>
-          </SePode>
-        </div>
-      </div>
-
       <Filtros
         busca={busca}
         aoMudarBusca={(v) => {
@@ -662,6 +622,31 @@ export function AbaListaClientes() {
           definirPagina(1);
         }}
         selecoes={selecoesFiltro}
+        acoes={
+          <SePode permissao="clientes:cliente:criar">
+            <Botao variante="primaria" icone="plus" onClick={() => irPara('/clientes/novo')}>
+              Cadastrar cliente
+            </Botao>
+          </SePode>
+        }
+        exportar={[
+          {
+            id: 'excel',
+            rotulo: 'Excel',
+            icone: 'file-spreadsheet',
+            carregando: exportando === 'csv',
+            desabilitada: total === 0,
+            aoEscolher: exportarCsv,
+          },
+          {
+            id: 'pdf',
+            rotulo: 'PDF',
+            icone: 'printer',
+            carregando: exportando === 'pdf',
+            desabilitada: total === 0,
+            aoEscolher: exportarPdf,
+          },
+        ]}
       />
 
       <div className="hidden md:block">

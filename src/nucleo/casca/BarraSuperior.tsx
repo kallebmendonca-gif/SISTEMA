@@ -1,18 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Botao, Campo, Icone } from '../../design-system';
+import { Botao, Campo, Icone, LogoEscritorio, juntarClasses } from '../../design-system';
 import { useBuscaClientes } from '../../modulos/gerais/clientes/servicos/useClientes';
-import { usePermissao } from '../acessos';
+import { useAcessos, usePermissao } from '../acessos';
 import { useConfiguracao } from '../configuracao';
 import { useNavegacao } from '../navegacao';
+import { ModalTrocarSenha } from './ModalTrocarSenha';
 
 export interface PropriedadesBarraSuperior {
   aoAbrirMenuMobile: () => void;
+  /** a área do logo acompanha a largura da barra lateral */
+  menuRecolhido: boolean;
 }
 
-export function BarraSuperior({ aoAbrirMenuMobile }: PropriedadesBarraSuperior) {
-  const { config, modo, alternarModo } = useConfiguracao();
-  const { irPara } = useNavegacao();
-  const podeVerClientes = usePermissao('clientes:cliente:ver');
+/** cabeçalho de largura total: logo, busca (preenche o meio), modo de cor e o usuário */
+export function BarraSuperior({ aoAbrirMenuMobile, menuRecolhido }: PropriedadesBarraSuperior) {
+  const { config, tema, modo, alternarModo } = useConfiguracao();
+  const { usuarioAtual, sair } = useAcessos();
+  const [menuUsuarioAberto, definirMenuUsuarioAberto] = useState(false);
+  const [trocarSenhaAberto, definirTrocarSenhaAberto] = useState(false);
+  const [saindo, definirSaindo] = useState(false);
+  const menuUsuarioRef = useRef<HTMLDivElement>(null);
+  const { irPara, caminhoAtual } = useNavegacao();
+  // na lista de clientes a busca da própria lista já faz isso: não repetir
+  const podeVerClientes = usePermissao('clientes:cliente:ver') && caminhoAtual !== '/clientes';
 
   const [termoBusca, definirTermoBusca] = useState('');
   const [mostrarResultados, definirMostrarResultados] = useState(false);
@@ -33,15 +43,23 @@ export function BarraSuperior({ aoAbrirMenuMobile }: PropriedadesBarraSuperior) 
       ) {
         definirMostrarResultados(false);
       }
+      if (menuUsuarioRef.current && !menuUsuarioRef.current.contains(evento.target as Node)) {
+        definirMenuUsuarioAberto(false);
+      }
     }
     document.addEventListener('mousedown', aoClicarFora);
     return () => document.removeEventListener('mousedown', aoClicarFora);
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-borda bg-superficie">
-      <div className="flex h-topo items-center justify-between gap-3 px-4 lg:px-6">
-        <div className="flex flex-1 items-center gap-3 min-w-0">
+    <header className="sticky top-0 z-30 bg-superficie">
+      <div className="flex h-topo items-center gap-3 pr-4 lg:pr-6">
+        <div
+          className={juntarClasses(
+            'flex shrink-0 items-center gap-2 pl-4 transition-all duration-200',
+            menuRecolhido ? 'md:w-menu-recolhido md:justify-center md:pl-0' : 'md:w-menu md:pl-6',
+          )}
+        >
           <Botao
             variante="fantasma"
             tamanho="sm"
@@ -51,9 +69,24 @@ export function BarraSuperior({ aoAbrirMenuMobile }: PropriedadesBarraSuperior) 
             onClick={aoAbrirMenuMobile}
             className="md:hidden"
           />
+          <button
+            type="button"
+            onClick={() => irPara('/')}
+            title={tema.nomeEscritorio}
+            className="flex min-w-0 items-center gap-2.5 rounded-padrao p-1 cursor-pointer"
+          >
+            <LogoEscritorio logo={tema.logo} className="h-8 w-8 shrink-0" />
+            {!menuRecolhido && (
+              <span className="hidden truncate font-titulo text-xl font-bold tracking-tight text-primaria sm:inline">
+                {tema.sigla}
+              </span>
+            )}
+          </button>
+        </div>
 
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           {podeVerClientes && (
-            <div ref={containerBuscaRef} className="relative w-full max-w-md">
+            <div ref={containerBuscaRef} className="relative w-full">
               <Campo
                 tipo="busca"
                 valor={termoBusca}
@@ -129,7 +162,91 @@ export function BarraSuperior({ aoAbrirMenuMobile }: PropriedadesBarraSuperior) 
           title={modo === 'escuro' ? 'Modo claro' : 'Modo escuro'}
           onClick={alternarModo}
         />
+
+        {usuarioAtual && (
+          <div ref={menuUsuarioRef} className="relative shrink-0">
+            <button
+              type="button"
+              aria-label="Menu do usuário"
+              aria-expanded={menuUsuarioAberto}
+              onClick={() => definirMenuUsuarioAberto((v) => !v)}
+              className="flex items-center gap-2.5 rounded-full py-1 pl-3 pr-1 transition-colors hover:bg-superficie-elevada cursor-pointer"
+            >
+              <span className="hidden max-w-40 truncate text-sm font-medium text-texto lg:inline">
+                {usuarioAtual.nome.split(' ')[0]}
+              </span>
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primaria text-xs font-semibold text-primaria-texto">
+                {usuarioAtual.nome
+                  .split(' ')
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((p) => p[0])
+                  .join('')
+                  .toUpperCase()}
+              </span>
+            </button>
+
+            {menuUsuarioAberto && (
+              <div
+                role="dialog"
+                aria-label="Menu do usuário"
+                className="absolute right-0 top-full z-50 mt-2 w-64 space-y-2.5 rounded-lg border border-borda-forte bg-superficie p-3 shadow-lg"
+              >
+                <div className="min-w-0 px-1">
+                  <p className="truncate text-sm font-medium text-texto">{usuarioAtual.nome}</p>
+                  <p className="truncate text-xs text-texto-suave">{usuarioAtual.emailLogin}</p>
+                </div>
+                <div className="space-y-1 border-t border-borda pt-2">
+                  <Botao
+                    variante="fantasma"
+                    tamanho="sm"
+                    icone="key"
+                    className="w-full justify-start"
+                    onClick={() => {
+                      definirMenuUsuarioAberto(false);
+                      definirTrocarSenhaAberto(true);
+                    }}
+                  >
+                    Trocar senha
+                  </Botao>
+                  <Botao
+                    variante="fantasma"
+                    tamanho="sm"
+                    icone="palette"
+                    className="w-full justify-start"
+                    onClick={() => {
+                      definirMenuUsuarioAberto(false);
+                      irPara('/design-system');
+                    }}
+                  >
+                    Catálogo
+                  </Botao>
+                  <Botao
+                    variante="secundaria"
+                    tamanho="sm"
+                    icone="log-out"
+                    className="w-full"
+                    carregando={saindo}
+                    onClick={async () => {
+                      definirSaindo(true);
+                      try {
+                        await sair();
+                      } finally {
+                        definirSaindo(false);
+                        definirMenuUsuarioAberto(false);
+                        irPara('/login');
+                      }
+                    }}
+                  >
+                    Sair
+                  </Botao>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
+      <ModalTrocarSenha aberto={trocarSenhaAberto} aoFechar={() => definirTrocarSenhaAberto(false)} />
     </header>
   );
 }

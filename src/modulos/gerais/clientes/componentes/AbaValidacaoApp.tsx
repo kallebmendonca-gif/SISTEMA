@@ -204,14 +204,6 @@ export function AbaValidacaoApp() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-sm text-texto-suave tabular-nums">
-          {cadastros.length}{' '}
-          {cadastros.length === 1 ? 'cadastro' : 'cadastros'}
-        </span>
-
-      </div>
-
       <Filtros
         temFiltroAtivo={Boolean(
           situacao !== 'em_analise' || regiaoId || enviadoPor,
@@ -226,6 +218,7 @@ export function AbaValidacaoApp() {
             id: 'situacao',
             rotulo: 'Situação',
             valor: situacao,
+            padrao: 'em_analise',
             aoMudar: (v) =>
               definirSituacao((v || 'todas') as SituacaoCadastroApp | 'todas'),
             opcoes: [
@@ -257,6 +250,7 @@ export function AbaValidacaoApp() {
       />
 
       <Tabela
+        contagem={false}
         dados={cadastros}
         colunas={colunas}
         obterChave={(c) => c.id}

@@ -23,8 +23,6 @@ export const manifestoRh: ManifestoModulo = {
     { chave: 'rh:servidor:editar', rotulo: 'Alterar vínculo de acesso ao servidor' },
     { chave: 'rh:folha:ver', rotulo: 'Ver vínculo e dados da folha' },
     { chave: 'rh:folha:editar', rotulo: 'Alterar vínculo da folha' },
-    { chave: 'rh:parceiro:ver', rotulo: 'Ver vínculo de parceiro' },
-    { chave: 'rh:parceiro:editar', rotulo: 'Alterar vínculo de parceiro' },
   ],
   rotas: [
     { caminho: '/rh', permissao: 'rh:equipe:ver', componente: TelaEquipe },

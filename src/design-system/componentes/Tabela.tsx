@@ -43,6 +43,8 @@ export interface PropriedadesTabela<T> {
   vazioTitulo?: string;
   vazioDescricao?: string;
   vazioAcao?: ReactNode;
+  /** false quando o total já aparece na página (ex.: contador da aba): o rodapé não o repete */
+  contagem?: boolean;
   compacta?: boolean;
   className?: string;
 }
@@ -65,6 +67,7 @@ export function Tabela<T>({
   vazioDescricao,
   vazioAcao,
   compacta = false,
+  contagem = true,
   className,
 }: PropriedadesTabela<T>) {
   const [ordenacao, definirOrdenacao] = useState<{
@@ -344,12 +347,16 @@ export function Tabela<T>({
         </table>
       </div>
 
+      {(contagem || totalPaginas > 1 || (selecionavel && selecionados.length > 0)) && (
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-borda px-4 py-3 text-xs text-texto-suave">
         <span className="tabular-nums">
-          Mostrando {inicio + 1}–{fim} de {totalRegistros}{' '}
-          {totalRegistros === 1 ? 'registro' : 'registros'}
+          {contagem
+            ? `Mostrando ${inicio + 1}–${fim} de ${totalRegistros} ${totalRegistros === 1 ? 'registro' : 'registros'}`
+            : totalPaginas > 1
+              ? `${inicio + 1}–${fim}`
+              : ''}
           {selecionavel && selecionados.length > 0
-            ? ` · ${selecionados.length} selecionado(s)`
+            ? `${contagem || totalPaginas > 1 ? ' · ' : ''}${selecionados.length} selecionado(s)`
             : ''}
         </span>
 
@@ -379,6 +386,7 @@ export function Tabela<T>({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }

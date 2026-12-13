@@ -209,18 +209,6 @@ export default function TelaDefeso() {
             {avisos.vencidos} {avisos.vencidos === 1 ? 'notificação vencida' : 'notificações vencidas'}
           </Aviso>
         )}
-        {avisos.notificados > 0 && (
-          <Aviso
-            tom="alerta"
-            ativo={situacao === 'notificado' && !aviso}
-            aoAlternar={() => {
-              definirAviso('');
-              definirSituacao(situacao === 'notificado' ? '' : 'notificado');
-            }}
-          >
-            {avisos.notificados} {avisos.notificados === 1 ? 'notificado' : 'notificados'} com exigência para cumprir
-          </Aviso>
-        )}
         {avisos.devem > 0 && (
           <Aviso tom="perigo" ativo={aviso === 'saldo'} aoAlternar={() => definirAviso(aviso === 'saldo' ? '' : 'saldo')}>
             {avisos.devem} {avisos.devem === 1 ? 'cliente deve' : 'clientes devem'} saldo remanescente
@@ -279,6 +267,7 @@ export default function TelaDefeso() {
       />
 
       <Tabela
+        contagem={false}
         dados={lista.servicos}
         colunas={colunas}
         obterChave={(s) => s.id}

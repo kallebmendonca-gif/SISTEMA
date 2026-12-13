@@ -19,7 +19,6 @@ import { useNavegacao, useParametrosRota } from '../../../../nucleo/navegacao';
 import { CartaoAcessoSistema } from '../componentes/CartaoAcessoSistema';
 import { CartaoDadosPessoa } from '../componentes/CartaoDadosPessoa';
 import { CartaoFolhaPessoa } from '../componentes/CartaoFolhaPessoa';
-import { CartaoParceiroPessoa } from '../componentes/CartaoParceiroPessoa';
 import {
   ModalSenhaProvisoria,
   type DadosSenhaProvisoriaModal,
@@ -27,11 +26,10 @@ import {
 import {
   ESTILO_SITUACAO_ACESSO,
   formatarEventoHistoricoEquipe,
-  pessoaTemPerfilSuperior,
+  pessoaTemCargoSuperior,
 } from '../servicos/regrasEquipe';
 import {
   useCargosEquipe,
-  usePerfisEquipe,
   usePessoaEquipe,
   useRegimesEquipe,
 } from '../servicos/useEquipe';
@@ -46,8 +44,6 @@ export default function TelaFichaPessoa() {
   const podeEditarAcesso = usePermissao('rh:acesso:editar');
   const podeVerFolha = usePermissao('rh:folha:ver');
   const podeEditarFolha = usePermissao('rh:folha:editar');
-  const podeVerParceiro = usePermissao('rh:parceiro:ver');
-  const podeEditarParceiro = usePermissao('rh:parceiro:editar');
 
   const {
     pessoa,
@@ -61,18 +57,16 @@ export default function TelaFichaPessoa() {
     reativarAcesso,
     salvarFolha,
     registrarPromocao,
-    salvarParceiro,
+    salvarCargo,
   } = usePessoaEquipe(pessoaId);
 
-  const {
-    perfis,
-    carregando: carregandoPerfis,
-    erro: erroPerfis,
-    recarregar: recarregarPerfis,
-  } = usePerfisEquipe(Boolean(pessoaId));
-
   const { regimes } = useRegimesEquipe(Boolean(pessoaId) && podeVerFolha);
-  const { cargos } = useCargosEquipe(Boolean(pessoaId) && podeVerFolha);
+  const {
+    cargos,
+    carregando: carregandoCargos,
+    erro: erroCargos,
+    recarregar: recarregarCargos,
+  } = useCargosEquipe(Boolean(pessoaId) && (podeVerFolha || podeEditarAcesso));
 
   const [senhaProvisoriaModal, definirSenhaProvisoriaModal] =
     useState<DadosSenhaProvisoriaModal | null>(null);
@@ -108,17 +102,13 @@ export default function TelaFichaPessoa() {
     ESTILO_SITUACAO_ACESSO[pessoa.situacaoAcesso] ??
     ESTILO_SITUACAO_ACESSO.sem_acesso;
   const ehProprioUsuario = usuarioAtual?.pessoaId === pessoa.id;
-  const temPerfilSuperior = pessoaTemPerfilSuperior(pessoa, perfis);
+  const temPerfilSuperior = pessoaTemCargoSuperior(pessoa, cargos);
   const podeGerirPessoa = !temPerfilSuperior;
 
   const mostrarSeloFolha = Boolean(
     pessoa.folha ? !pessoa.folha.desligamento : pessoa.naFolha,
   );
-  const mostrarSeloParceiro = Boolean(
-    pessoa.parceiro
-      ? pessoa.parceiro.ativo
-      : pessoa.parceiroTipo && pessoa.parceiroAtivo,
-  );
+  const mostrarSeloForaDaFolha = pessoa.cargoNaFolha === false;
 
   return (
     <div className="space-y-6">
@@ -141,7 +131,7 @@ export default function TelaFichaPessoa() {
               </h1>
               <Selo tom={estiloSituacao.tom}>{estiloSituacao.rotulo}</Selo>
               {mostrarSeloFolha && <Selo tom="sucesso">Folha</Selo>}
-              {mostrarSeloParceiro && <Selo tom="info">Parceiro</Selo>}
+              {mostrarSeloForaDaFolha && <Selo tom="info">Fora da folha</Selo>}
             </div>
 
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texto-suave tabular-nums">
@@ -169,14 +159,15 @@ export default function TelaFichaPessoa() {
 
       <CartaoAcessoSistema
         pessoa={pessoa}
-        perfisDisponiveis={perfis}
-        carregandoPerfis={carregandoPerfis}
-        erroPerfis={erroPerfis}
-        aoRecarregarPerfis={recarregarPerfis}
+        cargosDisponiveis={cargos}
+        carregandoCargos={carregandoCargos}
+        erroCargos={erroCargos}
+        aoRecarregarCargos={recarregarCargos}
         regioesDisponiveis={regioesApi}
         podeEditarAcesso={podeEditarAcesso}
         ehProprioUsuario={ehProprioUsuario}
         temPerfilSuperior={temPerfilSuperior}
+        aoSalvarCargo={salvarCargo}
         aoSalvarAcesso={salvarAcesso}
         aoGerarSenhaProvisoria={gerarSenhaProvisoria}
         aoDesativarAcesso={desativarAcesso}
@@ -193,14 +184,6 @@ export default function TelaFichaPessoa() {
           podeEditar={podeEditarFolha && podeGerirPessoa}
           aoSalvarFolha={salvarFolha}
           aoRegistrarPromocao={registrarPromocao}
-        />
-      )}
-
-      {podeVerParceiro && (
-        <CartaoParceiroPessoa
-          parceiro={pessoa.parceiro}
-          podeEditar={podeEditarParceiro && podeGerirPessoa}
-          aoSalvarParceiro={salvarParceiro}
         />
       )}
 
