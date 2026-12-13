@@ -23,6 +23,7 @@ import {
   portariaBienio,
   ROTULO_AGUA,
 } from '../servicos/codigosDefeso';
+import { formatarDataBr } from '../../../../design-system/utilitarios/mascaras';
 import { servicoDefesoApi } from '../servicos/servicoDefesoApi';
 import type { CicloEditavel, ConfiguracaoDefesoEditavel, HonorariosEditaveis, PortariaEditavel } from '../tipos';
 
@@ -99,6 +100,8 @@ export default function TelaConfiguracaoDefeso() {
     for (const chave of Object.keys(m)) limparErro(`portarias.${i}.${chave}`);
   };
 
+  // com os dois prazos, em andamento e quem recebe os novos saem das datas das portarias
+  const automatico = cfg.abrirDias.trim() !== '' && cfg.fecharDias.trim() !== '';
   const ciclosOrdenados = cfg.ciclos
     .map((c, i) => ({ c, i }))
     .sort((a, b) => b.c.id.localeCompare(a.c.id));
@@ -151,10 +154,32 @@ export default function TelaConfiguracaoDefeso() {
         />
         <CorpoCartao className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Campo
+            rotulo="Abre · dias antes do início"
+            tipo="numero"
+            disabled={salvando}
+            valor={cfg.abrirDias}
+            aoMudar={(v) => {
+              definirCfg({ ...cfg, abrirDias: v.replace(/\D/g, '').slice(0, 3) });
+              limparErro('abrir_dias');
+            }}
+            erro={erros.abrir_dias}
+          />
+          <Campo
+            rotulo="Fecha · dias antes do fim"
+            tipo="numero"
+            disabled={salvando}
+            valor={cfg.fecharDias}
+            aoMudar={(v) => {
+              definirCfg({ ...cfg, fecharDias: v.replace(/\D/g, '').slice(0, 3) });
+              limparErro('fechar_dias');
+            }}
+            erro={erros.fechar_dias}
+          />
           <Selecao
             rotulo="Ciclo em andamento"
             placeholder="O mais antigo"
-            disabled={salvando}
+            disabled={salvando || automatico}
             valor={cfg.cicloAtual}
             aoMudar={(v) => {
               definirCfg({ ...cfg, cicloAtual: v });
@@ -166,7 +191,7 @@ export default function TelaConfiguracaoDefeso() {
           <Selecao
             rotulo="Recebe os clientes novos"
             placeholder="Nenhum"
-            disabled={salvando}
+            disabled={salvando || automatico}
             valor={cfg.cicloEntrada}
             aoMudar={(v) => {
               definirCfg({ ...cfg, cicloEntrada: v });
@@ -227,7 +252,17 @@ export default function TelaConfiguracaoDefeso() {
                     ]}
                   />
                 </div>
-                <div className="flex items-center gap-2 pt-1.5">
+                <div className="flex flex-wrap items-center gap-2 pt-1.5">
+                  {automatico && c.abertura && c.fechamento && (
+                    <span className="text-xs tabular-nums text-texto-suave">
+                      {formatarDataBr(c.abertura)} – {formatarDataBr(c.fechamento)}
+                    </span>
+                  )}
+                  {automatico && c.situacaoJanela && (
+                    <Selo tom={c.situacaoJanela === 'aberto' ? 'sucesso' : 'neutro'} semIcone>
+                      {c.situacaoJanela === 'aguardando' ? 'Aguardando' : c.situacaoJanela === 'aberto' ? 'Aberto' : 'Fechado'}
+                    </Selo>
+                  )}
                   {(cfg.cicloAtual || ciclosOrdenados.map((x) => x.c.id).sort()[0]) === c.id && (
                     <Selo tom="info" semIcone>Em andamento</Selo>
                   )}

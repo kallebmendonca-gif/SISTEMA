@@ -52,7 +52,7 @@ export const manifestoRecursos: ManifestoModulo = {
   ],
   menu: (config) => {
     const primeiroVertical = resolverVerticaisRecursosAtivos(
-      config.escritorio.modulosAtivos,
+      config.escritorio.modulosAtivos ?? [],
     )[0];
     return [
       {

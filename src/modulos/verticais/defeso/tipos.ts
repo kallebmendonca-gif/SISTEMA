@@ -85,6 +85,10 @@ export interface CicloEditavel {
   rotulo: string;
   honorarios: HonorariosEditaveis;
   emUso: boolean;
+  /** AAAA-MM-DD, calculadas pela API no automático */
+  abertura?: string | null;
+  fechamento?: string | null;
+  situacaoJanela?: 'aguardando' | 'aberto' | 'fechado' | null;
 }
 
 export interface PortariaEditavel {
@@ -104,6 +108,10 @@ export interface ConfiguracaoDefesoEditavel {
   cicloEntrada: string;
   /** ciclo em andamento: os posteriores só se preparam (não mudam de etapa) */
   cicloAtual: string;
+  /** dias antes do início do defeso em que o ciclo abre; vazio = manual */
+  abrirDias: string;
+  /** dias antes do fim do defeso em que o ciclo fecha (deixa de receber clientes) */
+  fecharDias: string;
   portarias: PortariaEditavel[];
 }
 

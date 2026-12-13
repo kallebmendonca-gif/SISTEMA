@@ -124,9 +124,14 @@ interface ConfiguracaoDto {
     rotulo: string;
     honorarios?: { metade?: number | null; manutencao?: number | null; metade_cobranca?: string; manutencao_cobranca?: string };
     em_uso?: boolean;
+    abertura?: string | null;
+    fechamento?: string | null;
+    situacao?: 'aguardando' | 'aberto' | 'fechado' | null;
   }>;
   ciclo_entrada?: string | null;
   ciclo_atual?: string | null;
+  abrir_dias?: number | null;
+  fechar_dias?: number | null;
   portarias?: Array<{ id: string; numero: string; agua: string; inicio: string | null; fim: string | null; ativa?: boolean; periodos?: string[]; parcelas?: number | null; em_uso?: boolean }>;
 }
 
@@ -142,9 +147,14 @@ export function mapearConfiguracaoDefeso(r: ConfiguracaoDto): ConfiguracaoDefeso
         manutencaoCobranca: c.honorarios?.manutencao_cobranca === 'dividir' ? 'dividir' : 'primeira',
       },
       emUso: Boolean(c.em_uso),
+      abertura: c.abertura ?? null,
+      fechamento: c.fechamento ?? null,
+      situacaoJanela: c.situacao ?? null,
     })),
     cicloEntrada: r.ciclo_entrada ?? '',
     cicloAtual: r.ciclo_atual ?? '',
+    abrirDias: typeof r.abrir_dias === 'number' ? String(r.abrir_dias) : '',
+    fecharDias: typeof r.fechar_dias === 'number' ? String(r.fechar_dias) : '',
     portarias: (r.portarias ?? []).map((p) => ({
       id: p.id,
       numero: p.numero,
@@ -323,6 +333,8 @@ export const servicoDefesoApi = {
         })),
         ciclo_entrada: c.cicloEntrada || null,
         ciclo_atual: c.cicloAtual || null,
+        abrir_dias: c.abrirDias.trim() === '' ? null : Number(c.abrirDias),
+        fechar_dias: c.fecharDias.trim() === '' ? null : Number(c.fecharDias),
         portarias: c.portarias.map(({ id, numero, agua, inicio, fim, ativa, periodos, parcelas }) => ({
           id, numero: numero.trim(), agua, inicio, fim, ativa, periodos, parcelas: Number(parcelas) || null,
         })),
