@@ -36,7 +36,7 @@ export function Gaveta({
   return (
     <div
       className={juntarClasses(
-        'fixed inset-0 z-50 flex bg-fundo/80 backdrop-blur-xs',
+        'fora-da-marca fixed inset-0 z-50 flex bg-fundo/80 backdrop-blur-xs',
         lado === 'direita' ? 'justify-end' : 'justify-start',
       )}
       role="presentation"

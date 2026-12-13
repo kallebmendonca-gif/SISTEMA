@@ -39,7 +39,7 @@ export function Abas({
     <div
       role="tablist"
       className={juntarClasses(
-        'flex items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-borda',
+        'flex items-center gap-1.5 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
         className,
       )}
     >
@@ -58,18 +58,24 @@ export function Abas({
               confirmarSaidaSeAlterado(() => aoSelecionar(item.id));
             }}
             className={juntarClasses(
-              'relative inline-flex flex-1 basis-auto items-center justify-center gap-2 px-3.5 py-2.5 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150',
-              'border-b-2 -mb-px disabled:opacity-50 disabled:cursor-not-allowed',
+              // pílula: a escolhida preenchida na cor principal
+              'inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer',
+              'disabled:opacity-50 disabled:cursor-not-allowed',
               selecionada
-                ? 'border-primaria text-texto'
-                : 'border-transparent text-texto-suave hover:text-texto hover:border-borda-forte',
+                ? 'bg-primaria text-primaria-texto shadow-sm'
+                : 'text-texto-suave hover:bg-superficie hover:text-texto',
             )}
           >
             {item.icone && <Icone nome={item.icone} tamanho={15} />}
             <span>{item.rotulo}</span>
             {typeof item.contador === 'number' && (
-              <span className="text-xs text-texto-suave tabular-nums">
-                ({item.contador})
+              <span
+                className={juntarClasses(
+                  'min-w-5 rounded-full px-1.5 text-center text-xs font-semibold tabular-nums',
+                  selecionada ? 'bg-primaria-texto/20' : 'bg-superficie-elevada',
+                )}
+              >
+                {item.contador}
               </span>
             )}
           </button>

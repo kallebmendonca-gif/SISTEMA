@@ -129,6 +129,7 @@ export function MenuAcoes({
           aria-label={rotuloBotao}
           onKeyDown={navegarItens}
           className={juntarClasses(
+            'fora-da-marca',
             'absolute top-full mt-1.5 z-30 min-w-[180px] rounded-padrao border border-borda bg-superficie py-1 shadow-md',
             alinhamento === 'esquerda' ? 'left-0' : 'right-0',
           )}

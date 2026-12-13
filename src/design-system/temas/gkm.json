@@ -5,16 +5,45 @@
   "slogan": "Advocacia",
   "modoPadrao": "escuro",
   "densidade": "confortavel",
-  "raio": "0.375rem",
-  "raioSm": "0.25rem",
-  "raioLg": "0.5rem",
+  "raio": "0.625rem",
+  "raioSm": "0.375rem",
+  "raioLg": "1rem",
   "fonteBase": "'DM Sans', system-ui, -apple-system, sans-serif",
   "fonteTitulo": "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
   "logo": {
     "tipo": "mascara",
     "url": "/marca/gkm/emblema.png",
     "alt": "Kalleb Mendonça Advocacia",
-    "urlCompleto": "/marca/gkm/logo.png"
+    "urlCompleto": "/marca/gkm/logo.png",
+    "urlNome": "/marca/gkm/nome.png",
+    "tracado": {
+      "viewBox": "28 3 600 600",
+      "formas": [
+        "M133 100.67353114 A281 281 0 0 1 534 494.11514854 L534 444.64744968 A250 250 0 0 0 169 110.07773586 L169 246 L133 277 Z",
+        "M122 111.88485146 L122 161.35255032 A250 250 0 0 0 488 495.09372712 L488 281 L376 449 L237 243 L169 301 L169 386 L133 386 L133 290 L312 136 L359 136 L262 220 L376 390 L490 219 L523 219 L523 505.32646886 A281 281 0 0 1 122 111.88485146 Z",
+        "M235 257 L270 307 L270 470 L235 470Z"
+      ],
+      "canetas": [
+        "M534 470.49402974 A265.5 265.5 0 0 0 151 105.10798399 L151 263",
+        "M122 135.50597026 A265.5 265.5 0 0 0 505.5 500.44366285 L505.5 219 L376 419 L248 229 L334 136 L151 296 L151 386",
+        "M251 261 L252 470"
+      ],
+      "espessura": 56,
+      "tempos": [
+        [
+          0,
+          1.4
+        ],
+        [
+          0,
+          1.4
+        ],
+        [
+          1.325,
+          0.175
+        ]
+      ]
+    }
   },
   "primitivos": {
     "--gkm-vinho-50": "hsl(358 40% 96%)",
@@ -39,11 +68,12 @@
     "--gkm-neutro-700": "hsl(20 6% 21%)",
     "--gkm-neutro-800": "hsl(20 7% 14%)",
     "--gkm-neutro-900": "hsl(20 9% 9%)",
-    "--gkm-neutro-950": "hsl(20 10% 6%)"
+    "--gkm-neutro-950": "hsl(20 10% 6%)",
+    "--gkm-areia": "hsl(32 26% 94%)"
   },
   "semanticos": {
     "claro": {
-      "--cor-fundo": "var(--gkm-neutro-50)",
+      "--cor-fundo": "var(--gkm-areia)",
       "--cor-superficie": "var(--gkm-neutro-0)",
       "--cor-superficie-elevada": "var(--gkm-neutro-100)",
       "--cor-texto": "var(--gkm-neutro-900)",
@@ -65,7 +95,8 @@
       "--serie-7": "var(--ambar-500)",
       "--serie-8": "var(--vermelho-500)",
       "--serie-neutra": "var(--gkm-neutro-300)",
-      "--cor-logo": "var(--gkm-vinho-700)"
+      "--cor-logo": "var(--gkm-vinho-700)",
+      "--cor-lateral-logo": "var(--gkm-dourado-300)"
     },
     "escuro": {
       "--cor-fundo": "var(--gkm-neutro-950)",
@@ -94,7 +125,8 @@
       "--cor-lateral": "var(--gkm-vinho-900)",
       "--cor-lateral-texto": "var(--gkm-neutro-50)",
       "--cor-lateral-ativo": "var(--gkm-dourado-400)",
-      "--cor-lateral-ativo-texto": "var(--gkm-neutro-950)"
+      "--cor-lateral-ativo-texto": "var(--gkm-neutro-950)",
+      "--cor-lateral-logo": "var(--gkm-dourado-400)"
     }
   }
 }

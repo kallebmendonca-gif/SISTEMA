@@ -52,7 +52,7 @@ export function BarraSuperior({ aoAbrirMenuMobile, menuRecolhido }: Propriedades
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 bg-superficie">
+    <header className="sobre-marca sticky top-0 z-30 bg-lateral">
       <div className="flex h-topo items-center gap-3 pr-4 lg:pr-6">
         <div
           className={juntarClasses(
@@ -77,7 +77,7 @@ export function BarraSuperior({ aoAbrirMenuMobile, menuRecolhido }: Propriedades
           >
             <LogoEscritorio logo={tema.logo} className="h-8 w-8 shrink-0" />
             {!menuRecolhido && (
-              <span className="hidden truncate font-titulo text-xl font-bold tracking-tight text-primaria sm:inline">
+              <span className="hidden truncate font-titulo text-xl font-bold tracking-tight text-[var(--cor-logo)] sm:inline">
                 {tema.sigla}
               </span>
             )}
@@ -108,7 +108,7 @@ export function BarraSuperior({ aoAbrirMenuMobile, menuRecolhido }: Propriedades
                 <div
                   role="listbox"
                   aria-label="Resultados da busca"
-                  className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-lg border border-borda-forte bg-superficie py-1.5 max-h-80 overflow-y-auto"
+                  className="fora-da-marca absolute left-0 right-0 top-full mt-1.5 z-40 rounded-lg border border-borda-forte bg-superficie py-1.5 max-h-80 overflow-y-auto"
                 >
                   {buscando ? (
                     <p className="px-3.5 py-2 text-xs text-texto-suave">
@@ -196,7 +196,7 @@ export function BarraSuperior({ aoAbrirMenuMobile, menuRecolhido }: Propriedades
               <div
                 role="dialog"
                 aria-label="Menu do usuário"
-                className="absolute right-0 top-full z-50 mt-2 w-64 space-y-2.5 rounded-lg border border-borda-forte bg-superficie p-3 shadow-lg"
+                className="fora-da-marca absolute right-0 top-full z-50 mt-2 w-64 space-y-2.5 rounded-lg border border-borda-forte bg-superficie p-3 shadow-lg"
               >
                 <div className="min-w-0 px-1">
                   <p className="truncate text-sm font-medium text-texto">{usuarioAtual.nome}</p>

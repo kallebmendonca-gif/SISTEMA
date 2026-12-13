@@ -13,4 +13,4 @@ export function obterTemaPorId(temaId: string): TemaEscritorio {
   return TEMAS_DISPONIVEIS[temaId] ?? TEMAS_DISPONIVEIS.gkm;
 }
 
-export type { TemaEscritorio, ModoTema, DensidadeTema, LogoTema } from './tipos';
+export type { TemaEscritorio, ModoTema, DensidadeTema, LogoTema, TracadoLogo } from './tipos';

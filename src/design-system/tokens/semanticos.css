@@ -21,6 +21,8 @@
   --cor-lateral-texto: var(--cor-primaria-texto);
   --cor-lateral-ativo: var(--cor-primaria-texto);
   --cor-lateral-ativo-texto: var(--cor-primaria);
+  --cor-lateral-logo: var(--cor-lateral-texto);
+  --cor-logo-normal: var(--cor-logo);
 
   --cor-sucesso: var(--verde-600);
   --cor-sucesso-suave: var(--verde-50);
@@ -87,6 +89,8 @@
   --cor-lateral-texto: var(--cor-primaria-texto);
   --cor-lateral-ativo: var(--cor-primaria-texto);
   --cor-lateral-ativo-texto: var(--cor-primaria);
+  --cor-lateral-logo: var(--cor-lateral-texto);
+  --cor-logo-normal: var(--cor-logo);
 
   --cor-sucesso: var(--verde-400);
   --cor-sucesso-suave: var(--verde-900);

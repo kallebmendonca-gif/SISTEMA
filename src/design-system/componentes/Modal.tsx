@@ -43,7 +43,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-fundo/80 backdrop-blur-xs"
+      className="fora-da-marca fixed inset-0 z-50 flex items-center justify-center p-4 bg-fundo/80 backdrop-blur-xs"
       role="presentation"
       onClick={aoFechar}
     >

@@ -42,7 +42,7 @@ export function NavegacaoLateral({
       <div className="flex h-full flex-col bg-lateral text-lateral-texto">
         <nav
           aria-label="Navegação principal"
-          className={juntarClasses('flex-1 space-y-5 overflow-y-auto py-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', compacto ? 'px-2' : 'px-4')}
+          className={juntarClasses('flex-1 space-y-5 overflow-y-auto pt-4 pb-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', compacto ? 'px-2' : 'px-4')}
         >
           <div className="space-y-1">
             <BotaoItemMenu
@@ -79,7 +79,7 @@ export function NavegacaoLateral({
                       aoClicar={() => navegarPara(item.caminho)}
                     />
                     {secoes && (
-                      <div className="ml-[1.375rem] space-y-0.5 border-l border-lateral-texto/20 py-1 pl-3">
+                      <div className="space-y-0.5 rounded-2xl bg-lateral-texto/8 p-1.5">
                         {secoes.map((s) => (
                           <button
                             key={s.id}
@@ -87,7 +87,7 @@ export function NavegacaoLateral({
                             onClick={() => navegarPara(s.caminho)}
                             aria-current={s.id === secaoAtiva ? 'page' : undefined}
                             className={juntarClasses(
-                              'flex w-full items-center justify-between gap-2 rounded-full px-3 py-1.5 text-left text-sm transition-colors cursor-pointer',
+                              'flex w-full items-center justify-between gap-2 rounded-full py-1.5 pl-[2.625rem] pr-3 text-left text-sm transition-colors cursor-pointer',
                               s.id === secaoAtiva
                                 ? 'font-semibold text-lateral-texto'
                                 : 'text-lateral-texto/70 hover:bg-lateral-texto/10 hover:text-lateral-texto',
@@ -119,7 +119,7 @@ export function NavegacaoLateral({
           recolhida ? 'w-menu-recolhido' : 'w-menu',
         )}
       >
-        <div className="h-full overflow-hidden rounded-tr-[2.5rem]">{renderizarConteudo(recolhida)}</div>
+        <div className="h-full overflow-hidden">{renderizarConteudo(recolhida)}</div>
 
         {/* alça na borda: recolhe e abre o menu */}
         <button

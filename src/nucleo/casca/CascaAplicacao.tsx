@@ -31,7 +31,7 @@ export function CascaAplicacao({ children }: { children: ReactNode }) {
 
   return (
     // fundo do cabeçalho atrás da barra lateral: o canto arredondado dela "sai" do cabeçalho
-    <div className="flex min-h-screen flex-col bg-superficie text-texto">
+    <div className="flex min-h-screen flex-col bg-lateral text-texto">
       <BarraSuperior
         aoAbrirMenuMobile={() => definirGavetaMobileAberta(true)}
         menuRecolhido={recolhida}
@@ -46,7 +46,7 @@ export function CascaAplicacao({ children }: { children: ReactNode }) {
             aoFecharGavetaMobile={() => definirGavetaMobileAberta(false)}
           />
         )}
-        <main className="w-full min-w-0 flex-1 overflow-x-clip px-4 pt-2 pb-6 lg:px-8">
+        <main className="fora-da-marca w-full min-w-0 flex-1 overflow-x-clip bg-fundo px-4 pt-6 pb-8 md:rounded-tl-[1.75rem] lg:px-8">
           <Suspense fallback={<EstadoCarregando variante="cartoes" quantidade={4} />}>
             {children}
           </Suspense>

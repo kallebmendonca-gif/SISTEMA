@@ -52,6 +52,7 @@ export type { PropriedadesKpi } from './Kpi';
 export { LinhaDoTempo } from './LinhaDoTempo';
 export type { EventoLinhaDoTempo } from './LinhaDoTempo';
 export { LogoEscritorio } from './LogoEscritorio';
+export { LogoTracado } from './LogoTracado';
 export { MenuAcoes } from './MenuAcoes';
 export type { ItemMenuAcoes, PropriedadesMenuAcoes } from './MenuAcoes';
 export { Modal } from './Modal';

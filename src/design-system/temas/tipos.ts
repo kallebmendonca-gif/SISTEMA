@@ -6,12 +6,25 @@ export interface ElementoSvgLogo {
   atributos: Record<string, string | undefined>;
 }
 
+export interface TracadoLogo {
+  viewBox: string;
+  formas: string[];
+  canetas: string[];
+  espessura: number;
+  // [início, duração] em segundos de cada caneta
+  tempos: [number, number][];
+}
+
 export interface LogoTema {
   // mascara: imagem com fundo transparente pintada pela cor --cor-logo do tema (vale nos modos claro e escuro)
   tipo: 'svg' | 'url' | 'mascara';
   url?: string;
   // a marca inteira (emblema e nome), para a entrada; mesma regra de pintura do tipo
   urlCompleto?: string;
+  // só o nome (sem o emblema), para compor com o emblema desenhado na entrada
+  urlNome?: string;
+  // emblema em vetor para a animação de entrada: cada caneta desenha a forma de mesmo índice
+  tracado?: TracadoLogo;
   alt: string;
   viewBox?: string;
   elementos?: ElementoSvgLogo[];

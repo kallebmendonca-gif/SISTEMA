@@ -99,3 +99,68 @@
     cursor: pointer;
   }
 }
+
+/* Moldura da marca (topo e menu na cor do escritório): o que fica sobre ela usa as cores
+   do menu lateral; diálogos e listas que abrem dali voltam ao normal (.fora-da-marca) */
+.sobre-marca {
+  --color-texto: var(--cor-lateral-texto);
+  --color-texto-suave: color-mix(in srgb, var(--cor-lateral-texto) 72%, transparent);
+  --color-borda: color-mix(in srgb, var(--cor-lateral-texto) 18%, transparent);
+  --color-borda-forte: color-mix(in srgb, var(--cor-lateral-texto) 30%, transparent);
+  --color-superficie: color-mix(in srgb, var(--cor-lateral-texto) 10%, transparent);
+  --color-superficie-elevada: color-mix(in srgb, var(--cor-lateral-texto) 16%, transparent);
+  --color-primaria: var(--cor-lateral-ativo);
+  --color-primaria-hover: color-mix(in srgb, var(--cor-lateral-ativo) 86%, var(--cor-lateral-texto));
+  --color-primaria-texto: var(--cor-lateral-ativo-texto);
+  --color-primaria-suave: color-mix(in srgb, var(--cor-lateral-texto) 12%, transparent);
+  --cor-logo: var(--cor-lateral-logo);
+  color: var(--color-texto);
+}
+.fora-da-marca {
+  --color-texto: var(--cor-texto);
+  --color-texto-suave: var(--cor-texto-suave);
+  --color-borda: var(--cor-borda);
+  --color-borda-forte: var(--cor-borda-forte);
+  --color-superficie: var(--cor-superficie);
+  --color-superficie-elevada: var(--cor-superficie-elevada);
+  --color-primaria: var(--cor-primaria);
+  --color-primaria-hover: var(--cor-primaria-hover);
+  --color-primaria-texto: var(--cor-primaria-texto);
+  --color-primaria-suave: var(--cor-primaria-suave);
+  --cor-logo: var(--cor-logo-normal);
+  color: var(--cor-texto);
+}
+
+/* Emblema desenhado a traço (entrada): caneta → emblema cheio → um pulso */
+.logo-tracado-caneta {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation-name: tracado-caneta;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+.logo-tracado-cheio {
+  opacity: 0;
+  animation: tracado-aparece 0.08s linear var(--tracado-fim) forwards;
+}
+.logo-tracado-pulso {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tracado-pulso 0.8s ease-in-out calc(var(--tracado-fim) + 0.1s);
+}
+.entrada-apos-tracado {
+  opacity: 0;
+  animation: entrada-sobe 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 1.7s forwards;
+}
+@keyframes tracado-caneta { to { stroke-dashoffset: 0; } }
+@keyframes tracado-aparece { to { opacity: 1; } }
+@keyframes tracado-pulso { 50% { transform: scale(1.065); } }
+@keyframes entrada-sobe {
+  from { opacity: 0; transform: translateY(0.75rem); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-tracado-caneta, .logo-tracado-pulso { animation: none; }
+  .logo-tracado-canetas { display: none; }
+  .logo-tracado-cheio, .entrada-apos-tracado { animation: none; opacity: 1; }
+}

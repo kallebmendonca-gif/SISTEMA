@@ -21,6 +21,11 @@ export function aplicarVariaveisTemaNoDocumento(
     raiz.style.setProperty(chave, valor);
   }
 
+  // Tira o que só o outro modo define (senão a troca de modo deixa cores velhas para trás)
+  for (const chave of [...Object.keys(tema.semanticos.claro), ...Object.keys(tema.semanticos.escuro)]) {
+    raiz.style.removeProperty(chave);
+  }
+
   // Aplica semanticos do modo ativo (claro ou escuro)
   const mapaSemantico =
     modo === 'escuro' ? tema.semanticos.escuro : tema.semanticos.claro;

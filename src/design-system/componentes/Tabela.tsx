@@ -199,7 +199,7 @@ export function Tabela<T>({
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-borda bg-superficie-elevada/70">
+            <tr className="border-b border-borda bg-primaria-suave">
               {selecionavel && (
                 <th className="w-10 px-4 py-2.5">
                   <Caixa
@@ -224,7 +224,7 @@ export function Tabela<T>({
                     scope="col"
                     className={juntarClasses(
                       compacta ? 'px-2.5 py-2.5' : 'px-4 py-2.5',
-                      'text-xs font-semibold text-texto-suave whitespace-nowrap',
+                      'text-[11px] font-semibold uppercase tracking-wider text-texto-suave whitespace-nowrap',
                       alinhamento,
                       coluna.classeCabecalho,
                     )}
@@ -259,7 +259,7 @@ export function Tabela<T>({
               {acoesLinha && (
                 <th
                   scope="col"
-                  className="px-4 py-2.5 text-right text-xs font-semibold text-texto-suave whitespace-nowrap"
+                  className="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-texto-suave whitespace-nowrap"
                 >
                   Ações
                 </th>
@@ -280,12 +280,12 @@ export function Tabela<T>({
                     aoClicarLinha && 'cursor-pointer',
                     marcada
                       ? 'bg-primaria-suave/60'
-                      : 'hover:bg-superficie-elevada/50',
+                      : 'hover:bg-primaria-suave/50',
                   )}
                 >
                   {selecionavel && (
                     <td
-                      className="px-4 py-2"
+                      className="px-4 py-3"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <Caixa
@@ -308,7 +308,7 @@ export function Tabela<T>({
                         key={coluna.id}
                         className={juntarClasses(
                           'h-tabela-linha text-texto',
-                          compacta ? 'px-2.5 py-2' : 'px-4 py-2',
+                          compacta ? 'px-2.5 py-2' : 'px-4 py-3',
                           alinhamento,
                           coluna.classeCelula,
                         )}
@@ -332,7 +332,7 @@ export function Tabela<T>({
                   })}
                   {acoesLinha && (
                     <td
-                      className="px-4 py-2 text-right whitespace-nowrap"
+                      className="px-4 py-3 text-right whitespace-nowrap"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <div className="inline-flex items-center justify-end gap-1">
