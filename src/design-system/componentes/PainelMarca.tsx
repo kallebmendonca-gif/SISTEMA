@@ -1,6 +1,16 @@
 import type { ReactNode } from 'react';
 import { juntarClasses } from '../utilitarios/classes';
 import { Icone } from './Icone';
+import type { TomSemantico } from './Selo';
+
+const COR_PONTO: Record<TomSemantico, string> = {
+  neutro: 'bg-texto-suave',
+  info: 'bg-info',
+  sucesso: 'bg-sucesso',
+  alerta: 'bg-alerta',
+  perigo: 'bg-perigo',
+  marca: 'bg-primaria',
+};
 import { iniciaisNome } from '../utilitarios/pessoas';
 
 /*
@@ -95,24 +105,25 @@ export function ColunaFila({
   );
 }
 
-/** cartão em destaque (degradê da marca), para o item aberto */
+/** cartão do item aberto: fundo neutro, para as cores de situação (alerta, perigo, sucesso) não se confundirem com a marca */
 export function CartaoDestaque({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <section className={juntarClasses('@container destaque-marca flex h-full flex-col gap-5 rounded-[1.5rem] p-5 shadow-lg', className)}>
+    <section className={juntarClasses('@container fora-da-marca flex h-full flex-col gap-5 rounded-[1.5rem] bg-superficie p-3 pb-5 text-texto shadow-lg [&>*:not(header)]:mx-2', className)}>
       {children}
     </section>
   );
 }
 
-/** pílula clara sobre a marca (situação) */
-export function Pilula({ children, suave }: { children: ReactNode; suave?: boolean }) {
+/** pílula clara sobre a marca; com tom, um ponto na cor da situação */
+export function Pilula({ children, suave, tom }: { children: ReactNode; suave?: boolean; tom?: TomSemantico }) {
   return (
     <span
       className={juntarClasses(
-        'inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none',
+        'inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none',
         suave ? 'bg-superficie-elevada' : 'bg-lateral-texto text-lateral',
       )}
     >
+      {tom && <span aria-hidden className={juntarClasses('h-2 w-2 rounded-full ring-1 ring-black/10', COR_PONTO[tom])} />}
       {children}
     </span>
   );
@@ -138,11 +149,12 @@ export interface PropriedadesItemFila {
   nome: string;
   apoio?: ReactNode;
   pilula?: ReactNode;
+  tomPilula?: TomSemantico;
   ativo?: boolean;
   aoClicar: () => void;
 }
 
-export function ItemFila({ nome, apoio, pilula, ativo, aoClicar }: PropriedadesItemFila) {
+export function ItemFila({ nome, apoio, pilula, tomPilula, ativo, aoClicar }: PropriedadesItemFila) {
   return (
     <button
       type="button"
@@ -160,7 +172,11 @@ export function ItemFila({ nome, apoio, pilula, ativo, aoClicar }: PropriedadesI
         <span className="block truncate text-sm font-semibold">{nome}</span>
         {apoio && <span className="block truncate text-xs text-texto-suave">{apoio}</span>}
       </span>
-      {pilula && <Pilula suave={!ativo}>{pilula}</Pilula>}
+      {pilula && (
+        <Pilula suave={!ativo} tom={tomPilula}>
+          {pilula}
+        </Pilula>
+      )}
     </button>
   );
 }
@@ -208,7 +224,7 @@ export function CabecalhoDestaque({
   antes?: ReactNode;
 }) {
   return (
-    <header className="space-y-3">
+    <header className="sobre-marca destaque-marca space-y-3 rounded-2xl p-4 text-texto">
       {antes}
       <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-[minmax(0,1.6fr)_minmax(0,2fr)]">
         <div className="min-w-0">
@@ -227,9 +243,14 @@ export function CabecalhoDestaque({
 
 /** aviso dentro do cartão em destaque */
 export function AvisoDestaque({ tom = 'alerta', children }: { tom?: 'alerta' | 'perigo' | 'neutro'; children: ReactNode }) {
-  const cor = tom === 'alerta' ? 'border-alerta/50 bg-alerta/10' : tom === 'perigo' ? 'border-perigo/60 bg-perigo/10' : 'border-transparent bg-superficie-elevada';
+  const cor =
+    tom === 'alerta'
+      ? 'border-alerta/40 border-l-alerta bg-alerta-suave'
+      : tom === 'perigo'
+        ? 'border-perigo/40 border-l-perigo bg-perigo-suave'
+        : 'border-transparent bg-superficie-elevada';
   return (
-    <div role={tom === 'perigo' ? 'alert' : 'status'} className={juntarClasses('whitespace-pre-line rounded-2xl border px-4 py-3 text-sm font-medium', cor)}>
+    <div role={tom === 'perigo' ? 'alert' : 'status'} className={juntarClasses('whitespace-pre-line rounded-2xl border border-l-4 px-4 py-3 text-sm font-medium', cor)}>
       {children}
     </div>
   );

@@ -235,13 +235,6 @@ export function VisaoDetalheExpress({
       <CabecalhoDestaque
         rotulo="Express"
         titulo={resposta.nome}
-        pilulas={
-          <>
-            {situacaoInfo && <Pilula>{situacaoInfo.rotulo}</Pilula>}
-            {cadastro && cadastro.versao > 1 && <Pilula>v{cadastro.versao}</Pilula>}
-            {resposta.emCadastroNoApp && <Pilula suave>Em cadastro no APP</Pilula>}
-          </>
-        }
         apoio={[resposta.cpf, resposta.telefone].filter(Boolean).join(' · ')}
         dados={
           <>
@@ -267,17 +260,37 @@ export function VisaoDetalheExpress({
       {resposta.obs && <AvisoDestaque tom="neutro">{resposta.obs}</AvisoDestaque>}
 
       <GradeCaixas>
-        {cadastro && (
-          <CaixaItem
-            titulo="Análise"
-          >
-            <p className="text-xs text-texto-suave tabular-nums">
-              Enviado em {formatarDataHoraBr(cadastro.recebidoEm)}
-              {cadastro.analisadoPor ? ` · ${cadastro.analisadoPor}` : ''}
-              {cadastro.analisadoEm ? ` · ${formatarDataHoraBr(cadastro.analisadoEm)}` : ''}
-            </p>
-          </CaixaItem>
-        )}
+        {/* a situação fica junto do que ela qualifica: a análise do cadastro ou, sem cadastro, a reserva */}
+        <CaixaItem
+          titulo={cadastro ? 'Análise' : 'Reserva'}
+          situacao={
+            <span className="flex flex-wrap items-center gap-1.5">
+              {situacaoInfo && (
+                <Pilula suave tom={situacaoInfo.tom}>
+                  {situacaoInfo.rotulo}
+                </Pilula>
+              )}
+              {cadastro && cadastro.versao > 1 && <Pilula suave>v{cadastro.versao}</Pilula>}
+              {resposta.emCadastroNoApp && <Pilula suave>Em cadastro no APP</Pilula>}
+            </span>
+          }
+        >
+          {cadastro && (
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs tabular-nums">
+              <dt className="text-texto-suave">Enviado</dt>
+              <dd>{formatarDataHoraBr(cadastro.recebidoEm)}</dd>
+              {cadastro.analisadoPor && (
+                <>
+                  <dt className="text-texto-suave">Analisado</dt>
+                  <dd>
+                    {cadastro.analisadoPor}
+                    {cadastro.analisadoEm ? ` · ${formatarDataHoraBr(cadastro.analisadoEm)}` : ''}
+                  </dd>
+                </>
+              )}
+            </dl>
+          )}
+        </CaixaItem>
 
         <CaixaItem
           titulo={rotuloRegiao}

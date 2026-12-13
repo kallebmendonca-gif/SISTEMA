@@ -213,6 +213,7 @@ export function AbaValidacaoApp({ abas }: { abas?: ReactNode }) {
             nome={c.nome}
             apoio={apoio}
             pilula={sit.rotulo}
+            tomPilula={sit.tom}
             ativo={c.id === abertoId}
             aoClicar={() => definirAbertoId(c.id)}
           />

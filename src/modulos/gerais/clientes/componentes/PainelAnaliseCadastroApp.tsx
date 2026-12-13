@@ -351,7 +351,7 @@ export function PainelAnaliseCadastroApp({
             titulo={cadastro.nome}
             pilulas={
               <>
-                <Pilula>{seloSituacao.rotulo}</Pilula>
+                <Pilula tom={seloSituacao.tom}>{seloSituacao.rotulo}</Pilula>
                 {cadastro.versao > 1 && <Pilula>v{cadastro.versao}</Pilula>}
               </>
             }
