@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { juntarClasses } from '../utilitarios/classes';
 import { Icone } from './Icone';
 
@@ -22,6 +23,16 @@ export function Abas({
   aoSelecionar,
   className,
 }: PropriedadesAbas) {
+  const refAtiva = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    refAtiva.current?.scrollIntoView({
+      behavior: 'auto',
+      block: 'nearest',
+      inline: 'nearest',
+    });
+  }, [ativa]);
+
   return (
     <div
       role="tablist"
@@ -35,6 +46,7 @@ export function Abas({
         return (
           <button
             key={item.id}
+            ref={selecionada ? refAtiva : undefined}
             type="button"
             role="tab"
             aria-selected={selecionada}

@@ -9,12 +9,25 @@ import type {
   EventoRequerimento,
   RequerimentoDefeso,
   FiltrosCicloDefeso,
+  FiltrosTratamentoDefeso,
+  ItemTratamentoDefeso,
   ListaCicloDefeso,
+  ListaTratamentoDefeso,
+  RespostaSalvarRgpDefeso,
   ServicoDefeso,
   SituacaoDefeso,
   TipoClienteDefeso,
 } from '../tipos';
-import { ROTULO_SITUACAO_RGP, SITUACOES_DEFESO, type SituacaoRgp } from './codigosDefeso';
+import {
+  ROTULO_SITUACAO_RGP,
+  SITUACOES_DEFESO,
+  calcularDiasDesde,
+  ehSetorTratamento,
+  montarCorpoSalvarRgp,
+  ordenarTratamentoMaisAntigo,
+  type FormularioRgpTratamento,
+  type SituacaoRgp,
+} from './codigosDefeso';
 
 interface ServicoDefesoDto {
   id: string;
@@ -161,7 +174,16 @@ export function mapearRequerimento(d: Record<string, any>): RequerimentoDefeso {
     rgpSituacao: d.rgp_situacao && d.rgp_situacao in ROTULO_SITUACAO_RGP ? (d.rgp_situacao as SituacaoRgp) : null,
     rgpTipo: d.rgp_tipo ?? null,
     rgpData: d.rgp_data ?? null,
+    rgpNumero: d.rgp_numero ?? null,
     setor: d.setor ?? null,
+    tratamento:
+      d.tratamento && typeof d.tratamento === 'object'
+        ? {
+            setor: ehSetorTratamento(d.tratamento.setor) ? d.tratamento.setor : null,
+            desde: String(d.tratamento.desde ?? ''),
+            observacao: d.tratamento.observacao ?? null,
+          }
+        : null,
     reap: Boolean(d.reap),
     gps: Boolean(d.gps),
     requerimentoEm: d.requerimento_em ?? null,
@@ -173,8 +195,77 @@ export function mapearRequerimento(d: Record<string, any>): RequerimentoDefeso {
     motivo: d.motivo ?? null,
     saldo: numeroOuNulo(d.saldo),
     podeEditar: Boolean(d.pode_editar),
+    podeEditarServidor: typeof d.pode_editar === 'boolean' ? d.pode_editar : undefined,
     podeReceber: Boolean(d.pode_receber),
     podeBaixar: Boolean(d.pode_baixar),
+    etapaTravada: Boolean(d.etapa_travada),
+    recursoId: typeof d.recurso_id === 'string' && d.recurso_id ? d.recurso_id : null,
+  };
+}
+
+interface ItemTratamentoDto {
+  servico_id: string;
+  cliente_id: string;
+  nome: string;
+  cpf: string;
+  regiao?: { id: string; nome: string } | null;
+  localidade?: string | null;
+  ciclo: string;
+  rgp?: {
+    situacao?: string | null;
+    tipo?: string | null;
+    data?: string | null;
+  } | null;
+  setor?: string | null;
+  desde: string;
+  dias?: number | null;
+}
+
+interface ListaTratamentoDto {
+  total?: number;
+  pagina?: number;
+  por_pagina?: number;
+  contagem?: { sucesso_cliente?: number; judicial?: number } | null;
+  itens?: ItemTratamentoDto[];
+}
+
+export function parametrosTratamento(f: FiltrosTratamentoDefeso): URLSearchParams {
+  const p = new URLSearchParams({ ciclo: f.ciclo });
+  if (f.busca?.trim()) p.set('busca', f.busca.trim());
+  if (f.setor) p.set('setor', f.setor);
+  if (f.rgp) p.set('rgp', f.rgp);
+  if (f.regiaoId) p.set('regiao', f.regiaoId);
+  if (f.pagina && f.pagina > 1) p.set('pagina', String(f.pagina));
+  return p;
+}
+
+export function mapearItemTratamento(d: ItemTratamentoDto): ItemTratamentoDefeso {
+  const situacaoBruta = d.rgp?.situacao ?? '';
+  const situacao = (
+    situacaoBruta in ROTULO_SITUACAO_RGP ? situacaoBruta : 'sem_registro'
+  ) as SituacaoRgp;
+  const setor = ehSetorTratamento(d.setor) ? d.setor : 'sucesso_cliente';
+  const dias =
+    typeof d.dias === 'number' && Number.isFinite(d.dias)
+      ? d.dias
+      : (calcularDiasDesde(d.desde) ?? 0);
+
+  return {
+    servicoId: d.servico_id,
+    clienteId: d.cliente_id,
+    nome: d.nome,
+    cpf: d.cpf,
+    regiao: d.regiao ? { id: d.regiao.id, nome: d.regiao.nome } : null,
+    localidade: d.localidade ?? null,
+    ciclo: d.ciclo,
+    rgp: {
+      situacao,
+      tipo: d.rgp?.tipo ?? null,
+      data: d.rgp?.data ?? null,
+    },
+    setor,
+    desde: d.desde,
+    dias,
   };
 }
 
@@ -301,6 +392,43 @@ export const servicoDefesoApi = {
         devem: r?.avisos?.devem ?? 0,
         saldo: numeroOuNulo(r?.avisos?.saldo),
       },
+    };
+  },
+
+  async listarTratamento(filtros: FiltrosTratamentoDefeso): Promise<ListaTratamentoDefeso> {
+    const r = await requisitarApi<ListaTratamentoDto>(
+      `/defeso/tratamento?${parametrosTratamento(filtros).toString()}`,
+    );
+    const itens = Array.isArray(r?.itens)
+      ? ordenarTratamentoMaisAntigo(r.itens.map(mapearItemTratamento))
+      : [];
+    return {
+      itens,
+      total: r?.total ?? itens.length,
+      pagina: r?.pagina ?? filtros.pagina ?? 1,
+      porPagina: r?.por_pagina ?? 50,
+      contagem: r?.contagem
+        ? {
+            sucesso_cliente: r.contagem.sucesso_cliente ?? 0,
+            judicial: r.contagem.judicial ?? 0,
+          }
+        : null,
+    };
+  },
+
+  async salvarRgp(
+    servicoId: string,
+    dados: FormularioRgpTratamento,
+  ): Promise<RespostaSalvarRgpDefeso> {
+    const r = await requisitarApi<{ setor?: string | null }>(
+      `/defeso/servicos/${encodeURIComponent(servicoId)}/rgp`,
+      {
+        metodo: 'PATCH',
+        corpo: montarCorpoSalvarRgp(dados),
+      },
+    );
+    return {
+      setor: ehSetorTratamento(r?.setor) ? r.setor : null,
     };
   },
 };

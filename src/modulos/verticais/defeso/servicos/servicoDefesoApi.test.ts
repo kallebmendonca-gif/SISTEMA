@@ -64,3 +64,186 @@ test('RGP: ativo e em rascunho pedem tipo e data; os outros só a situação', a
   assert.deepEqual(corpoRgp({ situacao: 'suspenso', tipo: 'inicial', data: '2020-01-01' }), { situacao: 'suspenso' });
   assert.deepEqual(corpoRgp({ situacao: 'ativo', tipo: 'inicial', data: '2020-01-01' }), { situacao: 'ativo', tipo: 'inicial', data: '2020-01-01' });
 });
+
+test('tratamento: parâmetros de filtro, mapeamento de item e ordenação do mais antigo ao mais novo', async () => {
+  const { parametrosTratamento, mapearItemTratamento, mapearRequerimento } = await import('./servicoDefesoApi');
+  const { ordenarTratamentoMaisAntigo, calcularDiasDesde, formatarDiasTratamento } = await import('./codigosDefeso');
+
+  assert.equal(parametrosTratamento({ ciclo: '2026' }).toString(), 'ciclo=2026');
+  assert.equal(
+    parametrosTratamento({
+      ciclo: '2026',
+      busca: ' Maria ',
+      setor: 'judicial',
+      rgp: 'cancelado',
+      regiaoId: 'reg-1',
+      pagina: 2,
+    }).toString(),
+    'ciclo=2026&busca=Maria&setor=judicial&rgp=cancelado&regiao=reg-1&pagina=2',
+  );
+
+  const itemA = mapearItemTratamento({
+    servico_id: 'srv-1',
+    cliente_id: 'cli-1',
+    nome: 'MARIA SILVA',
+    cpf: '12345678901',
+    regiao: { id: 'reg-1', nome: 'Região 1' },
+    localidade: 'VILA NOVA',
+    ciclo: '2026',
+    rgp: { situacao: 'rascunho', tipo: 'inicial', data: '2026-01-15' },
+    setor: 'sucesso_cliente',
+    desde: '2026-02-10',
+    dias: 35,
+  });
+  const itemB = mapearItemTratamento({
+    servico_id: 'srv-2',
+    cliente_id: 'cli-2',
+    nome: 'JOSE SANTOS',
+    cpf: '98765432100',
+    regiao: { id: 'reg-2', nome: 'Região 2' },
+    localidade: null,
+    ciclo: '2026',
+    rgp: { situacao: 'cancelado', tipo: null, data: null },
+    setor: 'judicial',
+    desde: '2026-01-20',
+    dias: 55,
+  });
+
+  assert.equal(itemA.servicoId, 'srv-1');
+  assert.equal(itemA.rgp.situacao, 'rascunho');
+  assert.equal(itemA.setor, 'sucesso_cliente');
+  assert.equal(itemA.dias, 35);
+
+  const ordenados = ordenarTratamentoMaisAntigo([itemA, itemB]);
+  assert.deepEqual(
+    ordenados.map((i) => i.servicoId),
+    ['srv-2', 'srv-1'],
+  );
+
+  assert.equal(calcularDiasDesde('2026-03-01', new Date(2026, 2, 31)), 30);
+  assert.equal(formatarDiasTratamento(1), '1 dia');
+  assert.equal(formatarDiasTratamento(32), '32 dias');
+
+  const req = mapearRequerimento({
+    id: 'srv-1',
+    cliente_id: 'cli-1',
+    nome: 'MARIA SILVA',
+    cpf: '12345678901',
+    ciclo: '2026',
+    situacao: 'em_preparacao',
+    rgp_situacao: 'rascunho',
+    rgp_tipo: 'inicial',
+    rgp_data: '2026-01-15',
+    rgp_numero: 'PA001234',
+    tratamento: {
+      setor: 'sucesso_cliente',
+      desde: '2026-02-10',
+      observacao: 'AGUARDANDO PROTOCOLO',
+    },
+    pode_editar: true,
+  });
+  assert.equal(req.rgpNumero, 'PA001234');
+  assert.deepEqual(req.tratamento, {
+    setor: 'sucesso_cliente',
+    desde: '2026-02-10',
+    observacao: 'AGUARDANDO PROTOCOLO',
+  });
+  assert.equal(req.podeEditarServidor, true);
+});
+
+test('Pesqbrasil: validação, corpo de salvar RGP, normalização de erros e histórico filtrado', async () => {
+  const {
+    validarFormularioRgpTratamento,
+    montarCorpoSalvarRgp,
+    normalizarErrosSalvarRgp,
+    filtrarHistoricoTratamento,
+    descreverEventoTratamento,
+  } = await import('./codigosDefeso');
+
+  assert.deepEqual(
+    validarFormularioRgpTratamento({
+      rgp: { situacao: 'ativo', tipo: 'recadastramento', data: '2025-05-01' },
+      numero: 'PA999',
+      observacao: 'x'.repeat(501),
+    }),
+    { observacao: 'Máximo de 500 caracteres.' },
+  );
+
+  assert.deepEqual(
+    montarCorpoSalvarRgp({
+      rgp: { situacao: 'cancelado', tipo: 'inicial', data: '2025-01-01' },
+      numero: '  ',
+      observacao: '  RGP CANCELADO NO SISTEMA  ',
+    }),
+    {
+      situacao: 'cancelado',
+      tipo: null,
+      data: null,
+      numero: null,
+      observacao: 'RGP CANCELADO NO SISTEMA',
+    },
+  );
+
+  assert.deepEqual(
+    montarCorpoSalvarRgp({
+      rgp: { situacao: 'ativo', tipo: 'protocolo', data: '2025-04-10' },
+      numero: ' PA12345 ',
+      observacao: '',
+    }),
+    {
+      situacao: 'ativo',
+      tipo: 'protocolo',
+      data: '2025-04-10',
+      numero: 'PA12345',
+      observacao: null,
+    },
+  );
+
+  assert.deepEqual(
+    normalizarErrosSalvarRgp({
+      'rgp.situacao': 'Inválido',
+      data: 'Data futura',
+      numero: 'Muito longo',
+      observacao: 'Limite excedido',
+    }),
+    {
+      'rgp.situacao': 'Inválido',
+      'rgp.data': 'Data futura',
+      numero: 'Muito longo',
+      observacao: 'Limite excedido',
+    },
+  );
+
+  const eventos: import('../tipos').EventoRequerimento[] = [
+    { id: '1', acao: 'abrir', dados: null, em: '2026-01-01T10:00:00Z', autor: 'ANA' },
+    {
+      id: '2',
+      acao: 'editar_rgp',
+      dados: { rgp_situacao: { de: 'rascunho', para: 'cancelado' } },
+      em: '2026-02-01T11:00:00Z',
+      autor: 'JOÃO',
+    },
+    {
+      id: '3',
+      acao: 'encaminhar',
+      dados: { setor: { de: 'sucesso_cliente', para: 'judicial' } },
+      em: '2026-02-01T11:00:01Z',
+      autor: 'JOÃO',
+    },
+    { id: '4', acao: 'editar_requerimento', dados: null, em: '2026-02-02T10:00:00Z', autor: 'ANA' },
+  ];
+  const filtrados = filtrarHistoricoTratamento(eventos);
+  assert.deepEqual(
+    filtrados.map((e) => e.id),
+    ['2', '3'],
+  );
+  assert.deepEqual(descreverEventoTratamento(filtrados[0]), {
+    titulo: 'RGP alterado',
+    descricao: 'Situação do RGP: Em rascunho → Cancelado',
+  });
+  assert.deepEqual(descreverEventoTratamento(filtrados[1]), {
+    titulo: 'Encaminhado',
+    descricao: 'Setor: Sucesso do Cliente → Judicial',
+  });
+});
+

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Abas, Botao, CabecalhoPagina, Filtros, Selo, Tabela } from '../../../../design-system';
 import type { ColunaTabela, ItemAba } from '../../../../design-system';
-import { useEscopoPermissao, useUsuarioAtual } from '../../../../nucleo/acessos';
+import { useEscopoPermissao, usePermissao, useUsuarioAtual } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { formatarDataHoraBr, formatarDataIsoBr } from '../../../gerais/clientes/servicos/codigosClientes';
@@ -22,6 +22,7 @@ export default function TelaPrevidenciario() {
   const { irPara } = useNavegacao();
   const usuario = useUsuarioAtual();
   const escopo = useEscopoPermissao('previdenciario:beneficio:ver');
+  const podeConfigurar = usePermissao('previdenciario:config:editar');
 
   const [situacao, definirSituacao] = useState<SituacaoPrev | ''>('');
   const [beneficio, definirBeneficio] = useState('');
@@ -181,6 +182,18 @@ export default function TelaPrevidenciario() {
               ]
             : []),
         ]}
+        acoes={
+          podeConfigurar ? (
+            <Botao
+              variante="secundaria"
+              icone="settings"
+              apenasIcone
+              aria-label="Configuração"
+              title="Configuração"
+              onClick={() => irPara('/previdenciario/configuracao')}
+            />
+          ) : undefined
+        }
       />
 
       <Tabela

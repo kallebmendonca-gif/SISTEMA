@@ -187,7 +187,9 @@ export function CamposServico({ valor: d, aoMudar, erros, aoLimparErros, desabil
             disabled={desabilitado}
             valor={d.beneficio}
             aoMudar={(v) => mudar({ beneficio: v }, ['beneficio'])}
-            opcoes={config.previdenciario.beneficios.map((b) => ({ valor: b.id, rotulo: b.rotulo }))}
+            opcoes={config.previdenciario.beneficios
+              .filter((b) => b.ativo !== false || b.id === d.beneficio)
+              .map((b) => ({ valor: b.id, rotulo: b.rotulo }))}
             erro={erros.beneficio}
           />
           <Selecao
@@ -197,7 +199,9 @@ export function CamposServico({ valor: d, aoMudar, erros, aoLimparErros, desabil
             disabled={desabilitado}
             valor={d.categoria}
             aoMudar={(v) => mudar({ categoria: v }, ['categoria'])}
-            opcoes={config.previdenciario.categorias.map((c) => ({ valor: c.id, rotulo: c.rotulo }))}
+            opcoes={config.previdenciario.categorias
+              .filter((c) => c.ativo !== false || c.id === d.categoria)
+              .map((c) => ({ valor: c.id, rotulo: c.rotulo }))}
             erro={erros.categoria}
           />
           {d.categoria && (

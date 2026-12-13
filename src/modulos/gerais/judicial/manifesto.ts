@@ -1,7 +1,17 @@
 import { lazy } from 'react';
 import type { ManifestoModulo } from '../../../nucleo/tipos';
 
-const TelaJudicial = lazy(() => import('./telas/TelaJudicial'));
+const TelaListaJudicial = lazy(() => import('./telas/TelaListaJudicial'));
+const TelaNovoProcessoJudicial = lazy(
+  () => import('./telas/TelaNovoProcessoJudicial'),
+);
+const TelaPosicaoMensalJudicial = lazy(
+  () => import('./telas/TelaPosicaoMensalJudicial'),
+);
+const TelaConfiguracaoJudicial = lazy(
+  () => import('./telas/TelaConfiguracaoJudicial'),
+);
+const TelaProcessoJudicial = lazy(() => import('./telas/TelaProcessoJudicial'));
 
 export const manifestoJudicial: ManifestoModulo = {
   id: 'judicial',
@@ -13,13 +23,40 @@ export const manifestoJudicial: ManifestoModulo = {
   permissoes: [
     { chave: 'judicial:processo:ver', rotulo: 'Consultar processos judiciais' },
     { chave: 'judicial:processo:criar', rotulo: 'Ajuizar e cadastrar processos' },
-    { chave: 'judicial:prazo:gerenciar', rotulo: 'Gerenciar prazos e controladoria' },
+    {
+      chave: 'judicial:prazo:gerenciar',
+      rotulo: 'Gerenciar prazos e controladoria',
+    },
+    {
+      chave: 'judicial:config:editar',
+      rotulo: 'Configurar fases e tipos de ação do Judicial',
+    },
   ],
   rotas: [
     {
       caminho: '/judicial',
       permissao: 'judicial:processo:ver',
-      componente: TelaJudicial,
+      componente: TelaListaJudicial,
+    },
+    {
+      caminho: '/judicial/novo',
+      permissao: 'judicial:processo:criar',
+      componente: TelaNovoProcessoJudicial,
+    },
+    {
+      caminho: '/judicial/posicao-mensal',
+      permissao: 'judicial:processo:ver',
+      componente: TelaPosicaoMensalJudicial,
+    },
+    {
+      caminho: '/judicial/configuracao',
+      permissao: 'judicial:config:editar',
+      componente: TelaConfiguracaoJudicial,
+    },
+    {
+      caminho: '/judicial/:processoId',
+      permissao: 'judicial:processo:ver',
+      componente: TelaProcessoJudicial,
     },
   ],
   menu: () => [

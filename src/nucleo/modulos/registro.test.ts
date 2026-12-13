@@ -29,7 +29,7 @@ function criarConfigBase(): ConfigEscritorio {
       ],
     },
     unidades: [],
-    previdenciario: { beneficios: [], categorias: [] },
+    previdenciario: { beneficios: [], categorias: [], provas: [] },
     cobranca: { prazoHoras: 48, multa: 2, jurosMes: 1 },
   closer: { produtos: [] },
     defeso: {

@@ -66,6 +66,8 @@ export interface BeneficioPrev {
   concedidoEm: string | null;
   motivo: string | null;
   podeEditar: boolean;
+  etapaTravada: boolean;
+  recursoId: string | null;
 }
 
 export interface EventoBeneficio {
@@ -134,6 +136,8 @@ function mapear(d: Record<string, unknown>): BeneficioPrev {
     concedidoEm: textoOuNulo(d.concedido_em),
     motivo: textoOuNulo(d.motivo),
     podeEditar: d.pode_editar === true,
+    etapaTravada: d.etapa_travada === true,
+    recursoId: textoOuNulo(d.recurso_id),
   };
 }
 

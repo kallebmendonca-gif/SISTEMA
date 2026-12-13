@@ -37,6 +37,7 @@ import {
   rotuloPortaria,
   type TipoRgp,
 } from '../servicos/codigosDefeso';
+import { BotaoRecursoServico } from '../../../gerais/recursos/componentes/BotaoRecursoServico';
 import { CartaoParcelas } from '../componentes/CartaoParcelas';
 import { servicoDefesoApi } from '../servicos/servicoDefesoApi';
 import type { CobrancaServico, EtapaRequerimento, EventoRequerimento, RequerimentoDefeso, SituacaoDefeso } from '../tipos';
@@ -155,13 +156,29 @@ export default function TelaRequerimentoDefeso() {
         titulo={req.nome}
         trilha={['Início', config.escritorio.rotulos.defeso ?? 'Defeso', req.ciclo, req.nome]}
         acoes={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Botao variante="secundaria" icone="arrow-left" onClick={voltar}>
               Voltar
             </Botao>
             <Botao variante="secundaria" icone="user" onClick={() => irPara(`/clientes/${req.clienteId}`)}>
               Ficha
             </Botao>
+            <BotaoRecursoServico
+              modulo="defeso"
+              servicoId={req.id}
+              situacao={req.situacao}
+              situacaoElegivel="notificado"
+              recursoId={req.recursoId}
+              podeEditarServico={req.podeEditar}
+              contexto={{
+                clienteId: req.clienteId,
+                nome: req.nome,
+                cpf: req.cpf,
+                regiao: req.regiaoNome ? { id: String(req.regiaoCodigo ?? req.regiaoNome), nome: req.regiaoNome } : null,
+                localidade: req.localidadeNome,
+                tituloOrigem: `Defeso ${req.ciclo}`,
+              }}
+            />
           </div>
         }
       />
@@ -224,7 +241,7 @@ export default function TelaRequerimentoDefeso() {
               <div className="grid grid-cols-1 gap-4 border-t border-borda pt-4 sm:grid-cols-2">
                 <Selecao
                   rotulo="Situação"
-                  disabled={!editar}
+                  disabled={!editar || req.etapaTravada}
                   valor={etapa.situacao}
                   aoMudar={(v) => mudar({ situacao: v as SituacaoDefeso }, ['situacao'])}
                   opcoes={ORDEM_SITUACOES.map((s) => ({ valor: s, rotulo: SITUACOES_DEFESO[s].rotulo }))}

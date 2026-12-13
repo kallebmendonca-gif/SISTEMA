@@ -19,15 +19,21 @@ import {
   formatarMoedaSimples,
 } from '../../../gerais/clientes/servicos/codigosClientes';
 import {
+  ID_ABA_TRATAR,
   notificacaoVencida,
   ORDEM_SITUACOES,
   pendenciasPreparacao,
+  ROTULO_ABA_TRATAR,
   ROTULO_TIPO_CLIENTE,
   ROTULO_SITUACAO_RGP,
   SITUACOES_DEFESO,
   TOM_SITUACAO_RGP,
+  type SetorTratamentoDefeso,
+  type SituacaoRgp,
 } from '../servicos/codigosDefeso';
+import { AbaTratamentoDefeso } from '../componentes/AbaTratamentoDefeso';
 import { useCicloDefeso } from '../servicos/useCicloDefeso';
+import { useTratamentoDefeso } from '../servicos/useTratamentoDefeso';
 import type { ServicoDefeso, SituacaoDefeso, TipoClienteDefeso } from '../tipos';
 
 const formatarCpf = (cpf: string) =>
@@ -35,7 +41,7 @@ const formatarCpf = (cpf: string) =>
 
 export default function TelaDefeso() {
   const { config } = useConfiguracao();
-  const { irPara } = useNavegacao();
+  const { irPara, buscaAtual } = useNavegacao();
   const parametros = useParametrosRota<{ ciclo: string }>();
   const usuario = useUsuarioAtual();
   const escopo = useEscopoPermissao('defeso:cliente:ver');
@@ -53,7 +59,20 @@ export default function TelaDefeso() {
     if (ciclo && parametros.ciclo !== ciclo.id) irPara(`/defeso/${ciclo.id}`);
   }, [ciclo, parametros.ciclo, irPara]);
 
-  const [situacao, definirSituacao] = useState<SituacaoDefeso | ''>('');
+  const abaPedida = new URLSearchParams(buscaAtual).get('aba');
+  const [abaAtiva, definirAbaAtiva] = useState<SituacaoDefeso | '' | typeof ID_ABA_TRATAR>(() =>
+    abaPedida === ID_ABA_TRATAR ? ID_ABA_TRATAR : '',
+  );
+
+  useEffect(() => {
+    if (abaPedida === ID_ABA_TRATAR) {
+      definirAbaAtiva(ID_ABA_TRATAR);
+    }
+  }, [abaPedida]);
+
+  const naAbaTratar = abaAtiva === ID_ABA_TRATAR;
+  const situacao: SituacaoDefeso | '' = naAbaTratar ? '' : abaAtiva;
+
   const [regiaoId, definirRegiaoId] = useState('');
   const [tipo, definirTipo] = useState<TipoClienteDefeso | ''>('');
   const [pendencia, definirPendencia] = useState<'reap' | 'gps' | ''>('');
@@ -61,8 +80,18 @@ export default function TelaDefeso() {
   const [busca, definirBusca] = useState('');
   const [pagina, definirPagina] = useState(1);
 
+  const [buscaTratamento, definirBuscaTratamento] = useState('');
+  const [setorTratamento, definirSetorTratamento] = useState<SetorTratamentoDefeso | ''>('');
+  const [rgpTratamento, definirRgpTratamento] = useState<SituacaoRgp | ''>('');
+  const [regiaoTratamento, definirRegiaoTratamento] = useState('');
+  const [paginaTratamento, definirPaginaTratamento] = useState(1);
+
   // trocar ciclo ou filtro volta para a primeira página
   useEffect(() => definirPagina(1), [ciclo?.id, situacao, regiaoId, tipo, pendencia, aviso, busca]);
+  useEffect(
+    () => definirPaginaTratamento(1),
+    [ciclo?.id, buscaTratamento, setorTratamento, rgpTratamento, regiaoTratamento],
+  );
 
   const lista = useCicloDefeso({
     ciclo: ciclo?.id ?? '',
@@ -74,6 +103,15 @@ export default function TelaDefeso() {
     vencidos: aviso === 'vencidos',
     busca,
     pagina,
+  });
+
+  const tratamento = useTratamentoDefeso({
+    ciclo: ciclo?.id ?? '',
+    busca: naAbaTratar ? buscaTratamento : '',
+    setor: naAbaTratar ? setorTratamento : '',
+    rgp: naAbaTratar ? rgpTratamento : '',
+    regiaoId: naAbaTratar ? regiaoTratamento : '',
+    pagina: naAbaTratar ? paginaTratamento : 1,
   });
 
   // a base escolhe só entre as regiões dela
@@ -93,6 +131,7 @@ export default function TelaDefeso() {
       rotulo: SITUACOES_DEFESO[s].rotulo,
       contador: lista.contagem[s] ?? 0,
     })),
+    { id: ID_ABA_TRATAR, rotulo: ROTULO_ABA_TRATAR, contador: tratamento.totalAba },
   ];
 
   const colunas = useMemo<ColunaTabela<ServicoDefeso>[]>(() => {
@@ -203,87 +242,125 @@ export default function TelaDefeso() {
         }
       />
 
-      <div className="space-y-2">
-        {avisos.vencidos > 0 && (
-          <Aviso tom="perigo" ativo={aviso === 'vencidos'} aoAlternar={() => definirAviso(aviso === 'vencidos' ? '' : 'vencidos')}>
-            {avisos.vencidos} {avisos.vencidos === 1 ? 'notificação vencida' : 'notificações vencidas'}
-          </Aviso>
-        )}
-        {avisos.devem > 0 && (
-          <Aviso tom="perigo" ativo={aviso === 'saldo'} aoAlternar={() => definirAviso(aviso === 'saldo' ? '' : 'saldo')}>
-            {avisos.devem} {avisos.devem === 1 ? 'cliente deve' : 'clientes devem'} saldo remanescente
-            {avisos.saldo !== null && `: ${formatarMoedaSimples(avisos.saldo)}`}
-          </Aviso>
-        )}
-      </div>
+      {!naAbaTratar && (avisos.vencidos > 0 || avisos.devem > 0) && (
+        <div className="space-y-2">
+          {avisos.vencidos > 0 && (
+            <Aviso tom="perigo" ativo={aviso === 'vencidos'} aoAlternar={() => definirAviso(aviso === 'vencidos' ? '' : 'vencidos')}>
+              {avisos.vencidos} {avisos.vencidos === 1 ? 'notificação vencida' : 'notificações vencidas'}
+            </Aviso>
+          )}
+          {avisos.devem > 0 && (
+            <Aviso tom="perigo" ativo={aviso === 'saldo'} aoAlternar={() => definirAviso(aviso === 'saldo' ? '' : 'saldo')}>
+              {avisos.devem} {avisos.devem === 1 ? 'cliente deve' : 'clientes devem'} saldo remanescente
+              {avisos.saldo !== null && `: ${formatarMoedaSimples(avisos.saldo)}`}
+            </Aviso>
+          )}
+        </div>
+      )}
 
-      <Abas itens={abas} ativa={situacao} aoSelecionar={(id) => definirSituacao(id as SituacaoDefeso | '')} />
-
-      <Filtros
-        busca={busca}
-        aoMudarBusca={definirBusca}
-        placeholderBusca="Nome, CPF ou protocolo"
-        temFiltroAtivo={temFiltro}
-        aoLimpar={() => {
-          definirRegiaoId('');
-          definirTipo('');
-          definirPendencia('');
-          definirAviso('');
-          definirBusca('');
+      <Abas
+        itens={abas}
+        ativa={abaAtiva}
+        aoSelecionar={(id) => {
+          const proxima = id as SituacaoDefeso | '' | typeof ID_ABA_TRATAR;
+          definirAbaAtiva(proxima);
+          if (abaPedida === ID_ABA_TRATAR && proxima !== ID_ABA_TRATAR) {
+            irPara(`/defeso/${ciclo.id}`, { substituir: true });
+          }
         }}
-        selecoes={[
-          ...(regioes.length > 1
-            ? [
-                {
-                  id: 'regiao',
-                  rotulo: `Todas as ${(config.escritorio.rotulos.unidades ?? 'regiões').toLowerCase()}`,
-                  valor: regiaoId,
-                  aoMudar: definirRegiaoId,
-                  opcoes: regioes.map((u) => ({ valor: u.id, rotulo: u.nome })),
-                },
-              ]
-            : []),
-          {
-            id: 'tipo',
-            rotulo: 'Todas as classificações',
-            valor: tipo,
-            aoMudar: (v: string) => definirTipo(v as TipoClienteDefeso | ''),
-            opcoes: [
-              { valor: 'metade', rotulo: 'Metade' },
-              { valor: 'manutencao', rotulo: 'Aditivo/Manutenção' },
-            ],
-          },
-          {
-            id: 'pendencia',
-            rotulo: 'Com e sem pendência',
-            valor: pendencia,
-            aoMudar: (v: string) => definirPendencia(v as 'reap' | 'gps' | ''),
-            opcoes: [
-              { valor: 'reap', rotulo: 'Falta REAP' },
-              { valor: 'gps', rotulo: 'Falta GPS' },
-            ],
-          },
-        ]}
       />
 
-      <Tabela
-        contagem={false}
-        dados={lista.servicos}
-        colunas={colunas}
-        obterChave={(s) => s.id}
-        carregando={lista.carregando}
-        erro={lista.erro}
-        aoTentarNovamente={lista.recarregar}
-        paginacaoExterna={{
-          pagina: lista.pagina,
-          porPagina: lista.porPagina,
-          total: lista.total,
-          aoMudarPagina: definirPagina,
-        }}
-        aoClicarLinha={(s) => irPara(`/defeso/${ciclo?.id ?? parametros.ciclo}/${s.id}`)}
-        vazioTitulo={totalCiclo === 0 && !temFiltro ? 'Nenhum cliente no ciclo' : 'Nenhum cliente encontrado'}
-        compacta
-      />
+      {naAbaTratar ? (
+        <AbaTratamentoDefeso
+          itens={tratamento.itens}
+          total={tratamento.total}
+          pagina={tratamento.pagina}
+          porPagina={tratamento.porPagina}
+          carregando={tratamento.carregando}
+          erro={tratamento.erro}
+          recarregar={tratamento.recarregar}
+          busca={buscaTratamento}
+          aoMudarBusca={definirBuscaTratamento}
+          setor={setorTratamento}
+          aoMudarSetor={definirSetorTratamento}
+          rgp={rgpTratamento}
+          aoMudarRgp={definirRgpTratamento}
+          regiaoId={regiaoTratamento}
+          aoMudarRegiaoId={definirRegiaoTratamento}
+          aoMudarPagina={definirPaginaTratamento}
+          regioes={regioes}
+          rotuloUnidades={config.escritorio.rotulos.unidades ?? 'regiões'}
+          aoAbrirItem={(item) => irPara(`/defeso/${ciclo.id}/tratar/${item.servicoId}`)}
+        />
+      ) : (
+        <>
+          <Filtros
+            busca={busca}
+            aoMudarBusca={definirBusca}
+            placeholderBusca="Nome, CPF ou protocolo"
+            temFiltroAtivo={temFiltro}
+            aoLimpar={() => {
+              definirRegiaoId('');
+              definirTipo('');
+              definirPendencia('');
+              definirAviso('');
+              definirBusca('');
+            }}
+            selecoes={[
+              ...(regioes.length > 1
+                ? [
+                    {
+                      id: 'regiao',
+                      rotulo: `Todas as ${(config.escritorio.rotulos.unidades ?? 'regiões').toLowerCase()}`,
+                      valor: regiaoId,
+                      aoMudar: definirRegiaoId,
+                      opcoes: regioes.map((u) => ({ valor: u.id, rotulo: u.nome })),
+                    },
+                  ]
+                : []),
+              {
+                id: 'tipo',
+                rotulo: 'Todas as classificações',
+                valor: tipo,
+                aoMudar: (v: string) => definirTipo(v as TipoClienteDefeso | ''),
+                opcoes: [
+                  { valor: 'metade', rotulo: 'Metade' },
+                  { valor: 'manutencao', rotulo: 'Aditivo/Manutenção' },
+                ],
+              },
+              {
+                id: 'pendencia',
+                rotulo: 'Com e sem pendência',
+                valor: pendencia,
+                aoMudar: (v: string) => definirPendencia(v as 'reap' | 'gps' | ''),
+                opcoes: [
+                  { valor: 'reap', rotulo: 'Falta REAP' },
+                  { valor: 'gps', rotulo: 'Falta GPS' },
+                ],
+              },
+            ]}
+          />
+
+          <Tabela
+            contagem={false}
+            dados={lista.servicos}
+            colunas={colunas}
+            obterChave={(s) => s.id}
+            carregando={lista.carregando}
+            erro={lista.erro}
+            aoTentarNovamente={lista.recarregar}
+            paginacaoExterna={{
+              pagina: lista.pagina,
+              porPagina: lista.porPagina,
+              total: lista.total,
+              aoMudarPagina: definirPagina,
+            }}
+            aoClicarLinha={(s) => irPara(`/defeso/${ciclo?.id ?? parametros.ciclo}/${s.id}`)}
+            vazioTitulo={totalCiclo === 0 && !temFiltro ? 'Nenhum cliente no ciclo' : 'Nenhum cliente encontrado'}
+            compacta
+          />
+        </>
+      )}
     </div>
   );
 }

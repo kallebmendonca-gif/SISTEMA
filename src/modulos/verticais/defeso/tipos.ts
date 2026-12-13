@@ -121,7 +121,9 @@ export interface RequerimentoDefeso {
   rgpSituacao: SituacaoRgp | null;
   rgpTipo: string | null;
   rgpData: string | null;
+  rgpNumero: string | null;
   setor: string | null;
+  tratamento: TratamentoServicoDefeso | null;
   reap: boolean;
   gps: boolean;
   requerimentoEm: string | null;
@@ -133,10 +135,66 @@ export interface RequerimentoDefeso {
   motivo: string | null;
   saldo: number | null;
   podeEditar: boolean;
+  /** se a API enviou explicitamente pode_editar */
+  podeEditarServidor?: boolean;
   /** informar o dia em que o cliente recebeu a parcela (Financeiro ou Defeso) */
   podeReceber: boolean;
   /** valor da parcela e pagamentos (Financeiro) */
   podeBaixar: boolean;
+  /** quando true, a situação do requerimento fica travada */
+  etapaTravada: boolean;
+  /** recurso vinculado ao serviço, quando já aberto */
+  recursoId: string | null;
+}
+
+export interface TratamentoServicoDefeso {
+  setor: 'sucesso_cliente' | 'judicial' | null;
+  desde: string;
+  observacao: string | null;
+}
+
+export interface ItemTratamentoDefeso {
+  servicoId: string;
+  clienteId: string;
+  nome: string;
+  cpf: string;
+  regiao: { id: string; nome: string } | null;
+  localidade: string | null;
+  ciclo: string;
+  rgp: {
+    situacao: SituacaoRgp;
+    tipo: string | null;
+    data: string | null;
+  };
+  setor: 'sucesso_cliente' | 'judicial';
+  desde: string;
+  dias: number;
+}
+
+export interface ContagemTratamentoDefeso {
+  sucesso_cliente: number;
+  judicial: number;
+}
+
+export interface ListaTratamentoDefeso {
+  itens: ItemTratamentoDefeso[];
+  total: number;
+  pagina: number;
+  porPagina: number;
+  contagem: ContagemTratamentoDefeso | null;
+}
+
+export interface FiltrosTratamentoDefeso {
+  ciclo: string;
+  busca?: string;
+  setor?: 'sucesso_cliente' | 'judicial' | '';
+  rgp?: SituacaoRgp | '';
+  regiaoId?: string;
+  pagina?: number;
+}
+
+export interface RespostaSalvarRgpDefeso {
+  setor: 'sucesso_cliente' | 'judicial' | null;
 }
 
 export interface EventoRequerimento {

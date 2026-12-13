@@ -1,0 +1,327 @@
+export type AbaJudicial = 'a_receber' | 'andamento' | 'exito' | 'encerrado';
+
+export type OrigemJudicial =
+  | 'defeso'
+  | 'previdenciario'
+  | 'recurso'
+  | 'closer'
+  | 'manual';
+
+export type PoloJudicial = 'autor' | 'reu';
+
+export type SituacaoExito = 'a_contatar' | 'contatado' | 'recebido';
+
+export type TipoPrazoJudicial =
+  | 'prazo'
+  | 'audiencia'
+  | 'pericia'
+  | 'compromisso';
+
+export type SituacaoPrazoJudicial =
+  | 'atrasado'
+  | 'hoje'
+  | 'em_7_dias'
+  | 'agendado'
+  | 'cumprido';
+
+export type TipoNotificacaoJudicial =
+  | 'publicacao'
+  | 'intimacao'
+  | 'movimentacao';
+
+export type SituacaoNotificacaoJudicial = 'nova' | 'lida' | 'tratada';
+
+export type MeioContatoJudicial =
+  | 'whatsapp'
+  | 'ligacao'
+  | 'presencial'
+  | 'outro';
+
+export type FiltroPrazoJudicial = '' | 'atrasado' | 'proximos_7' | 'sem_prazo';
+
+export interface FaseJudicialConfig {
+  chave: string;
+  id?: string;
+  rotulo: string;
+  ordem: number;
+  exito: boolean;
+  encerra: boolean;
+  ativo: boolean;
+  emUso: boolean;
+}
+
+export interface TipoAcaoConfig {
+  chave: string;
+  id?: string;
+  rotulo: string;
+  ativo: boolean;
+  emUso: boolean;
+}
+
+export interface ConfiguracaoJudicial {
+  fases: FaseJudicialConfig[];
+  tiposAcao: TipoAcaoConfig[];
+}
+
+export interface ProximoPrazoResumo {
+  id: string;
+  tipo: TipoPrazoJudicial;
+  data: string; // YYYY-MM-DD
+  hora: string | null;
+  descricao: string;
+}
+
+export interface ItemListaJudicial {
+  id: string;
+  /** ID do encaminhamento quando aba === 'a_receber' */
+  encaminhamentoId?: string;
+  clienteId: string;
+  clienteNome: string;
+  clienteCpf: string;
+  regiaoId: string;
+  regiaoNome: string;
+  localidadeNome: string | null;
+  numero: string | null;
+  tipoAcaoId: string;
+  tipoAcaoRotulo: string;
+  faseId: string;
+  faseRotulo: string;
+  faseDesde: string; // YYYY-MM-DD
+  origem: OrigemJudicial;
+  origemServicoId: string | null;
+  observacaoOrigem: string | null;
+  encaminhadoEm: string | null; // YYYY-MM-DD
+  advogadoId: string | null;
+  advogadoNome: string | null;
+  proximoPrazo: ProximoPrazoResumo | null;
+  atrasados: number;
+  notificacoesNovas: number;
+  situacaoExito: SituacaoExito | null;
+  valorPrevisto: number | null;
+  valorRecebido: number | null;
+  encerradoEm: string | null;
+}
+
+export interface ContagemAbasJudicial {
+  a_receber: number;
+  andamento: number;
+  exito: number;
+  encerrado: number;
+}
+
+export interface FiltrosListaJudicial {
+  aba: AbaJudicial;
+  busca?: string;
+  fase?: string;
+  origem?: string;
+  regiao?: string;
+  advogado?: string;
+  prazo?: FiltroPrazoJudicial;
+  pagina?: number;
+  porPagina?: number;
+}
+
+export interface RespostaListaJudicial {
+  total: number;
+  pagina: number;
+  porPagina: number;
+  contagem: ContagemAbasJudicial;
+  itens: ItemListaJudicial[];
+}
+
+export interface AndamentoJudicial {
+  id: string;
+  data: string; // YYYY-MM-DD
+  texto: string;
+  por: string;
+}
+
+export interface PrazoJudicial {
+  id: string;
+  tipo: TipoPrazoJudicial;
+  data: string; // YYYY-MM-DD
+  hora: string | null;
+  descricao: string;
+  cumprido: boolean;
+  cumpridoEm: string | null;
+}
+
+export interface NotificacaoJudicial {
+  id: string;
+  tipo: TipoNotificacaoJudicial;
+  data: string; // YYYY-MM-DD
+  titulo: string;
+  texto: string;
+  link: string | null;
+  situacao: SituacaoNotificacaoJudicial;
+  tratamentoResumo: string | null;
+}
+
+export interface ContatoExitoJudicial {
+  id: string;
+  data: string; // YYYY-MM-DD
+  meio: MeioContatoJudicial;
+  resumo: string;
+  por: string;
+}
+
+export interface ExitoJudicial {
+  situacao: SituacaoExito;
+  previsto: number | null;
+  recebido: number | null;
+  recebidoEm: string | null;
+  observacao: string;
+  contatos: ContatoExitoJudicial[];
+}
+
+export interface ResumoProcessoIrmao {
+  id: string;
+  numero: string | null;
+  tipoAcaoRotulo: string;
+  faseRotulo: string;
+}
+
+export interface ProcessoJudicialDetalhe {
+  id: string;
+  clienteId: string;
+  clienteNome: string;
+  clienteCpf: string;
+  regiaoId: string;
+  regiaoNome: string;
+  localidadeNome: string | null;
+  origem: OrigemJudicial;
+  origemServicoId: string | null;
+  origemCaminho: string | null;
+  observacaoOrigem: string | null;
+  numero: string | null;
+  tipoAcaoId: string;
+  tipoAcaoRotulo: string;
+  polo: PoloJudicial;
+  parteContraria: string;
+  vara: string;
+  comarca: string;
+  tribunal: string;
+  distribuidoEm: string | null;
+  advogadoId: string | null;
+  advogadoNome: string | null;
+  valorCausa: number | null;
+  faseId: string;
+  faseRotulo: string;
+  faseDesde: string;
+  observacoes: string;
+  monitorarSync: boolean;
+  syncId: string;
+  andamentos: AndamentoJudicial[];
+  prazos: PrazoJudicial[];
+  notificacoes: NotificacaoJudicial[];
+  exito: ExitoJudicial | null;
+  encerradoEm: string | null;
+  outrosProcessosCliente: ResumoProcessoIrmao[];
+}
+
+export interface PayloadNovoProcesso {
+  clienteId: string;
+  origemServicoId?: string | null;
+  origem?: OrigemJudicial;
+  numero?: string | null;
+  tipoAcaoId: string;
+  tipoAcaoNovoRotulo?: string;
+  polo: PoloJudicial;
+  parteContraria: string;
+  vara?: string;
+  comarca?: string;
+  tribunal?: string;
+  distribuidoEm?: string | null;
+  advogadoId?: string | null;
+  valorCausa?: number | null;
+  faseId: string;
+  faseDesde?: string;
+  observacoes?: string;
+}
+
+export interface PayloadAtualizarProcesso {
+  numero?: string | null;
+  tipoAcaoId?: string;
+  tipoAcaoNovoRotulo?: string;
+  polo?: PoloJudicial;
+  parteContraria?: string;
+  vara?: string;
+  comarca?: string;
+  tribunal?: string;
+  distribuidoEm?: string | null;
+  advogadoId?: string | null;
+  valorCausa?: number | null;
+  faseId?: string;
+  faseDesde?: string;
+  observacoes?: string;
+  monitorarSync?: boolean;
+  syncId?: string;
+}
+
+export interface PayloadNovoPrazo {
+  tipo: TipoPrazoJudicial;
+  data: string;
+  hora?: string | null;
+  descricao: string;
+}
+
+export interface PayloadNovaNotificacao {
+  tipo: TipoNotificacaoJudicial;
+  data: string;
+  titulo: string;
+  texto: string;
+  link?: string | null;
+}
+
+export interface PayloadTratarNotificacao {
+  resumo: string;
+  registrarAndamento: boolean;
+  criarPrazo?: PayloadNovoPrazo | null;
+}
+
+export interface PayloadAtualizarExito {
+  previsto?: number | null;
+  recebido?: number | null;
+  recebidoEm?: string | null;
+  observacao?: string;
+}
+
+export interface PayloadNovoContatoExito {
+  data: string;
+  meio: MeioContatoJudicial;
+  resumo: string;
+}
+
+export interface ItemPosicaoMensal {
+  processoId: string;
+  clienteId: string;
+  clienteNome: string;
+  clienteCpf: string;
+  numero: string | null;
+  tipoAcaoRotulo: string;
+  faseRotulo: string;
+  andamentosRecentes: Array<{ data: string; texto: string }>;
+  proximoPasso: string | null;
+  enviada: boolean;
+  meio: MeioContatoJudicial | null;
+  enviadaEm: string | null;
+}
+
+export interface OpcaoAdvogado {
+  id: string;
+  nome: string;
+}
+
+export interface OpcaoClienteBusca {
+  id: string;
+  nome: string;
+  cpf: string;
+  regiaoId: string;
+  regiaoNome: string;
+  localidadeNome: string | null;
+  servicosOrigem: Array<{
+    id: string;
+    origem: OrigemJudicial;
+    rotulo: string;
+  }>;
+}

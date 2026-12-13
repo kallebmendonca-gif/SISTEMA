@@ -60,12 +60,14 @@ export interface PortariaDefeso {
 export interface OpcaoConfig {
   id: string;
   rotulo: string;
+  ativo?: boolean;
 }
 
 /** listas do Previdenciário: o que a base escolhe ao abrir o serviço */
 export interface ConfiguracaoPrevidenciario {
   beneficios: OpcaoConfig[];
   categorias: OpcaoConfig[];
+  provas: OpcaoConfig[];
 }
 
 export interface SecaoMenuConfig {
