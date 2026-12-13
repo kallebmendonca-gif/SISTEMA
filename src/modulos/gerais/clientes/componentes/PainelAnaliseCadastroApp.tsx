@@ -112,6 +112,9 @@ export function PainelAnaliseCadastroApp({
   // o cliente aprovado entra no setor: quem valida confere e completa o serviço (o do APP chega vazio e vai para o Defeso)
   const [servico, definirServico] = useState<DadosServico>(() => servicoParaDados(cadastro?.servico, 'defeso'));
   const [errosServico, definirErrosServico] = useState<Record<string, string>>({});
+  // Judicial e Recursos vêm do produto do closer: não têm campos a completar
+  const moduloPedido = cadastro?.servico?.modulo;
+  const semCampos = moduloPedido === 'judicial' || moduloPedido === 'recursos';
 
   const [modalAcao, definirModalAcao] = useState<
     null | 'devolver' | 'encerrar'
@@ -218,20 +221,20 @@ export function PainelAnaliseCadastroApp({
   }) {
     definirErroAprovacao(null);
     definirErroLocalidadeModal(undefined);
-    const faltas = faltasServico(servico, config.defeso.portarias);
+    const faltas = semCampos ? {} : faltasServico(servico, config.defeso.portarias);
     definirErrosServico(faltas);
     if (Object.keys(faltas).length) {
       definirModalLocalidadeAberto(false);
       notificar({ tom: 'perigo', titulo: 'Complete o serviço.' });
       return;
     }
-    const corpo = corpoServico(servico);
+    const corpo = semCampos ? null : corpoServico(servico);
     try {
       const resultado = await aoAprovar({
         ...opcoes,
         checklist: marcacoesDe(checklistLocal),
-        servico: corpo,
-        ...(corpo.modulo === 'defeso' ? { rgp: corpo.rgp } : {}),
+        ...(corpo ? { servico: corpo } : {}),
+        ...(corpo?.modulo === 'defeso' ? { rgp: corpo.rgp } : {}),
       });
       definirModalLocalidadeAberto(false);
       notificar({
@@ -509,15 +512,20 @@ export function PainelAnaliseCadastroApp({
           <Cartao>
             <CabecalhoCartao titulo="Serviço" />
             <CorpoCartao>
-              <CamposServico
-                valor={servico}
-                aoMudar={definirServico}
-                erros={errosServico}
-                aoLimparErros={(chaves) =>
-                  definirErrosServico((a) => Object.fromEntries(Object.entries(a).filter(([k]) => !chaves.includes(k))))
-                }
-                desabilitado={!podeEditar || processando}
-              />
+              {semCampos ? (
+                <p className="text-sm font-medium text-texto">{moduloPedido === 'judicial' ? 'Judicial' : 'Recursos'}</p>
+              ) : (
+                <CamposServico
+                  valor={servico}
+                  aoMudar={definirServico}
+                  erros={errosServico}
+                  aoLimparErros={(chaves) =>
+                    definirErrosServico((a) => Object.fromEntries(Object.entries(a).filter(([k]) => !chaves.includes(k))))
+                  }
+                  desabilitado={!podeEditar || processando}
+                  setorFixo={cadastro?.origem === 'closer'}
+                />
+              )}
             </CorpoCartao>
           </Cartao>
 

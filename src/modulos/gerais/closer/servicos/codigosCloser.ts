@@ -37,3 +37,18 @@ export function faltasVenda(v: DadosVenda): Record<string, string> {
 
 /** "AAAA-MM-DDTHH:MM", horário de Brasília */
 export const assinadoEm = (v: DadosVenda) => `${v.assinadoData}T${v.assinadoHora}`;
+
+export const rotuloOrigemLead = (v: string) => ORIGENS_LEAD.find((o) => o.valor === v)?.rotulo ?? v;
+
+/** últimos 12 meses, o atual primeiro: "AAAA-MM" */
+export function ultimosMeses(n = 12): Array<{ valor: string; rotulo: string }> {
+  const nomes = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  const hoje = new Date();
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
+    return {
+      valor: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
+      rotulo: `${nomes[d.getMonth()]}/${d.getFullYear()}`,
+    };
+  });
+}

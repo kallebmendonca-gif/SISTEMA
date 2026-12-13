@@ -3,17 +3,17 @@ import type { ManifestoModulo } from '../../../nucleo/tipos';
 
 const TelaCloser = lazy(() => import('./telas/TelaCloser'));
 const TelaProdutosCloser = lazy(() => import('./telas/TelaProdutosCloser'));
+const TelaVendaCloser = lazy(() => import('./telas/TelaVendaCloser'));
 
 export const manifestoCloser: ManifestoModulo = {
   id: 'closer',
   tipo: 'geral',
   nome: 'Canal Closer',
-  descricao: 'Gestão de encaminhamentos comerciais e metas por closer.',
+  descricao: 'Vendas dos closers, produtos e metas.',
   icone: 'handshake',
   dependeDe: ['clientes', 'rh'],
   permissoes: [
-    { chave: 'closer:encaminhamento:ver', rotulo: 'Visualizar encaminhamentos do Canal Closer' },
-    { chave: 'closer:encaminhamento:responder', rotulo: 'Registrar retorno e fechamento' },
+    { chave: 'closer:venda:ver', rotulo: 'Ver as vendas do Canal Closer' },
     { chave: 'closer:meta:editar', rotulo: 'Definir metas por closer' },
     { chave: 'closer:produto:editar', rotulo: 'Cadastrar produtos e valores' },
     { chave: 'closer:venda:registrar', rotulo: 'Registrar venda no cadastro do cliente' },
@@ -25,8 +25,13 @@ export const manifestoCloser: ManifestoModulo = {
       componente: TelaProdutosCloser,
     },
     {
+      caminho: '/closer/vendas/:id',
+      permissao: 'closer:venda:ver',
+      componente: TelaVendaCloser,
+    },
+    {
       caminho: '/closer',
-      permissao: 'closer:encaminhamento:ver',
+      permissao: 'closer:venda:ver',
       componente: TelaCloser,
     },
   ],
@@ -37,7 +42,7 @@ export const manifestoCloser: ManifestoModulo = {
       caminho: '/closer',
       icone: 'handshake',
       secao: 'operacao',
-      permissao: 'closer:encaminhamento:ver',
+      permissao: 'closer:venda:ver',
     },
   ],
 };
