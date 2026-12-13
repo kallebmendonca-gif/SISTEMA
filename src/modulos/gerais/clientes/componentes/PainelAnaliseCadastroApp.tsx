@@ -17,6 +17,14 @@ import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
+  CamposServico,
+  corpoServico,
+  ehErroDeServico,
+  faltasServico,
+  servicoParaDados,
+  type DadosServico,
+} from './CamposServico';
+import {
   ESTILO_NIVEL_GOV,
   ESTILO_SITUACAO_GOV,
   formatarDataHoraBr,
@@ -30,6 +38,8 @@ import type {
   ItemChecklistApp,
   MarcacaoChecklist,
   SituacaoCadastroApp,
+  RgpServico,
+  NovoServicoCliente,
 } from '../tipos';
 import { Acervo } from './Acervo';
 import { ConferenciaValidacao, linhasReprovadas, marcacoesDe } from './ConferenciaValidacao';
@@ -56,6 +66,8 @@ export interface PropriedadesPainelAnaliseCadastroApp {
     checklist: MarcacaoChecklist[];
     localidadeId?: string;
     localidadeNova?: string;
+    rgp?: RgpServico;
+    servico?: NovoServicoCliente;
   }) => Promise<{ clienteId: string; atualizado?: boolean }>;
   aoDevolver: (texto: string, checklist: MarcacaoChecklist[]) => Promise<{ situacao: string }>;
   aoEncerrar: (texto: string) => Promise<{ situacao: string }>;
@@ -97,6 +109,10 @@ export function PainelAnaliseCadastroApp({
     string | undefined
   >(undefined);
 
+  // o cliente aprovado entra no setor: quem valida confere e completa o serviço (o do APP chega vazio e vai para o Defeso)
+  const [servico, definirServico] = useState<DadosServico>(() => servicoParaDados(cadastro?.servico, 'defeso'));
+  const [errosServico, definirErrosServico] = useState<Record<string, string>>({});
+
   const [modalAcao, definirModalAcao] = useState<
     null | 'devolver' | 'encerrar'
   >(null);
@@ -111,6 +127,8 @@ export function PainelAnaliseCadastroApp({
     definirLocalidadeIdEscolhida(cadastro?.localidadeId);
     definirLocalidadeNovaEscolhida(undefined);
     definirErroLocalidadeModal(undefined);
+    definirServico(servicoParaDados(cadastro?.servico, 'defeso'));
+    definirErrosServico({});
   }, [cadastro?.id, cadastro?.checklist, cadastro?.localidadeId]);
 
   const nomeRegiao = useMemo(() => {
@@ -200,8 +218,21 @@ export function PainelAnaliseCadastroApp({
   }) {
     definirErroAprovacao(null);
     definirErroLocalidadeModal(undefined);
+    const faltas = faltasServico(servico, config.defeso.portarias);
+    definirErrosServico(faltas);
+    if (Object.keys(faltas).length) {
+      definirModalLocalidadeAberto(false);
+      notificar({ tom: 'perigo', titulo: 'Complete o serviço.' });
+      return;
+    }
+    const corpo = corpoServico(servico);
     try {
-      const resultado = await aoAprovar({ ...opcoes, checklist: marcacoesDe(checklistLocal) });
+      const resultado = await aoAprovar({
+        ...opcoes,
+        checklist: marcacoesDe(checklistLocal),
+        servico: corpo,
+        ...(corpo.modulo === 'defeso' ? { rgp: corpo.rgp } : {}),
+      });
       definirModalLocalidadeAberto(false);
       notificar({
         tom: 'sucesso',
@@ -219,6 +250,12 @@ export function PainelAnaliseCadastroApp({
           return;
         }
         if (pegarErrosChecklist(e)) return;
+        if (Object.keys(e.campos ?? {}).some(ehErroDeServico)) {
+          definirErrosServico(e.campos ?? {});
+          definirModalLocalidadeAberto(false);
+          notificar({ tom: 'perigo', titulo: 'Complete o serviço.' });
+          return;
+        }
         if (
           e.codigo === 'gov_invalido' ||
           e.codigo === 'checklist_incompleto' ||
@@ -470,6 +507,21 @@ export function PainelAnaliseCadastroApp({
           </Cartao>
 
           <Cartao>
+            <CabecalhoCartao titulo="Serviço" />
+            <CorpoCartao>
+              <CamposServico
+                valor={servico}
+                aoMudar={definirServico}
+                erros={errosServico}
+                aoLimparErros={(chaves) =>
+                  definirErrosServico((a) => Object.fromEntries(Object.entries(a).filter(([k]) => !chaves.includes(k))))
+                }
+                desabilitado={!podeEditar || processando}
+              />
+            </CorpoCartao>
+          </Cartao>
+
+          <Cartao>
             <CabecalhoCartao titulo="Dados do cadastro" />
             <CorpoCartao>
               <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
@@ -499,16 +551,6 @@ export function PainelAnaliseCadastroApp({
                 <ItemDado
                   rotulo="Escolaridade"
                   valor={rotuloEscolaridade(cadastro.escolaridade)}
-                />
-                <ItemDado
-                  rotulo="Alfabetizado"
-                  valor={
-                    cadastro.alfabetizado === undefined
-                      ? undefined
-                      : cadastro.alfabetizado
-                        ? 'Sim'
-                        : 'Não'
-                  }
                 />
                 <ItemDado
                   rotulo="Telefone"

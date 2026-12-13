@@ -74,8 +74,8 @@ export type OrigemCliente = 'organico_base' | 'organico_prospectador' | 'digital
 export interface CargoApi {
   id: string;
   nome: string;
-  /** origem dos clientes que quem ocupa o cargo indica */
-  origem: OrigemCliente;
+  /** origem dos clientes que quem ocupa o cargo indica; null = o cargo não faz cadastro */
+  origem: OrigemCliente | null;
   ativo: boolean;
   perfis: CargoPerfilResumoApi[];
   pessoas: number;
@@ -93,13 +93,13 @@ export interface PayloadEditarPerfilApi {
 
 export interface PayloadCriarCargoApi {
   nome: string;
-  origem: OrigemCliente;
+  origem: OrigemCliente | null;
   perfis: string[];
 }
 
 export interface PayloadEditarCargoApi {
   nome?: string;
-  origem?: OrigemCliente;
+  origem?: OrigemCliente | null;
   perfis?: string[];
   ativo?: boolean;
 }

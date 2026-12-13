@@ -365,7 +365,7 @@ describe('servicosNucleoApi (sessão, trocar senha e equipe RH)', () => {
       {
         id: 'cg-1',
         nome: 'ANALISTA',
-        origem: 'organico_base',
+        origem: null,
         ativo: true,
         perfis: [{ id: 'p-1', nome: 'Atendimento' }],
         pessoas: 4,

@@ -30,6 +30,8 @@ import type {
   VerificacaoCpfResposta,
   ItemChecklistApp,
   ListaValidacao,
+  ArquivoEntrada,
+  NovoServicoCliente,
 } from '../../tipos';
 import {
   formatarEventoHistorico,
@@ -96,7 +98,6 @@ interface ClienteDetalheApiDto extends ClienteListaApiDto {
   nome_mae?: string | null;
   nome_pai?: string | null;
   escolaridade?: string | null;
-  alfabetizado?: boolean | null;
   telefone2?: string | null;
   email?: string | null;
   cep?: string | null;
@@ -166,6 +167,8 @@ interface LocalidadeApiDto {
 }
 
 interface CadastroAppListaApiDto {
+  origem?: string | null;
+  servico?: NovoServicoCliente | null;
   id: string;
   registro_app?: string | null;
   versao: number;
@@ -543,12 +546,6 @@ export function mapearClienteDetalheApi(
     : [];
 
   const telefone2Bruto = lerTexto(dto.telefone2, extras.telefone2);
-  const alfabetizadoValor =
-    typeof dto.alfabetizado === 'boolean'
-      ? dto.alfabetizado
-      : typeof extras.alfabetizado === 'boolean'
-        ? extras.alfabetizado
-        : undefined;
 
   return {
     ...base,
@@ -565,7 +562,6 @@ export function mapearClienteDetalheApi(
     escolaridade: lerTexto(dto.escolaridade, extras.escolaridade) as
       | EscolaridadeCliente
       | undefined,
-    alfabetizado: alfabetizadoValor,
     telefone2: telefone2Bruto ? formatarTelefone(telefone2Bruto) : undefined,
     email: lerTexto(dto.email, extras.email),
     endereco: normalizarEnderecoDeCampos(
@@ -617,6 +613,8 @@ export function mapearCadastroAppListaApi(
   return {
     id: dto.id,
     escritorioId,
+    origem: (['app', 'base', 'ficha', 'closer'] as const).find((o) => o === dto.origem) ?? 'app',
+    servico: dto.servico ?? null,
     registroApp: dto.registro_app ?? undefined,
     versao: dto.versao,
     recebidoEm: dto.recebido_em,
@@ -682,8 +680,6 @@ export function mapearCadastroAppDetalheApi(
     escolaridade: lerTexto(dados.escolaridade) as
       | EscolaridadeCliente
       | undefined,
-    alfabetizado:
-      typeof dados.alfabetizado === 'boolean' ? dados.alfabetizado : undefined,
     endereco: normalizarEnderecoDeCampos(
       {
         cep: lerTexto(dados.cep),
@@ -754,7 +750,6 @@ export function montarPayloadCriacaoCliente(
     cpf: limparCpf(dados.cpf),
     nome: dados.nome.trim(),
     regiao_id: dados.regiaoId,
-    alfabetizado: Boolean(dados.alfabetizado),
   };
 
   if (dados.localidadeNova?.trim()) {
@@ -871,10 +866,6 @@ export function montarPayloadAlteracoesCliente(
   compararTexto('nome_mae', dados.nomeMae, anterior.nomeMae);
   compararTexto('nome_pai', dados.nomePai, anterior.nomePai);
   compararTexto('escolaridade', dados.escolaridade, anterior.escolaridade);
-
-  if (Boolean(dados.alfabetizado) !== Boolean(anterior.alfabetizado)) {
-    alteracoes.alfabetizado = Boolean(dados.alfabetizado);
-  }
 
   compararDigitos('telefone', dados.telefone, anterior.telefone);
   compararDigitos('telefone2', dados.telefone2, anterior.telefone2);
@@ -1151,6 +1142,8 @@ export const servicoClientesApi: ServicoClientes = {
   async aprovar(_escritorioId, cadastroId, opcoes) {
     const corpo: Record<string, unknown> = {};
     if (opcoes?.checklist) corpo.checklist = opcoes.checklist;
+    if (opcoes?.rgp) corpo.rgp = opcoes.rgp;
+    if (opcoes?.servico) corpo.servico = opcoes.servico;
     if (opcoes?.localidadeNova?.trim()) {
       corpo.localidade_nova = opcoes.localidadeNova.trim();
     } else if (opcoes?.localidadeId) {
@@ -1301,6 +1294,68 @@ export const servicoClientesApi: ServicoClientes = {
     return mapearListaValidacao(r);
   },
 
+  async enviarEntrada(entrada, aoProgredir) {
+    const arquivos = await Promise.all(
+      entrada.arquivos.map(async (a, i) => ({
+        chave: `${a.documento}-${i}`,
+        artefato: artefatoDe(a),
+        sha256: await sha256Arquivo(a.arquivo),
+        tamanho: a.arquivo.size,
+      })),
+    );
+    const r = await requisitarApi<{
+      entrada_id: string;
+      envio?: { lote: string; url: string; passe?: string; situacao?: string };
+    }>('/entradas', {
+      metodo: 'POST',
+      corpo: {
+        origem: entrada.origem,
+        cliente_id: entrada.clienteId,
+        cliente: entrada.cliente ? montarPayloadCriacaoCliente(entrada.cliente) : undefined,
+        servico: entrada.servico,
+        venda: entrada.venda
+          ? {
+              produto: entrada.venda.produto,
+              origem_lead: entrada.venda.origemLead,
+              assinado_em: entrada.venda.assinadoEm,
+              via_ia: entrada.venda.viaIa,
+              observacoes: entrada.venda.observacoes.trim() || null,
+            }
+          : undefined,
+        arquivos,
+      },
+    });
+    const envio = r.envio;
+    if (envio?.passe) {
+      // os arquivos vão direto para o servidor de arquivos, com a autorização que a API deu
+      const cabecalho = { Authorization: `Bearer ${envio.passe}` };
+      const base = `${envio.url}/lotes/${encodeURIComponent(envio.lote)}`;
+      for (const [i, a] of entrada.arquivos.entries()) {
+        aoProgredir?.(i, entrada.arquivos.length);
+        const resp = await fetch(`${base}/arquivos/${encodeURIComponent(arquivos[i].chave)}`, {
+          method: 'PUT',
+          headers: cabecalho,
+          body: a.arquivo,
+        });
+        if (!resp.ok) throw new ErroApi(resp.status, 'envio_arquivo', `Não foi possível enviar ${a.arquivo.name}.`);
+      }
+      aoProgredir?.(entrada.arquivos.length, entrada.arquivos.length);
+      const conf = await fetch(`${base}/confirmar`, { method: 'POST', headers: cabecalho });
+      if (!conf.ok) throw new ErroApi(conf.status, 'envio_arquivo', 'Não foi possível confirmar os arquivos.');
+      const { recibo } = (await conf.json()) as { recibo: string };
+      await requisitarApi(`/entradas/${encodeURIComponent(r.entrada_id)}/recibo`, { metodo: 'POST', corpo: { recibo } });
+    }
+    return { entradaId: r.entrada_id };
+  },
+
+  async abrirServico(clienteId, dados) {
+    const r = await requisitarApi<{ servico_id: string }>(
+      `/clientes/${encodeURIComponent(clienteId)}/servicos`,
+      { metodo: 'POST', corpo: dados },
+    );
+    return r.servico_id;
+  },
+
   async obterAcessoAcervo(origem) {
     const base = origem.tipo === 'cadastro' ? 'cadastros-app' : 'clientes';
     const r = await requisitarApi<{
@@ -1319,3 +1374,16 @@ export const servicoClientesApi: ServicoClientes = {
     };
   },
 };
+
+/** o documento no código que o servidor de arquivos usa para dar o nome (o mesmo do APP) */
+function artefatoDe(a: ArquivoEntrada): string {
+  if (a.documento === 'identificacao') {
+    return { rg: 'IDENTITY_RG_PDF', cin: 'IDENTITY_CIN_PDF', cnh: 'IDENTITY_CNH_PDF' }[a.tipoIdentificacao ?? 'rg'];
+  }
+  return { video_aceite: 'ACCEPTANCE_VIDEO_MP4', contrato: 'SIGNED_CONTRACT_PDF', foto: 'PHOTO_3X4_JPG' }[a.documento];
+}
+
+async function sha256Arquivo(f: File): Promise<string> {
+  const hash = await crypto.subtle.digest('SHA-256', await f.arrayBuffer());
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}

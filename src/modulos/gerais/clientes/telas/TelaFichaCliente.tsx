@@ -37,20 +37,28 @@ import {
 import { useFichaCliente } from '../servicos/useClientes';
 import { Acervo } from '../componentes/Acervo';
 import { ListaServicos } from '../componentes/ListaServicos';
+import { ModalNovoServico } from '../componentes/ModalNovoServico';
+import { SITUACOES_DEFESO } from '../../../verticais/defeso/servicos/codigosDefeso';
 import type { NivelGov, SituacaoGov } from '../tipos';
 
 const TEMPO_OCULTAR_SENHA_MS = 30_000;
 
+const ROTULOS_SITUACAO: Record<string, Record<string, string>> = {
+  defeso: Object.fromEntries(Object.entries(SITUACOES_DEFESO).map(([k, v]) => [k, v.rotulo])),
+  previdenciario: { em_preparacao: 'Em preparação' },
+};
+
 
 export default function TelaFichaCliente() {
   const { config } = useConfiguracao();
-  const { irPara } = useNavegacao();
+  const { irPara, buscaAtual } = useNavegacao();
   const { clienteId } = useParametrosRota<{ clienteId: string }>();
   const { notificar } = useAviso();
 
   const permissaoEditar = usePermissao('clientes:cliente:editar');
   const permissaoVerSenha = usePermissao('clientes:senhagov:ver');
   const permissaoVerEquipe = usePermissao('rh:equipe:ver');
+  const permissaoAbrirServico = usePermissao('clientes:cliente:criar');
 
   const {
     cliente,
@@ -62,7 +70,15 @@ export default function TelaFichaCliente() {
     atualizarSenhaGov,
   } = useFichaCliente(clienteId);
 
-  const [abaAtiva, definirAbaAtiva] = useState('dados');
+  const abaPedida = new URLSearchParams(buscaAtual).get('aba');
+  const [abaAtiva, definirAbaAtiva] = useState(
+    abaPedida && ['dados', 'servicos', 'acervo', 'historico'].includes(abaPedida) ? abaPedida : 'dados',
+  );
+  const [modalServicoAberto, definirModalServicoAberto] = useState(false);
+
+  function fecharModalServico() {
+    definirModalServicoAberto(false);
+  }
   const [subpastaAcervo, definirSubpastaAcervo] = useState<string | null>(null);
   const [senhaVisivel, definirSenhaVisivel] = useState<string | null>(null);
   const [revelandoSenha, definirRevelandoSenha] = useState(false);
@@ -317,16 +333,6 @@ export default function TelaFichaCliente() {
                     rotulo="Escolaridade"
                     valor={rotuloEscolaridade(cliente.escolaridade)}
                   />
-                  <CampoDado
-                    rotulo="Alfabetizado"
-                    valor={
-                      cliente.alfabetizado === undefined
-                        ? undefined
-                        : cliente.alfabetizado
-                          ? 'Sim'
-                          : 'Não'
-                    }
-                  />
                 </dl>
               </CorpoCartao>
             </Cartao>
@@ -514,9 +520,18 @@ export default function TelaFichaCliente() {
         </div>
       )}
 
+      {abaAtiva === 'servicos' && permissaoAbrirServico && (
+        <div className="flex justify-end">
+          <Botao tamanho="sm" icone="plus" onClick={() => definirModalServicoAberto(true)}>
+            Novo serviço
+          </Botao>
+        </div>
+      )}
+
       {abaAtiva === 'servicos' && (
         <ListaServicos
           servicos={servicos}
+          rotulosSituacao={ROTULOS_SITUACAO}
           aoVerArquivos={(sub) => {
             definirSubpastaAcervo(sub);
             definirAbaAtiva('acervo');
@@ -552,6 +567,18 @@ export default function TelaFichaCliente() {
             </CorpoCartao>
           </Cartao>
         ))}
+
+      {permissaoAbrirServico && (
+        <ModalNovoServico
+          aberto={modalServicoAberto}
+          clienteId={cliente.id}
+          aoFechar={fecharModalServico}
+          aoEnviar={() => {
+            fecharModalServico();
+            notificar({ tom: 'sucesso', titulo: 'Enviado para validação' });
+          }}
+        />
+      )}
 
       <Modal
         aberto={modalSenhaAberto}

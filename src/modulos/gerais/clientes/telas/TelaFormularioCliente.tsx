@@ -27,8 +27,33 @@ import type { ValorEndereco } from '../../../../design-system';
 import {
   useAcessos,
   useEscopoPermissao,
+  usePermissao,
   useUsuarioAtual,
 } from '../../../../nucleo/acessos';
+import { useModulos } from '../../../../nucleo/modulos/pontos-extensao';
+import { CamposVenda } from '../../closer/componentes/CamposVenda';
+import {
+  VENDA_VAZIA,
+  assinadoEm,
+  faltasVenda,
+  type DadosVenda,
+} from '../../closer/servicos/codigosCloser';
+import {
+  CamposServico,
+  SERVICO_VAZIO,
+  corpoServico,
+  ehErroDeServico,
+  faltasServico,
+  type DadosServico,
+} from '../componentes/CamposServico';
+import {
+  DOCUMENTOS_VAZIOS,
+  DocumentosEntrada,
+  arquivosDaEntrada,
+  faltasDocumentos,
+  type DadosDocumentos,
+} from '../componentes/DocumentosEntrada';
+import { servicoClientes } from '../servicos/provedorClientes';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao, useParametrosRota } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
@@ -65,7 +90,6 @@ const FORMULARIO_INICIAL: DadosFormularioCliente = {
   naturalidade: '',
   nomeMae: '',
   nomePai: '',
-  alfabetizado: false,
   escolaridade: undefined,
   telefone: '',
   telefone2: '',
@@ -108,6 +132,29 @@ export default function TelaFormularioCliente() {
   const escopo = useEscopoPermissao('clientes:cliente:criar');
 
   const modoEdicao = Boolean(clienteId);
+  // cadastro novo vai para a fila de validação com o serviço e os documentos; o closer informa a venda
+  const { modulosAtivos } = useModulos();
+  // quem só tem a permissão do closer cadastra como closer; o acesso total (gestor) escolhe Geral ou Closer
+  const temCloser = usePermissao('closer:venda:registrar') && modulosAtivos.some((m) => m.id === 'closer');
+  const acessoTotal = Boolean(usuario?.permissoes.some((p) => ['*', '*:*:*'].includes(p.chave.trim())));
+  const escolheTipo = temCloser && acessoTotal;
+  const [tipoCadastro, definirTipoCadastro] = useState<'geral' | 'closer'>(
+    temCloser && !acessoTotal ? 'closer' : 'geral',
+  );
+  const podeVender = temCloser && tipoCadastro === 'closer';
+  const [servico, definirServico] = useState<DadosServico>(SERVICO_VAZIO);
+  const [documentos, definirDocumentos] = useState<DadosDocumentos>(DOCUMENTOS_VAZIOS);
+  const [venda, definirVenda] = useState<DadosVenda>(VENDA_VAZIA);
+  const [progressoEnvio, definirProgressoEnvio] = useState<string | null>(null);
+  // o produto do closer define o setor: Defeso e Previdenciário pedem os campos do setor; Judicial e Recursos, não
+  const setorDoProduto = podeVender
+    ? config.closer.produtos.find((p) => p.id === venda.produto)?.setor
+    : undefined;
+  useEffect(() => {
+    if (setorDoProduto === 'defeso' || setorDoProduto === 'previdenciario')
+      definirServico((s) => (s.setor === setorDoProduto ? s : { ...SERVICO_VAZIO, setor: setorDoProduto }));
+  }, [setorDoProduto]);
+  const mostraServico = !podeVender || setorDoProduto === 'defeso' || setorDoProduto === 'previdenciario';
   const expressIdUrl = useMemo(() => {
     if (modoEdicao) return null;
     const params = new URLSearchParams(buscaAtual);
@@ -123,7 +170,6 @@ export default function TelaFormularioCliente() {
     recarregar,
   } = useFichaCliente(clienteId);
   const {
-    criarCliente,
     atualizarCliente,
     verificarCpf,
     consultarCep,
@@ -269,7 +315,6 @@ export default function TelaFormularioCliente() {
         naturalidade: clienteExistente.naturalidade ?? '',
         nomeMae: clienteExistente.nomeMae ?? '',
         nomePai: clienteExistente.nomePai ?? '',
-        alfabetizado: Boolean(clienteExistente.alfabetizado),
         escolaridade: clienteExistente.escolaridade,
         telefone: clienteExistente.telefone ?? '',
         telefone2: clienteExistente.telefone2 ?? '',
@@ -439,6 +484,12 @@ export default function TelaFormularioCliente() {
     const erroCep = validarCep(form.endereco.cep ?? '');
     if (erroCep) novosErros.cep = erroCep;
     if (!form.regiaoId) novosErros.regiao_id = 'Obrigatório';
+    if (!modoEdicao) {
+      if (!podeVender || setorDoProduto === 'defeso' || setorDoProduto === 'previdenciario')
+        Object.assign(novosErros, faltasServico(servico, config.defeso.portarias));
+      Object.assign(novosErros, faltasDocumentos(documentos));
+      if (podeVender) Object.assign(novosErros, faltasVenda(venda));
+    }
 
     if (Object.keys(novosErros).length > 0) {
       definirErros(novosErros);
@@ -448,6 +499,8 @@ export default function TelaFormularioCliente() {
     }
     return true;
   }
+
+  const naoAlfabetizado = form.escolaridade === 'nao_alfabetizado';
 
   async function salvar(evento?: FormEvent) {
     evento?.preventDefault();
@@ -461,9 +514,30 @@ export default function TelaFormularioCliente() {
         notificar({ tom: 'sucesso', titulo: 'Cliente atualizado' });
         irPara(`/clientes/${clienteId}`);
       } else {
-        const criado = await criarCliente(form);
-        notificar({ tom: 'sucesso', titulo: 'Cliente cadastrado' });
-        irPara(`/clientes/${criado.clienteId}`);
+        // o cliente só nasce na aprovação: até lá, o cadastro fica na fila de validação
+        await servicoClientes.enviarEntrada(
+          {
+            origem: podeVender ? 'closer' : 'base',
+            cliente: form,
+            servico:
+              setorDoProduto === 'judicial' || setorDoProduto === 'recursos'
+                ? { modulo: setorDoProduto }
+                : corpoServico(servico),
+            venda: podeVender
+              ? {
+                  produto: venda.produto,
+                  origemLead: venda.origemLead,
+                  assinadoEm: assinadoEm(venda),
+                  viaIa: venda.viaIa,
+                  observacoes: venda.observacoes,
+                }
+              : undefined,
+            arquivos: arquivosDaEntrada(documentos),
+          },
+          (enviados, total) => definirProgressoEnvio(`${enviados} de ${total}`),
+        );
+        notificar({ tom: 'sucesso', titulo: 'Enviado para validação' });
+        irPara('/clientes', { substituir: true });
       }
     } catch (e) {
       if (e instanceof ErroApi) {
@@ -493,8 +567,17 @@ export default function TelaFormularioCliente() {
       }
     } finally {
       definirSalvando(false);
+      definirProgressoEnvio(null);
     }
   }
+
+  const rotuloEnviar = modoEdicao
+    ? 'Salvar'
+    : progressoEnvio
+      ? `Enviando ${progressoEnvio}`
+      : 'Enviar para validação';
+  const limparErros = (chaves: string[]) =>
+    definirErros((a) => Object.fromEntries(Object.entries(a).filter(([k]) => !chaves.includes(k))));
 
   if ((modoEdicao && carregandoCliente) || carregandoExpress) {
     return <EstadoCarregando variante="ficha" />;
@@ -548,7 +631,7 @@ export default function TelaFormularioCliente() {
               carregando={salvando}
               disabled={salvando || Boolean(cpfDuplicado)}
             >
-              {modoEdicao ? 'Salvar' : 'Cadastrar'}
+              {rotuloEnviar}
             </Botao>
           </div>
         }
@@ -583,6 +666,33 @@ export default function TelaFormularioCliente() {
               Abrir ficha
             </Botao>
           )}
+        </div>
+      )}
+
+      {!modoEdicao && escolheTipo && (
+        <div className="grid max-w-md grid-cols-2 gap-2" role="radiogroup" aria-label="Cadastro">
+          {(['geral', 'closer'] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="radio"
+              aria-checked={tipoCadastro === t}
+              disabled={salvando}
+              onClick={() => {
+                definirTipoCadastro(t);
+                definirServico(SERVICO_VAZIO);
+                definirVenda(VENDA_VAZIA);
+                limparErros(Object.keys(erros).filter((k) => k.startsWith('venda.') || ehErroDeServico(k)));
+              }}
+              className={`rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors ${
+                tipoCadastro === t
+                  ? 'border-primaria bg-primaria-suave text-primaria'
+                  : 'border-borda text-texto hover:bg-superficie-elevada'
+              }`}
+            >
+              {t === 'geral' ? 'Geral' : 'Closer'}
+            </button>
+          ))}
         </div>
       )}
 
@@ -715,30 +825,36 @@ export default function TelaFormularioCliente() {
               erro={erros.nome_pai}
             />
 
-            <Selecao
-              rotulo="Escolaridade"
-              valor={form.escolaridade ?? ''}
-              aoMudar={(v) =>
-                atualizarCampo(
-                  'escolaridade',
-                  (v || undefined) as EscolaridadeCliente | undefined,
-                )
-              }
-              placeholder="Selecionar"
-              erro={erros.escolaridade}
-              opcoes={OPCOES_ESCOLARIDADE.map((o) => ({
-                valor: o.valor,
-                rotulo: o.rotulo,
-              }))}
-            />
-
             <div className="flex items-end pb-2">
               <Caixa
-                rotulo="Alfabetizado"
-                marcado={form.alfabetizado}
-                aoMudar={(v) => atualizarCampo('alfabetizado', v)}
+                rotulo="Não alfabetizado"
+                marcado={naoAlfabetizado}
+                aoMudar={(v) =>
+                  atualizarCampo('escolaridade', v ? 'nao_alfabetizado' : undefined)
+                }
               />
             </div>
+
+            {!naoAlfabetizado && (
+              <Selecao
+                rotulo="Escolaridade"
+                valor={form.escolaridade ?? ''}
+                aoMudar={(v) =>
+                  atualizarCampo(
+                    'escolaridade',
+                    (v || undefined) as EscolaridadeCliente | undefined,
+                  )
+                }
+                placeholder="Selecionar"
+                erro={erros.escolaridade}
+                opcoes={OPCOES_ESCOLARIDADE.filter(
+                  (o) => o.valor !== 'nao_alfabetizado',
+                ).map((o) => ({
+                  valor: o.valor,
+                  rotulo: o.rotulo,
+                }))}
+              />
+            )}
 
             <div className="md:col-span-2">
               <AreaTexto
@@ -956,6 +1072,52 @@ export default function TelaFormularioCliente() {
         </Cartao>
       )}
 
+      {!modoEdicao && podeVender && (
+        <Cartao>
+          <CabecalhoCartao titulo="Venda" />
+          <CorpoCartao>
+            <CamposVenda
+              valor={venda}
+              aoMudar={definirVenda}
+              erros={erros}
+              aoLimparErros={limparErros}
+              desabilitado={salvando}
+            />
+          </CorpoCartao>
+        </Cartao>
+      )}
+
+      {!modoEdicao && mostraServico && (
+        <Cartao>
+          <CabecalhoCartao titulo="Serviço" />
+          <CorpoCartao>
+            <CamposServico
+              valor={servico}
+              aoMudar={definirServico}
+              erros={erros}
+              aoLimparErros={limparErros}
+              desabilitado={salvando}
+              setorFixo={podeVender}
+            />
+          </CorpoCartao>
+        </Cartao>
+      )}
+
+      {!modoEdicao && (
+        <Cartao>
+          <CabecalhoCartao titulo="Documentos" />
+          <CorpoCartao>
+            <DocumentosEntrada
+              valor={documentos}
+              aoMudar={definirDocumentos}
+              erros={erros}
+              aoLimparErros={limparErros}
+              desabilitado={salvando}
+            />
+          </CorpoCartao>
+        </Cartao>
+      )}
+
       <div className="flex items-center justify-end gap-2">
         <Botao variante="secundaria" onClick={voltar}>
           Cancelar
@@ -966,7 +1128,7 @@ export default function TelaFormularioCliente() {
           carregando={salvando}
           disabled={salvando || Boolean(cpfDuplicado)}
         >
-          {modoEdicao ? 'Salvar' : 'Cadastrar'}
+          {rotuloEnviar}
         </Botao>
       </div>
     </form>

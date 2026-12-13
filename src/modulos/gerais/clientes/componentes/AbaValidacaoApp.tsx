@@ -32,6 +32,8 @@ const SELO_SITUACAO: Record<
   encerrado: { texto: 'Encerrado', tom: 'neutro' },
 };
 
+const ROTULO_ORIGEM_ENTRADA = { app: 'APP', base: 'Base', ficha: 'Novo serviço', closer: 'Closer' } as const;
+
 export function AbaValidacaoApp() {
   const { config } = useConfiguracao();
   const { irPara } = useNavegacao();
@@ -79,13 +81,6 @@ export function AbaValidacaoApp() {
     });
   }, [cadastros]);
 
-  useEffect(() => {
-    const idsValidos = new Set(
-      cadastros.filter((c) => c.situacao === 'em_analise').map((c) => c.id),
-    );
-    definirSelecionados((atuais) => atuais.filter((id) => idsValidos.has(id)));
-  }, [cadastros]);
-
   const mapaUnidades = useMemo(
     () => Object.fromEntries(config.unidades.map((u) => [u.id, u.nome])),
     [config.unidades],
@@ -116,6 +111,7 @@ export function AbaValidacaoApp() {
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="font-medium text-texto truncate">{c.nome}</span>
               {c.clienteExistenteId && <Selo tom="info">Atualização</Selo>}
+              {c.origem !== 'app' && <Selo tom="neutro">{ROTULO_ORIGEM_ENTRADA[c.origem]}</Selo>}
             </div>
             <span className="text-xs tabular-nums text-texto-suave">
               {c.cpf}

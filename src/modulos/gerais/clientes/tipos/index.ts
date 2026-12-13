@@ -12,6 +12,7 @@ export type EstadoCivilCliente =
   | 'viuvo';
 
 export type EscolaridadeCliente =
+  | 'nao_alfabetizado'
   | 'fund1_incompleto'
   | 'fund1_completo'
   | 'fund2_incompleto'
@@ -112,7 +113,6 @@ export interface Cliente {
   naturalidade?: string;
   nomeMae?: string;
   nomePai?: string;
-  alfabetizado?: boolean;
   escolaridade?: EscolaridadeCliente;
   telefone: string;
   telefone2?: string;
@@ -152,7 +152,6 @@ export interface DadosFormularioCliente {
   naturalidade?: string;
   nomeMae?: string;
   nomePai?: string;
-  alfabetizado: boolean;
   escolaridade?: EscolaridadeCliente;
   telefone: string;
   telefone2?: string;
@@ -296,6 +295,10 @@ export interface VersaoAnteriorCadastroApp {
 export interface CadastroApp {
   id: string;
   escritorioId: string;
+  /** app, base, ficha (Novo serviço) ou closer */
+  origem: OrigemEntrada;
+  /** o serviço pedido; o do APP chega vazio e quem valida completa */
+  servico?: NovoServicoCliente | null;
   registroApp?: string;
   versao: number;
   recebidoEm: string;
@@ -318,7 +321,6 @@ export interface CadastroApp {
   nomeMae?: string;
   nomePai?: string;
   escolaridade?: EscolaridadeCliente;
-  alfabetizado?: boolean;
   telefone: string;
   telefone2?: string;
   email?: string;
@@ -373,6 +375,16 @@ export interface FiltrosCadastroApp {
 /** De onde vem a autorização de leitura do acervo. */
 export type OrigemAcervo = { tipo: 'cadastro' | 'cliente'; id: string };
 
+/** a situação do RGP ao entrar no Defeso: ativo e em rascunho levam tipo e data */
+export type RgpServico = { situacao: string; tipo?: string; data?: string };
+
+export type NovoServicoCliente =
+  | { modulo: 'defeso'; tipo_cliente: 'metade' | 'manutencao'; portaria: string; primeiro_recebimento: string; rgp: RgpServico }
+  | { modulo: 'previdenciario'; beneficio: string; categoria: string; provas: string }
+  /** vendido pelo closer: o setor recebe e define o resto */
+  | { modulo: 'judicial' }
+  | { modulo: 'recursos' };
+
 /** Autorização da API para ler UMA pasta direto no servidor de arquivos (vale 1 hora). */
 export interface AcessoAcervo {
   pasta: string;
@@ -404,4 +416,36 @@ export interface RespostaCep {
   bairro: string;
   cidade: string;
   uf: string;
+}
+
+/** de onde veio o cadastro que está na fila de validação */
+export type OrigemEntrada = 'app' | 'base' | 'ficha' | 'closer';
+
+/** os documentos que vão para a pasta do cliente (os mesmos do APP) */
+export type DocumentoEntrada = 'identificacao' | 'video_aceite' | 'contrato' | 'foto';
+export type TipoIdentificacao = 'rg' | 'cin' | 'cnh';
+
+export interface ArquivoEntrada {
+  documento: DocumentoEntrada;
+  tipoIdentificacao?: TipoIdentificacao;
+  arquivo: File;
+}
+
+/** o que o closer informa da venda */
+export interface VendaEntrada {
+  produto: string;
+  origemLead: string;
+  assinadoEm: string;
+  viaIa: boolean;
+  observacoes: string;
+}
+
+/** cadastro novo (base ou closer) ou serviço novo de quem já é cliente (ficha) */
+export interface NovaEntrada {
+  origem: 'base' | 'ficha' | 'closer';
+  cliente?: DadosFormularioCliente;
+  clienteId?: string;
+  servico: NovoServicoCliente;
+  venda?: VendaEntrada;
+  arquivos: ArquivoEntrada[];
 }

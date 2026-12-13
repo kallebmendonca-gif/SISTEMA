@@ -161,9 +161,11 @@ function mapearCargoApi(dto: CargoApiDto): CargoApi {
     id: dto.id,
     nome: dto.nome,
     origem:
-      dto.origem === 'organico_prospectador' || dto.origem === 'digital_closer'
+      dto.origem === 'organico_base' ||
+      dto.origem === 'organico_prospectador' ||
+      dto.origem === 'digital_closer'
         ? dto.origem
-        : 'organico_base',
+        : null,
     ativo: dto.ativo !== false,
     perfis: Array.isArray(dto.perfis)
       ? dto.perfis.map((p) => ({ id: p.id, nome: p.nome }))

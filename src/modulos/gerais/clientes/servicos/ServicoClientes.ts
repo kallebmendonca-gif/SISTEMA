@@ -4,7 +4,10 @@ import type {
   ListaValidacao,
   MarcacaoChecklist,
   ModuloValidacao,
+  NovoServicoCliente,
   OrigemAcervo,
+  RgpServico,
+  NovaEntrada,
 } from '../tipos';
 import type {
   CadastroApp,
@@ -103,10 +106,13 @@ export interface ServicoClientes {
     checklist: MarcacaoChecklist[],
   ): Promise<ItemChecklistApp[]>;
 
+  /** manda para a fila de validação: grava a entrada e sobe os documentos para a pasta do cliente */
+  enviarEntrada(entrada: NovaEntrada, aoProgredir?: (enviados: number, total: number) => void): Promise<{ entradaId: string }>;
+
   aprovar(
     escritorioId: string,
     cadastroId: string,
-    opcoes?: { checklist?: MarcacaoChecklist[]; localidadeId?: string; localidadeNova?: string },
+    opcoes?: { checklist?: MarcacaoChecklist[]; localidadeId?: string; localidadeNova?: string; rgp?: RgpServico; servico?: NovoServicoCliente },
   ): Promise<{ clienteId: string; atualizado?: boolean }>;
 
   devolver(
@@ -163,6 +169,9 @@ export interface ServicoClientes {
   consultarCep(cep: string): Promise<RespostaCep | null>;
 
   obterAcessoAcervo(origem: OrigemAcervo): Promise<AcessoAcervo>;
+
+  /** abre o serviço do cliente no setor escolhido */
+  abrirServico(clienteId: string, dados: NovoServicoCliente): Promise<string>;
 
   obterListaValidacao(modulo: ModuloValidacao): Promise<ListaValidacao>;
 

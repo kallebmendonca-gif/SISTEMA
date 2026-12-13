@@ -13,6 +13,8 @@ export type { PropriedadesCabecalhoPagina } from './CabecalhoPagina';
 export { Caixa } from './Caixa';
 export type { PropriedadesCaixa } from './Caixa';
 export { Campo } from './Campo';
+export { CampoArquivo } from './CampoArquivo';
+export type { PropriedadesCampoArquivo } from './CampoArquivo';
 export type { CaixaCampo, PropriedadesCampo, TipoCampo } from './Campo';
 export {
   CampoEndereco,

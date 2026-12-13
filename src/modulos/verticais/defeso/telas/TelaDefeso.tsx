@@ -23,7 +23,9 @@ import {
   ORDEM_SITUACOES,
   pendenciasPreparacao,
   ROTULO_TIPO_CLIENTE,
+  ROTULO_SITUACAO_RGP,
   SITUACOES_DEFESO,
+  TOM_SITUACAO_RGP,
 } from '../servicos/codigosDefeso';
 import { useCicloDefeso } from '../servicos/useCicloDefeso';
 import type { ServicoDefeso, SituacaoDefeso, TipoClienteDefeso } from '../tipos';
@@ -38,6 +40,7 @@ export default function TelaDefeso() {
   const usuario = useUsuarioAtual();
   const escopo = useEscopoPermissao('defeso:cliente:ver');
   const veDinheiro = usePermissao('defeso:pagamento:ver');
+  const podeConfigurar = usePermissao('defeso:config:editar');
 
   // o mais novo primeiro
   const ciclos = useMemo(
@@ -105,6 +108,21 @@ export default function TelaDefeso() {
         renderizar: (s) => <Selo tom={SITUACOES_DEFESO[s.situacao].tom}>{SITUACOES_DEFESO[s.situacao].rotulo}</Selo>,
       },
       {
+        id: 'rgp',
+        cabecalho: 'RGP',
+        classeCabecalho: 'hidden md:table-cell',
+        classeCelula: 'hidden md:table-cell',
+        renderizar: (s) =>
+          s.rgpSituacao ? (
+            <div className="space-y-0.5">
+              <Selo tom={TOM_SITUACAO_RGP[s.rgpSituacao]}>{ROTULO_SITUACAO_RGP[s.rgpSituacao]}</Selo>
+              {s.setor && <p className="text-xs text-texto-suave">{s.setor}</p>}
+            </div>
+          ) : (
+            <span className="text-texto-suave">—</span>
+          ),
+      },
+      {
         id: 'requerimento',
         cabecalho: 'Requerimento',
         classeCabecalho: 'hidden md:table-cell',
@@ -146,7 +164,16 @@ export default function TelaDefeso() {
   if (!ciclo) {
     return (
       <div className="space-y-6">
-        <CabecalhoPagina titulo={config.escritorio.rotulos.defeso ?? 'Defeso'} />
+        <CabecalhoPagina
+          titulo={config.escritorio.rotulos.defeso ?? 'Defeso'}
+          acoes={
+            podeConfigurar ? (
+              <Botao variante="secundaria" icone="settings" onClick={() => irPara('/defeso/configuracao')}>
+                Configuração
+              </Botao>
+            ) : undefined
+          }
+        />
         <EstadoVazio icone="waves" titulo="Nenhum ciclo configurado" />
       </div>
     );
@@ -160,12 +187,19 @@ export default function TelaDefeso() {
       <CabecalhoPagina
         titulo={config.escritorio.rotulos.defeso ?? 'Defeso'}
         acoes={
-          <Selecao
-            aria-label="Ciclo"
-            opcoes={ciclos.map((c) => ({ valor: c.id, rotulo: c.rotulo }))}
-            valor={ciclo.id}
-            aoMudar={(id) => irPara(`/defeso/${id}`)}
-          />
+          <div className="flex items-center gap-2">
+            <Selecao
+              aria-label="Ciclo"
+              opcoes={ciclos.map((c) => ({ valor: c.id, rotulo: c.rotulo }))}
+              valor={ciclo.id}
+              aoMudar={(id) => irPara(`/defeso/${id}`)}
+            />
+            {podeConfigurar && (
+              <Botao variante="secundaria" icone="settings" onClick={() => irPara('/defeso/configuracao')}>
+                Configuração
+              </Botao>
+            )}
+          </div>
         }
       />
 
@@ -223,12 +257,12 @@ export default function TelaDefeso() {
             : []),
           {
             id: 'tipo',
-            rotulo: 'Metade e Manutenção',
+            rotulo: 'Todas as classificações',
             valor: tipo,
             aoMudar: (v: string) => definirTipo(v as TipoClienteDefeso | ''),
             opcoes: [
               { valor: 'metade', rotulo: 'Metade' },
-              { valor: 'manutencao', rotulo: 'Manutenção' },
+              { valor: 'manutencao', rotulo: 'Aditivo/Manutenção' },
             ],
           },
           {
@@ -257,7 +291,7 @@ export default function TelaDefeso() {
           total: lista.total,
           aoMudarPagina: definirPagina,
         }}
-        aoClicarLinha={(s) => irPara(`/clientes/${s.clienteId}`)}
+        aoClicarLinha={(s) => irPara(`/defeso/${ciclo?.id ?? parametros.ciclo}/${s.id}`)}
         vazioTitulo={totalCiclo === 0 && !temFiltro ? 'Nenhum cliente no ciclo' : 'Nenhum cliente encontrado'}
         compacta
       />

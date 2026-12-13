@@ -234,7 +234,6 @@ export function AbaRegimes({ podeEditar }: PropriedadesAbaRegimes) {
         >
           <Campo
             rotulo="Nome"
-            caixa="livre"
             obrigatorio
             disabled={salvando}
             valor={nome}

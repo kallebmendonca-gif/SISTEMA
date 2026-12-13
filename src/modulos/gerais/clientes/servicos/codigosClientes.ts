@@ -51,6 +51,7 @@ export const OPCOES_ESCOLARIDADE: ReadonlyArray<{
   valor: EscolaridadeCliente;
   rotulo: string;
 }> = [
+  { valor: 'nao_alfabetizado', rotulo: 'Não alfabetizado' },
   {
     valor: 'fund1_incompleto',
     rotulo: 'Fundamental I incompleto (1º ao 5º ano)',
@@ -69,6 +70,7 @@ export const OPCOES_ESCOLARIDADE: ReadonlyArray<{
 ];
 
 export const ROTULO_ESCOLARIDADE: Record<EscolaridadeCliente, string> = {
+  nao_alfabetizado: 'Não alfabetizado',
   fund1_incompleto: 'Fundamental I incompleto (1º ao 5º ano)',
   fund1_completo: 'Fundamental I completo',
   fund2_incompleto: 'Fundamental II incompleto (6º ao 9º ano)',
@@ -320,7 +322,6 @@ const ROTULO_CAMPO_HISTORICO: Record<string, string> = {
   nome_mae: 'Nome da mãe',
   nome_pai: 'Nome do pai',
   escolaridade: 'Escolaridade',
-  alfabetizado: 'Alfabetizado',
   telefone: 'Telefone',
   telefone2: 'Telefone secundário',
   email: 'E-mail',

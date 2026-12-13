@@ -8,7 +8,8 @@ export function useNavegacao() {
   return {
     caminhoAtual: localizacao.pathname,
     buscaAtual: localizacao.search,
-    irPara: (caminho: string) => navegar(caminho),
+    irPara: (caminho: string, opcoes?: { substituir?: boolean }) =>
+      navegar(caminho, { replace: opcoes?.substituir }),
     voltar: () => navegar(-1),
   };
 }

@@ -16,6 +16,8 @@ import type {
   NivelGov,
   RespostaExpress,
   SituacaoGov,
+  RgpServico,
+  NovoServicoCliente,
 } from '../tipos';
 import { servicoClientes } from './provedorClientes';
 
@@ -694,7 +696,7 @@ export function useFilaValidacaoApp(filtros: FiltrosCadastroApp) {
   const aprovar = useCallback(
     async (
       cadastroId: string,
-      opcoes?: { checklist?: MarcacaoChecklist[]; localidadeId?: string; localidadeNova?: string },
+      opcoes?: { checklist?: MarcacaoChecklist[]; localidadeId?: string; localidadeNova?: string; rgp?: RgpServico; servico?: NovoServicoCliente },
     ) => {
       definirProcessandoId(cadastroId);
       try {

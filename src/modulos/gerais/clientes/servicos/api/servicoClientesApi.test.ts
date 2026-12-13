@@ -52,7 +52,6 @@ test('montarPayloadCriacaoCliente envia campos planos sem forcar maiusculas e co
     nome: 'jose da silva',
     cpf: '529.982.247-25',
     telefone: '(91) 98765-4321',
-    alfabetizado: false,
     escolaridade: 'fund1_incompleto',
     sexo: 'masculino',
     endereco: { ...END_VAZIO, cep: '68780-000', uf: 'PA' },
@@ -66,7 +65,7 @@ test('montarPayloadCriacaoCliente envia campos planos sem forcar maiusculas e co
 
   assert.equal(payload.nome, 'jose da silva');
   assert.equal(payload.cpf, '52998224725');
-  assert.equal(payload.alfabetizado, false);
+  assert.equal('alfabetizado' in payload, false);
   assert.equal(payload.localidade_nova, 'Vila Nova do Pescador');
   assert.equal('localidade_id' in payload, false);
   assert.equal(payload.cep, '68780-000');
@@ -84,7 +83,6 @@ test('montarPayloadCriacaoCliente com Express omite senha_gov.senha quando nao a
     cpf: '529.982.247-25',
     telefone: '(91) 98888-7777',
     obs: 'Atendimento na comunidade',
-    alfabetizado: true,
     endereco: { ...END_VAZIO },
     regiaoId: 'reg-1',
     localidadeId: 'loc-1',
@@ -112,7 +110,6 @@ test('montarPayloadCriacaoCliente com Express omite senha_gov.senha quando nao a
     nome: 'MARIA PESCADORA',
     cpf: '529.982.247-25',
     telefone: '(91) 98888-7777',
-    alfabetizado: true,
     endereco: { ...END_VAZIO },
     regiaoId: 'reg-1',
     localidadeId: 'loc-1',
@@ -145,7 +142,6 @@ test('montarPayloadAlteracoesCliente envia apenas o campo alterado e nunca envia
     regiaoId: 'reg-1',
     localidadeId: 'loc-1',
     localidadeNome: 'SEDE',
-    alfabetizado: false,
     situacao: 'ativo',
     pendencias: [],
     criadoEm: '2026-01-01',
@@ -160,7 +156,6 @@ test('montarPayloadAlteracoesCliente envia apenas o campo alterado e nunca envia
     nome: 'MARIA SILVA',
     cpf: '529.982.247-25',
     telefone: '(91) 99999-0000',
-    alfabetizado: false,
     endereco: { ...END_VAZIO },
     regiaoId: 'reg-1',
     localidadeId: 'loc-1',
@@ -310,7 +305,6 @@ test('servicoClientesApi executa lista paginada, busca CPF, checklist, aprovacao
         nome: 'Teste',
         cpf: '529.982.247-25',
         telefone: '',
-        alfabetizado: false,
         endereco: { ...END_VAZIO },
         regiaoId: 'reg-1',
         situacao: 'ativo',
