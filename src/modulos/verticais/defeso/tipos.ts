@@ -76,6 +76,7 @@ export type CobrancaManutencao = 'primeira' | 'dividir';
 export interface HonorariosEditaveis {
   metade: string;
   manutencao: string;
+  metadeCobranca: CobrancaManutencao;
   manutencaoCobranca: CobrancaManutencao;
 }
 
@@ -101,6 +102,8 @@ export interface PortariaEditavel {
 export interface ConfiguracaoDefesoEditavel {
   ciclos: CicloEditavel[];
   cicloEntrada: string;
+  /** ciclo em andamento: os posteriores só se preparam (não mudam de etapa) */
+  cicloAtual: string;
   portarias: PortariaEditavel[];
 }
 
@@ -133,6 +136,8 @@ export interface RequerimentoDefeso {
   motivo: string | null;
   saldo: number | null;
   podeEditar: boolean;
+  /** o ciclo do cliente ainda não está em andamento: a etapa não muda */
+  etapaTravada: boolean;
   /** informar o dia em que o cliente recebeu a parcela (Financeiro ou Defeso) */
   podeReceber: boolean;
   /** valor da parcela e pagamentos (Financeiro) */

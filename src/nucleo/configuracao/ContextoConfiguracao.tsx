@@ -174,6 +174,7 @@ function montarConfiguracaoDeApi(
               honorarios: {
                 metade: num(h.metade),
                 manutencao: num(h.manutencao),
+                metadeCobranca: h.metade_cobranca === 'primeira' ? ('primeira' as const) : ('dividir' as const),
                 manutencaoCobranca: h.manutencao_cobranca === 'dividir' ? ('dividir' as const) : ('primeira' as const),
               },
             };

@@ -224,7 +224,8 @@ export default function TelaRequerimentoDefeso() {
               <div className="grid grid-cols-1 gap-4 border-t border-borda pt-4 sm:grid-cols-2">
                 <Selecao
                   rotulo="Situação"
-                  disabled={!editar}
+                  disabled={!editar || req.etapaTravada}
+                  title={req.etapaTravada ? `Ciclo ${req.ciclo} ainda não está em andamento` : undefined}
                   valor={etapa.situacao}
                   aoMudar={(v) => mudar({ situacao: v as SituacaoDefeso }, ['situacao'])}
                   opcoes={ORDEM_SITUACOES.map((s) => ({ valor: s, rotulo: SITUACOES_DEFESO[s].rotulo }))}

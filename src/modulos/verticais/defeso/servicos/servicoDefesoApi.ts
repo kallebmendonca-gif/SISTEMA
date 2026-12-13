@@ -109,10 +109,11 @@ interface ConfiguracaoDto {
   ciclos?: Array<{
     id: string;
     rotulo: string;
-    honorarios?: { metade?: number | null; manutencao?: number | null; manutencao_cobranca?: string };
+    honorarios?: { metade?: number | null; manutencao?: number | null; metade_cobranca?: string; manutencao_cobranca?: string };
     em_uso?: boolean;
   }>;
   ciclo_entrada?: string | null;
+  ciclo_atual?: string | null;
   portarias?: Array<{ id: string; numero: string; agua: string; inicio: string | null; fim: string | null; ativa?: boolean; periodos?: string[]; parcelas?: number | null; em_uso?: boolean }>;
 }
 
@@ -124,11 +125,13 @@ export function mapearConfiguracaoDefeso(r: ConfiguracaoDto): ConfiguracaoDefeso
       honorarios: {
         metade: c.honorarios?.metade ? formatarNumeroParaCampoMoeda(c.honorarios.metade) : '',
         manutencao: c.honorarios?.manutencao ? formatarNumeroParaCampoMoeda(c.honorarios.manutencao) : '',
+        metadeCobranca: c.honorarios?.metade_cobranca === 'primeira' ? 'primeira' : 'dividir',
         manutencaoCobranca: c.honorarios?.manutencao_cobranca === 'dividir' ? 'dividir' : 'primeira',
       },
       emUso: Boolean(c.em_uso),
     })),
     cicloEntrada: r.ciclo_entrada ?? '',
+    cicloAtual: r.ciclo_atual ?? '',
     portarias: (r.portarias ?? []).map((p) => ({
       id: p.id,
       numero: p.numero,
@@ -173,6 +176,7 @@ export function mapearRequerimento(d: Record<string, any>): RequerimentoDefeso {
     motivo: d.motivo ?? null,
     saldo: numeroOuNulo(d.saldo),
     podeEditar: Boolean(d.pode_editar),
+    etapaTravada: Boolean(d.etapa_travada),
     podeReceber: Boolean(d.pode_receber),
     podeBaixar: Boolean(d.pode_baixar),
   };
@@ -223,10 +227,12 @@ export const servicoDefesoApi = {
           honorarios: {
             metade: h.metade.trim() ? parsearMoedaBrl(h.metade) : null,
             manutencao: h.manutencao.trim() ? parsearMoedaBrl(h.manutencao) : null,
+            metade_cobranca: h.metadeCobranca,
             manutencao_cobranca: h.manutencaoCobranca,
           },
         })),
         ciclo_entrada: c.cicloEntrada || null,
+        ciclo_atual: c.cicloAtual || null,
         portarias: c.portarias.map(({ id, numero, agua, inicio, fim, ativa, periodos, parcelas }) => ({
           id, numero: numero.trim(), agua, inicio, fim, ativa, periodos, parcelas: Number(parcelas) || null,
         })),

@@ -18,13 +18,14 @@ export interface CicloDefesoConfig {
   campanha: ConfiguracaoCampanhaDefeso | null;
   campos: string[];
   itemDeMenuProprio: boolean;
-  /** Metade = valor por parcela (taxas embutidas); Aditivo/Manutenção = valor na 1ª parcela ou dividido */
+  /** Metade = valor por parcela (taxas embutidas), cobrado em cada parcela ou o total na 1ª; Aditivo/Manutenção = valor na 1ª parcela ou dividido */
   honorarios?: HonorariosCiclo;
 }
 
 export interface HonorariosCiclo {
   metade: number | null;
   manutencao: number | null;
+  metadeCobranca: 'primeira' | 'dividir';
   manutencaoCobranca: 'primeira' | 'dividir';
 }
 

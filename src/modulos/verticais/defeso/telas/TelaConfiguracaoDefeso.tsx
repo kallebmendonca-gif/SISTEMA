@@ -82,7 +82,7 @@ export default function TelaConfiguracaoDefeso() {
     const anterior = [...cfg.ciclos].sort((a, b) => b.id.localeCompare(a.id))[0];
     const honorarios: HonorariosEditaveis = anterior
       ? { ...anterior.honorarios }
-      : { metade: '', manutencao: '', manutencaoCobranca: 'primeira' };
+      : { metade: '', manutencao: '', metadeCobranca: 'dividir', manutencaoCobranca: 'primeira' };
     definirCfg({ ...cfg, ciclos: [...cfg.ciclos, { id, rotulo: `Ciclo ${id}`, honorarios, emUso: false }] });
   };
 
@@ -91,7 +91,7 @@ export default function TelaConfiguracaoDefeso() {
       ...cfg,
       ciclos: cfg.ciclos.map((c: CicloEditavel, k) => (k === i ? { ...c, honorarios: { ...c.honorarios, ...m } } : c)),
     });
-    for (const chave of Object.keys(m)) limparErro(`ciclos.${i}.honorarios.${chave === 'manutencaoCobranca' ? 'manutencao_cobranca' : chave}`);
+    for (const chave of Object.keys(m)) limparErro(`ciclos.${i}.honorarios.${chave.replace(/[A-Z]/g, (l) => `_${l.toLowerCase()}`)}`);
   };
 
   const mudarPortaria = (i: number, m: Partial<PortariaEditavel>) => {
@@ -150,9 +150,21 @@ export default function TelaConfiguracaoDefeso() {
           }
         />
         <CorpoCartao className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Selecao
+            rotulo="Ciclo em andamento"
+            placeholder="O mais antigo"
+            disabled={salvando}
+            valor={cfg.cicloAtual}
+            aoMudar={(v) => {
+              definirCfg({ ...cfg, cicloAtual: v });
+              limparErro('ciclo_atual');
+            }}
+            opcoes={ciclosOrdenados.map(({ c }) => ({ valor: c.id, rotulo: c.rotulo || c.id }))}
+            erro={erros.ciclo_atual}
+          />
           <Selecao
             rotulo="Recebe os clientes novos"
-            className="max-w-xs"
             placeholder="Nenhum"
             disabled={salvando}
             valor={cfg.cicloEntrada}
@@ -163,6 +175,7 @@ export default function TelaConfiguracaoDefeso() {
             opcoes={ciclosOrdenados.map(({ c }) => ({ valor: c.id, rotulo: c.rotulo || c.id }))}
             erro={erros.ciclo_entrada}
           />
+          </div>
           <ul className="divide-y divide-borda rounded-lg border border-borda">
             {ciclosOrdenados.map(({ c, i }) => (
               <li key={`${c.id}-${i}`} className="flex flex-wrap items-start gap-3 px-3 py-2.5">
@@ -176,7 +189,7 @@ export default function TelaConfiguracaoDefeso() {
                   aoMudar={(v) => mudarCiclo(i, v)}
                   erro={erros[`ciclos.${i}.rotulo`] ?? erros[`ciclos.${i}.id`]}
                 />
-                <div className="grid w-full grid-cols-1 gap-3 sm:order-last sm:grid-cols-3 sm:pl-[4.25rem]">
+                <div className="grid w-full grid-cols-1 gap-3 sm:order-last sm:grid-cols-2 sm:pl-[4.25rem]">
                   <Campo
                     rotulo="Metade · por parcela"
                     tipo="moeda"
@@ -184,6 +197,16 @@ export default function TelaConfiguracaoDefeso() {
                     valor={c.honorarios.metade}
                     aoMudar={(v) => mudarHonorarios(i, { metade: v })}
                     erro={erros[`ciclos.${i}.honorarios.metade`]}
+                  />
+                  <Selecao
+                    rotulo="Cobrança da Metade"
+                    disabled={salvando}
+                    valor={c.honorarios.metadeCobranca}
+                    aoMudar={(v) => mudarHonorarios(i, { metadeCobranca: v === 'primeira' ? 'primeira' : 'dividir' })}
+                    opcoes={[
+                      { valor: 'dividir', rotulo: 'Em cada parcela' },
+                      { valor: 'primeira', rotulo: 'Tudo na 1ª parcela' },
+                    ]}
                   />
                   <Campo
                     rotulo="Aditivo/Manutenção"
@@ -205,6 +228,9 @@ export default function TelaConfiguracaoDefeso() {
                   />
                 </div>
                 <div className="flex items-center gap-2 pt-1.5">
+                  {(cfg.cicloAtual || ciclosOrdenados.map((x) => x.c.id).sort()[0]) === c.id && (
+                    <Selo tom="info" semIcone>Em andamento</Selo>
+                  )}
                   {cfg.cicloEntrada === c.id && <Selo tom="sucesso" semIcone>Recebe clientes</Selo>}
                   {c.emUso ? (
                     <Selo tom="neutro" semIcone>Com clientes</Selo>
@@ -221,6 +247,7 @@ export default function TelaConfiguracaoDefeso() {
                           ...cfg,
                           ciclos: cfg.ciclos.filter((_, k) => k !== i),
                           cicloEntrada: cfg.cicloEntrada === c.id ? '' : cfg.cicloEntrada,
+                          cicloAtual: cfg.cicloAtual === c.id ? '' : cfg.cicloAtual,
                         })
                       }
                     />
