@@ -164,3 +164,8 @@
   .logo-tracado-canetas { display: none; }
   .logo-tracado-cheio, .entrada-apos-tracado { animation: none; opacity: 1; }
 }
+
+/* cartão em destaque sobre a moldura da marca */
+.destaque-marca {
+  background: linear-gradient(135deg, var(--cor-lateral-destaque), var(--cor-lateral-destaque-fim));
+}

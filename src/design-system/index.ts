@@ -7,3 +7,4 @@ export * from './utilitarios/mascaras';
 export * from './utilitarios/regrasCampo';
 export * from './utilitarios/estadoModoEdicao';
 
+export * from './utilitarios/pessoas';

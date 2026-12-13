@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import {
   AreaTexto,
   Botao,
@@ -8,8 +9,15 @@ import {
   EstadoCarregando,
   EstadoErro,
   EstadoVazio,
+  AvisoDestaque,
+  BarraDecisao,
+  CabecalhoDestaque,
+  CartaoDestaque,
+  DadoRotulado,
   MenuAcoes,
   Modal,
+  PainelMarca,
+  Pilula,
   Selo,
   useAviso,
 } from '../../../../design-system';
@@ -82,6 +90,12 @@ export interface PropriedadesPainelAnaliseCadastroApp {
   }) => Promise<{ clienteId: string; atualizado?: boolean }>;
   aoDevolver: (texto: string, checklist: MarcacaoChecklist[]) => Promise<{ situacao: string }>;
   aoEncerrar: (texto: string) => Promise<{ situacao: string }>;
+  /** abas Formulário/Express e a fila, no mesmo bloco da marca */
+  abas?: ReactNode;
+  titulo?: ReactNode;
+  acoes?: ReactNode;
+  fila?: ReactNode;
+  filaNoTopo?: boolean;
 }
 
 export function PainelAnaliseCadastroApp({
@@ -94,6 +108,11 @@ export function PainelAnaliseCadastroApp({
   aoAprovar,
   aoDevolver,
   aoEncerrar,
+  abas,
+  titulo,
+  acoes,
+  fila,
+  filaNoTopo,
 }: PropriedadesPainelAnaliseCadastroApp) {
   const { config } = useConfiguracao();
   const { irPara } = useNavegacao();
@@ -151,51 +170,26 @@ export function PainelAnaliseCadastroApp({
     );
   }, [config.unidades, cadastro]);
 
-  if (carregando) {
-    return (
-      <div className="space-y-4">
-        <Botao
-          variante="secundaria"
-          tamanho="sm"
-          icone="arrow-left"
-          onClick={aoVoltar}
-        >
-          Voltar à fila
-        </Botao>
-        <EstadoCarregando variante="ficha" />
-      </div>
-    );
-  }
+  const voltar = (
+    <Botao variante="secundaria" tamanho="sm" icone="arrow-left" onClick={aoVoltar} className="lg:hidden">
+      Voltar à fila
+    </Botao>
+  );
 
-  if (erro) {
+  if (carregando || erro || !cadastro) {
     return (
-      <div className="space-y-4">
-        <Botao
-          variante="secundaria"
-          tamanho="sm"
-          icone="arrow-left"
-          onClick={aoVoltar}
-        >
-          Voltar à fila
-        </Botao>
-        <EstadoErro mensagem={erro} aoTentarNovamente={aoTentarNovamente} />
-      </div>
-    );
-  }
-
-  if (!cadastro) {
-    return (
-      <div className="space-y-4">
-        <Botao
-          variante="secundaria"
-          tamanho="sm"
-          icone="arrow-left"
-          onClick={aoVoltar}
-        >
-          Voltar à fila
-        </Botao>
-        <EstadoVazio icone="file" titulo="Cadastro não encontrado" />
-      </div>
+      <PainelMarca abas={abas} titulo={titulo} acoes={acoes} lateral={fila} lateralNoTopo={filaNoTopo}>
+        <CartaoDestaque>
+          {voltar}
+          {carregando ? (
+            <EstadoCarregando variante="ficha" />
+          ) : erro ? (
+            <EstadoErro mensagem={erro} aoTentarNovamente={aoTentarNovamente} />
+          ) : (
+            <EstadoVazio icone="file" titulo="Cadastro não encontrado" />
+          )}
+        </CartaoDestaque>
+      </PainelMarca>
     );
   }
 
@@ -336,205 +330,146 @@ export function PainelAnaliseCadastroApp({
     }
   }
 
+  const aprovados = checklistLocal.filter((i) => i.situacao === 'aprovado').length;
+  // a devolutiva repete os motivos das caixas reprovadas: fica só o que não está nelas
+  const restoDevolutiva = (cadastro.devolutiva ?? '')
+    .split('\n')
+    .filter((linha) => linha.trim() && !reprovadas.includes(linha.trim()))
+    .join('\n');
+  const reprovados = checklistLocal.filter((i) => i.situacao === 'reprovado').length;
+  const pendentes = checklistLocal.length - aprovados - reprovados;
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          {podeEditar && (
-            <Botao
-              variante="secundaria"
-              tamanho="sm"
-              icone="arrow-left"
-              onClick={aoVoltar}
-            >
-              Voltar à fila
-            </Botao>
-          )}
-          <div>
-            <div
-          data-acoes-validacao="true"
-          className="flex flex-wrap items-center gap-2"
-        >
-              <h2 className="font-titulo text-lg font-semibold text-texto">
-                {cadastro.nome}
-              </h2>
-              <Selo tom={seloSituacao.tom}>{seloSituacao.rotulo}</Selo>
-              <Selo tom="neutro">v{cadastro.versao}</Selo>
-              <Selo tom={seloGovNivel.tom}>gov.br {seloGovNivel.rotulo}</Selo>
-              <Selo tom={seloGovSit.tom}>{seloGovSit.rotulo}</Selo>
-            </div>
-            <p className="text-xs text-texto-suave tabular-nums">
-              {cadastro.cpf} · {nomeRegiao} · Enviado por{' '}
-              {cadastro.enviadoPorNome} em{' '}
-              {formatarDataHoraBr(cadastro.recebidoEm)}
-            </p>
-            {!podeEditar && (cadastro.analisadoPorNome || cadastro.analisadoEm) && (
-              <p className="text-xs text-texto-suave tabular-nums">
-                Analisado
-                {cadastro.analisadoPorNome
-                  ? ` por ${cadastro.analisadoPorNome}`
-                  : ''}
-                {cadastro.analisadoEm
-                  ? ` em ${formatarDataHoraBr(cadastro.analisadoEm)}`
-                  : ''}
-              </p>
-            )}
-          </div>
-        </div>
+    <div className="@container space-y-5">
+      <PainelMarca abas={abas} titulo={titulo} acoes={acoes} lateral={fila} lateralNoTopo={filaNoTopo}>
+        <CartaoDestaque>
+          {voltar}
 
-        <div
-          data-acoes-validacao="true"
-          className="flex flex-wrap items-center gap-2"
-        >
-          {podeEditar ? (
-            <>
-              {acao === 'devolver' && (
-                <Botao
-                  variante="primaria"
-                  tamanho="sm"
-                  icone="rotate-ccw"
-                  disabled={processando || reprovadoSemMotivo}
-                  onClick={() => {
-                    definirTextoAcao('');
-                    definirModalAcao('devolver');
-                  }}
-                >
-                  Devolver
+          {/* quem é, quem mandou e a conta gov.br */}
+          <CabecalhoDestaque
+            rotulo="Cadastro"
+            titulo={cadastro.nome}
+            pilulas={
+              <>
+                <Pilula>{seloSituacao.rotulo}</Pilula>
+                {cadastro.versao > 1 && <Pilula>v{cadastro.versao}</Pilula>}
+              </>
+            }
+            apoio={`${cadastro.cpf} · ${nomeRegiao}${cadastro.localidadeNome ? ` · ${cadastro.localidadeNome}` : ''}`}
+            dados={
+              <>
+                <DadoRotulado
+                  rotulo="Enviado por"
+                  valor={cadastro.enviadoPorNome}
+                  detalhe={formatarDataHoraBr(cadastro.recebidoEm)}
+                  avatar={cadastro.enviadoPorNome}
+                />
+                <DadoRotulado
+                  rotulo="Gov.br"
+                  valor={`${seloGovNivel.rotulo} · ${seloGovSit.rotulo}`}
+                  detalhe={cadastro.temSenhaGov === undefined ? undefined : cadastro.temSenhaGov ? 'Senha informada' : 'Sem senha'}
+                />
+              </>
+            }
+          />
+
+          {restoDevolutiva && <AvisoDestaque>{restoDevolutiva}</AvisoDestaque>}
+          {erroAprovacao && <AvisoDestaque tom="perigo">{erroAprovacao}</AvisoDestaque>}
+          {cadastro.clienteExistenteId && (
+            <AvisoDestaque tom="neutro">
+              <span className="flex flex-wrap items-center justify-between gap-3">
+                Este CPF já é cliente: a aprovação atualiza a ficha
+                <Botao variante="fantasma" tamanho="sm" icone="arrow-right" onClick={() => irPara(`/clientes/${cadastro.clienteExistenteId}`)}>
+                  Abrir ficha
                 </Botao>
-              )}
-              {acao === 'aprovar' && (
-                <Botao
-                  variante="primaria"
-                  tamanho="sm"
-                  icone="check"
-                  carregando={processando}
-                  disabled={processando}
-                  onClick={() => void executarAprovar()}
-                >
-                  Aprovar
-                </Botao>
-              )}
-              <MenuAcoes
-                desabilitado={processando}
-                itens={[
-                  {
-                    id: 'encerrar',
-                    rotulo: 'Encerrar',
-                    icone: 'x',
-                    tom: 'perigo',
-                    aoClicar: () => {
-                      definirTextoAcao('');
-                      definirModalAcao('encerrar');
+              </span>
+            </AvisoDestaque>
+          )}
+
+          <ConferenciaValidacao
+            itens={checklistLocal}
+            aoMudar={(itens) => {
+              definirChecklistLocal(itens);
+              definirErrosChecklist({});
+            }}
+            erros={errosChecklist}
+            desabilitado={!podeEditar || processando}
+            aoVerDocumentos={(documentos) =>
+              definirFocoAcervo((f) => ({ documentos, pedido: (f?.pedido ?? 0) + 1 }))
+            }
+          />
+
+          {/* placar da conferência e a decisão */}
+          <BarraDecisao
+            placar={[
+              { rotulo: 'Aprovados', valor: `${aprovados}/${checklistLocal.length}` },
+              ...(reprovados > 0 ? [{ rotulo: 'Reprovados', valor: reprovados }] : []),
+              ...(podeEditar && pendentes > 0 ? [{ rotulo: 'Pendentes', valor: pendentes }] : []),
+              ...(!podeEditar && cadastro.analisadoPorNome
+                ? [
+                    {
+                      rotulo: 'Analisado por',
+                      valor: cadastro.analisadoPorNome,
+                      detalhe: cadastro.analisadoEm ? formatarDataHoraBr(cadastro.analisadoEm) : undefined,
                     },
-                  },
-                ]}
-              />
-            </>
-          ) : (
-            <Botao variante="secundaria" tamanho="sm" onClick={aoVoltar}>
-              Fechar
-            </Botao>
-          )}
-        </div>
-      </div>
-
-      {erroAprovacao && (
-        <div
-          role="alert"
-          className="rounded-lg border border-perigo/40 bg-perigo-suave/50 px-4 py-3 text-sm text-perigo"
-        >
-          <p className="font-medium">{erroAprovacao}</p>
-        </div>
-      )}
-
-      {cadastro.clienteExistenteId && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-info/40 bg-info-suave px-4 py-3 text-sm"
-        >
-          <p className="font-medium text-texto">
-            Este CPF já é cliente: a aprovação atualiza a ficha
-          </p>
-          <Botao
-            variante="secundaria"
-            tamanho="sm"
-            icone="arrow-right"
-            onClick={() => irPara(`/clientes/${cadastro.clienteExistenteId}`)}
+                  ]
+                : []),
+            ]}
           >
-            Abrir ficha
-          </Botao>
-        </div>
-      )}
-
-      {cadastro.devolutiva && (
-        <div
-          role="status"
-          className="rounded-lg border border-alerta/40 bg-alerta-suave px-4 py-3 text-sm"
-        >
-          <p className="whitespace-pre-line font-medium text-alerta">{cadastro.devolutiva}</p>
-        </div>
-      )}
-
-      {anteriores.length > 0 && (
-        <Cartao>
-          <CabecalhoCartao titulo="Versões anteriores" />
-          <CorpoCartao>
-            <div className="space-y-2.5">
-              {anteriores.map((ant) => {
-                const sit =
-                  ESTILO_SITUACAO_CADASTRO_APP[
-                    ant.situacao as SituacaoCadastroApp
-                  ] ?? {
-                    rotulo: ant.situacao,
-                    tom: 'neutro' as TomSemantico,
-                  };
-                return (
-                  <div
-                    key={`v-${ant.versao}`}
-                    className="rounded-padrao border border-borda bg-superficie-elevada/40 px-3 py-2.5 text-sm space-y-1"
+            {podeEditar && (
+              <>
+                <MenuAcoes
+                  className="[&>button]:h-11 [&>button]:w-11"
+                  desabilitado={processando}
+                  itens={[
+                    {
+                      id: 'encerrar',
+                      rotulo: 'Encerrar',
+                      icone: 'x',
+                      tom: 'perigo',
+                      aoClicar: () => {
+                        definirTextoAcao('');
+                        definirModalAcao('encerrar');
+                      },
+                    },
+                  ]}
+                />
+                {acao === 'devolver' && (
+                  <Botao
+                    variante="primaria"
+                    tamanho="lg"
+                    className="px-7 shadow-md"
+                    icone="rotate-ccw"
+                    disabled={processando || reprovadoSemMotivo}
+                    onClick={() => {
+                      definirTextoAcao('');
+                      definirModalAcao('devolver');
+                    }}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <Selo tom="neutro">v{ant.versao}</Selo>
-                        <Selo tom={sit.tom}>{sit.rotulo}</Selo>
-                      </div>
-                      {ant.analisadoEm && (
-                        <span className="text-xs text-texto-suave tabular-nums">
-                          {formatarDataHoraBr(ant.analisadoEm)}
-                        </span>
-                      )}
-                    </div>
-                    {ant.devolutiva && (
-                      <p className="whitespace-pre-line text-sm text-texto">{ant.devolutiva}</p>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </CorpoCartao>
-        </Cartao>
-      )}
+                    Devolver
+                  </Botao>
+                )}
+                {acao === 'aprovar' && (
+                  <Botao
+                    variante="primaria"
+                    tamanho="lg"
+                    className="px-7 shadow-md"
+                    icone="check"
+                    carregando={processando}
+                    disabled={processando}
+                    onClick={() => void executarAprovar()}
+                  >
+                    Aprovar
+                  </Botao>
+                )}
+              </>
+            )}
+          </BarraDecisao>
+        </CartaoDestaque>
+      </PainelMarca>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="space-y-4">
-          <Cartao>
-            <CabecalhoCartao titulo="Conferência" />
-            <CorpoCartao>
-              <ConferenciaValidacao
-                itens={checklistLocal}
-                aoMudar={(itens) => {
-                  definirChecklistLocal(itens);
-                  definirErrosChecklist({});
-                }}
-                erros={errosChecklist}
-                desabilitado={!podeEditar || processando}
-                aoVerDocumentos={(documentos) =>
-                  definirFocoAcervo((f) => ({ documentos, pedido: (f?.pedido ?? 0) + 1 }))
-                }
-              />
-            </CorpoCartao>
-          </Cartao>
-
           <Cartao>
             <CabecalhoCartao titulo="Serviço" />
             <CorpoCartao>
@@ -637,9 +572,48 @@ export function PainelAnaliseCadastroApp({
             </CorpoCartao>
           </Cartao>
 
+          {anteriores.length > 0 && (
+            <Cartao>
+              <CabecalhoCartao titulo="Versões anteriores" />
+              <CorpoCartao>
+                <div className="space-y-2.5">
+                  {anteriores.map((ant) => {
+                    const sit =
+                      ESTILO_SITUACAO_CADASTRO_APP[
+                        ant.situacao as SituacaoCadastroApp
+                      ] ?? {
+                        rotulo: ant.situacao,
+                        tom: 'neutro' as TomSemantico,
+                      };
+                    return (
+                      <div
+                        key={`v-${ant.versao}`}
+                        className="rounded-padrao border border-borda bg-superficie-elevada/40 px-3 py-2.5 text-sm space-y-1"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <Selo tom="neutro">v{ant.versao}</Selo>
+                            <Selo tom={sit.tom}>{sit.rotulo}</Selo>
+                          </div>
+                          {ant.analisadoEm && (
+                            <span className="text-xs text-texto-suave tabular-nums">
+                              {formatarDataHoraBr(ant.analisadoEm)}
+                            </span>
+                          )}
+                        </div>
+                        {ant.devolutiva && (
+                          <p className="whitespace-pre-line text-sm text-texto">{ant.devolutiva}</p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </CorpoCartao>
+            </Cartao>
+          )}
         </div>
 
-        <div className="min-w-0 xl:sticky xl:top-4 xl:self-start">
+        <div className="min-w-0 @4xl:sticky @4xl:top-4 @4xl:self-start">
           <Acervo origem={{ tipo: 'cadastro', id: cadastro.id }} focar={focoAcervo} />
         </div>
       </div>

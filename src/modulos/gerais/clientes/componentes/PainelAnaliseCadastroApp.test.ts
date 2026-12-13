@@ -173,7 +173,7 @@ describe('PainelAnaliseCadastroApp — ações exclusivas', () => {
     assert.equal(/>Devolver</.test(acoes), false);
   });
 
-  it('após devolução mantém painel em leitura com devolutiva, autor e apenas botão Fechar', () => {
+  it('após devolução mantém painel em leitura com devolutiva, autor e sem ações', () => {
     const cadastro = criarCadastro({
       situacao: 'devolvido',
       devolutiva: 'Reenviar vídeo com áudio legível',
@@ -186,7 +186,8 @@ describe('PainelAnaliseCadastroApp — ações exclusivas', () => {
     assert.match(html, />Devolvido</);
     assert.match(html, /Reenviar vídeo com áudio legível/);
     assert.match(html, /ANA VALIDADORA/);
-    assert.match(acoes, />Fechar</);
+    // a fila fica ao lado: o único jeito de sair é a fila (no celular, Voltar à fila)
+    assert.match(html, /Voltar à fila/);
     assert.equal(/>Aprovar</.test(acoes), false);
     assert.equal(/>Devolver</.test(acoes), false);
     assert.equal(/aria-haspopup="menu"/.test(acoes), false);

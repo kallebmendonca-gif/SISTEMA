@@ -1,44 +1,46 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import {
+  ColunaFila,
+  DestaqueVazio,
   Filtros,
-  Selo,
-  Tabela,
-} from '../../../../design-system';
-import type { ColunaTabela } from '../../../../design-system';
-import { useConfiguracao } from '../../../../nucleo/configuracao';
-import { useNavegacao } from '../../../../nucleo/navegacao';
-import {
-  ESTILO_NIVEL_GOV,
-  ESTILO_SITUACAO_CADASTRO_APP,
-  ESTILO_SITUACAO_GOV,
-  formatarDataHoraBr,
-} from '../servicos/codigosClientes';
+  ItemFila,
+  PainelMarca,
+  TituloPainelMarca,
+  filaNoTopo,
+  tempoDesde,
+} from "../../../../design-system";
+import { useConfiguracao } from "../../../../nucleo/configuracao";
+import { useNavegacao } from "../../../../nucleo/navegacao";
+import { ESTILO_SITUACAO_CADASTRO_APP } from "../servicos/codigosClientes";
 import {
   useDetalheCadastroApp,
   useFilaValidacaoApp,
-} from '../servicos/useClientes';
-import type {
-  CadastroApp,
-  SituacaoCadastroApp,
-} from '../tipos';
-import { PainelAnaliseCadastroApp } from './PainelAnaliseCadastroApp';
+} from "../servicos/useClientes";
+import type { CadastroApp, SituacaoCadastroApp } from "../tipos";
+import { PainelAnaliseCadastroApp } from "./PainelAnaliseCadastroApp";
 
-const ROTULO_ORIGEM_ENTRADA = { app: 'APP', base: 'Base', ficha: 'Novo serviço', closer: 'Closer' } as const;
+const ROTULO_ORIGEM_ENTRADA = {
+  app: "APP",
+  base: "Base",
+  ficha: "Novo serviço",
+  closer: "Closer",
+} as const;
 
-export function AbaValidacaoApp() {
+export function AbaValidacaoApp({ abas }: { abas?: ReactNode }) {
   const { config } = useConfiguracao();
   const { buscaAtual, irPara } = useNavegacao();
 
   const cadastroUrl = useMemo(
-    () => new URLSearchParams(buscaAtual).get('cadastro'),
+    () => new URLSearchParams(buscaAtual).get("cadastro"),
     [buscaAtual],
   );
 
-  const [situacao, definirSituacao] = useState<SituacaoCadastroApp | 'todas'>(
-    'em_analise',
+  const [situacao, definirSituacao] = useState<SituacaoCadastroApp | "todas">(
+    "em_analise",
   );
-  const [regiaoId, definirRegiaoId] = useState('');
-  const [enviadoPor, definirEnviadoPor] = useState('');
+  const [regiaoId, definirRegiaoId] = useState("");
+  const [enviadoPor, definirEnviadoPor] = useState("");
   const [abertoId, definirAbertoId] = useState<string | null>(
     () => cadastroUrl,
   );
@@ -100,109 +102,133 @@ export function AbaValidacaoApp() {
     () =>
       Object.entries(mapaFuncionarios)
         .map(([valor, rotulo]) => ({ valor, rotulo }))
-        .sort((a, b) => a.rotulo.localeCompare(b.rotulo, 'pt-BR')),
+        .sort((a, b) => a.rotulo.localeCompare(b.rotulo, "pt-BR")),
     [mapaFuncionarios],
-  );
-
-  const colunas: ColunaTabela<CadastroApp>[] = useMemo(
-    () => [
-      {
-        id: 'nome',
-        cabecalho: 'Cliente',
-        ordenavel: true,
-        valorOrdenacao: (c) => c.nome,
-        renderizar: (c) => (
-          <div className="flex flex-col min-w-0">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="font-medium text-texto truncate">{c.nome}</span>
-              {c.clienteExistenteId && <Selo tom="info">Atualização</Selo>}
-              {c.origem !== 'app' && <Selo tom="neutro">{ROTULO_ORIGEM_ENTRADA[c.origem]}</Selo>}
-            </div>
-            <span className="text-xs tabular-nums text-texto-suave">
-              {c.cpf}
-            </span>
-          </div>
-        ),
-      },
-      {
-        id: 'versao',
-        cabecalho: 'Versão',
-        renderizar: (c) => (
-          <Selo tom={c.versao > 1 ? 'info' : 'neutro'}>v{c.versao}</Selo>
-        ),
-      },
-      {
-        id: 'regiao',
-        cabecalho: config.escritorio.rotulos.unidade ?? 'Região',
-        renderizar: (c) => (
-          <div className="flex flex-col min-w-0">
-            <span className="text-sm text-texto truncate">
-              {c.regiaoNome || mapaUnidades[c.regiaoId] || c.regiaoId}
-            </span>
-            {c.localidadeNome && (
-              <span className="text-xs text-texto-suave truncate">
-                {c.localidadeNome}
-              </span>
-            )}
-          </div>
-        ),
-      },
-      {
-        id: 'enviadoPor',
-        cabecalho: 'Enviado por',
-        renderizar: (c) => c.enviadoPorNome,
-      },
-      {
-        id: 'recebidoEm',
-        cabecalho: 'Recebido em',
-        ordenavel: true,
-        valorOrdenacao: (c) => c.recebidoEm,
-        renderizar: (c) => (
-          <span className="tabular-nums text-texto-suave whitespace-nowrap">
-            {formatarDataHoraBr(c.recebidoEm)}
-          </span>
-        ),
-      },
-      {
-        id: 'gov',
-        cabecalho: 'Gov.br',
-        renderizar: (c) => {
-          const nivel = ESTILO_NIVEL_GOV[c.govNivel];
-          const sit = ESTILO_SITUACAO_GOV[c.govSituacao];
-          return (
-            <div className="flex flex-col items-start gap-0.5">
-              <Selo tom={nivel.tom}>{nivel.rotulo}</Selo>
-              <span className="text-xs text-texto-suave whitespace-nowrap">
-                {sit.rotulo}
-              </span>
-            </div>
-          );
-        },
-      },
-      {
-        id: 'situacao',
-        cabecalho: 'Situação',
-        renderizar: (c) => {
-          const s =
-            ESTILO_SITUACAO_CADASTRO_APP[c.situacao] ??
-            ESTILO_SITUACAO_CADASTRO_APP.em_analise;
-          return <Selo tom={s.tom}>{s.rotulo}</Selo>;
-        },
-      },
-    ],
-    [config.escritorio.rotulos.unidade, mapaUnidades],
   );
 
   function fecharPainel() {
     definirAbertoId(null);
     if (cadastroUrl) {
-      irPara('/clientes?aba=validacao', { substituir: true });
+      irPara("/clientes?aba=validacao", { substituir: true });
     }
   }
+
+  // tela larga: a fila fica ao lado e o primeiro da fila já abre
+  useEffect(() => {
+    if (abertoId || cadastros.length === 0) return;
+    if (window.matchMedia("(min-width: 1024px)").matches)
+      definirAbertoId(cadastros[0].id);
+  }, [abertoId, cadastros]);
+
+  const ROTULO_FILA: Record<string, string> = {
+    em_analise: "Em análise",
+    devolvido: "Devolvidos",
+    aprovado: "Aprovados",
+    encerrado: "Encerrados",
+    todas: "Todos",
+  };
+  const titulo = (
+    <TituloPainelMarca contagem={carregando ? undefined : cadastros.length}>
+      {ROTULO_FILA[situacao] ?? "Fila"}
+    </TituloPainelMarca>
+  );
+  const acoes = (
+    <Filtros
+          temFiltroAtivo={Boolean(
+            situacao !== "em_analise" || regiaoId || enviadoPor,
+          )}
+          aoLimpar={() => {
+            definirSituacao("em_analise");
+            definirRegiaoId("");
+            definirEnviadoPor("");
+          }}
+          selecoes={[
+            {
+              id: "situacao",
+              rotulo: "Situação",
+              valor: situacao,
+              padrao: "em_analise",
+              aoMudar: (v) =>
+                definirSituacao(
+                  (v || "todas") as SituacaoCadastroApp | "todas",
+                ),
+              opcoes: [
+                { valor: "em_analise", rotulo: "Em análise" },
+                { valor: "devolvido", rotulo: "Devolvidos" },
+                { valor: "aprovado", rotulo: "Aprovados" },
+                { valor: "encerrado", rotulo: "Encerrados" },
+                { valor: "todas", rotulo: "Todas" },
+              ],
+            },
+            {
+              id: "regiao",
+              rotulo: `Todas as ${config.escritorio.rotulos.unidades ?? "regiões"}`,
+              valor: regiaoId,
+              aoMudar: definirRegiaoId,
+              opcoes: config.unidades.map((u) => ({
+                valor: u.id,
+                rotulo: u.nome,
+              })),
+            },
+            {
+              id: "funcionario",
+              rotulo: "Todos os funcionários",
+              valor: enviadoPor,
+              aoMudar: definirEnviadoPor,
+              opcoes: funcionarios,
+            },
+          ]}
+        />
+  );
+
+  const noTopo = filaNoTopo(cadastros.length);
+  const fila = (
+    <ColunaFila ocultarNoCelular={Boolean(abertoId)} emGrade={noTopo}>
+      {carregando && cadastros.length === 0 && (
+        <p className="px-3 py-6 text-center text-sm text-texto-suave">Carregando…</p>
+      )}
+      {erro && (
+        <button
+          type="button"
+          onClick={recarregar}
+          className="w-full rounded-xl px-3 py-6 text-center text-sm text-texto-suave hover:bg-superficie cursor-pointer"
+        >
+          {erro}
+        </button>
+      )}
+      {cadastros.map((c) => {
+        const sit = ESTILO_SITUACAO_CADASTRO_APP[c.situacao] ?? ESTILO_SITUACAO_CADASTRO_APP.em_analise;
+        const apoio = [
+          c.regiaoNome || mapaUnidades[c.regiaoId] || c.regiaoId,
+          tempoDesde(c.recebidoEm),
+          c.versao > 1 ? `v${c.versao}` : "",
+          c.clienteExistenteId ? "Atualização" : "",
+          c.origem !== "app" ? ROTULO_ORIGEM_ENTRADA[c.origem] : "",
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        return (
+          <ItemFila
+            key={c.id}
+            nome={c.nome}
+            apoio={apoio}
+            pilula={sit.rotulo}
+            ativo={c.id === abertoId}
+            aoClicar={() => definirAbertoId(c.id)}
+          />
+        );
+      })}
+    </ColunaFila>
+  );
 
   if (abertoId) {
     return (
       <PainelAnaliseCadastroApp
+        abas={abas}
+        titulo={titulo}
+        acoes={acoes}
+        fila={fila}
+        filaNoTopo={noTopo}
         cadastro={detalheCadastro}
         carregando={carregandoDetalhe}
         erro={erroDetalhe}
@@ -229,65 +255,8 @@ export function AbaValidacaoApp() {
   }
 
   return (
-    <div className="space-y-4">
-      <Filtros
-        temFiltroAtivo={Boolean(
-          situacao !== 'em_analise' || regiaoId || enviadoPor,
-        )}
-        aoLimpar={() => {
-          definirSituacao('em_analise');
-          definirRegiaoId('');
-          definirEnviadoPor('');
-        }}
-        selecoes={[
-          {
-            id: 'situacao',
-            rotulo: 'Situação',
-            valor: situacao,
-            padrao: 'em_analise',
-            aoMudar: (v) =>
-              definirSituacao((v || 'todas') as SituacaoCadastroApp | 'todas'),
-            opcoes: [
-              { valor: 'em_analise', rotulo: 'Em análise' },
-              { valor: 'devolvido', rotulo: 'Devolvidos' },
-              { valor: 'aprovado', rotulo: 'Aprovados' },
-              { valor: 'encerrado', rotulo: 'Encerrados' },
-              { valor: 'todas', rotulo: 'Todas' },
-            ],
-          },
-          {
-            id: 'regiao',
-            rotulo: `Todas as ${config.escritorio.rotulos.unidades ?? 'regiões'}`,
-            valor: regiaoId,
-            aoMudar: definirRegiaoId,
-            opcoes: config.unidades.map((u) => ({
-              valor: u.id,
-              rotulo: u.nome,
-            })),
-          },
-          {
-            id: 'funcionario',
-            rotulo: 'Todos os funcionários',
-            valor: enviadoPor,
-            aoMudar: definirEnviadoPor,
-            opcoes: funcionarios,
-          },
-        ]}
-      />
-
-      <Tabela
-        contagem={false}
-        dados={cadastros}
-        colunas={colunas}
-        obterChave={(c) => c.id}
-        carregando={carregando}
-        erro={erro}
-        aoTentarNovamente={recarregar}
-        aoClicarLinha={(c) => definirAbertoId(c.id)}
-        vazioTitulo="Nenhum cadastro na fila"
-        compacta
-      />
-
-    </div>
+    <PainelMarca abas={abas} titulo={titulo} acoes={acoes} lateral={fila} lateralNoTopo={noTopo}>
+      {!carregando && !erro && cadastros.length === 0 && <DestaqueVazio titulo="Nenhum cadastro na fila" />}
+    </PainelMarca>
   );
 }

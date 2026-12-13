@@ -22,6 +22,9 @@
   --cor-lateral-ativo: var(--cor-primaria-texto);
   --cor-lateral-ativo-texto: var(--cor-primaria);
   --cor-lateral-logo: var(--cor-lateral-texto);
+  /* cartão em destaque sobre a moldura (degradê) */
+  --cor-lateral-destaque: color-mix(in srgb, var(--cor-lateral) 84%, white);
+  --cor-lateral-destaque-fim: color-mix(in srgb, var(--cor-lateral) 70%, white);
   --cor-logo-normal: var(--cor-logo);
 
   --cor-sucesso: var(--verde-600);
@@ -90,6 +93,9 @@
   --cor-lateral-ativo: var(--cor-primaria-texto);
   --cor-lateral-ativo-texto: var(--cor-primaria);
   --cor-lateral-logo: var(--cor-lateral-texto);
+  /* cartão em destaque sobre a moldura (degradê) */
+  --cor-lateral-destaque: color-mix(in srgb, var(--cor-lateral) 84%, white);
+  --cor-lateral-destaque-fim: color-mix(in srgb, var(--cor-lateral) 70%, white);
   --cor-logo-normal: var(--cor-logo);
 
   --cor-sucesso: var(--verde-400);

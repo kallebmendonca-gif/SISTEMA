@@ -82,3 +82,24 @@ export { Selo } from './Selo';
 export type { TomSemantico } from './Selo';
 export { Tabela } from './Tabela';
 export type { ColunaTabela } from './Tabela';
+export {
+  AvatarIniciais,
+  AvisoDestaque,
+  BarraDecisao,
+  BotaoMarcar,
+  CabecalhoDestaque,
+  CaixaItem,
+  CartaoDestaque,
+  ColunaFila,
+  DadoRotulado,
+  DestaqueVazio,
+  GradeCaixas,
+  ItemFila,
+  MarcaSituacao,
+  PainelMarca,
+  Pilula,
+  TituloPainelMarca,
+  LIMITE_FILA_NO_TOPO,
+  filaNoTopo,
+} from './PainelMarca';
+export type { ItemPlacar, PropriedadesCaixaItem, PropriedadesItemFila, PropriedadesPainelMarca } from './PainelMarca';

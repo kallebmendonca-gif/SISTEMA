@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
 import {
+  AvisoDestaque,
+  BarraDecisao,
   Botao,
-  CabecalhoCartao,
-  Cartao,
-  CartaoEditavel,
-  CorpoCartao,
+  CabecalhoDestaque,
+  CaixaItem,
+  CartaoDestaque,
+  DadoRotulado,
   EstadoCarregando,
   EstadoErro,
   EstadoVazio,
-  Gaveta,
-  RodapeCartao,
+  GradeCaixas,
+  Pilula,
   Selecao,
-  Selo,
+  tempoDesde,
   useAviso,
   useGuardaEdicao,
   useModoEdicao,
@@ -42,7 +44,6 @@ interface PropriedadesPainelDetalheExpress {
 }
 
 export interface PropriedadesVisaoDetalheExpress {
-  aberto: boolean;
   resposta: RespostaExpress | null;
   carregando: boolean;
   erro: string | null;
@@ -63,7 +64,6 @@ export interface PropriedadesVisaoDetalheExpress {
 }
 
 export function VisaoDetalheExpress({
-  aberto,
   resposta,
   carregando,
   erro,
@@ -196,306 +196,210 @@ export function VisaoDetalheExpress({
     resposta?.regiaoNome ??
     null;
 
-  // um só fechar: o X do topo da gaveta; a base só tem a ação que vale
+  // a base só tem a ação que vale
   const podeConcluir = Boolean(resposta && reservado && !cadastro);
   const podeAbrirFicha = Boolean(resposta?.situacao === 'concluido' && resposta.clienteId);
-  const rodape = resposta && (podeConcluir || podeAbrirFicha) ? (
-    <>
-      {podeConcluir && (
-        <Botao
-          variante="primaria"
-          icone="arrow-right"
-          onClick={() => {
-            confirmarSaidaSeAlterado(() => {
-              aoFechar();
-              aoConcluirCadastro(resposta.id);
-            });
-          }}
-        >
-          Concluir cadastro
-        </Botao>
-      )}
-      {podeAbrirFicha && (
-        <Botao
-          variante="primaria"
-          icone="arrow-right"
-          onClick={() => {
-            confirmarSaidaSeAlterado(() => {
-              aoFechar();
-              aoAbrirFicha(resposta.clienteId!);
-            });
-          }}
-        >
-          Abrir ficha
-        </Botao>
-      )}
-    </>
-  ) : undefined;
+  const sair = (depois: () => void) => confirmarSaidaSeAlterado(() => depois());
+
+  const voltar = (
+    <Botao variante="secundaria" tamanho="sm" icone="arrow-left" onClick={fecharComGuarda} className="self-start lg:hidden">
+      Voltar à fila
+    </Botao>
+  );
+
+  if (carregando || erro || !resposta) {
+    return (
+      <CartaoDestaque>
+        {voltar}
+        {carregando ? (
+          <EstadoCarregando variante="linhas" quantidade={6} />
+        ) : erro ? (
+          <EstadoErro mensagem={erro} aoTentarNovamente={aoRecarregar} />
+        ) : (
+          <EstadoVazio icone="inbox" titulo="Resposta não encontrada" />
+        )}
+      </CartaoDestaque>
+    );
+  }
+
+  const govValor = govConferidoExibicao
+    ? [govNivelExibicao && ESTILO_NIVEL_GOV[govNivelExibicao].rotulo, govSituacaoExibicao && ESTILO_SITUACAO_GOV[govSituacaoExibicao].rotulo]
+        .filter(Boolean)
+        .join(' · ')
+    : 'A conferir';
 
   return (
-    <Gaveta
-      aberto={aberto}
-      aoFechar={fecharComGuarda}
-      titulo={resposta?.nome ?? 'Resposta do Express'}
-      descricao={resposta?.cpf}
-      rodape={rodape}
-    >
-      {carregando ? (
-        <EstadoCarregando variante="linhas" quantidade={6} />
-      ) : erro ? (
-        <EstadoErro mensagem={erro} aoTentarNovamente={aoRecarregar} />
-      ) : !resposta ? (
-        <EstadoVazio icone="inbox" titulo="Resposta não encontrada" />
-      ) : (
-        <div className="space-y-6 text-sm">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {situacaoInfo && (
-              <Selo tom={situacaoInfo.tom}>{situacaoInfo.rotulo}</Selo>
-            )}
-            {resposta.emCadastroNoApp && (
-              <Selo tom="info">Em cadastro no APP</Selo>
-            )}
-          </div>
+    <CartaoDestaque>
+      {voltar}
 
-          {resposta.situacao === 'sem_reserva' &&
-            resposta.semReserva?.mensagem && (
-              <div
-                role="status"
-                className="rounded-padrao border border-alerta/40 bg-alerta-suave px-3.5 py-2.5 text-sm font-medium text-alerta"
-              >
-                {resposta.semReserva.mensagem}
-              </div>
-            )}
-
-          <dl className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            <DadoDetalhe
-              rotulo="Telefone"
-              valor={resposta.telefone || '—'}
-              tabular
-            />
-            <DadoDetalhe
+      <CabecalhoDestaque
+        rotulo="Express"
+        titulo={resposta.nome}
+        pilulas={
+          <>
+            {situacaoInfo && <Pilula>{situacaoInfo.rotulo}</Pilula>}
+            {cadastro && cadastro.versao > 1 && <Pilula>v{cadastro.versao}</Pilula>}
+            {resposta.emCadastroNoApp && <Pilula suave>Em cadastro no APP</Pilula>}
+          </>
+        }
+        apoio={[resposta.cpf, resposta.telefone].filter(Boolean).join(' · ')}
+        dados={
+          <>
+            <DadoRotulado
               rotulo="Indicado por"
               valor={resposta.indicadoPorNome}
+              detalhe={formatarDataHoraBr(resposta.respondidoEm)}
+              avatar={resposta.indicadoPorNome}
             />
-            <DadoDetalhe
-              rotulo="Respondido em"
-              valor={formatarDataHoraBr(resposta.respondidoEm)}
-              tabular
+            <DadoRotulado
+              rotulo="Gov.br"
+              valor={govValor}
+              detalhe={resposta.temSenha ? 'Senha informada' : undefined}
             />
-            <div>
-              <dt className="text-xs text-texto-suave">Reservado até</dt>
-              <dd
-                className={`mt-0.5 text-sm tabular-nums ${
-                  prestesAVencer ? 'font-medium text-alerta' : 'text-texto'
-                }`}
-              >
-                {resposta.reservaAte
-                  ? formatarDataIsoBr(resposta.reservaAte)
-                  : '—'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-texto-suave">Gov.br</dt>
-              <dd className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                {govConferidoExibicao ? (
-                  <>
-                    {govNivelExibicao && (
-                      <Selo tom={ESTILO_NIVEL_GOV[govNivelExibicao].tom}>
-                        {ESTILO_NIVEL_GOV[govNivelExibicao].rotulo}
-                      </Selo>
-                    )}
-                    {govSituacaoExibicao && (
-                      <Selo tom={ESTILO_SITUACAO_GOV[govSituacaoExibicao].tom}>
-                        {ESTILO_SITUACAO_GOV[govSituacaoExibicao].rotulo}
-                      </Selo>
-                    )}
-                  </>
-                ) : (
-                  <Selo tom="neutro">A conferir</Selo>
-                )}
-              </dd>
-            </div>
-          </dl>
+          </>
+        }
+      />
 
-          {cadastro && (
-            <Cartao>
-              <CabecalhoCartao
-                titulo="Análise"
-                acoes={
-                  cadastro.versao > 1 ? (
-                    <Selo tom="neutro">v{cadastro.versao}</Selo>
-                  ) : undefined
-                }
-              />
-              <CorpoCartao className="space-y-3">
-                <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <DadoDetalhe
-                    rotulo="Enviado em"
-                    valor={formatarDataHoraBr(cadastro.recebidoEm)}
-                    tabular
-                  />
-                  {cadastro.analisadoEm && (
-                    <DadoDetalhe
-                      rotulo="Analisado em"
-                      valor={formatarDataHoraBr(cadastro.analisadoEm)}
-                      tabular
-                    />
-                  )}
-                  {cadastro.analisadoPor && (
-                    <DadoDetalhe
-                      rotulo="Analisado por"
-                      valor={cadastro.analisadoPor}
-                    />
-                  )}
-                </dl>
+      {resposta.situacao === 'sem_reserva' && resposta.semReserva?.mensagem && (
+        <AvisoDestaque>{resposta.semReserva.mensagem}</AvisoDestaque>
+      )}
+      {cadastro?.devolutiva && <AvisoDestaque>{cadastro.devolutiva}</AvisoDestaque>}
+      {resposta.obs && <AvisoDestaque tom="neutro">{resposta.obs}</AvisoDestaque>}
 
-                {cadastro.devolutiva && (
-                  <div
-                    role="status"
-                    className="rounded-padrao border border-alerta/40 bg-alerta-suave px-3 py-2 text-sm"
-                  >
-                    <p className="whitespace-pre-line font-medium text-alerta">
-                      {cadastro.devolutiva}
-                    </p>
-                  </div>
-                )}
-              </CorpoCartao>
-              <RodapeCartao className="justify-end">
-                <Botao
-                  variante="secundaria"
-                  tamanho="sm"
-                  icone="arrow-right"
-                  onClick={() => {
-                    confirmarSaidaSeAlterado(() => {
-                      aoFechar();
-                      aoAbrirCadastro(cadastro.id);
-                    });
-                  }}
-                >
-                  Abrir cadastro
-                </Botao>
-              </RodapeCartao>
-            </Cartao>
-          )}
+      <GradeCaixas>
+        {cadastro && (
+          <CaixaItem
+            titulo="Análise"
+          >
+            <p className="text-xs text-texto-suave tabular-nums">
+              Enviado em {formatarDataHoraBr(cadastro.recebidoEm)}
+              {cadastro.analisadoPor ? ` · ${cadastro.analisadoPor}` : ''}
+              {cadastro.analisadoEm ? ` · ${formatarDataHoraBr(cadastro.analisadoEm)}` : ''}
+            </p>
+          </CaixaItem>
+        )}
 
-          {resposta.obs && (
-            <div>
-              <p className="text-xs text-texto-suave">Observações</p>
-              <p className="mt-1 whitespace-pre-wrap rounded-padrao border border-borda bg-superficie-elevada/40 px-3 py-2 text-sm text-texto">
-                {resposta.obs}
-              </p>
-            </div>
-          )}
-
-          <CartaoEditavel
-            titulo={rotuloRegiao}
-            podeEditar={podeEditarRegiao}
-            editando={edicaoRegiao.editando}
-            outroEmEdicao={edicaoRegiao.outroEmEdicao}
-            mudou={edicaoRegiao.mudou && edicaoRegiao.rascunho.length > 0}
-            salvando={edicaoRegiao.salvando}
-            erroGeral={edicaoRegiao.erroGeral}
-            aoEditar={edicaoRegiao.editar}
-            aoCancelar={edicaoRegiao.cancelar}
-            aoSalvar={lidarSalvarRegiao}
-            leitura={
-              <p className="text-sm text-texto">{nomeRegiaoAtual || '—'}</p>
-            }
-            edicao={
+        <CaixaItem
+          titulo={rotuloRegiao}
+          situacao={<span className="text-sm">{nomeRegiaoAtual || '—'}</span>}
+          acoes={
+            podeEditarRegiao && !edicaoRegiao.editando ? (
+              <Botao variante="fantasma" tamanho="sm" icone="pencil" onClick={edicaoRegiao.editar} disabled={edicaoRegiao.outroEmEdicao}>
+                Editar
+              </Botao>
+            ) : undefined
+          }
+        >
+          {edicaoRegiao.editando && (
+            <div className="space-y-2">
               <Selecao
                 rotulo={rotuloRegiao}
                 valor={edicaoRegiao.rascunho}
                 aoMudar={edicaoRegiao.atualizar}
                 placeholder="Selecionar"
                 disabled={edicaoRegiao.salvando}
-                opcoes={unidades.map((u) => ({
-                  valor: u.id,
-                  rotulo: u.nome,
-                }))}
-                erro={edicaoRegiao.erros.regiao_id || edicaoRegiao.erros.regiaoId}
+                opcoes={unidades.map((u) => ({ valor: u.id, rotulo: u.nome }))}
+                erro={edicaoRegiao.erros.regiao_id || edicaoRegiao.erros.regiaoId || edicaoRegiao.erroGeral || undefined}
               />
-            }
-          />
-
-          {reservado && !cadastro && (
-            <div className="border-t border-borda pt-4 space-y-4">
-              <h3 className="text-sm font-semibold text-texto">
-                Conferir gov.br
-              </h3>
-
-              {resposta.temSenha && (
-                <div className="flex items-center justify-between gap-2 rounded-padrao border border-borda bg-superficie-elevada/50 px-3 py-2">
-                  <span className="font-mono text-sm text-texto truncate">
-                    {senhaVisivel ?? '••••••••••'}
-                  </span>
-                  <div className="flex items-center gap-1 shrink-0">
-                    {senhaVisivel && (
-                      <Botao
-                        variante="fantasma"
-                        tamanho="sm"
-                        icone="copy"
-                        onClick={() =>
-                          void copiarTexto(senhaVisivel, 'Senha copiada')
-                        }
-                      >
-                        Copiar
-                      </Botao>
-                    )}
-                    {!ocultarBotaoRevelar && (
-                      <Botao
-                        variante="secundaria"
-                        tamanho="sm"
-                        icone={senhaVisivel ? 'eye-off' : 'eye'}
-                        carregando={revelandoSenha}
-                        onClick={() => void lidarAlternarSenha()}
-                      >
-                        {senhaVisivel ? 'Ocultar' : 'Revelar senha'}
-                      </Botao>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Selecao
-                  rotulo="Nível"
-                  valor={nivelGov}
-                  aoMudar={(v) => definirNivelGov(v as NivelGov)}
-                  opcoes={OPCOES_NIVEL_GOV.map((o) => ({
-                    valor: o.valor,
-                    rotulo: o.rotulo,
-                  }))}
-                />
-
-                <Selecao
-                  rotulo="Situação"
-                  valor={situacaoGov}
-                  aoMudar={(v) => definirSituacaoGov(v as SituacaoGov)}
-                  opcoes={OPCOES_SITUACAO_GOV.map((o) => ({
-                    valor: o.valor,
-                    rotulo: o.rotulo,
-                  }))}
-                />
-              </div>
-
-              <div className="flex justify-end">
+              <div className="flex justify-end gap-2">
+                <Botao variante="fantasma" tamanho="sm" onClick={edicaoRegiao.cancelar} disabled={edicaoRegiao.salvando}>
+                  Cancelar
+                </Botao>
                 <Botao
-                  variante="secundaria"
+                  variante="primaria"
                   tamanho="sm"
-                  icone="check"
-                  carregando={salvandoGov}
-                  onClick={() => void lidarSalvarConferenciaGov()}
+                  carregando={edicaoRegiao.salvando}
+                  disabled={!edicaoRegiao.mudou || !edicaoRegiao.rascunho}
+                  onClick={() => void lidarSalvarRegiao()}
                 >
-                  Salvar conferência
+                  Salvar
                 </Botao>
               </div>
             </div>
           )}
-        </div>
-      )}
-    </Gaveta>
+        </CaixaItem>
+
+        {reservado && !cadastro && (
+          <CaixaItem titulo="Conferir gov.br" destacada={false}>
+            {resposta.temSenha && (
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-superficie-elevada px-3 py-2">
+                <span className="truncate font-mono text-sm">{senhaVisivel ?? '••••••••••'}</span>
+                <div className="flex shrink-0 items-center gap-1">
+                  {senhaVisivel && (
+                    <Botao variante="fantasma" tamanho="sm" icone="copy" onClick={() => void copiarTexto(senhaVisivel, 'Senha copiada')}>
+                      Copiar
+                    </Botao>
+                  )}
+                  {!ocultarBotaoRevelar && (
+                    <Botao
+                      variante="fantasma"
+                      tamanho="sm"
+                      icone={senhaVisivel ? 'eye-off' : 'eye'}
+                      carregando={revelandoSenha}
+                      onClick={() => void lidarAlternarSenha()}
+                    >
+                      {senhaVisivel ? 'Ocultar' : 'Revelar senha'}
+                    </Botao>
+                  )}
+                </div>
+              </div>
+            )}
+            <div className="grid grid-cols-1 gap-2 @lg:grid-cols-2">
+              <Selecao
+                rotulo="Nível"
+                valor={nivelGov}
+                aoMudar={(v) => definirNivelGov(v as NivelGov)}
+                opcoes={OPCOES_NIVEL_GOV.map((o) => ({ valor: o.valor, rotulo: o.rotulo }))}
+              />
+              <Selecao
+                rotulo="Situação"
+                valor={situacaoGov}
+                aoMudar={(v) => definirSituacaoGov(v as SituacaoGov)}
+                opcoes={OPCOES_SITUACAO_GOV.map((o) => ({ valor: o.valor, rotulo: o.rotulo }))}
+              />
+            </div>
+            <div className="flex justify-end">
+              <Botao variante="secundaria" tamanho="sm" icone="check" carregando={salvandoGov} onClick={() => void lidarSalvarConferenciaGov()}>
+                Salvar conferência
+              </Botao>
+            </div>
+          </CaixaItem>
+        )}
+      </GradeCaixas>
+
+      <BarraDecisao
+        placar={[
+          { rotulo: 'Respondido', valor: tempoDesde(resposta.respondidoEm), detalhe: formatarDataHoraBr(resposta.respondidoEm) },
+          ...(resposta.reservaAte
+            ? [
+                {
+                  rotulo: 'Reservado até',
+                  valor: <span className={prestesAVencer ? 'text-alerta' : undefined}>{formatarDataIsoBr(resposta.reservaAte)}</span>,
+                },
+              ]
+            : []),
+        ]}
+      >
+        {podeConcluir && (
+          <Botao variante="primaria" tamanho="lg" className="px-7 shadow-md" icone="arrow-right" onClick={() => sair(() => aoConcluirCadastro(resposta.id))}>
+            Concluir cadastro
+          </Botao>
+        )}
+        {podeAbrirFicha && (
+          <Botao variante="primaria" tamanho="lg" className="px-7 shadow-md" icone="arrow-right" onClick={() => sair(() => aoAbrirFicha(resposta.clienteId!))}>
+            Abrir ficha
+          </Botao>
+        )}
+        {cadastro && !podeAbrirFicha && (
+          <Botao variante="primaria" tamanho="lg" className="px-7 shadow-md" icone="arrow-right" onClick={() => sair(() => aoAbrirCadastro(cadastro.id))}>
+            Abrir cadastro
+          </Botao>
+        )}
+      </BarraDecisao>
+    </CartaoDestaque>
   );
 }
+
 
 export function PainelDetalheExpress({
   respostaId,
@@ -519,7 +423,6 @@ export function PainelDetalheExpress({
 
   return (
     <VisaoDetalheExpress
-      aberto={respostaId !== null}
       resposta={resposta}
       carregando={carregando}
       erro={erro}
@@ -541,26 +444,5 @@ export function PainelDetalheExpress({
         )
       }
     />
-  );
-}
-
-function DadoDetalhe({
-  rotulo,
-  valor,
-  tabular,
-}: {
-  rotulo: string;
-  valor: string;
-  tabular?: boolean;
-}) {
-  return (
-    <div>
-      <dt className="text-xs text-texto-suave">{rotulo}</dt>
-      <dd
-        className={`mt-0.5 text-sm text-texto ${tabular ? 'tabular-nums' : ''}`}
-      >
-        {valor}
-      </dd>
-    </div>
   );
 }

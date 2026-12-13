@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AreaTexto, Icone, Selo } from '../../../../design-system';
+import { AreaTexto, BotaoMarcar, CaixaItem, GradeCaixas, MarcaSituacao } from '../../../../design-system';
 import type { ItemChecklistApp, MarcacaoChecklist, SituacaoItemValidacao } from '../tipos';
 
 const MOTIVO_MINIMO = 3;
@@ -44,9 +44,6 @@ export function ConferenciaValidacao({
   const erros = { ...errosEnvio, ...errosLocais };
   const [ativo, definirAtivo] = useState<string | null>(null);
 
-  const aprovados = itens.filter((i) => i.situacao === 'aprovado').length;
-  const reprovados = itens.filter((i) => i.situacao === 'reprovado').length;
-
   function marcar(item: ItemChecklistApp, situacao: Exclude<SituacaoItemValidacao, 'pendente'>) {
     const nova: SituacaoItemValidacao = item.situacao === situacao ? 'pendente' : situacao;
     const proximos = itens.map((i) =>
@@ -68,117 +65,60 @@ export function ConferenciaValidacao({
     return <p className="text-sm text-texto-suave">Sem itens de conferência.</p>;
   }
 
+  // uma caixa por item; o reprovado ocupa a linha toda para o motivo
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="tabular-nums text-texto">
-          {aprovados} de {itens.length} aprovados
-        </span>
-        {reprovados > 0 && <Selo tom="perigo">{reprovados} {reprovados === 1 ? 'reprovado' : 'reprovados'}</Selo>}
-      </div>
-      <ul className="divide-y divide-borda rounded-padrao border border-borda">
-        {itens.map((item) => {
-          const temDocs = item.documentos.length > 0;
-          return (
-            <li
-              key={item.id}
-              className={`space-y-2 px-3 py-2.5 ${ativo === item.id ? 'bg-primaria/5' : ''} ${
-                item.situacao === 'reprovado' ? 'bg-perigo-suave/30' : ''
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  disabled={!temDocs || !aoVerDocumentos}
-                  onClick={() => {
+    <GradeCaixas>
+      {itens.map((item) => {
+        const reprovado = item.situacao === 'reprovado';
+        const m = MARCAS[item.situacao];
+        return (
+          <CaixaItem
+            key={item.id}
+            titulo={item.rotulo}
+            destacada={reprovado}
+            selecionada={ativo === item.id}
+            aoAbrir={
+              item.documentos.length > 0 && aoVerDocumentos
+                ? () => {
                     definirAtivo(item.id);
-                    aoVerDocumentos?.(item.documentos);
-                  }}
-                  className={`flex min-w-0 items-center gap-1.5 text-left text-sm ${
-                    temDocs && aoVerDocumentos ? 'cursor-pointer hover:text-primaria' : 'cursor-default'
-                  } ${item.situacao === 'aprovado' ? 'text-texto-suave' : 'text-texto'}`}
-                >
-                  <span className="truncate font-medium">{item.rotulo}</span>
-                  {temDocs && <Icone nome="link" tamanho={13} className="shrink-0 text-texto-suave" />}
-                </button>
-                <div className="flex shrink-0 items-center gap-1">
-                  <BotaoSituacao
-                    rotulo="Aprovar"
-                    icone="check"
-                    ativo={item.situacao === 'aprovado'}
-                    tom="sucesso"
-                    desabilitado={desabilitado}
-                    aoClicar={() => marcar(item, 'aprovado')}
-                  />
-                  <BotaoSituacao
-                    rotulo="Reprovar"
-                    icone="x"
-                    ativo={item.situacao === 'reprovado'}
-                    tom="perigo"
-                    desabilitado={desabilitado}
-                    aoClicar={() => marcar(item, 'reprovado')}
-                  />
-                </div>
+                    aoVerDocumentos(item.documentos);
+                  }
+                : undefined
+            }
+            situacao={<MarcaSituacao tom={m.tom} rotulo={m.rotulo} />}
+            acoes={
+              desabilitado ? undefined : (
+                <>
+                  <BotaoMarcar rotulo="Aprovar" icone="check" tom="sucesso" ativo={item.situacao === 'aprovado'} aoClicar={() => marcar(item, 'aprovado')} />
+                  <BotaoMarcar rotulo="Reprovar" icone="x" tom="perigo" ativo={reprovado} aoClicar={() => marcar(item, 'reprovado')} />
+                </>
+              )
+            }
+          >
+            {reprovado && desabilitado && item.motivo && <p className="text-sm">{item.motivo}</p>}
+            {reprovado && !desabilitado && (
+              <div onBlur={() => aoSairMotivo(item)}>
+                <AreaTexto
+                  id={`motivo-${item.id}`}
+                  rotulo="Motivo"
+                  obrigatorio
+                  linhas={2}
+                  valor={item.motivo ?? ''}
+                  erro={erros[item.id]}
+                  aoMudar={(motivo) => aoMudar(itens.map((i) => (i.id === item.id ? { ...i, motivo } : i)))}
+                />
               </div>
-              {item.situacao === 'reprovado' && (
-                <div onBlur={() => aoSairMotivo(item)}>
-                  <AreaTexto
-                    id={`motivo-${item.id}`}
-                    rotulo="Motivo"
-                    obrigatorio
-                    linhas={2}
-                    valor={item.motivo ?? ''}
-                    disabled={desabilitado}
-                    erro={erros[item.id]}
-                    aoMudar={(motivo) => aoMudar(itens.map((i) => (i.id === item.id ? { ...i, motivo } : i)))}
-                  />
-                </div>
-              )}
-              {item.situacao !== 'reprovado' && erros[item.id] && (
-                <p className="text-xs text-perigo">{erros[item.id]}</p>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+            )}
+            {!reprovado && erros[item.id] && <p className="text-xs text-perigo">{erros[item.id]}</p>}
+          </CaixaItem>
+        );
+      })}
+    </GradeCaixas>
   );
 }
 
-function BotaoSituacao({
-  rotulo,
-  icone,
-  ativo,
-  tom,
-  desabilitado,
-  aoClicar,
-}: {
-  rotulo: string;
-  icone: string;
-  ativo: boolean;
-  tom: 'sucesso' | 'perigo';
-  desabilitado?: boolean;
-  aoClicar: () => void;
-}) {
-  const cores = ativo
-    ? tom === 'sucesso'
-      ? 'border-sucesso bg-sucesso text-white'
-      : 'border-perigo bg-perigo text-white'
-    : tom === 'sucesso'
-      ? 'border-borda text-texto-suave hover:border-sucesso hover:text-sucesso'
-      : 'border-borda text-texto-suave hover:border-perigo hover:text-perigo';
-  return (
-    <button
-      type="button"
-      title={rotulo}
-      aria-label={rotulo}
-      aria-pressed={ativo}
-      disabled={desabilitado}
-      onClick={aoClicar}
-      className={`inline-flex h-7 items-center gap-1 rounded-padrao border px-2 text-xs font-medium transition-colors disabled:opacity-50 ${cores}`}
-    >
-      <Icone nome={icone} tamanho={13} />
-      <span className="hidden sm:inline">{rotulo}</span>
-    </button>
-  );
-}
+const MARCAS: Record<SituacaoItemValidacao, { rotulo: string; tom: 'sucesso' | 'perigo' | 'pendente' }> = {
+  aprovado: { rotulo: 'Aprovado', tom: 'sucesso' },
+  reprovado: { rotulo: 'Reprovado', tom: 'perigo' },
+  pendente: { rotulo: 'Pendente', tom: 'pendente' },
+};

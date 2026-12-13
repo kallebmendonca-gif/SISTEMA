@@ -15,7 +15,6 @@ function renderizarExpress(resposta: RespostaExpress): string {
         ProvedorModoEdicao,
         null,
         createElement(VisaoDetalheExpress, {
-          aberto: true,
           resposta,
           carregando: false,
           erro: null,
@@ -85,8 +84,7 @@ describe('PainelDetalheExpress — análise do cadastro do APP', () => {
     assert.match(html, /ANA VALIDADORA/);
     assert.match(html, /Faltou assinatura no contrato/);
     assert.match(html, />Abrir cadastro</);
-    assert.match(html, />Ouro</);
-    assert.match(html, />Aprovada</);
+    assert.match(html, />Ouro · Aprovada</);
     assert.equal(/>A conferir</.test(html), false);
     assert.equal(/Conferir gov\.br/.test(html), false);
     assert.equal(/>Concluir cadastro</.test(html), false);

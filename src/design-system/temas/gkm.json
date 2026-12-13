@@ -96,7 +96,9 @@
       "--serie-8": "var(--vermelho-500)",
       "--serie-neutra": "var(--gkm-neutro-300)",
       "--cor-logo": "var(--gkm-vinho-700)",
-      "--cor-lateral-logo": "var(--gkm-dourado-300)"
+      "--cor-lateral-logo": "var(--gkm-dourado-300)",
+      "--cor-lateral-destaque": "hsl(359 56% 39%)",
+      "--cor-lateral-destaque-fim": "hsl(359 48% 50%)"
     },
     "escuro": {
       "--cor-fundo": "var(--gkm-neutro-950)",
@@ -126,7 +128,9 @@
       "--cor-lateral-texto": "var(--gkm-neutro-50)",
       "--cor-lateral-ativo": "var(--gkm-dourado-400)",
       "--cor-lateral-ativo-texto": "var(--gkm-neutro-950)",
-      "--cor-lateral-logo": "var(--gkm-dourado-400)"
+      "--cor-lateral-logo": "var(--gkm-dourado-400)",
+      "--cor-lateral-destaque": "var(--gkm-vinho-800)",
+      "--cor-lateral-destaque-fim": "hsl(359 52% 32%)"
     }
   }
 }

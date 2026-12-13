@@ -35,6 +35,23 @@ import type {
   EstadoVinculoVisual,
   ValorEndereco,
 } from './index';
+import {
+  AvisoDestaque,
+  BarraDecisao,
+  BotaoMarcar,
+  CabecalhoDestaque,
+  CaixaItem,
+  CartaoDestaque,
+  ColunaFila,
+  DadoRotulado,
+  GradeCaixas,
+  ItemFila,
+  MarcaSituacao,
+  PainelMarca,
+  Pilula,
+  TituloPainelMarca,
+  filaNoTopo,
+} from './index';
 import { useConfiguracao } from '../nucleo/configuracao';
 
 interface LinhaDemo {
@@ -565,6 +582,9 @@ export default function TelaCatalogoDesignSystem() {
         </Cartao>
       </div>
 
+      {/* Painel da marca: fila e item aberto (Validação, Express) */}
+      <DemoPainelMarca />
+
       {/* Modal, Gaveta e Avisos */}
       <Cartao>
         <CabecalhoCartao
@@ -678,6 +698,111 @@ export default function TelaCatalogoDesignSystem() {
           e conferência de documentos.
         </p>
       </Gaveta>
+    </div>
+  );
+}
+
+const FILA_DEMO = [
+  { id: '1', nome: 'MARIA DAS GRAÇAS LIMA', apoio: 'Bragança · 2 h', pilula: 'Em análise' },
+  { id: '2', nome: 'JOÃO PEDRO SANTOS', apoio: 'Augusto Corrêa · 1 dia · v2', pilula: 'Em análise' },
+  { id: '3', nome: 'ANA CLÁUDIA FERREIRA', apoio: 'Viseu · 3 dias', pilula: 'Devolvido' },
+];
+
+function DemoPainelMarca() {
+  const [ativo, definirAtivo] = useState('1');
+  const [aba, definirAba] = useState('formulario');
+  const [marcas, definirMarcas] = useState<Record<string, 'aprovado' | 'reprovado' | 'pendente'>>({
+    doc: 'aprovado',
+    video: 'pendente',
+    contrato: 'reprovado',
+  });
+  const item = FILA_DEMO.find((f) => f.id === ativo) ?? FILA_DEMO[0];
+  const caixas = [
+    { id: 'doc', rotulo: 'Documento de identificação' },
+    { id: 'video', rotulo: 'Vídeo' },
+    { id: 'contrato', rotulo: 'Contrato' },
+  ];
+  const aprovados = Object.values(marcas).filter((m) => m === 'aprovado').length;
+  const reprovados = Object.values(marcas).filter((m) => m === 'reprovado').length;
+  function marcar(id: string, m: 'aprovado' | 'reprovado') {
+    definirMarcas((a) => ({ ...a, [id]: a[id] === m ? 'pendente' : m }));
+  }
+
+  return (
+    <div className="@container">
+      <PainelMarca
+        abas={
+          <Abas
+            ativa={aba}
+            aoSelecionar={definirAba}
+            itens={[
+              { id: 'formulario', rotulo: 'Formulário', icone: 'file-text', contador: 3 },
+              { id: 'express', rotulo: 'Express', icone: 'link', contador: 1 },
+            ]}
+          />
+        }
+        titulo={<TituloPainelMarca contagem={FILA_DEMO.length}>Em análise</TituloPainelMarca>}
+        acoes={<Botao variante="secundaria" tamanho="sm" icone="filter">Filtros</Botao>}
+        lateral={
+          <ColunaFila emGrade={filaNoTopo(FILA_DEMO.length)}>
+            {FILA_DEMO.map((f) => (
+              <ItemFila key={f.id} nome={f.nome} apoio={f.apoio} pilula={f.pilula} ativo={f.id === ativo} aoClicar={() => definirAtivo(f.id)} />
+            ))}
+          </ColunaFila>
+        }
+        lateralNoTopo={filaNoTopo(FILA_DEMO.length)}
+      >
+        <CartaoDestaque>
+          <CabecalhoDestaque
+            rotulo="Cadastro"
+            titulo={item.nome}
+            pilulas={<Pilula>{item.pilula}</Pilula>}
+            apoio="000.000.000-00 · Bragança"
+            dados={
+              <>
+                <DadoRotulado rotulo="Enviado por" valor="Kalleb Mendonça" detalhe="13/12/2026 17:23" avatar="Kalleb Mendonça" />
+                <DadoRotulado rotulo="Gov.br" valor="Ouro · Aprovada" detalhe="Senha informada" />
+              </>
+            }
+          />
+          <AvisoDestaque>Reenviar o vídeo com áudio</AvisoDestaque>
+          <GradeCaixas>
+            {caixas.map((c) => {
+              const m = marcas[c.id];
+              return (
+                <CaixaItem
+                  key={c.id}
+                  titulo={c.rotulo}
+                  aoAbrir={() => undefined}
+                  destacada={m === 'reprovado'}
+                  situacao={
+                    <MarcaSituacao
+                      tom={m === 'aprovado' ? 'sucesso' : m === 'reprovado' ? 'perigo' : 'pendente'}
+                      rotulo={m === 'aprovado' ? 'Aprovado' : m === 'reprovado' ? 'Reprovado' : 'Pendente'}
+                    />
+                  }
+                  acoes={
+                    <>
+                      <BotaoMarcar rotulo="Aprovar" icone="check" tom="sucesso" ativo={m === 'aprovado'} aoClicar={() => marcar(c.id, 'aprovado')} />
+                      <BotaoMarcar rotulo="Reprovar" icone="x" tom="perigo" ativo={m === 'reprovado'} aoClicar={() => marcar(c.id, 'reprovado')} />
+                    </>
+                  }
+                />
+              );
+            })}
+          </GradeCaixas>
+          <BarraDecisao
+            placar={[
+              { rotulo: 'Aprovados', valor: `${aprovados}/${caixas.length}` },
+              ...(reprovados ? [{ rotulo: 'Reprovados', valor: reprovados }] : []),
+            ]}
+          >
+            <Botao variante="primaria" tamanho="lg" className="px-7 shadow-md" icone={reprovados ? 'rotate-ccw' : 'check'}>
+              {reprovados ? 'Devolver' : 'Aprovar'}
+            </Botao>
+          </BarraDecisao>
+        </CartaoDestaque>
+      </PainelMarca>
     </div>
   );
 }
