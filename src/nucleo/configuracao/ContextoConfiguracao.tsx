@@ -130,7 +130,16 @@ function montarConfiguracaoDeApi(
   const SETORES = ['defeso', 'previdenciario', 'judicial', 'recursos'];
   const opcoes = (v: unknown) =>
     Array.isArray(v)
-      ? v.filter((o): o is { id: string; rotulo: string } => typeof o?.id === 'string' && typeof o?.rotulo === 'string')
+      ? v
+          .filter(
+            (o): o is { id: string; rotulo: string; ativo?: boolean } =>
+              typeof o?.id === 'string' && typeof o?.rotulo === 'string',
+          )
+          .map((o) => ({
+            id: o.id,
+            rotulo: o.rotulo,
+            ativo: o.ativo !== false,
+          }))
       : [];
 
   const escritorioId = escritorio?.id ?? temaBase.id;

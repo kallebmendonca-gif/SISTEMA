@@ -139,3 +139,174 @@ export const ETAPA_PEDE: Record<SituacaoDefeso, Array<'requerimento' | 'notifica
   deferido: ['requerimento', 'deferimento'],
   indeferido: ['requerimento', 'motivo'],
 };
+
+/** nomes que podem mudar depois — centralizados aqui */
+export const ID_ABA_TRATAR = 'tratar';
+export const ROTULO_ABA_TRATAR = 'A tratar';
+export const ID_ABA_PESQBRASIL = 'pesqbrasil';
+export const ROTULO_ABA_PESQBRASIL = 'Pesqbrasil';
+
+export type SetorTratamentoDefeso = 'sucesso_cliente' | 'judicial';
+
+export const ROTULO_SETOR_TRATAMENTO: Record<SetorTratamentoDefeso, string> = {
+  sucesso_cliente: 'Sucesso do Cliente',
+  judicial: 'Judicial',
+};
+
+export const TOM_SETOR_TRATAMENTO: Record<SetorTratamentoDefeso, TomSemantico> = {
+  sucesso_cliente: 'info',
+  judicial: 'alerta',
+};
+
+export const SITUACOES_RGP_TRATAMENTO: SituacaoRgp[] = [
+  'rascunho',
+  'sem_registro',
+  'suspenso',
+  'cancelado',
+];
+
+export const ACOES_HISTORICO_TRATAMENTO = ['editar_rgp', 'encaminhar'] as const;
+export const LIMITE_OBSERVACAO_RGP = 500;
+export const DIAS_ALERTA_TRATAMENTO = 30;
+
+export function ehSetorTratamento(v: unknown): v is SetorTratamentoDefeso {
+  return v === 'sucesso_cliente' || v === 'judicial';
+}
+
+export function rotuloSetorTratamento(setor: string | null | undefined): string | null {
+  if (!setor) return null;
+  if (ehSetorTratamento(setor)) return ROTULO_SETOR_TRATAMENTO[setor];
+  return setor;
+}
+
+export function tomSetorTratamento(setor: string | null | undefined): TomSemantico {
+  if (ehSetorTratamento(setor)) return TOM_SETOR_TRATAMENTO[setor];
+  return 'neutro';
+}
+
+/** dias corridos entre uma data ISO (AAAA-MM-DD ou timestamp) e hoje */
+export function calcularDiasDesde(dataIso: string | null | undefined, hoje = new Date()): number | null {
+  if (!dataIso) return null;
+  const trecho = dataIso.slice(0, 10);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trecho);
+  if (!m) return null;
+  const inicio = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const atual = Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+  const diff = Math.floor((atual - inicio) / 86_400_000);
+  return Math.max(0, diff);
+}
+
+export function formatarDiasTratamento(dias: number): string {
+  return dias === 1 ? '1 dia' : `${dias} dias`;
+}
+
+export function ordenarTratamentoMaisAntigo<T extends { desde: string }>(itens: T[]): T[] {
+  return [...itens].sort((a, b) => a.desde.localeCompare(b.desde));
+}
+
+export interface FormularioRgpTratamento {
+  rgp: DadosRgp;
+  numero: string;
+  observacao: string;
+}
+
+export function validarFormularioRgpTratamento(dados: FormularioRgpTratamento): Record<string, string> {
+  const erros = faltasRgp(dados.rgp);
+  if (dados.observacao.trim().length > LIMITE_OBSERVACAO_RGP) {
+    erros.observacao = `Máximo de ${LIMITE_OBSERVACAO_RGP} caracteres.`;
+  }
+  return erros;
+}
+
+export function montarCorpoSalvarRgp(dados: FormularioRgpTratamento): {
+  situacao: SituacaoRgp | '';
+  tipo: TipoRgp | null;
+  data: string | null;
+  numero: string | null;
+  observacao: string | null;
+} {
+  const pede = rgpPedeTipoEData(dados.rgp.situacao);
+  return {
+    situacao: dados.rgp.situacao,
+    tipo: pede && dados.rgp.tipo ? dados.rgp.tipo : null,
+    data: pede && dados.rgp.data ? dados.rgp.data : null,
+    numero: dados.numero.trim() || null,
+    observacao: dados.observacao.trim() || null,
+  };
+}
+
+export function normalizarErrosSalvarRgp(campos: Record<string, string> | undefined): Record<string, string> {
+  if (!campos) return {};
+  const mapa: Record<string, string> = {};
+  for (const [k, v] of Object.entries(campos)) {
+    if (k === 'situacao') mapa['rgp.situacao'] = v;
+    else if (k === 'tipo') mapa['rgp.tipo'] = v;
+    else if (k === 'data') mapa['rgp.data'] = v;
+    else mapa[k] = v;
+  }
+  return mapa;
+}
+
+const ROTULO_CAMPO_TRATAMENTO: Record<string, string> = {
+  rgp_situacao: 'Situação do RGP',
+  situacao: 'Situação do RGP',
+  rgp_tipo: 'Tipo',
+  tipo: 'Tipo',
+  rgp_data: 'Data',
+  data: 'Data',
+  rgp_numero: 'Número do RGP',
+  numero: 'Número do RGP',
+  observacao: 'Observação',
+  setor: 'Setor',
+};
+
+function formatarDataIsoSimples(v: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v);
+  if (!m) return v;
+  return `${m[3]}/${m[2]}/${m[1]}`;
+}
+
+function valorLegivelTratamento(campo: string, v: unknown): string {
+  if (v === null || v === undefined || v === '') return '—';
+  const s = String(v);
+  if ((campo === 'rgp_situacao' || campo === 'situacao') && s in ROTULO_SITUACAO_RGP) {
+    return ROTULO_SITUACAO_RGP[s as SituacaoRgp];
+  }
+  if ((campo === 'rgp_tipo' || campo === 'tipo') && s in ROTULO_TIPO_RGP) {
+    return ROTULO_TIPO_RGP[s as TipoRgp];
+  }
+  if (campo === 'setor') {
+    return rotuloSetorTratamento(s) ?? s;
+  }
+  if (campo === 'rgp_data' || campo === 'data' || campo.endsWith('_em')) {
+    return formatarDataIsoSimples(s);
+  }
+  return s;
+}
+
+export function filtrarHistoricoTratamento<T extends { acao: string }>(historico: T[]): T[] {
+  return historico.filter((ev) => (ACOES_HISTORICO_TRATAMENTO as readonly string[]).includes(ev.acao));
+}
+
+export function descreverEventoTratamento(ev: {
+  acao: string;
+  dados: Record<string, { de: unknown; para: unknown }> | null;
+}): { titulo: string; descricao?: string } {
+  const titulo =
+    ev.acao === 'editar_rgp'
+      ? 'RGP alterado'
+      : ev.acao === 'encaminhar'
+        ? 'Encaminhado'
+        : ev.acao;
+  const descricao = ev.dados
+    ? Object.entries(ev.dados)
+        .filter(([, d]) => d && typeof d === 'object' && 'para' in d)
+        .map(
+          ([k, d]) =>
+            `${ROTULO_CAMPO_TRATAMENTO[k] ?? k}: ${valorLegivelTratamento(k, d.de)} → ${valorLegivelTratamento(k, d.para)}`,
+        )
+        .join('\n')
+    : undefined;
+  return { titulo, descricao: descricao || undefined };
+}
+

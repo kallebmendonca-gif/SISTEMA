@@ -61,7 +61,6 @@ export interface PortariaDefeso {
 export interface OpcaoConfig {
   id: string;
   rotulo: string;
-  /** falso: não se escolhe mais, mas o que já usa continua com o rótulo */
   ativo?: boolean;
 }
 

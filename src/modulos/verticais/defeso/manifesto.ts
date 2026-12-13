@@ -8,6 +8,7 @@ import type {
 const TelaDefeso = lazy(() => import('./telas/TelaDefeso'));
 const TelaConfiguracaoDefeso = lazy(() => import('./telas/TelaConfiguracaoDefeso'));
 const TelaRequerimentoDefeso = lazy(() => import('./telas/TelaRequerimentoDefeso'));
+const TelaTratarDefeso = lazy(() => import('./telas/TelaTratarDefeso'));
 
 export function gerarMenuDefeso(config: ConfigEscritorio): ItemMenu[] {
   const nomeModulo = config.escritorio.rotulos.defeso ?? 'Defeso';
@@ -69,6 +70,11 @@ export const manifestoDefeso: ManifestoModulo = {
       caminho: '/defeso/configuracao',
       permissao: 'defeso:config:editar',
       componente: TelaConfiguracaoDefeso,
+    },
+    {
+      caminho: '/defeso/:ciclo/tratar/:servicoId',
+      permissao: 'defeso:cliente:ver',
+      componente: TelaTratarDefeso,
     },
     {
       caminho: '/defeso/:ciclo/:servicoId',

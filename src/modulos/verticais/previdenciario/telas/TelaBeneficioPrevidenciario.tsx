@@ -19,6 +19,7 @@ import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao, useParametrosRota } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import { formatarDataHoraBr, formatarDataIsoBr } from '../../../gerais/clientes/servicos/codigosClientes';
+import { BotaoRecursoServico } from '../../../gerais/recursos/componentes/BotaoRecursoServico';
 import {
   etapaDe,
   ORDEM_SITUACOES_PREV,
@@ -136,13 +137,29 @@ export default function TelaBeneficioPrevidenciario() {
         titulo={ben.nome}
         trilha={['Início', rotuloModulo, ben.nome]}
         acoes={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Botao variante="secundaria" icone="arrow-left" onClick={voltar}>
               Voltar
             </Botao>
             <Botao variante="secundaria" icone="user" onClick={() => irPara(`/clientes/${ben.clienteId}`)}>
               Ficha
             </Botao>
+            <BotaoRecursoServico
+              modulo="previdenciario"
+              servicoId={ben.id}
+              situacao={ben.situacao}
+              situacaoElegivel="exigencia"
+              recursoId={ben.recursoId}
+              podeEditarServico={ben.podeEditar}
+              contexto={{
+                clienteId: ben.clienteId,
+                nome: ben.nome,
+                cpf: ben.cpf,
+                regiao: ben.regiaoNome ? { id: ben.regiaoId || ben.regiaoNome, nome: ben.regiaoNome } : null,
+                localidade: ben.localidadeNome,
+                tituloOrigem: beneficio?.rotulo ?? ben.titulo,
+              }}
+            />
           </div>
         }
       />
@@ -201,7 +218,7 @@ export default function TelaBeneficioPrevidenciario() {
             <div className="grid grid-cols-1 gap-4 border-t border-borda pt-4 sm:grid-cols-2">
               <Selecao
                 rotulo="Situação"
-                disabled={!editar}
+                disabled={!editar || ben.etapaTravada}
                 valor={etapa.situacao}
                 aoMudar={(v) => mudar({ situacao: v as SituacaoPrev }, ['situacao'])}
                 opcoes={ORDEM_SITUACOES_PREV.map((s) => ({ valor: s, rotulo: SITUACOES_PREV[s].rotulo }))}

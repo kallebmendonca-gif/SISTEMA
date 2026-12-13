@@ -5,6 +5,7 @@ import type { ItemAba } from '../componentes';
 export interface PropriedadesModeloFicha {
   titulo: string;
   subtitulo?: string;
+  trilha?: string[];
   metadados?: string[];
   selos?: ReactNode;
   acoes?: ReactNode;
@@ -21,6 +22,7 @@ export interface PropriedadesModeloFicha {
 export function ModeloFicha({
   titulo,
   subtitulo,
+  trilha,
   metadados,
   selos,
   acoes,
@@ -32,16 +34,31 @@ export function ModeloFicha({
   return (
     <div className="space-y-6">
       <div className="rounded-lg border border-borda bg-superficie p-6">
-        {aoVoltar && (
-          <div className="mb-4">
-            <Botao
-              variante="fantasma"
-              tamanho="sm"
-              icone="arrow-left"
-              onClick={aoVoltar}
-            >
-              {rotuloVoltar}
-            </Botao>
+        {(aoVoltar || (trilha && trilha.length > 0)) && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            {aoVoltar && (
+              <Botao
+                variante="fantasma"
+                tamanho="sm"
+                icone="arrow-left"
+                onClick={aoVoltar}
+              >
+                {rotuloVoltar}
+              </Botao>
+            )}
+            {trilha && trilha.length > 0 && (
+              <nav
+                aria-label="Navegação estrutural"
+                className="flex flex-wrap items-center gap-1.5 text-xs text-texto-suave"
+              >
+                {trilha.map((etapa, indice) => (
+                  <span key={`${etapa}-${indice}`} className="inline-flex items-center gap-1.5">
+                    {indice > 0 && <span aria-hidden="true">/</span>}
+                    <span>{etapa}</span>
+                  </span>
+                ))}
+              </nav>
+            )}
           </div>
         )}
 

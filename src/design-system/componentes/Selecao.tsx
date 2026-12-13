@@ -6,6 +6,7 @@ import { Icone } from './Icone';
 export interface OpcaoSelecao {
   valor: string;
   rotulo: string;
+  grupo?: string;
   desabilitada?: boolean;
 }
 
@@ -35,6 +36,22 @@ export function Selecao({
 }: PropriedadesSelecao) {
   const idGerado = useId();
   const idCampo = id ?? idGerado;
+  const temGrupos = opcoes.some((o) => Boolean(o.grupo));
+
+  const gruposOrdenados: Array<{ nome: string; itens: OpcaoSelecao[] }> = [];
+  if (temGrupos) {
+    const mapa = new Map<string, OpcaoSelecao[]>();
+    for (const opcao of opcoes) {
+      const chave = opcao.grupo ?? '';
+      const lista = mapa.get(chave);
+      if (lista) lista.push(opcao);
+      else {
+        const nova = [opcao];
+        mapa.set(chave, nova);
+        gruposOrdenados.push({ nome: chave, itens: nova });
+      }
+    }
+  }
 
   return (
     <div className={juntarClasses('flex flex-col gap-1.5', className)}>
@@ -69,15 +86,41 @@ export function Selecao({
           {...resto}
         >
           {placeholder && <option value="">{placeholder}</option>}
-          {opcoes.map((opcao) => (
-            <option
-              key={opcao.valor}
-              value={opcao.valor}
-              disabled={opcao.desabilitada}
-            >
-              {opcao.rotulo}
-            </option>
-          ))}
+          {temGrupos
+            ? gruposOrdenados.map((g) =>
+                g.nome ? (
+                  <optgroup key={g.nome} label={g.nome}>
+                    {g.itens.map((opcao) => (
+                      <option
+                        key={opcao.valor}
+                        value={opcao.valor}
+                        disabled={opcao.desabilitada}
+                      >
+                        {opcao.rotulo}
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : (
+                  g.itens.map((opcao) => (
+                    <option
+                      key={opcao.valor}
+                      value={opcao.valor}
+                      disabled={opcao.desabilitada}
+                    >
+                      {opcao.rotulo}
+                    </option>
+                  ))
+                ),
+              )
+            : opcoes.map((opcao) => (
+                <option
+                  key={opcao.valor}
+                  value={opcao.valor}
+                  disabled={opcao.desabilitada}
+                >
+                  {opcao.rotulo}
+                </option>
+              ))}
         </select>
         <span className="pointer-events-none absolute right-2.5 text-texto-suave">
           <Icone nome="chevron-down" tamanho={15} />
