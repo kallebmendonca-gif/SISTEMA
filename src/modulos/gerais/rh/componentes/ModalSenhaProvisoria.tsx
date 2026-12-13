@@ -56,11 +56,6 @@ export function ModalSenhaProvisoria({
       aoFechar={aoFechar}
       titulo="Senha provisória"
       tamanho="md"
-      rodape={
-        <Botao variante="primaria" onClick={aoFechar}>
-          Fechar
-        </Botao>
-      }
     >
       {dados && (
         <div className="space-y-4">

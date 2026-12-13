@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { juntarClasses } from '../utilitarios/classes';
+import { Botao } from './Botao';
+import { NoTopo } from './NoTopo';
 
 export interface PropriedadesCabecalhoPagina {
   titulo: string;
@@ -9,47 +11,68 @@ export interface PropriedadesCabecalhoPagina {
   className?: string;
 }
 
-export function CabecalhoPagina({
-  titulo,
-  descricao,
-  trilha,
-  acoes,
-  className,
-}: PropriedadesCabecalhoPagina) {
-  return (
-    <div
-      className={juntarClasses(
-        'flex flex-wrap sm:flex-nowrap items-start justify-between gap-4',
-        className,
-      )}
-    >
-      <div className="flex-1 min-w-0">
-        {trilha && trilha.length > 0 && (
-          <nav
-            aria-label="Navegação estrutural"
-            className="mb-1 flex items-center gap-1.5 text-xs text-texto-suave"
-          >
-            {trilha.map((etapa, indice) => (
-              <span key={`${etapa}-${indice}`} className="inline-flex items-center gap-1.5">
-                {indice > 0 && <span aria-hidden="true">/</span>}
-                <span>{etapa}</span>
-              </span>
-            ))}
-          </nav>
-        )}
-        <h1 className="font-titulo text-2xl font-semibold tracking-tight text-texto">
-          {titulo}
-        </h1>
-        {descricao && (
-          <p className="mt-1 text-sm text-texto-suave">{descricao}</p>
-        )}
-      </div>
+// a logo já leva ao início: "Início" não se repete na trilha
+const semInicio = (trilha?: string[]) => (trilha ?? []).filter((e) => e !== 'Início');
 
-      {acoes && (
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {acoes}
-        </div>
+export interface PropriedadesTrilhaTopo {
+  trilha?: string[];
+  // o último nível; vira o título da página quando `comoTitulo`
+  titulo?: string;
+  comoTitulo?: boolean;
+  aoVoltar?: () => void;
+  rotuloVoltar?: string;
+}
+
+// Trilha e título na barra superior: "Canal Closer / Produtos"
+export function TrilhaTopo({ trilha, titulo, comoTitulo = true, aoVoltar, rotuloVoltar = 'Voltar' }: PropriedadesTrilhaTopo) {
+  // nada repetido: some da trilha o que o título já diz
+  const noTitulo = (e: string) => !!titulo && titulo.toLocaleLowerCase('pt-BR').includes(e.toLocaleLowerCase('pt-BR'));
+  const pais = semInicio(trilha).filter((e) => !noTitulo(e));
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      {aoVoltar && (
+        <Botao variante="fantasma" tamanho="sm" apenasIcone icone="arrow-left" aria-label={rotuloVoltar} title={rotuloVoltar} onClick={aoVoltar} />
       )}
+      <nav aria-label="Navegação estrutural" className="flex min-w-0 items-center gap-2 text-sm">
+        {pais.map((etapa, indice) => (
+          <span key={`${etapa}-${indice}`} className="inline-flex shrink-0 items-center gap-2 text-texto-suave">
+            <span>{etapa}</span>
+            <span aria-hidden="true" className="text-borda-forte">/</span>
+          </span>
+        ))}
+        {titulo &&
+          (comoTitulo ? (
+            <h1 className="truncate font-titulo text-lg font-semibold tracking-tight text-texto">{titulo}</h1>
+          ) : (
+            <span className="truncate font-medium text-texto">{titulo}</span>
+          ))}
+      </nav>
     </div>
+  );
+}
+
+export function CabecalhoPagina({ titulo, descricao, trilha, acoes, className }: PropriedadesCabecalhoPagina) {
+  return (
+    <>
+      <NoTopo
+        lugar="titulo"
+        semTopo={
+          <div className={juntarClasses('flex flex-wrap sm:flex-nowrap items-start justify-between gap-4', className)}>
+            <div className="flex-1 min-w-0">
+              <h1 className="font-titulo text-2xl font-semibold tracking-tight text-texto">{titulo}</h1>
+              {descricao && <p className="mt-1 text-sm text-texto-suave">{descricao}</p>}
+            </div>
+            {acoes && <div className="flex flex-wrap items-center gap-2 shrink-0">{acoes}</div>}
+          </div>
+        }
+      >
+        <TrilhaTopo trilha={trilha} titulo={titulo} />
+      </NoTopo>
+      {acoes && (
+        <NoTopo lugar="acoes">
+          <div className="flex items-center gap-2">{acoes}</div>
+        </NoTopo>
+      )}
+    </>
   );
 }

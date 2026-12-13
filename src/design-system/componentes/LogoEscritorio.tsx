@@ -3,9 +3,23 @@ import type { LogoTema } from '../temas';
 export interface PropriedadesLogoEscritorio {
   logo: LogoTema;
   className?: string;
+  completo?: boolean;
 }
 
-export function LogoEscritorio({ logo, className }: PropriedadesLogoEscritorio) {
+export function LogoEscritorio({ logo, className, completo = false }: PropriedadesLogoEscritorio) {
+  const urlMascara = completo ? logo.urlCompleto ?? logo.url : logo.url;
+  if (logo.tipo === 'mascara' && urlMascara) {
+    const mascara = `url("${urlMascara}") center / contain no-repeat`;
+    return (
+      <span
+        role="img"
+        aria-label={logo.alt}
+        className={className ?? 'h-8 w-8 shrink-0'}
+        style={{ display: 'inline-block', background: 'var(--cor-logo)', mask: mascara, WebkitMask: mascara }}
+      />
+    );
+  }
+
   if (logo.tipo === 'url' && logo.url) {
     return (
       <img

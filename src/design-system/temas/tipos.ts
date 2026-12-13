@@ -7,8 +7,11 @@ export interface ElementoSvgLogo {
 }
 
 export interface LogoTema {
-  tipo: 'svg' | 'url';
+  // mascara: imagem com fundo transparente pintada pela cor --cor-logo do tema (vale nos modos claro e escuro)
+  tipo: 'svg' | 'url' | 'mascara';
   url?: string;
+  // a marca inteira (emblema e nome), para a entrada; mesma regra de pintura do tipo
+  urlCompleto?: string;
   alt: string;
   viewBox?: string;
   elementos?: ElementoSvgLogo[];

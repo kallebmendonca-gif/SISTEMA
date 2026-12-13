@@ -23,6 +23,10 @@
   --color-primaria-hover: var(--cor-primaria-hover);
   --color-primaria-suave: var(--cor-primaria-suave);
   --color-primaria-texto: var(--cor-primaria-texto);
+  --color-lateral: var(--cor-lateral);
+  --color-lateral-texto: var(--cor-lateral-texto);
+  --color-lateral-ativo: var(--cor-lateral-ativo);
+  --color-lateral-ativo-texto: var(--cor-lateral-ativo-texto);
 
   --color-marca: var(--cor-marca);
   --color-marca-suave: var(--cor-marca-suave);

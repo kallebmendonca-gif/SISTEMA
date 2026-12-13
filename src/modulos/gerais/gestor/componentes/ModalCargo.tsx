@@ -270,11 +270,7 @@ export function ModalCargo({
         titulo={titulo}
         tamanho="lg"
         rodape={
-          bloqueado ? (
-            <Botao variante="secundaria" onClick={aoFechar}>
-              Fechar
-            </Botao>
-          ) : (
+          bloqueado ? undefined : (
             <>
               <Botao
                 variante="secundaria"

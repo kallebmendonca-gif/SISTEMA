@@ -672,11 +672,6 @@ export default function TelaCatalogoDesignSystem() {
         aoFechar={() => definirGavetaAberta(false)}
         titulo="Detalhes rápidos"
         descricao="Gaveta lateral para visualização sem perder o contexto da lista."
-        rodape={
-          <Botao variante="secundaria" onClick={() => definirGavetaAberta(false)}>
-            Fechar
-          </Botao>
-        }
       >
         <p className="text-sm text-texto-suave">
           Ideal para fichas resumidas de clientes, histórico de encaminhamentos

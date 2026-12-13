@@ -15,6 +15,12 @@
 
   --cor-marca: var(--dourado-500);
   --cor-marca-suave: var(--dourado-50);
+  --cor-logo: var(--cor-primaria);
+  /* menu lateral: por padrão, a cor primária; o tema pode dar outra */
+  --cor-lateral: var(--cor-primaria);
+  --cor-lateral-texto: var(--cor-primaria-texto);
+  --cor-lateral-ativo: var(--cor-primaria-texto);
+  --cor-lateral-ativo-texto: var(--cor-primaria);
 
   --cor-sucesso: var(--verde-600);
   --cor-sucesso-suave: var(--verde-50);
@@ -75,6 +81,12 @@
 
   --cor-marca: var(--dourado-300);
   --cor-marca-suave: var(--dourado-900);
+  --cor-logo: var(--cor-primaria);
+  /* menu lateral: por padrão, a cor primária; o tema pode dar outra */
+  --cor-lateral: var(--cor-primaria);
+  --cor-lateral-texto: var(--cor-primaria-texto);
+  --cor-lateral-ativo: var(--cor-primaria-texto);
+  --cor-lateral-ativo-texto: var(--cor-primaria);
 
   --cor-sucesso: var(--verde-400);
   --cor-sucesso-suave: var(--verde-900);

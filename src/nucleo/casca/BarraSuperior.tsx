@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Botao, Campo, Icone, LogoEscritorio, juntarClasses } from '../../design-system';
+import { Botao, Campo, ID_TOPO_ACOES, ID_TOPO_TITULO, Icone, LogoEscritorio, juntarClasses } from '../../design-system';
 import { useBuscaClientes } from '../../modulos/gerais/clientes/servicos/useClientes';
 import { useAcessos, usePermissao } from '../acessos';
 import { useConfiguracao } from '../configuracao';
@@ -84,9 +84,12 @@ export function BarraSuperior({ aoAbrirMenuMobile, menuRecolhido }: Propriedades
           </button>
         </div>
 
-        <div className="flex min-w-0 flex-1 items-center gap-3">
+        {/* a página põe aqui a trilha e o título (CabecalhoPagina) */}
+        <div id={ID_TOPO_TITULO} className="flex min-w-0 shrink items-center md:pl-1 lg:pl-5" />
+
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-3">
           {podeVerClientes && (
-            <div ref={containerBuscaRef} className="relative w-full">
+            <div ref={containerBuscaRef} className="relative w-full max-w-md">
               <Campo
                 tipo="busca"
                 valor={termoBusca}
@@ -148,6 +151,9 @@ export function BarraSuperior({ aoAbrirMenuMobile, menuRecolhido }: Propriedades
             </div>
           )}
         </div>
+
+        {/* e aqui as ações da página */}
+        <div id={ID_TOPO_ACOES} className="flex shrink-0 items-center gap-2 empty:hidden" />
 
         <Botao
           variante="fantasma"

@@ -39,7 +39,7 @@ export function NavegacaoLateral({
 
   function renderizarConteudo(compacto: boolean) {
     return (
-      <div className="flex h-full flex-col bg-primaria text-primaria-texto">
+      <div className="flex h-full flex-col bg-lateral text-lateral-texto">
         <nav
           aria-label="Navegação principal"
           className={juntarClasses('flex-1 space-y-5 overflow-y-auto py-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', compacto ? 'px-2' : 'px-4')}
@@ -57,9 +57,9 @@ export function NavegacaoLateral({
           {grupos.map((grupo) => (
             <div key={grupo.id} className="space-y-1">
               {compacto ? (
-                <div className="mx-3 my-2 border-t border-primaria-texto/20" />
+                <div className="mx-3 my-2 border-t border-lateral-texto/20" />
               ) : (
-                <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-primaria-texto/60">
+                <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-lateral-texto/60">
                   {grupo.rotulo}
                 </p>
               )}
@@ -88,7 +88,7 @@ export function NavegacaoLateral({
             onClick={aoAlternarRecolhida}
             aria-label={compacto ? 'Expandir menu' : 'Recolher menu'}
             title={compacto ? 'Expandir menu' : 'Recolher menu'}
-            className="inline-flex h-9 items-center gap-2 rounded-full px-3 text-sm text-primaria-texto/70 transition-colors hover:bg-primaria-texto/10 hover:text-primaria-texto cursor-pointer"
+            className="inline-flex h-9 items-center gap-2 rounded-full px-3 text-sm text-lateral-texto/70 transition-colors hover:bg-lateral-texto/10 hover:text-lateral-texto cursor-pointer"
           >
             <Icone nome={compacto ? 'panel-open' : 'panel-close'} tamanho={17} />
             {!compacto && <span>Recolher</span>}
@@ -142,8 +142,8 @@ function BotaoItemMenu({
         'flex w-full items-center rounded-full text-sm font-medium transition-colors duration-150 cursor-pointer',
         compacto ? 'h-10 justify-center px-0' : 'gap-3 px-3 py-2.5',
         ativo
-          ? 'bg-primaria-texto text-primaria shadow-sm'
-          : 'text-primaria-texto/80 hover:bg-primaria-texto/10 hover:text-primaria-texto',
+          ? 'bg-lateral-ativo text-lateral-ativo-texto shadow-sm'
+          : 'text-lateral-texto/80 hover:bg-lateral-texto/10 hover:text-lateral-texto',
       )}
     >
       <Icone nome={icone} tamanho={18} className="shrink-0" />

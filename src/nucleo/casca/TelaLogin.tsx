@@ -84,6 +84,9 @@ export function TelaLogin() {
 
       <main className="flex flex-1 items-center justify-center p-6">
         <div className="w-full max-w-sm">
+          {tema.logo.urlCompleto && (
+            <LogoEscritorio logo={tema.logo} completo className="mx-auto mb-8 block h-24 w-full" />
+          )}
           <Cartao>
             <CabecalhoCartao titulo="Entrar" />
             <CorpoCartao>

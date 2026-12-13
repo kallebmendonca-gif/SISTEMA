@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Abas, Botao } from '../componentes';
+import { Abas, Botao, NoTopo, TrilhaTopo } from '../componentes';
 import type { ItemAba } from '../componentes';
 
 export interface PropriedadesModeloFicha {
@@ -33,35 +33,20 @@ export function ModeloFicha({
 }: PropriedadesModeloFicha) {
   return (
     <div className="space-y-6">
+      {/* trilha e Voltar na barra superior; o cartão fica só com quem é */}
+      <NoTopo
+        lugar="titulo"
+        semTopo={
+          aoVoltar && (
+            <Botao variante="fantasma" tamanho="sm" icone="arrow-left" onClick={aoVoltar}>
+              {rotuloVoltar}
+            </Botao>
+          )
+        }
+      >
+        <TrilhaTopo trilha={trilha} titulo={titulo} comoTitulo={false} aoVoltar={aoVoltar} rotuloVoltar={rotuloVoltar} />
+      </NoTopo>
       <div className="rounded-lg border border-borda bg-superficie p-6">
-        {(aoVoltar || (trilha && trilha.length > 0)) && (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            {aoVoltar && (
-              <Botao
-                variante="fantasma"
-                tamanho="sm"
-                icone="arrow-left"
-                onClick={aoVoltar}
-              >
-                {rotuloVoltar}
-              </Botao>
-            )}
-            {trilha && trilha.length > 0 && (
-              <nav
-                aria-label="Navegação estrutural"
-                className="flex flex-wrap items-center gap-1.5 text-xs text-texto-suave"
-              >
-                {trilha.map((etapa, indice) => (
-                  <span key={`${etapa}-${indice}`} className="inline-flex items-center gap-1.5">
-                    {indice > 0 && <span aria-hidden="true">/</span>}
-                    <span>{etapa}</span>
-                  </span>
-                ))}
-              </nav>
-            )}
-          </div>
-        )}
-
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2.5">

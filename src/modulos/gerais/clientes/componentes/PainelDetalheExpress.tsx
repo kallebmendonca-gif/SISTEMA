@@ -196,12 +196,12 @@ export function VisaoDetalheExpress({
     resposta?.regiaoNome ??
     null;
 
-  const rodape = resposta ? (
+  // um só fechar: o X do topo da gaveta; a base só tem a ação que vale
+  const podeConcluir = Boolean(resposta && reservado && !cadastro);
+  const podeAbrirFicha = Boolean(resposta?.situacao === 'concluido' && resposta.clienteId);
+  const rodape = resposta && (podeConcluir || podeAbrirFicha) ? (
     <>
-      <Botao variante="secundaria" onClick={fecharComGuarda}>
-        Fechar
-      </Botao>
-      {reservado && !cadastro && (
+      {podeConcluir && (
         <Botao
           variante="primaria"
           icone="arrow-right"
@@ -215,7 +215,7 @@ export function VisaoDetalheExpress({
           Concluir cadastro
         </Botao>
       )}
-      {resposta.situacao === 'concluido' && resposta.clienteId && (
+      {podeAbrirFicha && (
         <Botao
           variante="primaria"
           icone="arrow-right"
