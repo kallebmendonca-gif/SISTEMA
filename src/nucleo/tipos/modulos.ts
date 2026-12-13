@@ -1,8 +1,12 @@
-import type { ComponentType, LazyExoticComponent } from 'react';
+import type { ComponentType, LazyExoticComponent, ReactNode } from 'react';
 import type { DefinicaoPermissao } from './acessos';
 import type { ConfigEscritorio } from './escritorio';
 
 export type SecaoMenu = string;
+
+export interface PropriedadesContador {
+  exibir?: (total: number) => ReactNode;
+}
 
 export interface ItemMenu {
   id: string;
@@ -22,7 +26,8 @@ export interface SubitemMenu {
   caminho: string;
   permissao?: string;
   // um número ao lado do rótulo (ex.: cadastros aguardando validação)
-  Contador?: ComponentType;
+  // pendências da seção: no menu, o número ao lado; no Início, um cartão (exibir recebe o total)
+  Contador?: ComponentType<PropriedadesContador>;
 }
 
 export interface DefinicaoRota {

@@ -10,6 +10,7 @@ const TelaDefeso = lazy(() => import('./telas/TelaDefeso'));
 const TelaConfiguracaoDefeso = lazy(() => import('./telas/TelaConfiguracaoDefeso'));
 const TelaRequerimentoDefeso = lazy(() => import('./telas/TelaRequerimentoDefeso'));
 const TelaTratarDefeso = lazy(() => import('./telas/TelaTratarDefeso'));
+const CartaoInicioDefeso = lazy(() => import('./componentes/CartaoInicioDefeso'));
 
 // seções do Defeso no menu lateral; `base` é o ciclo (ou /defeso, que abre o último escolhido)
 function secoesDefeso(base: string) {
@@ -61,6 +62,7 @@ export const manifestoDefeso: ManifestoModulo = {
   descricao: 'Gestão de Seguro-Defeso por ciclos configuráveis.',
   icone: 'waves',
   dependeDe: ['clientes', 'rh'],
+  cartoesInicio: [{ id: 'defeso-ciclo', moduloId: 'defeso', permissao: 'defeso:cliente:ver', componente: CartaoInicioDefeso }],
   permissoes: [
     { chave: 'defeso:cliente:ver', rotulo: 'Consultar clientes e ciclos do Defeso' },
     { chave: 'defeso:cliente:criar', rotulo: 'Lançar novo cliente no ciclo' },
