@@ -192,7 +192,9 @@ export default function TelaBeneficioPrevidenciario() {
               </div>
               <div className="col-span-2 sm:col-span-3">
                 <dt className="text-xs text-texto-suave">Provas</dt>
-                <dd className="mt-0.5 whitespace-pre-line text-texto">{ben.provas || '—'}</dd>
+                <dd className="mt-1 flex flex-wrap gap-1.5 text-texto">
+                  {ben.provas.length ? ben.provas.map((p) => <Selo key={p} tom="neutro">{p}</Selo>) : '—'}
+                </dd>
               </div>
             </dl>
 

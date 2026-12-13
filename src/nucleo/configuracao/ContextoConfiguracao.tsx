@@ -199,6 +199,7 @@ function montarConfiguracaoDeApi(
     previdenciario: {
       beneficios: opcoes(prevBruto?.beneficios),
       categorias: opcoes(prevBruto?.categorias),
+      provas: opcoes(prevBruto?.provas),
     },
     cobranca: {
       prazoHoras: numeroPositivo(cobrancaBruto?.prazoHoras, 48),

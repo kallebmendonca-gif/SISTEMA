@@ -58,7 +58,7 @@ export interface BeneficioPrev {
   vencido: boolean;
   beneficio: string;
   categoria: string;
-  provas: string;
+  provas: string[];
   /** AAAA-MM-DDTHH:MM, horário de Brasília */
   requerimentoEm: string | null;
   protocolo: string | null;
@@ -127,7 +127,7 @@ function mapear(d: Record<string, unknown>): BeneficioPrev {
     vencido: d.vencido === true,
     beneficio: texto(d.beneficio),
     categoria: texto(d.categoria),
-    provas: texto(d.provas),
+    provas: Array.isArray(d.provas) ? d.provas.map(String) : d.provas ? [String(d.provas)] : [],
     requerimentoEm: textoOuNulo(d.requerimento_em),
     protocolo: textoOuNulo(d.protocolo),
     exigencia: textoOuNulo(d.exigencia),

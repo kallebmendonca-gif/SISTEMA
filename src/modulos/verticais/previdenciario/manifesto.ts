@@ -14,6 +14,7 @@ export const manifestoPrevidenciario: ManifestoModulo = {
   permissoes: [
     { chave: 'previdenciario:beneficio:ver', rotulo: 'Consultar benefícios previdenciários' },
     { chave: 'previdenciario:beneficio:editar', rotulo: 'Atualizar requerimento, exigências e decisão no INSS' },
+    { chave: 'previdenciario:config:editar', rotulo: 'Configurar benefícios, categorias e provas do Previdenciário' },
   ],
   rotas: [
     {

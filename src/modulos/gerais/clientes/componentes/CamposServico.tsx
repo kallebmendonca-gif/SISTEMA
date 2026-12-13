@@ -1,4 +1,4 @@
-import { AreaTexto, Selecao } from '../../../../design-system';
+import { Selecao } from '../../../../design-system';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useModulos } from '../../../../nucleo/modulos/pontos-extensao';
 import { CamposRgp } from '../../../verticais/defeso/componentes/CamposRgp';
@@ -12,6 +12,7 @@ import {
 } from '../../../verticais/defeso/servicos/codigosDefeso';
 import type { PortariaDefeso } from '../../../../nucleo/tipos';
 import type { NovoServicoCliente } from '../tipos';
+import { SeletorProvas } from './SeletorProvas';
 
 export type Setor = 'defeso' | 'previdenciario';
 
@@ -24,7 +25,7 @@ export interface DadosServico {
   rgp: DadosRgp;
   beneficio: string;
   categoria: string;
-  provas: string;
+  provas: string[];
 }
 
 export const SERVICO_VAZIO: DadosServico = {
@@ -35,7 +36,7 @@ export const SERVICO_VAZIO: DadosServico = {
   rgp: RGP_VAZIO,
   beneficio: '',
   categoria: '',
-  provas: '',
+  provas: [],
 };
 
 /** setores que o escritório usa (módulos ativos) */
@@ -55,7 +56,7 @@ export function faltasServico(d: DadosServico, portarias: PortariaDefeso[]): Rec
   else if (d.setor === 'previdenciario') {
     if (!d.beneficio) f.beneficio = 'Escolha o benefício.';
     if (!d.categoria) f.categoria = 'Escolha a categoria.';
-    else if (d.provas.trim().length < 3) f.provas = 'Informe as provas.';
+    else if (!d.provas.length) f.provas = 'Marque as provas.';
   } else {
     const portaria = portarias.find((p) => p.id === d.portaria);
     if (!d.tipoCliente) f.tipo_cliente = 'Escolha a classificação.';
@@ -78,7 +79,7 @@ export function corpoServico(d: DadosServico): NovoServicoCliente {
         primeiro_recebimento: d.primeiroRecebimento,
         rgp: corpoRgp(d.rgp),
       }
-    : { modulo: 'previdenciario', beneficio: d.beneficio, categoria: d.categoria, provas: d.provas.trim() };
+    : { modulo: 'previdenciario', beneficio: d.beneficio, categoria: d.categoria, provas: d.provas };
 }
 
 export interface PropriedadesCamposServico {
@@ -187,7 +188,7 @@ export function CamposServico({ valor: d, aoMudar, erros, aoLimparErros, desabil
             disabled={desabilitado}
             valor={d.beneficio}
             aoMudar={(v) => mudar({ beneficio: v }, ['beneficio'])}
-            opcoes={config.previdenciario.beneficios.map((b) => ({ valor: b.id, rotulo: b.rotulo }))}
+            opcoes={config.previdenciario.beneficios.filter((b) => b.ativo !== false).map((b) => ({ valor: b.id, rotulo: b.rotulo }))}
             erro={erros.beneficio}
           />
           <Selecao
@@ -197,17 +198,14 @@ export function CamposServico({ valor: d, aoMudar, erros, aoLimparErros, desabil
             disabled={desabilitado}
             valor={d.categoria}
             aoMudar={(v) => mudar({ categoria: v }, ['categoria'])}
-            opcoes={config.previdenciario.categorias.map((c) => ({ valor: c.id, rotulo: c.rotulo }))}
+            opcoes={config.previdenciario.categorias.filter((c) => c.ativo !== false).map((c) => ({ valor: c.id, rotulo: c.rotulo }))}
             erro={erros.categoria}
           />
           {d.categoria && (
-            <AreaTexto
-              rotulo="Provas"
+            <SeletorProvas
               obrigatorio
-              caixa="livre"
-              linhas={3}
-              maxCaracteres={1000}
-              disabled={desabilitado}
+              desabilitado={desabilitado}
+              opcoes={config.previdenciario.provas.filter((p) => p.ativo !== false).map((p) => p.rotulo)}
               valor={d.provas}
               aoMudar={(v) => mudar({ provas: v }, ['provas'])}
               erro={erros.provas}
@@ -224,7 +222,7 @@ export function servicoParaDados(s: NovoServicoCliente | null | undefined, setor
   if (!s) return { ...SERVICO_VAZIO, setor: setorPadrao };
   if (s.modulo === 'judicial' || s.modulo === 'recursos') return { ...SERVICO_VAZIO, setor: setorPadrao };
   if (s.modulo === 'previdenciario') {
-    return { ...SERVICO_VAZIO, setor: 'previdenciario', beneficio: s.beneficio, categoria: s.categoria, provas: s.provas };
+    return { ...SERVICO_VAZIO, setor: 'previdenciario', beneficio: s.beneficio, categoria: s.categoria, provas: Array.isArray(s.provas) ? s.provas : [s.provas].filter(Boolean) };
   }
   const tipo = s.rgp?.tipo;
   return {

@@ -380,7 +380,7 @@ export type RgpServico = { situacao: string; tipo?: string; data?: string };
 
 export type NovoServicoCliente =
   | { modulo: 'defeso'; tipo_cliente: 'metade' | 'manutencao'; portaria: string; primeiro_recebimento: string; rgp: RgpServico }
-  | { modulo: 'previdenciario'; beneficio: string; categoria: string; provas: string }
+  | { modulo: 'previdenciario'; beneficio: string; categoria: string; provas: string[] }
   /** vendido pelo closer: o setor recebe e define o resto */
   | { modulo: 'judicial' }
   | { modulo: 'recursos' };
