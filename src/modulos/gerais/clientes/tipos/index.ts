@@ -219,6 +219,18 @@ export interface MotivoSemReservaExpress {
   mensagem: string;
 }
 
+export interface CadastroExpressResumo {
+  id: string;
+  situacao: SituacaoCadastroApp;
+  versao: number;
+  devolutiva: string | null;
+  recebidoEm: string;
+  analisadoEm: string | null;
+  analisadoPor: string | null;
+  govSituacao: SituacaoGov | null;
+  govNivel: NivelGov | null;
+}
+
 export interface RespostaExpress {
   id: string;
   nome: string;
@@ -238,6 +250,7 @@ export interface RespostaExpress {
   govSituacao?: SituacaoGov | null;
   govConferido: boolean;
   clienteId?: string | null;
+  cadastro?: CadastroExpressResumo | null;
 }
 
 export interface ContagemExpressRespostas {

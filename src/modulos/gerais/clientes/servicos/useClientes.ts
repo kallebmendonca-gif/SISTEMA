@@ -775,29 +775,36 @@ export function useDetalheCadastroApp(cadastroId: string | null) {
   const [carregando, definirCarregando] = useState(false);
   const [erro, definirErro] = useState<string | null>(null);
 
-  const carregar = useCallback(async () => {
-    if (!cadastroId) {
-      definirCadastro(null);
-      definirCarregando(false);
+  const carregar = useCallback(
+    async (opcoes?: { silencioso?: boolean }) => {
+      if (!cadastroId) {
+        definirCadastro(null);
+        definirCarregando(false);
+        definirErro(null);
+        return;
+      }
+      if (!opcoes?.silencioso) {
+        definirCarregando(true);
+      }
       definirErro(null);
-      return;
-    }
-    definirCarregando(true);
-    definirErro(null);
-    try {
-      const detalhe = await servicoClientes.obterCadastroApp(
-        escritorioId,
-        cadastroId,
-      );
-      definirCadastro(detalhe);
-    } catch (e) {
-      definirErro(
-        e instanceof Error ? e.message : 'Erro ao carregar cadastro do APP',
-      );
-    } finally {
-      definirCarregando(false);
-    }
-  }, [escritorioId, cadastroId]);
+      try {
+        const detalhe = await servicoClientes.obterCadastroApp(
+          escritorioId,
+          cadastroId,
+        );
+        definirCadastro(detalhe);
+      } catch (e) {
+        definirErro(
+          e instanceof Error ? e.message : 'Erro ao carregar cadastro do APP',
+        );
+      } finally {
+        if (!opcoes?.silencioso) {
+          definirCarregando(false);
+        }
+      }
+    },
+    [escritorioId, cadastroId],
+  );
 
   useEffect(() => {
     void carregar();
@@ -807,7 +814,8 @@ export function useDetalheCadastroApp(cadastroId: string | null) {
     cadastro,
     carregando,
     erro,
-    recarregar: carregar,
+    recarregar: () => carregar(),
+    recarregarSilencioso: () => carregar({ silencioso: true }),
   };
 }
 

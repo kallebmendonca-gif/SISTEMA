@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
 import {
   Botao,
+  CabecalhoCartao,
+  Cartao,
   CartaoEditavel,
+  CorpoCartao,
   EstadoCarregando,
   EstadoErro,
   EstadoVazio,
   Gaveta,
+  RodapeCartao,
   Selecao,
   Selo,
   useAviso,
@@ -18,6 +22,7 @@ import { useNavegacao } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
   ESTILO_NIVEL_GOV,
+  ESTILO_SITUACAO_CADASTRO_APP,
   ESTILO_SITUACAO_EXPRESS,
   ESTILO_SITUACAO_GOV,
   OPCOES_NIVEL_GOV,
@@ -27,7 +32,7 @@ import {
   reservaPrestesAVencer,
 } from '../servicos/codigosClientes';
 import { useDetalheExpressResposta } from '../servicos/useClientes';
-import type { NivelGov, SituacaoGov } from '../tipos';
+import type { NivelGov, RespostaExpress, SituacaoGov } from '../tipos';
 
 const TEMPO_OCULTAR_SENHA_MS = 30_000;
 
@@ -36,28 +41,46 @@ interface PropriedadesPainelDetalheExpress {
   aoFechar: () => void;
 }
 
-export function PainelDetalheExpress({
-  respostaId,
+export interface PropriedadesVisaoDetalheExpress {
+  aberto: boolean;
+  resposta: RespostaExpress | null;
+  carregando: boolean;
+  erro: string | null;
+  rotuloRegiao: string;
+  unidades: Array<{ id: string; nome: string }>;
+  podeEditarRegiao: boolean;
+  aoFechar: () => void;
+  aoRecarregar: () => void;
+  aoAtualizarRegiao: (regiaoId: string) => Promise<unknown>;
+  aoRevelarSenha: () => Promise<string>;
+  aoSalvarConferenciaGov: (payload: {
+    nivel: NivelGov;
+    situacao: SituacaoGov;
+  }) => Promise<unknown>;
+  aoConcluirCadastro: (expressId: string) => void;
+  aoAbrirFicha: (clienteId: string) => void;
+  aoAbrirCadastro: (cadastroId: string) => void;
+}
+
+export function VisaoDetalheExpress({
+  aberto,
+  resposta,
+  carregando,
+  erro,
+  rotuloRegiao,
+  unidades,
+  podeEditarRegiao,
   aoFechar,
-}: PropriedadesPainelDetalheExpress) {
-  const { config } = useConfiguracao();
-  const { irPara } = useNavegacao();
+  aoRecarregar,
+  aoAtualizarRegiao,
+  aoRevelarSenha,
+  aoSalvarConferenciaGov,
+  aoConcluirCadastro,
+  aoAbrirFicha,
+  aoAbrirCadastro,
+}: PropriedadesVisaoDetalheExpress) {
   const { notificar } = useAviso();
   const { confirmarSaidaSeAlterado } = useGuardaEdicao();
-  const podeEditarCliente = usePermissao('clientes:cliente:editar');
-  const podeCriarCliente = usePermissao('clientes:cliente:criar');
-  const podeEditarRegiao = podeEditarCliente || podeCriarCliente;
-
-  const {
-    resposta,
-    carregando,
-    erro,
-    recarregar,
-    atualizarRegiao,
-    revelarSenha,
-    salvarConferenciaGov,
-  } = useDetalheExpressResposta(respostaId);
-
   const edicaoRegiao = useModoEdicao(resposta?.regiaoId ?? '');
 
   const [senhaVisivel, definirSenhaVisivel] = useState<string | null>(null);
@@ -72,7 +95,7 @@ export function PainelDetalheExpress({
   useEffect(() => {
     definirSenhaVisivel(null);
     definirOcultarBotaoRevelar(false);
-  }, [respostaId]);
+  }, [resposta?.id]);
 
   useEffect(() => {
     if (!resposta) return;
@@ -104,7 +127,7 @@ export function PainelDetalheExpress({
   async function lidarSalvarRegiao() {
     if (!resposta || !edicaoRegiao.rascunho) return;
     await edicaoRegiao.executarSalvamento(async (regiaoId) => {
-      await atualizarRegiao(regiaoId);
+      await aoAtualizarRegiao(regiaoId);
       notificar({ tom: 'sucesso', titulo: 'Região atualizada' });
       return regiaoId;
     });
@@ -117,7 +140,7 @@ export function PainelDetalheExpress({
     }
     definirRevelandoSenha(true);
     try {
-      const senha = await revelarSenha();
+      const senha = await aoRevelarSenha();
       definirSenhaVisivel(senha);
     } catch (e) {
       if (e instanceof ErroApi && e.status === 403) {
@@ -137,7 +160,7 @@ export function PainelDetalheExpress({
     if (!resposta) return;
     definirSalvandoGov(true);
     try {
-      await salvarConferenciaGov({ nivel: nivelGov, situacao: situacaoGov });
+      await aoSalvarConferenciaGov({ nivel: nivelGov, situacao: situacaoGov });
       notificar({ tom: 'sucesso', titulo: 'Conferência salva' });
     } catch (e) {
       notificar({
@@ -149,32 +172,43 @@ export function PainelDetalheExpress({
     }
   }
 
+  const cadastro = resposta?.cadastro ?? null;
+  const situacaoCadastroInfo = cadastro
+    ? (ESTILO_SITUACAO_CADASTRO_APP[cadastro.situacao] ??
+      ESTILO_SITUACAO_CADASTRO_APP.em_analise)
+    : null;
   const situacaoInfo = resposta
-    ? ESTILO_SITUACAO_EXPRESS[resposta.situacao]
+    ? (situacaoCadastroInfo ?? ESTILO_SITUACAO_EXPRESS[resposta.situacao])
     : null;
   const reservado = resposta?.situacao === 'reservado';
   const prestesAVencer =
     reservado && reservaPrestesAVencer(resposta?.reservaAte);
 
-  const rotuloRegiao = config.escritorio.rotulos.unidade ?? 'Região';
+  const govNivelExibicao = resposta?.govNivel ?? cadastro?.govNivel ?? null;
+  const govSituacaoExibicao =
+    resposta?.govSituacao ?? cadastro?.govSituacao ?? null;
+  const govConferidoExibicao = Boolean(
+    resposta?.govConferido || govNivelExibicao || govSituacaoExibicao,
+  );
+
   const nomeRegiaoAtual =
-    config.unidades.find((u) => u.id === resposta?.regiaoId)?.nome ?? null;
+    unidades.find((u) => u.id === resposta?.regiaoId)?.nome ??
+    resposta?.regiaoNome ??
+    null;
 
   const rodape = resposta ? (
     <>
       <Botao variante="secundaria" onClick={fecharComGuarda}>
         Fechar
       </Botao>
-      {reservado && (
+      {reservado && !cadastro && (
         <Botao
           variante="primaria"
           icone="arrow-right"
           onClick={() => {
             confirmarSaidaSeAlterado(() => {
               aoFechar();
-              irPara(
-                `/clientes/novo?express=${encodeURIComponent(resposta.id)}`,
-              );
+              aoConcluirCadastro(resposta.id);
             });
           }}
         >
@@ -188,7 +222,7 @@ export function PainelDetalheExpress({
           onClick={() => {
             confirmarSaidaSeAlterado(() => {
               aoFechar();
-              irPara(`/clientes/${resposta.clienteId}`);
+              aoAbrirFicha(resposta.clienteId!);
             });
           }}
         >
@@ -200,7 +234,7 @@ export function PainelDetalheExpress({
 
   return (
     <Gaveta
-      aberto={respostaId !== null}
+      aberto={aberto}
       aoFechar={fecharComGuarda}
       titulo={resposta?.nome ?? 'Resposta do Express'}
       descricao={resposta?.cpf}
@@ -209,7 +243,7 @@ export function PainelDetalheExpress({
       {carregando ? (
         <EstadoCarregando variante="linhas" quantidade={6} />
       ) : erro ? (
-        <EstadoErro mensagem={erro} aoTentarNovamente={recarregar} />
+        <EstadoErro mensagem={erro} aoTentarNovamente={aoRecarregar} />
       ) : !resposta ? (
         <EstadoVazio icone="inbox" titulo="Resposta não encontrada" />
       ) : (
@@ -234,7 +268,6 @@ export function PainelDetalheExpress({
             )}
 
           <dl className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            <DadoDetalhe rotulo="CPF" valor={resposta.cpf} tabular />
             <DadoDetalhe
               rotulo="Telefone"
               valor={resposta.telefone || '—'}
@@ -264,16 +297,16 @@ export function PainelDetalheExpress({
             <div>
               <dt className="text-xs text-texto-suave">Gov.br</dt>
               <dd className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                {resposta.govConferido ? (
+                {govConferidoExibicao ? (
                   <>
-                    {resposta.govNivel && (
-                      <Selo tom={ESTILO_NIVEL_GOV[resposta.govNivel].tom}>
-                        {ESTILO_NIVEL_GOV[resposta.govNivel].rotulo}
+                    {govNivelExibicao && (
+                      <Selo tom={ESTILO_NIVEL_GOV[govNivelExibicao].tom}>
+                        {ESTILO_NIVEL_GOV[govNivelExibicao].rotulo}
                       </Selo>
                     )}
-                    {resposta.govSituacao && (
-                      <Selo tom={ESTILO_SITUACAO_GOV[resposta.govSituacao].tom}>
-                        {ESTILO_SITUACAO_GOV[resposta.govSituacao].rotulo}
+                    {govSituacaoExibicao && (
+                      <Selo tom={ESTILO_SITUACAO_GOV[govSituacaoExibicao].tom}>
+                        {ESTILO_SITUACAO_GOV[govSituacaoExibicao].rotulo}
                       </Selo>
                     )}
                   </>
@@ -283,6 +316,67 @@ export function PainelDetalheExpress({
               </dd>
             </div>
           </dl>
+
+          {cadastro && (
+            <Cartao>
+              <CabecalhoCartao
+                titulo="Análise"
+                acoes={
+                  cadastro.versao > 1 ? (
+                    <Selo tom="neutro">v{cadastro.versao}</Selo>
+                  ) : undefined
+                }
+              />
+              <CorpoCartao className="space-y-3">
+                <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <DadoDetalhe
+                    rotulo="Enviado em"
+                    valor={formatarDataHoraBr(cadastro.recebidoEm)}
+                    tabular
+                  />
+                  {cadastro.analisadoEm && (
+                    <DadoDetalhe
+                      rotulo="Analisado em"
+                      valor={formatarDataHoraBr(cadastro.analisadoEm)}
+                      tabular
+                    />
+                  )}
+                  {cadastro.analisadoPor && (
+                    <DadoDetalhe
+                      rotulo="Analisado por"
+                      valor={cadastro.analisadoPor}
+                    />
+                  )}
+                </dl>
+
+                {cadastro.devolutiva && (
+                  <div
+                    role="status"
+                    className="rounded-padrao border border-alerta/40 bg-alerta-suave px-3 py-2 text-sm"
+                  >
+                    <p className="whitespace-pre-line font-medium text-alerta">
+                      {cadastro.devolutiva}
+                    </p>
+                  </div>
+                )}
+              </CorpoCartao>
+              <RodapeCartao className="justify-end">
+                <Botao
+                  variante="secundaria"
+                  tamanho="sm"
+                  icone="arrow-right"
+                  onClick={() => {
+                    confirmarSaidaSeAlterado(() => {
+                      aoFechar();
+                      aoAbrirCadastro(cadastro.id);
+                    });
+                  }}
+                >
+                  Abrir cadastro
+                </Botao>
+              </RodapeCartao>
+            </Cartao>
+          )}
 
           {resposta.obs && (
             <div>
@@ -314,7 +408,7 @@ export function PainelDetalheExpress({
                 aoMudar={edicaoRegiao.atualizar}
                 placeholder="Selecionar"
                 disabled={edicaoRegiao.salvando}
-                opcoes={config.unidades.map((u) => ({
+                opcoes={unidades.map((u) => ({
                   valor: u.id,
                   rotulo: u.nome,
                 }))}
@@ -323,7 +417,7 @@ export function PainelDetalheExpress({
             }
           />
 
-          {reservado && (
+          {reservado && !cadastro && (
             <div className="border-t border-borda pt-4 space-y-4">
               <h3 className="text-sm font-semibold text-texto">
                 Conferir gov.br
@@ -400,6 +494,53 @@ export function PainelDetalheExpress({
         </div>
       )}
     </Gaveta>
+  );
+}
+
+export function PainelDetalheExpress({
+  respostaId,
+  aoFechar,
+}: PropriedadesPainelDetalheExpress) {
+  const { config } = useConfiguracao();
+  const { irPara } = useNavegacao();
+  const podeEditarCliente = usePermissao('clientes:cliente:editar');
+  const podeCriarCliente = usePermissao('clientes:cliente:criar');
+  const podeEditarRegiao = podeEditarCliente || podeCriarCliente;
+
+  const {
+    resposta,
+    carregando,
+    erro,
+    recarregar,
+    atualizarRegiao,
+    revelarSenha,
+    salvarConferenciaGov,
+  } = useDetalheExpressResposta(respostaId);
+
+  return (
+    <VisaoDetalheExpress
+      aberto={respostaId !== null}
+      resposta={resposta}
+      carregando={carregando}
+      erro={erro}
+      rotuloRegiao={config.escritorio.rotulos.unidade ?? 'Região'}
+      unidades={config.unidades}
+      podeEditarRegiao={podeEditarRegiao}
+      aoFechar={aoFechar}
+      aoRecarregar={recarregar}
+      aoAtualizarRegiao={atualizarRegiao}
+      aoRevelarSenha={revelarSenha}
+      aoSalvarConferenciaGov={salvarConferenciaGov}
+      aoConcluirCadastro={(expressId) =>
+        irPara(`/clientes/novo?express=${encodeURIComponent(expressId)}`)
+      }
+      aoAbrirFicha={(clienteId) => irPara(`/clientes/${clienteId}`)}
+      aoAbrirCadastro={(cadastroId) =>
+        irPara(
+          `/clientes?aba=validacao&cadastro=${encodeURIComponent(cadastroId)}`,
+        )
+      }
+    />
   );
 }
 

@@ -8,6 +8,7 @@ import {
   EstadoCarregando,
   EstadoErro,
   EstadoVazio,
+  MenuAcoes,
   Modal,
   Selo,
   useAviso,
@@ -26,6 +27,7 @@ import {
 } from './CamposServico';
 import {
   ESTILO_NIVEL_GOV,
+  ESTILO_SITUACAO_CADASTRO_APP,
   ESTILO_SITUACAO_GOV,
   formatarDataHoraBr,
   formatarDataIsoBr,
@@ -45,15 +47,24 @@ import { Acervo } from './Acervo';
 import { ConferenciaValidacao, linhasReprovadas, marcacoesDe } from './ConferenciaValidacao';
 import { SeletorLocalidade } from './SeletorLocalidade';
 
-const ROTULO_SITUACAO: Record<
-  SituacaoCadastroApp,
-  { texto: string; tom: TomSemantico }
-> = {
-  em_analise: { texto: 'Em análise', tom: 'alerta' },
-  aprovado: { texto: 'Aprovado', tom: 'sucesso' },
-  devolvido: { texto: 'Devolvido', tom: 'perigo' },
-  encerrado: { texto: 'Encerrado', tom: 'neutro' },
-};
+export type AcaoValidacaoApp = 'aprovar' | 'devolver' | null;
+
+export function decidirAcaoValidacaoApp(
+  cadastro: Pick<CadastroApp, 'origem' | 'govSituacao' | 'govNivel'>,
+  checklistLocal: ReadonlyArray<Pick<ItemChecklistApp, 'situacao'>>,
+): AcaoValidacaoApp {
+  const temReprovado = checklistLocal.some((i) => i.situacao === 'reprovado');
+  const tudoAprovado = checklistLocal.every((i) => i.situacao === 'aprovado');
+  // o serviço pedido na ficha não depende da conta gov.br (o cliente já tem conta no cadastro)
+  const govOk =
+    cadastro.origem === 'ficha' ||
+    (cadastro.govSituacao === 'aprovado' &&
+      (cadastro.govNivel === 'prata' || cadastro.govNivel === 'ouro'));
+
+  if (temReprovado || !govOk) return 'devolver';
+  if (tudoAprovado) return 'aprovar';
+  return null;
+}
 
 export interface PropriedadesPainelAnaliseCadastroApp {
   cadastro: CadastroApp | null;
@@ -89,14 +100,11 @@ export function PainelAnaliseCadastroApp({
   const { notificar } = useAviso();
 
   const [checklistLocal, definirChecklistLocal] = useState<ItemChecklistApp[]>(
-    [],
+    () => cadastro?.checklist ?? [],
   );
   const [errosChecklist, definirErrosChecklist] = useState<Record<string, string>>({});
   const [focoAcervo, definirFocoAcervo] = useState<{ documentos: string[]; pedido: number } | null>(null);
-  const [erroAprovacao, definirErroAprovacao] = useState<{
-    mensagem: string;
-    sugerirDevolver?: boolean;
-  } | null>(null);
+  const [erroAprovacao, definirErroAprovacao] = useState<string | null>(null);
 
   const [modalLocalidadeAberto, definirModalLocalidadeAberto] = useState(false);
   const [localidadeIdEscolhida, definirLocalidadeIdEscolhida] = useState<
@@ -193,12 +201,13 @@ export function PainelAnaliseCadastroApp({
 
   const podeEditar = cadastro.situacao === 'em_analise';
   const seloSituacao =
-    ROTULO_SITUACAO[cadastro.situacao] ?? ROTULO_SITUACAO.em_analise;
+    ESTILO_SITUACAO_CADASTRO_APP[cadastro.situacao] ??
+    ESTILO_SITUACAO_CADASTRO_APP.em_analise;
   const seloGovNivel = ESTILO_NIVEL_GOV[cadastro.govNivel];
   const seloGovSit = ESTILO_SITUACAO_GOV[cadastro.govSituacao];
   const anteriores = cadastro.anteriores ?? [];
   const reprovadas = linhasReprovadas(checklistLocal);
-  const tudoAprovado = checklistLocal.every((i) => i.situacao === 'aprovado');
+  const acao = decidirAcaoValidacaoApp(cadastro, checklistLocal);
   const reprovadoSemMotivo = checklistLocal.some(
     (i) => i.situacao === 'reprovado' && (i.motivo ?? '').trim().length < 3,
   );
@@ -244,7 +253,6 @@ export function PainelAnaliseCadastroApp({
             ? 'Cadastro aprovado e ficha atualizada'
             : 'Cadastro aprovado',
       });
-      irPara(`/clientes/${resultado.clienteId}`);
     } catch (e) {
       if (e instanceof ErroApi) {
         if (e.status === 400 && e.campos?.localidade_id) {
@@ -264,7 +272,7 @@ export function PainelAnaliseCadastroApp({
           e.codigo === 'checklist_incompleto' ||
           e.codigo === 'item_reprovado'
         ) {
-          definirErroAprovacao({ mensagem: e.message });
+          definirErroAprovacao(e.message);
           notificar({ tom: 'perigo', titulo: e.message });
           return;
         }
@@ -275,15 +283,15 @@ export function PainelAnaliseCadastroApp({
                 .join('; ')
             : e.message;
           const mensagem = `Dados do APP inválidos: ${detalhes}`;
-          definirErroAprovacao({ mensagem, sugerirDevolver: true });
+          definirErroAprovacao(mensagem);
           notificar({ tom: 'perigo', titulo: mensagem });
           return;
         }
-        definirErroAprovacao({ mensagem: e.message });
+        definirErroAprovacao(e.message);
         notificar({ tom: 'perigo', titulo: e.message });
       } else {
         const msg = e instanceof Error ? e.message : 'Erro ao aprovar';
-        definirErroAprovacao({ mensagem: msg });
+        definirErroAprovacao(msg);
         notificar({ tom: 'perigo', titulo: msg });
       }
     }
@@ -316,7 +324,6 @@ export function PainelAnaliseCadastroApp({
       }
       definirModalAcao(null);
       definirTextoAcao('');
-      aoVoltar();
     } catch (e) {
       if (e instanceof ErroApi && pegarErrosChecklist(e)) {
         definirModalAcao(null);
@@ -333,20 +340,25 @@ export function PainelAnaliseCadastroApp({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Botao
-            variante="secundaria"
-            tamanho="sm"
-            icone="arrow-left"
-            onClick={aoVoltar}
-          >
-            Voltar à fila
-          </Botao>
+          {podeEditar && (
+            <Botao
+              variante="secundaria"
+              tamanho="sm"
+              icone="arrow-left"
+              onClick={aoVoltar}
+            >
+              Voltar à fila
+            </Botao>
+          )}
           <div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div
+          data-acoes-validacao="true"
+          className="flex flex-wrap items-center gap-2"
+        >
               <h2 className="font-titulo text-lg font-semibold text-texto">
                 {cadastro.nome}
               </h2>
-              <Selo tom={seloSituacao.tom}>{seloSituacao.texto}</Selo>
+              <Selo tom={seloSituacao.tom}>{seloSituacao.rotulo}</Selo>
               <Selo tom="neutro">v{cadastro.versao}</Selo>
               <Selo tom={seloGovNivel.tom}>gov.br {seloGovNivel.rotulo}</Selo>
               <Selo tom={seloGovSit.tom}>{seloGovSit.rotulo}</Selo>
@@ -356,47 +368,72 @@ export function PainelAnaliseCadastroApp({
               {cadastro.enviadoPorNome} em{' '}
               {formatarDataHoraBr(cadastro.recebidoEm)}
             </p>
+            {!podeEditar && (cadastro.analisadoPorNome || cadastro.analisadoEm) && (
+              <p className="text-xs text-texto-suave tabular-nums">
+                Analisado
+                {cadastro.analisadoPorNome
+                  ? ` por ${cadastro.analisadoPorNome}`
+                  : ''}
+                {cadastro.analisadoEm
+                  ? ` em ${formatarDataHoraBr(cadastro.analisadoEm)}`
+                  : ''}
+              </p>
+            )}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {podeEditar && (
+        <div
+          data-acoes-validacao="true"
+          className="flex flex-wrap items-center gap-2"
+        >
+          {podeEditar ? (
             <>
-              <Botao
-                variante="secundaria"
-                tamanho="sm"
-                icone="x"
-                disabled={processando}
-                onClick={() => {
-                  definirTextoAcao('');
-                  definirModalAcao('encerrar');
-                }}
-              >
-                Encerrar
-              </Botao>
-              <Botao
-                variante="secundaria"
-                tamanho="sm"
-                icone="rotate-ccw"
-                disabled={processando || reprovadoSemMotivo}
-                onClick={() => {
-                  definirTextoAcao('');
-                  definirModalAcao('devolver');
-                }}
-              >
-                Devolver
-              </Botao>
-              <Botao
-                variante="primaria"
-                tamanho="sm"
-                icone="check"
-                carregando={processando}
-                disabled={processando || !tudoAprovado}
-                onClick={() => void executarAprovar()}
-              >
-                Aprovar
-              </Botao>
+              {acao === 'devolver' && (
+                <Botao
+                  variante="primaria"
+                  tamanho="sm"
+                  icone="rotate-ccw"
+                  disabled={processando || reprovadoSemMotivo}
+                  onClick={() => {
+                    definirTextoAcao('');
+                    definirModalAcao('devolver');
+                  }}
+                >
+                  Devolver
+                </Botao>
+              )}
+              {acao === 'aprovar' && (
+                <Botao
+                  variante="primaria"
+                  tamanho="sm"
+                  icone="check"
+                  carregando={processando}
+                  disabled={processando}
+                  onClick={() => void executarAprovar()}
+                >
+                  Aprovar
+                </Botao>
+              )}
+              <MenuAcoes
+                desabilitado={processando}
+                itens={[
+                  {
+                    id: 'encerrar',
+                    rotulo: 'Encerrar',
+                    icone: 'x',
+                    tom: 'perigo',
+                    aoClicar: () => {
+                      definirTextoAcao('');
+                      definirModalAcao('encerrar');
+                    },
+                  },
+                ]}
+              />
             </>
+          ) : (
+            <Botao variante="secundaria" tamanho="sm" onClick={aoVoltar}>
+              Fechar
+            </Botao>
           )}
         </div>
       </div>
@@ -404,22 +441,9 @@ export function PainelAnaliseCadastroApp({
       {erroAprovacao && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-perigo/40 bg-perigo-suave/50 px-4 py-3 text-sm text-perigo"
+          className="rounded-lg border border-perigo/40 bg-perigo-suave/50 px-4 py-3 text-sm text-perigo"
         >
-          <p className="font-medium">{erroAprovacao.mensagem}</p>
-          {erroAprovacao.sugerirDevolver && podeEditar && (
-            <Botao
-              variante="secundaria"
-              tamanho="sm"
-              icone="rotate-ccw"
-              onClick={() => {
-                definirTextoAcao('');
-                definirModalAcao('devolver');
-              }}
-            >
-              Devolver
-            </Botao>
-          )}
+          <p className="font-medium">{erroAprovacao}</p>
         </div>
       )}
 
@@ -458,8 +482,10 @@ export function PainelAnaliseCadastroApp({
             <div className="space-y-2.5">
               {anteriores.map((ant) => {
                 const sit =
-                  ROTULO_SITUACAO[ant.situacao as SituacaoCadastroApp] ?? {
-                    texto: ant.situacao,
+                  ESTILO_SITUACAO_CADASTRO_APP[
+                    ant.situacao as SituacaoCadastroApp
+                  ] ?? {
+                    rotulo: ant.situacao,
                     tom: 'neutro' as TomSemantico,
                   };
                 return (
@@ -470,7 +496,7 @@ export function PainelAnaliseCadastroApp({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <Selo tom="neutro">v{ant.versao}</Selo>
-                        <Selo tom={sit.tom}>{sit.texto}</Selo>
+                        <Selo tom={sit.tom}>{sit.rotulo}</Selo>
                       </div>
                       {ant.analisadoEm && (
                         <span className="text-xs text-texto-suave tabular-nums">

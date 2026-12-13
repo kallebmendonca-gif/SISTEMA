@@ -4,11 +4,12 @@ import {
   Selo,
   Tabela,
 } from '../../../../design-system';
-import type { ColunaTabela, TomSemantico } from '../../../../design-system';
+import type { ColunaTabela } from '../../../../design-system';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import {
   ESTILO_NIVEL_GOV,
+  ESTILO_SITUACAO_CADASTRO_APP,
   ESTILO_SITUACAO_GOV,
   formatarDataHoraBr,
 } from '../servicos/codigosClientes';
@@ -22,31 +23,34 @@ import type {
 } from '../tipos';
 import { PainelAnaliseCadastroApp } from './PainelAnaliseCadastroApp';
 
-const SELO_SITUACAO: Record<
-  SituacaoCadastroApp,
-  { texto: string; tom: TomSemantico }
-> = {
-  em_analise: { texto: 'Em análise', tom: 'alerta' },
-  aprovado: { texto: 'Aprovado', tom: 'sucesso' },
-  devolvido: { texto: 'Devolvido', tom: 'perigo' },
-  encerrado: { texto: 'Encerrado', tom: 'neutro' },
-};
-
 const ROTULO_ORIGEM_ENTRADA = { app: 'APP', base: 'Base', ficha: 'Novo serviço', closer: 'Closer' } as const;
 
 export function AbaValidacaoApp() {
   const { config } = useConfiguracao();
-  const { irPara } = useNavegacao();
+  const { buscaAtual, irPara } = useNavegacao();
+
+  const cadastroUrl = useMemo(
+    () => new URLSearchParams(buscaAtual).get('cadastro'),
+    [buscaAtual],
+  );
 
   const [situacao, definirSituacao] = useState<SituacaoCadastroApp | 'todas'>(
     'em_analise',
   );
   const [regiaoId, definirRegiaoId] = useState('');
   const [enviadoPor, definirEnviadoPor] = useState('');
-  const [abertoId, definirAbertoId] = useState<string | null>(null);
+  const [abertoId, definirAbertoId] = useState<string | null>(
+    () => cadastroUrl,
+  );
   const [mapaFuncionarios, definirMapaFuncionarios] = useState<
     Record<string, string>
   >({});
+
+  useEffect(() => {
+    if (cadastroUrl) {
+      definirAbertoId(cadastroUrl);
+    }
+  }, [cadastroUrl]);
 
   const {
     cadastros,
@@ -64,6 +68,7 @@ export function AbaValidacaoApp() {
     carregando: carregandoDetalhe,
     erro: erroDetalhe,
     recarregar: recarregarDetalhe,
+    recarregarSilencioso: recarregarDetalheSilencioso,
   } = useDetalheCadastroApp(abertoId);
 
   useEffect(() => {
@@ -178,13 +183,22 @@ export function AbaValidacaoApp() {
         id: 'situacao',
         cabecalho: 'Situação',
         renderizar: (c) => {
-          const s = SELO_SITUACAO[c.situacao] ?? SELO_SITUACAO.em_analise;
-          return <Selo tom={s.tom}>{s.texto}</Selo>;
+          const s =
+            ESTILO_SITUACAO_CADASTRO_APP[c.situacao] ??
+            ESTILO_SITUACAO_CADASTRO_APP.em_analise;
+          return <Selo tom={s.tom}>{s.rotulo}</Selo>;
         },
       },
     ],
     [config.escritorio.rotulos.unidade, mapaUnidades],
   );
+
+  function fecharPainel() {
+    definirAbertoId(null);
+    if (cadastroUrl) {
+      irPara('/clientes?aba=validacao', { substituir: true });
+    }
+  }
 
   if (abertoId) {
     return (
@@ -194,10 +208,22 @@ export function AbaValidacaoApp() {
         erro={erroDetalhe}
         aoTentarNovamente={recarregarDetalhe}
         processando={processandoId === abertoId}
-        aoVoltar={() => definirAbertoId(null)}
-        aoAprovar={(opcoes) => aprovar(abertoId, opcoes)}
-        aoDevolver={(texto, checklist) => devolver(abertoId, texto, checklist)}
-        aoEncerrar={(texto) => encerrar(abertoId, texto)}
+        aoVoltar={fecharPainel}
+        aoAprovar={async (opcoes) => {
+          const res = await aprovar(abertoId, opcoes);
+          await recarregarDetalheSilencioso();
+          return res;
+        }}
+        aoDevolver={async (texto, checklist) => {
+          const res = await devolver(abertoId, texto, checklist);
+          await recarregarDetalheSilencioso();
+          return res;
+        }}
+        aoEncerrar={async (texto) => {
+          const res = await encerrar(abertoId, texto);
+          await recarregarDetalheSilencioso();
+          return res;
+        }}
       />
     );
   }
@@ -223,9 +249,9 @@ export function AbaValidacaoApp() {
               definirSituacao((v || 'todas') as SituacaoCadastroApp | 'todas'),
             opcoes: [
               { valor: 'em_analise', rotulo: 'Em análise' },
-              { valor: 'devolvido', rotulo: 'Devolvido' },
-              { valor: 'aprovado', rotulo: 'Aprovado' },
-              { valor: 'encerrado', rotulo: 'Encerrado' },
+              { valor: 'devolvido', rotulo: 'Devolvidos' },
+              { valor: 'aprovado', rotulo: 'Aprovados' },
+              { valor: 'encerrado', rotulo: 'Encerrados' },
               { valor: 'todas', rotulo: 'Todas' },
             ],
           },

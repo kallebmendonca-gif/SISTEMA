@@ -541,3 +541,59 @@ test('reservaPrestesAVencer e formatarEventoHistorico tratam prazos e eventos do
   assert.equal(evRevelar.titulo, 'Senha do Express visualizada');
 });
 
+test('mapearRespostaExpressApi mapeia cadastro de análise do APP e herda gov.br quando presente', async () => {
+  const { mapearRespostaExpressApi } = await import('./servicoClientesApi');
+
+  const comCadastro = mapearRespostaExpressApi({
+    id: 'exp-99',
+    nome: 'MARIA DOS SANTOS',
+    cpf: '52998224725',
+    telefone: '91982223333',
+    indicado_por_nome: 'JOÃO',
+    respondido_em: '2026-06-01T10:00:00Z',
+    reserva_ate: '2026-07-01T10:00:00Z',
+    situacao: 'reservado',
+    em_cadastro_no_app: true,
+    tem_senha: true,
+    gov_nivel: null,
+    gov_situacao: null,
+    cadastro: {
+      id: 'cad-55',
+      situacao: 'devolvido',
+      versao: 2,
+      devolutiva: 'Vídeo sem áudio',
+      recebido_em: '2026-06-02T11:00:00Z',
+      analisado_em: '2026-06-03T15:20:00Z',
+      analisado_por: 'ANA VALIDADORA',
+      gov_situacao: 'aprovado',
+      gov_nivel: 'ouro',
+    },
+  });
+
+  assert.ok(comCadastro.cadastro);
+  assert.equal(comCadastro.cadastro.id, 'cad-55');
+  assert.equal(comCadastro.cadastro.situacao, 'devolvido');
+  assert.equal(comCadastro.cadastro.versao, 2);
+  assert.equal(comCadastro.cadastro.devolutiva, 'Vídeo sem áudio');
+  assert.equal(comCadastro.cadastro.analisadoPor, 'ANA VALIDADORA');
+  assert.equal(comCadastro.cadastro.govNivel, 'ouro');
+  assert.equal(comCadastro.cadastro.govSituacao, 'aprovado');
+  assert.equal(comCadastro.govNivel, 'ouro');
+  assert.equal(comCadastro.govSituacao, 'aprovado');
+  assert.equal(comCadastro.govConferido, true);
+
+  const semCadastro = mapearRespostaExpressApi({
+    id: 'exp-100',
+    nome: 'PEDRO COSTA',
+    cpf: '52998224725',
+    respondido_em: '2026-06-01T10:00:00Z',
+    situacao: 'reservado',
+    em_cadastro_no_app: false,
+    cadastro: null,
+  });
+
+  assert.equal(semCadastro.cadastro, null);
+  assert.equal(semCadastro.govConferido, false);
+});
+
+

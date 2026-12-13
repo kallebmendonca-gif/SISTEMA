@@ -5,6 +5,7 @@ import {
 } from '../../../../../nucleo/servicos/api/clienteApi';
 import type {
   CadastroApp,
+  CadastroExpressResumo,
   Cliente,
   ConfiguracaoClientesApi,
   ContagemCadastrosApp,
@@ -132,6 +133,19 @@ interface ReservaCpfApiDto {
   gov_situacao?: string | null;
 }
 
+interface ExpressCadastroApiDto {
+  id: string;
+  situacao: string;
+  versao?: number | null;
+  devolutiva?: string | null;
+  recebido_em: string;
+  analisado_em?: string | null;
+  analisado_por?: string | null;
+  analisado_por_nome?: string | null;
+  gov_situacao?: string | null;
+  gov_nivel?: string | null;
+}
+
 interface ExpressRespostaApiDto {
   id: string;
   nome: string;
@@ -156,6 +170,7 @@ interface ExpressRespostaApiDto {
   gov_nivel?: string | null;
   gov_situacao?: string | null;
   cliente_id?: string | null;
+  cadastro?: ExpressCadastroApiDto | null;
 }
 
 interface LocalidadeApiDto {
@@ -242,6 +257,7 @@ interface CadastroAppDetalheApiDto extends CadastroAppListaApiDto {
   }> | null;
   tem_senha_gov?: boolean;
   analisado_em?: string | null;
+  analisado_por?: string | null;
   analisado_por_nome?: string | null;
   anteriores?: Array<{
     versao: number;
@@ -323,11 +339,45 @@ function normalizarSituacaoExpress(
   return 'reservado';
 }
 
+function normalizarSituacaoCadastroApp(valor?: string | null): SituacaoCadastroApp {
+  if (
+    valor === 'em_analise' ||
+    valor === 'aprovado' ||
+    valor === 'devolvido' ||
+    valor === 'encerrado'
+  ) {
+    return valor;
+  }
+  return 'em_analise';
+}
+
+function mapearCadastroExpressApi(
+  dto?: ExpressCadastroApiDto | null,
+): CadastroExpressResumo | null {
+  if (!dto || !dto.id) return null;
+  return {
+    id: dto.id,
+    situacao: normalizarSituacaoCadastroApp(dto.situacao),
+    versao: typeof dto.versao === 'number' && dto.versao > 0 ? dto.versao : 1,
+    devolutiva: dto.devolutiva ?? null,
+    recebidoEm: dto.recebido_em,
+    analisadoEm: dto.analisado_em ?? null,
+    analisadoPor: dto.analisado_por ?? dto.analisado_por_nome ?? null,
+    govSituacao: normalizarSituacaoGovOpcional(dto.gov_situacao),
+    govNivel: normalizarNivelGovOpcional(dto.gov_nivel),
+  };
+}
+
 export function mapearRespostaExpressApi(
   dto: ExpressRespostaApiDto,
 ): RespostaExpress {
-  const govNivel = normalizarNivelGovOpcional(dto.gov_nivel);
-  const govSituacao = normalizarSituacaoGovOpcional(dto.gov_situacao);
+  const cadastro = mapearCadastroExpressApi(dto.cadastro);
+  const govNivel =
+    normalizarNivelGovOpcional(dto.gov_nivel) ?? cadastro?.govNivel ?? null;
+  const govSituacao =
+    normalizarSituacaoGovOpcional(dto.gov_situacao) ??
+    cadastro?.govSituacao ??
+    null;
   const govConferido = Boolean(govNivel || govSituacao);
 
   let semReserva: RespostaExpress['semReserva'] = null;
@@ -365,6 +415,7 @@ export function mapearRespostaExpressApi(
     govSituacao,
     govConferido,
     clienteId: dto.cliente_id ?? null,
+    cadastro,
   };
 }
 
@@ -708,7 +759,7 @@ export function mapearCadastroAppDetalheApi(
     checklistModelo: modelo,
     checklist,
     analisadoEm: dto.analisado_em ?? null,
-    analisadoPorNome: dto.analisado_por_nome ?? null,
+    analisadoPorNome: dto.analisado_por_nome ?? dto.analisado_por ?? null,
     anteriores: Array.isArray(dto.anteriores)
       ? dto.anteriores.map((ant) => ({
           versao: ant.versao,

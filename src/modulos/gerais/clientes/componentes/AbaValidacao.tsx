@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Abas } from '../../../../design-system';
+import { useNavegacao } from '../../../../nucleo/navegacao';
 import { AbaExpressRespostas } from './AbaExpressRespostas';
 import { AbaValidacaoApp } from './AbaValidacaoApp';
 
@@ -12,9 +13,17 @@ export function AbaValidacao({
   emAnalise,
   reservado,
 }: PropriedadesAbaValidacao) {
+  const { buscaAtual } = useNavegacao();
   const [subAba, definirSubAba] = useState<'formulario' | 'express'>(
     'formulario',
   );
+
+  useEffect(() => {
+    const cadastroParam = new URLSearchParams(buscaAtual).get('cadastro');
+    if (cadastroParam) {
+      definirSubAba('formulario');
+    }
+  }, [buscaAtual]);
 
   return (
     <div className="space-y-4">

@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { ModeloLista } from '../../../../design-system';
 import type { ItemAba } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
+import { useNavegacao } from '../../../../nucleo/navegacao';
 import { AbaConfiguracoesClientes } from '../componentes/AbaConfiguracoesClientes';
 import { AbaListaClientes } from '../componentes/AbaListaClientes';
 import { AbaValidacao } from '../componentes/AbaValidacao';
 import { useContadoresValidacao } from '../servicos/useClientes';
 
 export default function TelaClientes() {
+  const { buscaAtual } = useNavegacao();
   const podeValidar = usePermissao('clientes:validacao-app:executar');
   const podeConfigurar = usePermissao('clientes:configuracao:editar');
   const { emAnalise, reservado, total } = useContadoresValidacao(podeValidar);
@@ -34,7 +36,21 @@ export default function TelaClientes() {
     return lista;
   }, [podeValidar, podeConfigurar, total]);
 
-  const [abaAtiva, definirAbaAtiva] = useState('clientes');
+  const abaDaUrl = useMemo(() => {
+    const params = new URLSearchParams(buscaAtual);
+    if (params.get('cadastro')) return 'validacao';
+    return params.get('aba');
+  }, [buscaAtual]);
+
+  const [abaAtiva, definirAbaAtiva] = useState(() =>
+    abaDaUrl === 'validacao' && podeValidar ? 'validacao' : 'clientes',
+  );
+
+  useEffect(() => {
+    if (abaDaUrl && abas.some((a) => a.id === abaDaUrl)) {
+      definirAbaAtiva(abaDaUrl);
+    }
+  }, [abaDaUrl, abas]);
 
   useEffect(() => {
     if (!abas.some((a) => a.id === abaAtiva)) {

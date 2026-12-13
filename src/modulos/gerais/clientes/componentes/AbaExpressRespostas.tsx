@@ -4,6 +4,7 @@ import type { ColunaTabela } from '../../../../design-system';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import {
   ESTILO_NIVEL_GOV,
+  ESTILO_SITUACAO_CADASTRO_APP,
   ESTILO_SITUACAO_EXPRESS,
   ESTILO_SITUACAO_GOV,
   OPCOES_SITUACAO_EXPRESS,
@@ -185,7 +186,10 @@ export function AbaExpressRespostas() {
         classeCabecalho: 'px-2.5',
         classeCelula: 'px-2.5',
         renderizar: (r) => {
-          const s = ESTILO_SITUACAO_EXPRESS[r.situacao];
+          const s = r.cadastro
+            ? (ESTILO_SITUACAO_CADASTRO_APP[r.cadastro.situacao] ??
+              ESTILO_SITUACAO_CADASTRO_APP.em_analise)
+            : ESTILO_SITUACAO_EXPRESS[r.situacao];
           return (
             <Selo tom={s.tom} semIcone>
               {s.rotulo}
@@ -225,6 +229,7 @@ export function AbaExpressRespostas() {
       />
 
       <Tabela
+        contagem={false}
         dados={respostas}
         colunas={colunas}
         obterChave={(r) => r.id}

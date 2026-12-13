@@ -7,6 +7,7 @@ import type {
   CanalCliente,
   OrigemCliente,
   SexoCliente,
+  SituacaoCadastroApp,
   SituacaoExpressResposta,
   SituacaoGov,
   TipoPendenciaCliente,
@@ -186,6 +187,16 @@ export const ESTILO_SITUACAO_EXPRESS: Record<
   reserva_vencida: { rotulo: 'Reserva vencida', tom: 'neutro' },
   sem_reserva: { rotulo: 'Não reservado', tom: 'alerta' },
   concluido: { rotulo: 'Cadastrado', tom: 'sucesso' },
+};
+
+export const ESTILO_SITUACAO_CADASTRO_APP: Record<
+  SituacaoCadastroApp,
+  { rotulo: string; tom: TomSemantico }
+> = {
+  em_analise: { rotulo: 'Em análise', tom: 'info' },
+  devolvido: { rotulo: 'Devolvido', tom: 'alerta' },
+  aprovado: { rotulo: 'Aprovado', tom: 'sucesso' },
+  encerrado: { rotulo: 'Encerrado', tom: 'neutro' },
 };
 
 export const OPCOES_SITUACAO_EXPRESS: ReadonlyArray<{
