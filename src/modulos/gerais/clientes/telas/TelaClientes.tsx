@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ModeloLista } from '../../../../design-system';
 import type { ItemAba } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
@@ -36,38 +36,17 @@ export default function TelaClientes() {
     return lista;
   }, [podeValidar, podeConfigurar, total]);
 
+  // a seção vem do menu lateral (?aba=); um cadastro aberto pelo endereço é da Validação
   const abaDaUrl = useMemo(() => {
     const params = new URLSearchParams(buscaAtual);
     if (params.get('cadastro')) return 'validacao';
     return params.get('aba');
   }, [buscaAtual]);
-
-  const [abaAtiva, definirAbaAtiva] = useState(() =>
-    abaDaUrl === 'validacao' && podeValidar ? 'validacao' : 'clientes',
-  );
-
-  useEffect(() => {
-    if (abaDaUrl && abas.some((a) => a.id === abaDaUrl)) {
-      definirAbaAtiva(abaDaUrl);
-    }
-  }, [abaDaUrl, abas]);
-
-  useEffect(() => {
-    if (!abas.some((a) => a.id === abaAtiva)) {
-      definirAbaAtiva('clientes');
-    }
-  }, [abas, abaAtiva]);
+  const abaAtiva = abas.find((a) => a.id === abaDaUrl)?.id ?? 'clientes';
+  const rotuloAba = abas.find((a) => a.id === abaAtiva)?.rotulo ?? 'Clientes';
 
   return (
-    <ModeloLista
-      titulo="Clientes"
-      trilha={['Início', 'Clientes']}
-      abas={{
-        ativa: abaAtiva,
-        aoSelecionar: definirAbaAtiva,
-        itens: abas,
-      }}
-    >
+    <ModeloLista titulo={rotuloAba} trilha={abaAtiva === 'clientes' ? [] : ['Clientes']}>
       {abaAtiva === 'clientes' && <AbaListaClientes />}
       {abaAtiva === 'validacao' && podeValidar && (
         <AbaValidacao emAnalise={emAnalise} reservado={reservado} />

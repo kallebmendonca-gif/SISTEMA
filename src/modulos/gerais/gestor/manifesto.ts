@@ -31,6 +31,13 @@ export const manifestoGestor: ManifestoModulo = {
       icone: 'shield-check',
       secao: 'gestao',
       permissao: 'gestor:acessos:ver',
+      subitens: [
+        { id: 'cargos', rotulo: 'Cargos', caminho: '/gestor', permissao: 'gestor:acessos:ver' },
+        { id: 'regioes', rotulo: 'Regiões', caminho: '/gestor?aba=regioes', permissao: 'gestor:acessos:ver' },
+        { id: 'regimes', rotulo: 'Regimes', caminho: '/gestor?aba=regimes', permissao: 'gestor:acessos:ver' },
+        { id: 'validacao', rotulo: 'Listas de validação', caminho: '/gestor?aba=validacao', permissao: 'clientes:configuracao:editar' },
+        { id: 'auditoria', rotulo: 'Auditoria', caminho: '/gestor?aba=auditoria', permissao: 'gestor:auditoria:ver' },
+      ],
     },
   ],
 };

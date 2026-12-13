@@ -4,11 +4,21 @@ import type {
   ItemMenu,
   ManifestoModulo,
 } from '../../../nucleo/tipos';
+import { ContadorTratarDefeso } from './componentes/ContadorTratarDefeso';
 
 const TelaDefeso = lazy(() => import('./telas/TelaDefeso'));
 const TelaConfiguracaoDefeso = lazy(() => import('./telas/TelaConfiguracaoDefeso'));
 const TelaRequerimentoDefeso = lazy(() => import('./telas/TelaRequerimentoDefeso'));
 const TelaTratarDefeso = lazy(() => import('./telas/TelaTratarDefeso'));
+
+// seções do Defeso no menu lateral; `base` é o ciclo (ou /defeso, que abre o último escolhido)
+function secoesDefeso(base: string) {
+  return [
+    { id: 'requerimentos', rotulo: 'Requerimentos', caminho: base },
+    { id: 'tratar', rotulo: 'A tratar', caminho: `${base}?aba=tratar`, Contador: ContadorTratarDefeso },
+    { id: 'configuracao', rotulo: 'Configuração', caminho: '/defeso/configuracao', permissao: 'defeso:config:editar' },
+  ];
+}
 
 export function gerarMenuDefeso(config: ConfigEscritorio): ItemMenu[] {
   const nomeModulo = config.escritorio.rotulos.defeso ?? 'Defeso';
@@ -20,15 +30,15 @@ export function gerarMenuDefeso(config: ConfigEscritorio): ItemMenu[] {
     ciclos.every((ciclo) => !ciclo.itemDeMenuProprio);
 
   if (usarUnificado) {
-    const primeiroCiclo = ciclos[ciclos.length - 1]?.id;
     return [
       {
         id: 'defeso-unificado',
         rotulo: nomeModulo,
-        caminho: primeiroCiclo ? `/defeso/${primeiroCiclo}` : '/defeso',
+        caminho: '/defeso',
         icone: 'waves',
         secao: 'verticais',
         permissao: 'defeso:cliente:ver',
+        subitens: secoesDefeso('/defeso'),
       },
     ];
   }
@@ -40,6 +50,7 @@ export function gerarMenuDefeso(config: ConfigEscritorio): ItemMenu[] {
     icone: ciclo.campanha?.ativa ? 'target' : 'waves',
     secao: 'verticais',
     permissao: 'defeso:cliente:ver',
+    subitens: secoesDefeso(`/defeso/${ciclo.id}`),
   }));
 }
 

@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
-  Abas,
   CabecalhoPagina,
   EstadoVazio,
 } from '../../../../design-system';
 import type { ItemAba } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
+import { useNavegacao } from '../../../../nucleo/navegacao';
 import { AbaAuditoria } from '../componentes/AbaAuditoria';
 import { AbaCargos } from '../componentes/AbaCargos';
 import { AbaListasValidacao } from '../componentes/AbaListasValidacao';
@@ -39,32 +39,20 @@ export default function TelaGestor() {
     return lista;
   }, [podeVerAcessos, podeVerAuditoria, podeEditarValidacao]);
 
-  const [abaAtiva, definirAbaAtiva] = useState<AbaGestorId>(
-    (abas[0]?.id as AbaGestorId | undefined) ?? 'cargos',
-  );
-
-  useEffect(() => {
-    if (abas.length > 0 && !abas.some((a) => a.id === abaAtiva)) {
-      definirAbaAtiva(abas[0].id as AbaGestorId);
-    }
-  }, [abas, abaAtiva]);
+  // a seção vem do menu lateral (?aba=)
+  const { buscaAtual } = useNavegacao();
+  const abaDaUrl = new URLSearchParams(buscaAtual).get('aba');
+  const abaAtiva = (abas.find((a) => a.id === abaDaUrl) ?? abas[0])?.id as AbaGestorId | undefined;
+  const rotuloAba = abas.find((a) => a.id === abaAtiva)?.rotulo;
 
   return (
     <div className="space-y-6">
-      <CabecalhoPagina
-        titulo="Painel do Gestor"
-        trilha={['Início', 'Painel do Gestor']}
-      />
+      <CabecalhoPagina titulo={rotuloAba ?? 'Painel do Gestor'} trilha={['Painel do Gestor']} />
 
       {abas.length === 0 ? (
         <EstadoVazio icone="shield-check" titulo="Sem permissão" />
       ) : (
         <>
-          <Abas
-            itens={abas}
-            ativa={abaAtiva}
-            aoSelecionar={(id) => definirAbaAtiva(id as AbaGestorId)}
-          />
 
           {abaAtiva === 'cargos' && podeVerAcessos && (
             <AbaCargos podeEditar={podeEditarAcessos} />

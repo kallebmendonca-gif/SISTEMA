@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Abas, Botao, CabecalhoPagina } from '../../../../design-system';
+import { Botao, CabecalhoPagina } from '../../../../design-system';
 import type { ItemAba } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useNavegacao } from '../../../../nucleo/navegacao';
@@ -10,12 +10,6 @@ export type AbaModuloFinanceiro =
   | 'relatorio'
   | 'repasses';
 
-const ROTAS_ABA: Record<AbaModuloFinanceiro, string> = {
-  resultado: '/financeiro',
-  lancamentos: '/financeiro/lancamentos',
-  relatorio: '/financeiro/relatorio',
-  repasses: '/financeiro/repasses',
-};
 
 export interface PropriedadesNavegacaoFinanceiro {
   ativa: AbaModuloFinanceiro;
@@ -49,7 +43,9 @@ export function NavegacaoFinanceiro({
   return (
     <div className="space-y-4">
       <CabecalhoPagina
-        titulo="Financeiro"
+        // as seções ficam no menu lateral
+        titulo={abas.find((a) => a.id === ativa)?.rotulo ?? 'Financeiro'}
+        trilha={['Financeiro']}
         acoes={
           podeConfigurar ? (
             <Botao
@@ -64,16 +60,6 @@ export function NavegacaoFinanceiro({
         }
       />
 
-      {abas.length > 0 && (
-        <Abas
-          itens={abas}
-          ativa={ativa}
-          aoSelecionar={(id) => {
-            const destino = ROTAS_ABA[id as AbaModuloFinanceiro];
-            if (destino) irPara(destino);
-          }}
-        />
-      )}
     </div>
   );
 }

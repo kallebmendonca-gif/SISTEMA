@@ -11,7 +11,18 @@ export interface ItemMenu {
   icone: string;
   secao: SecaoMenu;
   permissao?: string;
-  subitens?: Omit<ItemMenu, 'secao' | 'subitens'>[];
+  // seções do módulo, mostradas abaixo dele no menu quando ele está aberto
+  subitens?: SubitemMenu[];
+}
+
+export interface SubitemMenu {
+  id: string;
+  rotulo: string;
+  // o caminho pode levar a seção na busca: /clientes?aba=validacao
+  caminho: string;
+  permissao?: string;
+  // um número ao lado do rótulo (ex.: cadastros aguardando validação)
+  Contador?: ComponentType;
 }
 
 export interface DefinicaoRota {

@@ -1,5 +1,6 @@
 import { lazy } from 'react';
 import type { ManifestoModulo } from '../../../nucleo/tipos';
+import { ContadorValidacao } from './componentes/ContadorValidacao';
 
 const TelaClientes = lazy(() => import('./telas/TelaClientes'));
 const TelaFormularioCliente = lazy(
@@ -58,6 +59,11 @@ export const manifestoClientes: ManifestoModulo = {
       icone: 'user-check',
       secao: 'clientes',
       permissao: 'clientes:cliente:ver',
+      subitens: [
+        { id: 'lista', rotulo: 'Clientes', caminho: '/clientes' },
+        { id: 'validacao', rotulo: 'Validação', caminho: '/clientes?aba=validacao', permissao: 'clientes:validacao-app:executar', Contador: ContadorValidacao },
+        { id: 'configuracoes', rotulo: 'Configurações', caminho: '/clientes?aba=configuracoes', permissao: 'clientes:configuracao:editar' },
+      ],
     },
   ],
 };

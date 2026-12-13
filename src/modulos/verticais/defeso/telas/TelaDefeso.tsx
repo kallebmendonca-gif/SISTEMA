@@ -33,6 +33,7 @@ import {
 } from '../servicos/codigosDefeso';
 import { AbaTratamentoDefeso } from '../componentes/AbaTratamentoDefeso';
 import { useCicloDefeso } from '../servicos/useCicloDefeso';
+import { guardarCicloAtualDefeso, lerCicloAtualDefeso } from '../servicos/cicloAtualDefeso';
 import { useTratamentoDefeso } from '../servicos/useTratamentoDefeso';
 import type { ServicoDefeso, SituacaoDefeso, TipoClienteDefeso } from '../tipos';
 
@@ -46,32 +47,27 @@ export default function TelaDefeso() {
   const usuario = useUsuarioAtual();
   const escopo = useEscopoPermissao('defeso:cliente:ver');
   const veDinheiro = usePermissao('defeso:pagamento:ver');
-  const podeConfigurar = usePermissao('defeso:config:editar');
 
   // o mais novo primeiro
   const ciclos = useMemo(
     () => [...config.defeso.ciclos].sort((a, b) => b.id.localeCompare(a.id)),
     [config.defeso.ciclos],
   );
-  const ciclo = ciclos.find((c) => c.id === parametros.ciclo) ?? ciclos[0];
+  // sem ciclo no endereço (vindo do menu), abre o último escolhido
+  const guardado = lerCicloAtualDefeso();
+  const ciclo =
+    ciclos.find((c) => c.id === parametros.ciclo) ?? ciclos.find((c) => c.id === guardado) ?? ciclos[0];
 
   useEffect(() => {
-    if (ciclo && parametros.ciclo !== ciclo.id) irPara(`/defeso/${ciclo.id}`);
-  }, [ciclo, parametros.ciclo, irPara]);
+    if (!ciclo) return;
+    guardarCicloAtualDefeso(ciclo.id);
+    if (parametros.ciclo !== ciclo.id) irPara(`/defeso/${ciclo.id}${buscaAtual}`, { substituir: true });
+  }, [ciclo, parametros.ciclo, irPara, buscaAtual]);
 
-  const abaPedida = new URLSearchParams(buscaAtual).get('aba');
-  const [abaAtiva, definirAbaAtiva] = useState<SituacaoDefeso | '' | typeof ID_ABA_TRATAR>(() =>
-    abaPedida === ID_ABA_TRATAR ? ID_ABA_TRATAR : '',
-  );
-
-  useEffect(() => {
-    if (abaPedida === ID_ABA_TRATAR) {
-      definirAbaAtiva(ID_ABA_TRATAR);
-    }
-  }, [abaPedida]);
-
-  const naAbaTratar = abaAtiva === ID_ABA_TRATAR;
-  const situacao: SituacaoDefeso | '' = naAbaTratar ? '' : abaAtiva;
+  // "A tratar" é uma seção do menu lateral (?aba=tratar); as abas filtram por situação
+  const naAbaTratar = new URLSearchParams(buscaAtual).get('aba') === ID_ABA_TRATAR;
+  const [abaSituacao, definirAbaSituacao] = useState<SituacaoDefeso | ''>('');
+  const situacao: SituacaoDefeso | '' = naAbaTratar ? '' : abaSituacao;
 
   const [regiaoId, definirRegiaoId] = useState('');
   const [tipo, definirTipo] = useState<TipoClienteDefeso | ''>('');
@@ -131,7 +127,6 @@ export default function TelaDefeso() {
       rotulo: SITUACOES_DEFESO[s].rotulo,
       contador: lista.contagem[s] ?? 0,
     })),
-    { id: ID_ABA_TRATAR, rotulo: ROTULO_ABA_TRATAR, contador: tratamento.totalAba },
   ];
 
   const colunas = useMemo<ColunaTabela<ServicoDefeso>[]>(() => {
@@ -203,16 +198,7 @@ export default function TelaDefeso() {
   if (!ciclo) {
     return (
       <div className="space-y-6">
-        <CabecalhoPagina
-          titulo={config.escritorio.rotulos.defeso ?? 'Defeso'}
-          acoes={
-            podeConfigurar ? (
-              <Botao variante="secundaria" icone="settings" onClick={() => irPara('/defeso/configuracao')}>
-                Configuração
-              </Botao>
-            ) : undefined
-          }
-        />
+        <CabecalhoPagina titulo={config.escritorio.rotulos.defeso ?? 'Defeso'} />
         <EstadoVazio icone="waves" titulo="Nenhum ciclo configurado" />
       </div>
     );
@@ -224,21 +210,15 @@ export default function TelaDefeso() {
   return (
     <div className="space-y-4">
       <CabecalhoPagina
-        titulo={config.escritorio.rotulos.defeso ?? 'Defeso'}
+        titulo={naAbaTratar ? ROTULO_ABA_TRATAR : config.escritorio.rotulos.defeso ?? 'Defeso'}
+        trilha={naAbaTratar ? [config.escritorio.rotulos.defeso ?? 'Defeso'] : []}
         acoes={
-          <div className="flex items-center gap-2">
-            <Selecao
-              aria-label="Ciclo"
-              opcoes={ciclos.map((c) => ({ valor: c.id, rotulo: c.rotulo }))}
-              valor={ciclo.id}
-              aoMudar={(id) => irPara(`/defeso/${id}`)}
-            />
-            {podeConfigurar && (
-              <Botao variante="secundaria" icone="settings" onClick={() => irPara('/defeso/configuracao')}>
-                Configuração
-              </Botao>
-            )}
-          </div>
+          <Selecao
+            aria-label="Ciclo"
+            opcoes={ciclos.map((c) => ({ valor: c.id, rotulo: c.rotulo }))}
+            valor={ciclo.id}
+            aoMudar={(id) => irPara(`/defeso/${id}${buscaAtual}`)}
+          />
         }
       />
 
@@ -258,17 +238,9 @@ export default function TelaDefeso() {
         </div>
       )}
 
-      <Abas
-        itens={abas}
-        ativa={abaAtiva}
-        aoSelecionar={(id) => {
-          const proxima = id as SituacaoDefeso | '' | typeof ID_ABA_TRATAR;
-          definirAbaAtiva(proxima);
-          if (abaPedida === ID_ABA_TRATAR && proxima !== ID_ABA_TRATAR) {
-            irPara(`/defeso/${ciclo.id}`, { substituir: true });
-          }
-        }}
-      />
+      {!naAbaTratar && (
+        <Abas itens={abas} ativa={abaSituacao} aoSelecionar={(id) => definirAbaSituacao(id as SituacaoDefeso | '')} />
+      )}
 
       {naAbaTratar ? (
         <AbaTratamentoDefeso

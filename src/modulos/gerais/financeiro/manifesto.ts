@@ -77,6 +77,12 @@ export const manifestoFinanceiro: ManifestoModulo = {
       icone: 'landmark',
       secao: 'gestao',
       permissao: 'financeiro:dre:ver',
+      subitens: [
+        { id: 'resultado', rotulo: 'Resultado', caminho: '/financeiro', permissao: 'financeiro:dre:ver' },
+        { id: 'lancamentos', rotulo: 'Lançamentos', caminho: '/financeiro/lancamentos', permissao: 'financeiro:custos:ver' },
+        { id: 'relatorio', rotulo: 'Entradas e saídas', caminho: '/financeiro/relatorio', permissao: 'financeiro:dre:ver' },
+        { id: 'repasses', rotulo: 'Repasses', caminho: '/financeiro/repasses', permissao: 'financeiro:custos:ver' },
+      ],
     },
   ],
 };

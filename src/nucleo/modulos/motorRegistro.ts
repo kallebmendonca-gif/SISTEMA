@@ -34,7 +34,9 @@ export function gerarMenuPorManifestos(
       if (item.permissao && !usuarioTemPermissao(usuario, item.permissao)) {
         continue;
       }
-      itens.push(item);
+      // seções que o usuário não alcança somem; com uma só, não há o que escolher
+      const subitens = item.subitens?.filter((s) => !s.permissao || usuarioTemPermissao(usuario, s.permissao));
+      itens.push({ ...item, subitens: subitens && subitens.length > 1 ? subitens : undefined });
     }
   }
   return itens;
