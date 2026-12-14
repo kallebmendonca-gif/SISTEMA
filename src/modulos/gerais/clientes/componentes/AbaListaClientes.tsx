@@ -11,11 +11,11 @@ import {
 } from '../../../../design-system';
 import type { ColunaTabela, TomSemantico } from '../../../../design-system';
 import {
-  SePode,
   useEscopoPermissao,
   useUsuarioAtual,
 } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
+import { useCadastroManual } from '../../../../nucleo/modulos/useCadastroManual';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import {
   ESTILO_ORIGEM,
@@ -128,6 +128,7 @@ function escaparHtml(valor: string): string {
 
 export function AbaListaClientes() {
   const { config } = useConfiguracao();
+  const { pode: podeCadastrar } = useCadastroManual();
   const { irPara } = useNavegacao();
   const { notificar } = useAviso();
   const usuario = useUsuarioAtual();
@@ -601,11 +602,11 @@ export function AbaListaClientes() {
         }}
         selecoes={selecoesFiltro}
         acoes={
-          <SePode permissao="clientes:cliente:criar">
+          podeCadastrar ? (
             <Botao variante="primaria" icone="plus" onClick={() => irPara('/clientes/novo')}>
               Cadastrar cliente
             </Botao>
-          </SePode>
+          ) : undefined
         }
         exportar={[
           {

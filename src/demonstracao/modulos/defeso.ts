@@ -127,7 +127,7 @@ const PREVIDENCIARIO: PrevCfg = {
     { id: 'salario_maternidade', rotulo: 'Salário-Maternidade', ativo: true },
     { id: 'aposentadoria_idade_rural', rotulo: 'Aposentadoria por Idade Rural', ativo: true },
     { id: 'auxilio_doenca', rotulo: 'Auxílio por Incapacidade Temporária', ativo: true },
-    { id: 'bpc_loas', rotulo: 'BPC/LOAS', ativo: true },
+    { id: 'bpc_loas', rotulo: 'Benefício de Prestação Continuada', ativo: true },
     { id: 'pensao_morte', rotulo: 'Pensão por Morte', ativo: true },
     { id: 'auxilio_reclusao', rotulo: 'Auxílio-Reclusão', ativo: false },
   ],

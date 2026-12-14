@@ -127,8 +127,12 @@ function montarConfiguracaoDeApi(
   const defesoBruto = bruto.defeso as Partial<ConfigEscritorio['defeso']> | undefined;
   const prevBruto = bruto.previdenciario as Partial<ConfigEscritorio['previdenciario']> | undefined;
   const cobrancaBruto = bruto.cobranca as Record<string, unknown> | undefined;
-  const closerBruto = bruto.closer as { produtos?: Array<Record<string, unknown>> } | undefined;
+  const closerBruto = bruto.closer as
+    | { produtos?: Array<Record<string, unknown>>; motivos_desqualificacao?: Array<Record<string, unknown>> }
+    | undefined;
   const SETORES = ['defeso', 'previdenciario', 'judicial', 'recursos'];
+  const cadastroBruto = (bruto.clientes as Record<string, unknown> | undefined)?.cadastro_manual;
+  const SETORES_CADASTRO = ['defeso', 'previdenciario'] as const;
   const opcoes = (v: unknown) =>
     Array.isArray(v)
       ? v
@@ -226,6 +230,15 @@ function montarConfiguracaoDeApi(
           setor: p.setor as ConfigEscritorio['closer']['produtos'][number]['setor'],
           ativo: p.ativo !== false,
         })),
+      motivosDesqualificacao: (Array.isArray(closerBruto?.motivos_desqualificacao) ? closerBruto.motivos_desqualificacao : [])
+        .filter((m) => typeof m?.id === 'string' && typeof m?.rotulo === 'string')
+        .map((m) => ({ id: String(m.id), rotulo: String(m.rotulo), ativo: m.ativo !== false })),
+    },
+    clientes: {
+      // sem a chave, ficam os dois
+      cadastroManual: Array.isArray(cadastroBruto)
+        ? SETORES_CADASTRO.filter((x) => cadastroBruto.includes(x))
+        : [...SETORES_CADASTRO],
     },
   };
 

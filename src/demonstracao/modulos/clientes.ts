@@ -1,6 +1,6 @@
 // Clientes: lista e ficha, Senha Gov, localidades, fila de validação (cadastros do APP / entradas), respostas do Express,
 // listas de validação, configuração e acervo. Tudo na memória.
-import { CLIENTES, EU_ID, LOCALIDADES, REGIOES, agregado, pessoa, regiao } from '../base';
+import { CLIENTES, CONFIG_ESCRITORIO, EU_ID, LOCALIDADES, REGIOES, agregado, pessoa, regiao } from '../base';
 import type { ClienteBase } from '../base';
 import { aleatorio, buscaCasa, dataIso, diasAtras, escolher, falhar, inteiro, novoId, rota } from '../servidor';
 
@@ -238,7 +238,13 @@ const SITUACOES_DEFESO: Array<[string, string, number]> = [
   ['deferido', 'sucesso', 3],
   ['indeferido', 'perigo', 1],
 ];
-const BENEFICIOS = ['Salário-Maternidade', 'Aposentadoria por Idade Rural', 'Auxílio por Incapacidade Temporária', 'Pensão por Morte', 'BPC/LOAS'];
+const SETORES_CADASTRO = ['defeso', 'previdenciario'];
+function cadastroManualDemo(): string[] {
+  const c = (CONFIG_ESCRITORIO.clientes as { cadastro_manual?: unknown } | undefined)?.cadastro_manual;
+  return Array.isArray(c) ? SETORES_CADASTRO.filter((x) => c.includes(x)) : SETORES_CADASTRO;
+}
+
+const BENEFICIOS = ['Salário-Maternidade', 'Aposentadoria por Idade Rural', 'Auxílio por Incapacidade Temporária', 'Pensão por Morte', 'Benefício de Prestação Continuada'];
 const SITUACOES_PREV: Array<[string, string]> = [
   ['em_preparacao', 'neutro'],
   ['protocolado', 'info'],
@@ -1288,6 +1294,15 @@ export const rotasClientes = [
     return { cadastro: cadastroDetalhe(c) };
   }),
 
+  rota('POST', '/cadastros-app/:id/senha-gov/revelar', ({ params }) => {
+    // as vendas do closer do demo não têm cadastro próprio: senha de exemplo
+    if (params.id.startsWith('ent-closer-')) return { senha_gov: 'Exemplo@2026' };
+    const c = cadastro(params.id);
+    if (!c) falhar(404, 'nao_encontrado', 'Cadastro não encontrado.');
+    if (!c.senha) falhar(409, 'sem_senha', 'O cadastro chegou sem a Senha Gov.');
+    return { senha_gov: c.senha };
+  }),
+
   rota('GET', '/cadastros-app/:id/acervo', ({ params }) => {
     const c = cadastro(params.id);
     if (!c) falhar(404, 'nao_encontrado', 'Cadastro não encontrado.');
@@ -1380,6 +1395,18 @@ export const rotasClientes = [
     return { situacao: 'encerrado' };
   }),
 
+  rota('GET', '/clientes/cadastro-manual', () => ({ setores: cadastroManualDemo() })),
+
+  rota('PUT', '/clientes/cadastro-manual', ({ corpo }) => {
+    const lista = ((corpo ?? {}) as Dados).setores;
+    if (!Array.isArray(lista) || lista.some((x) => !SETORES_CADASTRO.includes(String(x)))) {
+      falhar(400, 'dados_invalidos', 'Setor inválido.', { setores: 'Setor inválido.' });
+    }
+    const setores = SETORES_CADASTRO.filter((x) => (lista as unknown[]).includes(x));
+    Object.assign(CONFIG_ESCRITORIO, { clientes: { ...((CONFIG_ESCRITORIO.clientes as object) ?? {}), cadastro_manual: setores } });
+    return { setores };
+  }),
+
   rota('POST', '/entradas', ({ corpo }) => {
     const b = (corpo ?? {}) as Dados;
     const origem = String(b.origem ?? '');
@@ -1387,6 +1414,12 @@ export const rotasClientes = [
     const existente = typeof b.cliente_id === 'string' ? ficha(b.cliente_id) : null;
     const cli = (b.cliente && typeof b.cliente === 'object' ? b.cliente : {}) as Dados;
     if (!existente) validarCliente(cli, true);
+    if (origem === 'base' && !cli.express_id) {
+      const abertos = cadastroManualDemo();
+      if (!abertos.length) falhar(403, 'cadastro_fechado', 'O cadastro de clientes está desativado.');
+      const modulo = String(((b.servico ?? {}) as Dados).modulo ?? '');
+      if (modulo && !abertos.includes(modulo)) falhar(400, 'dados_invalidos', 'Confira os campos marcados.', { modulo: 'Cadastro fechado neste setor.' });
+    }
     const cpf = existente?.cpf ?? soDigitos(cli.cpf);
     if (CADASTROS.some((c) => c.cpf === cpf && (c.situacao === 'em_analise' || c.situacao === 'devolvido'))) {
       falhar(409, 'cadastro_em_validacao', 'Este CPF já tem um cadastro na fila de validação.');

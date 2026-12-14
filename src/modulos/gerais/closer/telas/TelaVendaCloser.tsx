@@ -12,15 +12,23 @@ import {
   AreaTexto,
   LinhaDoTempo,
   Modal,
+  Selecao,
   Selo,
   useAviso,
 } from "../../../../design-system";
+import { useConfiguracao } from "../../../../nucleo/configuracao";
+import { useUsuarioAtual } from "../../../../nucleo/acessos";
+import { SenhaGovCadastro } from "../../clientes/componentes/SenhaGovCadastro";
+import { ESTILO_SITUACAO_GOV } from "../../clientes/servicos/codigosClientes";
+import { ErroApi } from "../../../../nucleo/servicos/api/clienteApi";
 import { useNavegacao, useParametrosRota } from "../../../../nucleo/navegacao";
 import {
   formatarDataHoraBr,
   formatarMoedaSimples,
 } from "../../clientes/servicos/codigosClientes";
 import { rotuloOrigemLead } from "../servicos/codigosCloser";
+import { MOTIVO_DIVERSO, ROTULO_SETOR_PRODUTO } from "../servicos/servicoProdutosApi";
+import type { SetorProduto } from "../../../../nucleo/tipos";
 import {
   SITUACOES_VENDA,
   servicoVendasApi,
@@ -51,8 +59,16 @@ export default function TelaVendaCloser() {
   const { notificar } = useAviso();
   const [enviando, definirEnviando] = useState(false);
   const [desqualificando, definirDesqualificando] = useState(false);
+  const { config } = useConfiguracao();
+  const usuario = useUsuarioAtual();
   const [motivo, definirMotivo] = useState("");
-  const [erroMotivo, definirErroMotivo] = useState<string | undefined>();
+  const [detalhe, definirDetalhe] = useState("");
+  const [errosMotivo, definirErrosMotivo] = useState<Record<string, string>>({});
+  const opcoesMotivo = [
+    ...config.closer.motivosDesqualificacao.filter((m) => m.ativo).map((m) => ({ valor: m.id, rotulo: m.rotulo })),
+    { valor: MOTIVO_DIVERSO.id, rotulo: MOTIVO_DIVERSO.rotulo },
+  ];
+  const diverso = motivo === MOTIVO_DIVERSO.id;
 
   async function qualificar() {
     if (!venda) return;
@@ -73,21 +89,28 @@ export default function TelaVendaCloser() {
 
   async function desqualificar() {
     if (!venda) return;
-    if (motivo.trim().length < 3) {
-      definirErroMotivo("Informe o motivo.");
+    const faltas: Record<string, string> = {};
+    if (!motivo) faltas.motivo = "Escolha o motivo.";
+    else if (diverso && detalhe.trim().length < 3) faltas.detalhe = "Informe o motivo.";
+    if (Object.keys(faltas).length) {
+      definirErrosMotivo(faltas);
       return;
     }
     definirEnviando(true);
     try {
-      await servicoVendasApi.desqualificar(venda.id, motivo.trim());
+      await servicoVendasApi.desqualificar(venda.id, motivo, detalhe.trim());
       notificar({ tom: "sucesso", titulo: "Venda desqualificada" });
       definirDesqualificando(false);
       definirMotivo("");
+      definirDetalhe("");
       await carregar();
     } catch (e) {
-      definirErroMotivo(
-        e instanceof Error ? e.message : "Não foi possível desqualificar",
-      );
+      if (e instanceof ErroApi && e.campos) definirErrosMotivo(e.campos);
+      else
+        notificar({
+          tom: "perigo",
+          titulo: e instanceof Error ? e.message : "Não foi possível desqualificar",
+        });
     } finally {
       definirEnviando(false);
     }
@@ -114,6 +137,8 @@ export default function TelaVendaCloser() {
   if (!venda) return <EstadoCarregando variante="ficha" />;
 
   const sit = SITUACOES_VENDA[venda.situacao];
+  const govSituacao =
+    ESTILO_SITUACAO_GOV[venda.pasta.govSituacao as keyof typeof ESTILO_SITUACAO_GOV] ?? ESTILO_SITUACAO_GOV.aguardando;
   return (
     <div className="space-y-4">
       <CabecalhoPagina
@@ -133,24 +158,24 @@ export default function TelaVendaCloser() {
                 Ficha
               </Botao>
             )}
+            {venda.podeDesqualificar && (
+              <Botao
+                variante="secundaria"
+                icone="x"
+                disabled={enviando}
+                onClick={() => definirDesqualificando(true)}
+              >
+                Desqualificar
+              </Botao>
+            )}
             {venda.podeQualificar && (
-              <>
-                <Botao
-                  variante="secundaria"
-                  icone="x"
-                  disabled={enviando}
-                  onClick={() => definirDesqualificando(true)}
-                >
-                  Desqualificar
-                </Botao>
-                <Botao
-                  icone="check"
-                  carregando={enviando}
-                  onClick={() => void qualificar()}
-                >
-                  Qualificar
-                </Botao>
-              </>
+              <Botao
+                icone="check"
+                carregando={enviando}
+                onClick={() => void qualificar()}
+              >
+                Qualificar
+              </Botao>
             )}
           </div>
         }
@@ -165,14 +190,38 @@ export default function TelaVendaCloser() {
           <Cartao>
             <CabecalhoCartao titulo="Venda" />
             <CorpoCartao>
-              <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-                <Dado rotulo="Produto" valor={venda.produtoNome} />
-                {venda.valor !== null && (
-                  <Dado
-                    rotulo="Valor"
-                    valor={formatarMoedaSimples(venda.valor)}
-                  />
+              <ul className="mb-4 divide-y divide-borda border-b border-borda text-sm">
+                {venda.produtos.map((p) => (
+                  <li
+                    key={p.produto}
+                    className="flex items-start justify-between gap-3 py-2.5 first:pt-0"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-medium text-texto">{p.produtoNome}</p>
+                      <p className="text-xs text-texto-suave">
+                        {p.servicoSetor ??
+                          ROTULO_SETOR_PRODUTO[p.setor as SetorProduto] ??
+                          p.setor}
+                        {p.servicoSituacao && ` · ${p.servicoSituacao}`}
+                      </p>
+                    </div>
+                    {p.valor !== null && (
+                      <span className="whitespace-nowrap tabular-nums text-texto">
+                        {formatarMoedaSimples(p.valor)}
+                      </span>
+                    )}
+                  </li>
+                ))}
+                {venda.produtos.length > 1 && venda.valor !== null && (
+                  <li className="flex justify-between gap-3 py-2.5 font-semibold text-texto">
+                    <span>Total</span>
+                    <span className="tabular-nums">
+                      {formatarMoedaSimples(venda.valor)}
+                    </span>
+                  </li>
                 )}
+              </ul>
+              <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
                 <Dado rotulo="Closer" valor={venda.closerNome} />
                 <Dado rotulo="Assinatura" valor={diaHora(venda.assinadoEm)} />
                 <div>
@@ -195,6 +244,44 @@ export default function TelaVendaCloser() {
             </CorpoCartao>
           </Cartao>
 
+          {venda.entradaId && (
+            <Cartao>
+              <CabecalhoCartao titulo="Pasta" />
+              <CorpoCartao>
+                <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+                  <Dado
+                    rotulo="Documentos"
+                    valor={
+                      venda.pasta.documentos
+                        ? `${venda.pasta.documentos} ${venda.pasta.documentos === 1 ? "arquivo" : "arquivos"}`
+                        : "Não enviados"
+                    }
+                  />
+                  <div>
+                    <dt className="text-xs text-texto-suave">Senha Gov</dt>
+                    <dd className="mt-0.5 text-texto">
+                      <SenhaGovCadastro
+                        cadastro={{
+                          id: venda.entradaId,
+                          escritorioId: usuario?.escritorioId ?? "",
+                          temSenhaGov: venda.pasta.senhaGov,
+                        }}
+                      />
+                    </dd>
+                  </div>
+                  {venda.pasta.senhaGov && (
+                    <div>
+                      <dt className="text-xs text-texto-suave">Situação da Senha Gov</dt>
+                      <dd className="mt-0.5">
+                        <Selo tom={govSituacao.tom}>{govSituacao.rotulo}</Selo>
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              </CorpoCartao>
+            </Cartao>
+          )}
+
           {venda.situacao !== "pendente" && (
             <Cartao>
               <CabecalhoCartao titulo="Andamento" />
@@ -208,15 +295,6 @@ export default function TelaVendaCloser() {
                   )}
                   {venda.validadoPor && (
                     <Dado rotulo="Por" valor={venda.validadoPor} />
-                  )}
-                  {venda.servicoSetor && (
-                    <Dado rotulo="Setor" valor={venda.servicoSetor} />
-                  )}
-                  {venda.servicoSituacao && (
-                    <Dado
-                      rotulo="Situação do serviço"
-                      valor={venda.servicoSituacao}
-                    />
                   )}
                 </dl>
                 {venda.situacao === "desqualificada" && venda.motivo && (
@@ -262,18 +340,32 @@ export default function TelaVendaCloser() {
           </Botao>
         }
       >
-        <AreaTexto
-          rotulo="Motivo"
-          obrigatorio
-          caixa="livre"
-          maxCaracteres={500}
-          valor={motivo}
-          aoMudar={(v) => {
-            definirMotivo(v);
-            definirErroMotivo(undefined);
-          }}
-          erro={erroMotivo}
-        />
+        <div className="space-y-4">
+          <Selecao
+            rotulo="Motivo"
+            obrigatorio
+            placeholder="Escolha"
+            valor={motivo}
+            aoMudar={(v) => {
+              definirMotivo(v);
+              definirErrosMotivo({});
+            }}
+            opcoes={opcoesMotivo}
+            erro={errosMotivo.motivo}
+          />
+          <AreaTexto
+            rotulo="Detalhe"
+            obrigatorio={diverso}
+            caixa="livre"
+            maxCaracteres={500}
+            valor={detalhe}
+            aoMudar={(v) => {
+              definirDetalhe(v);
+              definirErrosMotivo((atual) => ({ ...atual, detalhe: "" }));
+            }}
+            erro={errosMotivo.detalhe || undefined}
+          />
+        </div>
       </Modal>
     </div>
   );

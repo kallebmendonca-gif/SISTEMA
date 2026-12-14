@@ -52,6 +52,18 @@ export { Icone } from './Icone';
 export { Kpi } from './Kpi';
 export type { PropriedadesKpi } from './Kpi';
 export { LinhaDoTempo } from './LinhaDoTempo';
+export {
+  CartaoListaEditavel,
+  LinhaListaEditavel,
+  LinhaListaLeitura,
+  useFocoItemNovo,
+} from './ListaEditavel';
+export type {
+  ItemListaEditavel,
+  PropriedadesCartaoListaEditavel,
+  PropriedadesLinhaListaEditavel,
+  PropriedadesLinhaListaLeitura,
+} from './ListaEditavel';
 export type { EventoLinhaDoTempo } from './LinhaDoTempo';
 export { LogoEscritorio } from './LogoEscritorio';
 export { LogoTracado } from './LogoTracado';

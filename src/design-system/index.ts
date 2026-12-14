@@ -6,5 +6,6 @@ export * from './utilitarios/consultarCep';
 export * from './utilitarios/mascaras';
 export * from './utilitarios/regrasCampo';
 export * from './utilitarios/estadoModoEdicao';
+export * from './utilitarios/listaEditavel';
 
 export * from './utilitarios/pessoas';

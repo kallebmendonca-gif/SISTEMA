@@ -4,6 +4,7 @@ import {
   Botao,
   BotaoEditarPagina,
   CabecalhoCartao,
+  CartaoListaEditavel,
   CabecalhoPagina,
   Campo,
   Cartao,
@@ -345,103 +346,20 @@ export function ConfiguracaoRecurso({
         </Cartao>
 
         {/* Critérios da quebra */}
-        <Cartao className={classeCartao}>
-          <CabecalhoCartao
-            titulo="Critérios da quebra"
-            acoes={
-              edicao.editando ? (
-                <Botao
-                  variante="secundaria"
-                  tamanho="sm"
-                  icone="plus"
-                  disabled={edicao.salvando}
-                  onClick={adicionarCriterio}
-                >
-                  Critério
-                </Botao>
-              ) : undefined
-            }
-          />
-          <CorpoCartao className="space-y-3">
-            {dados.criterios.length === 0 ? (
-              <EstadoVazio icone="list" titulo="Nenhum critério" />
-            ) : edicao.editando ? (
-              dados.criterios.map((criterio, indice) => (
-                <div
-                  key={criterio.id}
-                  className="grid grid-cols-1 items-start gap-2.5 rounded-padrao border border-borda p-3 sm:grid-cols-[minmax(0,1fr)_auto]"
-                >
-                  <Campo
-                    aria-label={`Rótulo do critério ${indice + 1}`}
-                    caixa="livre"
-                    placeholder="Rótulo do critério"
-                    disabled={edicao.salvando}
-                    valor={criterio.rotulo}
-                    aoMudar={(v) => atualizarCriterio(indice, { rotulo: v })}
-                    erro={edicao.erros[`criterios.${indice}.rotulo`]}
-                  />
-                  <div className="flex h-campo items-center justify-end gap-2">
-                    <Alternador
-                      ligado={criterio.ativo}
-                      desabilitado={edicao.salvando}
-                      ariaLabel={`Ativar critério ${criterio.rotulo || indice + 1}`}
-                      aoMudar={(ativo) => atualizarCriterio(indice, { ativo })}
-                    />
-                    {!criterio.emUso ? (
-                      <Botao
-                        variante="fantasma"
-                        tamanho="sm"
-                        icone="trash-2"
-                        apenasIcone
-                        disabled={edicao.salvando}
-                        aria-label={`Remover critério ${criterio.rotulo || indice + 1}`}
-                        onClick={() => removerCriterio(indice)}
-                      />
-                    ) : (
-                      <span className="w-8 shrink-0" aria-hidden="true" />
-                    )}
-                  </div>
-                </div>
-              ))
-            ) : (
-              <ul className="space-y-2">
-                {dados.criterios.map((criterio) => (
-                  <li
-                    key={criterio.id}
-                    className={`flex items-center justify-between gap-2 rounded-padrao border border-borda px-3 py-2 text-sm ${
-                      criterio.ativo
-                        ? 'bg-superficie text-texto'
-                        : 'bg-superficie-elevada/50 text-texto-suave opacity-70'
-                    }`}
-                  >
-                    <span className="min-w-0 truncate">
-                      {criterio.rotulo || '—'}
-                    </span>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      {criterio.emUso && (
-                        <Selo tom="neutro" semIcone>
-                          Em uso
-                        </Selo>
-                      )}
-                      <Selo
-                        tom={criterio.ativo ? 'sucesso' : 'neutro'}
-                        semIcone
-                      >
-                        {criterio.ativo ? 'Ativo' : 'Inativo'}
-                      </Selo>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {edicao.editando && edicao.erros.criterios && (
-              <p className="text-xs font-medium text-perigo">
-                {edicao.erros.criterios}
-              </p>
-            )}
-          </CorpoCartao>
-        </Cartao>
+        <CartaoListaEditavel
+          titulo="Critérios da quebra"
+          rotuloItem="Critério"
+          placeholder="Rótulo do critério"
+          itens={dados.criterios.map((c) => ({ ...c, chave: c.id }))}
+          editando={edicao.editando}
+          salvando={edicao.salvando}
+          erroItem={(indice) => edicao.erros[`criterios.${indice}.rotulo`]}
+          erroLista={edicao.editando ? edicao.erros.criterios : undefined}
+          aoAdicionar={adicionarCriterio}
+          aoMudarRotulo={(indice, rotulo) => atualizarCriterio(indice, { rotulo })}
+          aoMudarAtivo={(indice, ativo) => atualizarCriterio(indice, { ativo })}
+          aoRemover={removerCriterio}
+        />
       </div>
 
       <RodapeEdicaoPagina

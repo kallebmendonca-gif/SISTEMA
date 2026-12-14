@@ -8,6 +8,7 @@ import {
   Caixa,
   Campo,
   Cartao,
+  CartaoListaEditavel,
   CorpoCartao,
   Dica,
   EstadoCarregando,
@@ -117,7 +118,6 @@ export default function TelaConfiguracaoJudicial() {
   function adicionarTipoAcao() {
     seq.current += 1;
     const chave = `tipo-novo-${seq.current}`;
-    focoPendente.current = chave;
     edicao.atualizar((atual) => ({
       ...atual,
       tiposAcao: [
@@ -137,7 +137,6 @@ export default function TelaConfiguracaoJudicial() {
   }
 
   const fasesAtivas = cfg.fases.filter((f) => f.ativo).length;
-  const tiposAtivos = cfg.tiposAcao.filter((t) => t.ativo).length;
 
   return (
     <div className="space-y-5">
@@ -366,132 +365,37 @@ export default function TelaConfiguracaoJudicial() {
         )}
       </Cartao>
 
-      <Cartao className={classeCartao}>
-        <CabecalhoCartao
-          titulo={
-            <span className="inline-flex items-center gap-2">
-              <span>Tipos de ação</span>
-              <Selo tom="neutro" semIcone>
-                {tiposAtivos === 1 ? '1 ativo' : `${tiposAtivos} ativos`}
-              </Selo>
-            </span>
-          }
-          acoes={
-            edicao.editando ? (
-              <Botao
-                variante="secundaria"
-                tamanho="sm"
-                icone="plus"
-                disabled={edicao.salvando}
-                onClick={adicionarTipoAcao}
-              >
-                Tipo de ação
-              </Botao>
-            ) : undefined
-          }
-        />
-        <CorpoCartao>
-          {edicao.editando ? (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {cfg.tiposAcao.map((t, i) => (
-                <div
-                  key={t.chave}
-                  className={`flex items-center gap-2.5 rounded-lg border border-borda px-3 py-2.5 ${
-                    t.ativo
-                      ? 'bg-superficie'
-                      : 'bg-superficie-elevada/50 opacity-70'
-                  }`}
-                >
-                  <Campo
-                    aria-label={`Tipo de ação ${i + 1}`}
-                    caixa="livre"
-                    maxCaracteres={80}
-                    placeholder="Nome do tipo de ação"
-                    className="min-w-0 flex-1"
-                    disabled={edicao.salvando}
-                    valor={t.rotulo}
-                    inputRef={(el) => {
-                      refsInputs.current[t.chave] = el;
-                    }}
-                    aoMudar={(v) => {
-                      edicao.atualizar((atual) => ({
-                        ...atual,
-                        tiposAcao: atual.tiposAcao.map((x, idx) =>
-                          idx === i ? { ...x, rotulo: v } : x,
-                        ),
-                      }));
-                      edicao.limparErro(`tiposAcao.${i}.rotulo`);
-                    }}
-                    erro={edicao.erros[`tiposAcao.${i}.rotulo`]}
-                  />
-                  <Alternador
-                    ariaLabel={`Tipo ativo ${t.rotulo || i + 1}`}
-                    ligado={t.ativo}
-                    desabilitado={edicao.salvando}
-                    aoMudar={(v) =>
-                      edicao.atualizar((atual) => ({
-                        ...atual,
-                        tiposAcao: atual.tiposAcao.map((x, idx) =>
-                          idx === i ? { ...x, ativo: v } : x,
-                        ),
-                      }))
-                    }
-                  />
-                  <div className="flex h-8 w-8 items-center justify-center">
-                    {t.emUso ? (
-                      <Dica rotulo="Em uso">Em uso</Dica>
-                    ) : (
-                      <Botao
-                        variante="fantasma"
-                        tamanho="sm"
-                        icone="trash"
-                        apenasIcone
-                        aria-label={`Remover tipo ${t.rotulo || i + 1}`}
-                        disabled={edicao.salvando}
-                        onClick={() =>
-                          edicao.atualizar((atual) => ({
-                            ...atual,
-                            tiposAcao: atual.tiposAcao.filter(
-                              (_, idx) => idx !== i,
-                            ),
-                          }))
-                        }
-                      />
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : cfg.tiposAcao.length === 0 ? (
-            <p className="text-sm text-texto-suave">Nenhum tipo de ação</p>
-          ) : (
-            <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
-              {cfg.tiposAcao.map((t) => (
-                <li
-                  key={t.chave}
-                  className={`flex items-center justify-between gap-2 rounded-lg border border-borda px-3 py-2 text-sm ${
-                    t.ativo
-                      ? 'bg-superficie text-texto'
-                      : 'bg-superficie-elevada/50 text-texto-suave opacity-70'
-                  }`}
-                >
-                  <span className="min-w-0 truncate">{t.rotulo || '—'}</span>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    {t.emUso && (
-                      <Selo tom="neutro" semIcone>
-                        Em uso
-                      </Selo>
-                    )}
-                    <Selo tom={t.ativo ? 'sucesso' : 'neutro'} semIcone>
-                      {t.ativo ? 'Ativo' : 'Inativo'}
-                    </Selo>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CorpoCartao>
-      </Cartao>
+      <CartaoListaEditavel
+        titulo="Tipos de ação"
+        rotuloItem="Tipo de ação"
+        placeholder="Nome do tipo de ação"
+        itens={cfg.tiposAcao}
+        editando={edicao.editando}
+        salvando={edicao.salvando}
+        duasColunas
+        erroItem={(i) => edicao.erros[`tiposAcao.${i}.rotulo`]}
+        erroLista={edicao.erros.tiposAcao}
+        aoAdicionar={adicionarTipoAcao}
+        aoMudarRotulo={(i, v) => {
+          edicao.atualizar((atual) => ({
+            ...atual,
+            tiposAcao: atual.tiposAcao.map((x, idx) => (idx === i ? { ...x, rotulo: v } : x)),
+          }));
+          edicao.limparErro(`tiposAcao.${i}.rotulo`);
+        }}
+        aoMudarAtivo={(i, v) =>
+          edicao.atualizar((atual) => ({
+            ...atual,
+            tiposAcao: atual.tiposAcao.map((x, idx) => (idx === i ? { ...x, ativo: v } : x)),
+          }))
+        }
+        aoRemover={(i) =>
+          edicao.atualizar((atual) => ({
+            ...atual,
+            tiposAcao: atual.tiposAcao.filter((_, idx) => idx !== i),
+          }))
+        }
+      />
 
       <RodapeEdicaoPagina
         editando={edicao.editando}

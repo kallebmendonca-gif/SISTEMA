@@ -1,18 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Alternador,
   Botao,
   BotaoEditarPagina,
-  CabecalhoCartao,
   CabecalhoPagina,
-  Campo,
-  Cartao,
-  CorpoCartao,
-  Dica,
+  CartaoListaEditavel,
   EstadoCarregando,
   EstadoErro,
   RodapeEdicaoPagina,
-  Selo,
   useAviso,
   useModoEdicao,
 } from '../../../../design-system';
@@ -42,8 +36,6 @@ export default function TelaConfiguracaoFinanceiro() {
   const edicao = useModoEdicao(original ?? CONFIG_VAZIA);
 
   const seq = useRef(0);
-  const focoPendente = useRef<string | null>(null);
-  const refsInputs = useRef<Record<string, HTMLInputElement | null>>({});
 
   async function carregar() {
     definirErroCarga(null);
@@ -59,13 +51,6 @@ export default function TelaConfiguracaoFinanceiro() {
     void carregar();
   }, []);
 
-  useEffect(() => {
-    const chave = focoPendente.current;
-    if (!chave) return;
-    focoPendente.current = null;
-    requestAnimationFrame(() => refsInputs.current[chave]?.focus());
-  }, [edicao.rascunho]);
-
   if (erroCarga) {
     return (
       <EstadoErro
@@ -77,14 +62,10 @@ export default function TelaConfiguracaoFinanceiro() {
   if (!original) return <EstadoCarregando />;
 
   const cfg = edicao.editando ? edicao.rascunho : original;
-  const classeCartao = edicao.editando
-    ? 'border-primaria ring-1 ring-primaria/20'
-    : undefined;
 
   function adicionarSubcategoria(categoria: CategoriaLancamento) {
     seq.current += 1;
     const chave = `sub-nova-${seq.current}`;
-    focoPendente.current = chave;
     edicao.atualizar((atual) => ({
       subcategorias: [
         ...atual.subcategorias,
@@ -131,138 +112,37 @@ export default function TelaConfiguracaoFinanceiro() {
           const itens = cfg.subcategorias
             .map((sub, indiceGlobal) => ({ sub, indiceGlobal }))
             .filter(({ sub }) => sub.categoria === cat);
-          const ativos = itens.filter(({ sub }) => sub.ativo).length;
+          const global = (i: number) => itens[i].indiceGlobal;
 
           return (
-            <Cartao key={cat} className={classeCartao}>
-              <CabecalhoCartao
-                titulo={
-                  <span className="inline-flex items-center gap-2">
-                    <span>{CATEGORIAS_LANCAMENTO[cat].rotulo}</span>
-                    <Selo tom="neutro" semIcone>
-                      {ativos === 1 ? '1 ativa' : `${ativos} ativas`}
-                    </Selo>
-                  </span>
-                }
-                acoes={
-                  edicao.editando ? (
-                    <Botao
-                      variante="secundaria"
-                      tamanho="sm"
-                      icone="plus"
-                      disabled={edicao.salvando}
-                      onClick={() => adicionarSubcategoria(cat)}
-                    >
-                      Subcategoria
-                    </Botao>
-                  ) : undefined
-                }
-              />
-              <CorpoCartao className="space-y-2.5">
-                {itens.length === 0 ? (
-                  <p className="text-sm text-texto-suave">
-                    Nenhuma subcategoria
-                  </p>
-                ) : edicao.editando ? (
-                  itens.map(({ sub, indiceGlobal }) => (
-                    <div
-                      key={sub.chave}
-                      className={`flex items-center gap-2.5 rounded-lg border border-borda px-3 py-2.5 ${
-                        sub.ativo
-                          ? 'bg-superficie'
-                          : 'bg-superficie-elevada/50 opacity-70'
-                      }`}
-                    >
-                      <Campo
-                        aria-label={`Subcategoria ${sub.rotulo || indiceGlobal + 1}`}
-                        caixa="livre"
-                        maxCaracteres={80}
-                        placeholder="Nome da subcategoria"
-                        className="min-w-0 flex-1"
-                        disabled={edicao.salvando}
-                        valor={sub.rotulo}
-                        inputRef={(el) => {
-                          refsInputs.current[sub.chave] = el;
-                        }}
-                        aoMudar={(v) => {
-                          edicao.atualizar((atual) => ({
-                            subcategorias: atual.subcategorias.map((x, idx) =>
-                              idx === indiceGlobal ? { ...x, rotulo: v } : x,
-                            ),
-                          }));
-                          edicao.limparErro(
-                            `subcategorias.${indiceGlobal}.rotulo`,
-                          );
-                        }}
-                        erro={
-                          edicao.erros[`subcategorias.${indiceGlobal}.rotulo`]
-                        }
-                      />
-                      <Alternador
-                        ariaLabel={`Ativa ${sub.rotulo || indiceGlobal + 1}`}
-                        ligado={sub.ativo}
-                        desabilitado={edicao.salvando}
-                        aoMudar={(v) =>
-                          edicao.atualizar((atual) => ({
-                            subcategorias: atual.subcategorias.map((x, idx) =>
-                              idx === indiceGlobal ? { ...x, ativo: v } : x,
-                            ),
-                          }))
-                        }
-                      />
-                      <div className="flex h-8 w-8 items-center justify-center">
-                        {sub.emUso ? (
-                          <Dica rotulo="Em uso">Em uso</Dica>
-                        ) : (
-                          <Botao
-                            variante="fantasma"
-                            tamanho="sm"
-                            icone="trash"
-                            apenasIcone
-                            aria-label={`Remover ${sub.rotulo || 'subcategoria'}`}
-                            disabled={edicao.salvando}
-                            onClick={() =>
-                              edicao.atualizar((atual) => ({
-                                subcategorias: atual.subcategorias.filter(
-                                  (_, idx) => idx !== indiceGlobal,
-                                ),
-                              }))
-                            }
-                          />
-                        )}
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <ul className="space-y-2">
-                    {itens.map(({ sub }) => (
-                      <li
-                        key={sub.chave}
-                        className={`flex items-center justify-between gap-2 rounded-lg border border-borda px-3 py-2 text-sm ${
-                          sub.ativo
-                            ? 'bg-superficie text-texto'
-                            : 'bg-superficie-elevada/50 text-texto-suave opacity-70'
-                        }`}
-                      >
-                        <span className="min-w-0 truncate">
-                          {sub.rotulo || '—'}
-                        </span>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          {sub.emUso && (
-                            <Selo tom="neutro" semIcone>
-                              Em uso
-                            </Selo>
-                          )}
-                          <Selo tom={sub.ativo ? 'sucesso' : 'neutro'} semIcone>
-                            {sub.ativo ? 'Ativa' : 'Inativa'}
-                          </Selo>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </CorpoCartao>
-            </Cartao>
+            <CartaoListaEditavel
+              key={cat}
+              titulo={CATEGORIAS_LANCAMENTO[cat].rotulo}
+              rotuloItem="Subcategoria"
+              genero="f"
+              placeholder="Nome da subcategoria"
+              itens={itens.map(({ sub }) => sub)}
+              editando={edicao.editando}
+              salvando={edicao.salvando}
+              erroItem={(i) => edicao.erros[`subcategorias.${global(i)}.rotulo`]}
+              aoAdicionar={() => adicionarSubcategoria(cat)}
+              aoMudarRotulo={(i, v) => {
+                edicao.atualizar((atual) => ({
+                  subcategorias: atual.subcategorias.map((x, idx) => (idx === global(i) ? { ...x, rotulo: v } : x)),
+                }));
+                edicao.limparErro(`subcategorias.${global(i)}.rotulo`);
+              }}
+              aoMudarAtivo={(i, v) =>
+                edicao.atualizar((atual) => ({
+                  subcategorias: atual.subcategorias.map((x, idx) => (idx === global(i) ? { ...x, ativo: v } : x)),
+                }))
+              }
+              aoRemover={(i) =>
+                edicao.atualizar((atual) => ({
+                  subcategorias: atual.subcategorias.filter((_, idx) => idx !== global(i)),
+                }))
+              }
+            />
           );
         })}
       </div>

@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import {
   AreaTexto,
   Botao,
+  EstadoVazio,
   CabecalhoCartao,
   CabecalhoPagina,
   Caixa,
@@ -35,6 +36,7 @@ import { CamposVenda } from '../../closer/componentes/CamposVenda';
 import {
   VENDA_VAZIA,
   assinadoEm,
+  corpoProdutos,
   faltasVenda,
   type DadosVenda,
 } from '../../closer/servicos/codigosCloser';
@@ -55,6 +57,7 @@ import {
 } from '../componentes/DocumentosEntrada';
 import { servicoClientes } from '../servicos/provedorClientes';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
+import { useCadastroManual } from '../../../../nucleo/modulos/useCadastroManual';
 import { useNavegacao, useParametrosRota } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import { SecaoSenhaGovExpress } from '../componentes/SecaoSenhaGovExpress';
@@ -137,24 +140,21 @@ export default function TelaFormularioCliente() {
   // quem só tem a permissão do closer cadastra como closer; o acesso total (gestor) escolhe Geral ou Closer
   const temCloser = usePermissao('closer:venda:registrar') && modulosAtivos.some((m) => m.id === 'closer');
   const acessoTotal = Boolean(usuario?.permissoes.some((p) => ['*', '*:*:*'].includes(p.chave.trim())));
-  const escolheTipo = temCloser && acessoTotal;
+  const expressNaUrl = new URLSearchParams(buscaAtual).has('express');
+  // o cadastro geral vale nos setores que o gestor abriu; a reserva do Express não depende do botão
+  const cadastro = useCadastroManual();
+  const geralAberto = expressNaUrl || cadastro.pode;
+  const escolheTipo = temCloser && acessoTotal && geralAberto;
   const [tipoCadastro, definirTipoCadastro] = useState<'geral' | 'closer'>(
-    temCloser && !acessoTotal ? 'closer' : 'geral',
+    temCloser && (!acessoTotal || !geralAberto) ? 'closer' : 'geral',
   );
   const podeVender = temCloser && tipoCadastro === 'closer';
   const [servico, definirServico] = useState<DadosServico>(SERVICO_VAZIO);
   const [documentos, definirDocumentos] = useState<DadosDocumentos>(DOCUMENTOS_VAZIOS);
   const [venda, definirVenda] = useState<DadosVenda>(VENDA_VAZIA);
   const [progressoEnvio, definirProgressoEnvio] = useState<string | null>(null);
-  // o produto do closer define o setor: Defeso e Previdenciário pedem os campos do setor; Judicial e Recursos, não
-  const setorDoProduto = podeVender
-    ? config.closer.produtos.find((p) => p.id === venda.produto)?.setor
-    : undefined;
-  useEffect(() => {
-    if (setorDoProduto === 'defeso' || setorDoProduto === 'previdenciario')
-      definirServico((s) => (s.setor === setorDoProduto ? s : { ...SERVICO_VAZIO, setor: setorDoProduto }));
-  }, [setorDoProduto]);
-  const mostraServico = !podeVender || setorDoProduto === 'defeso' || setorDoProduto === 'previdenciario';
+  // a venda do closer pede o serviço em cada produto (Defeso e Previdenciário); a base, aqui
+  const mostraServico = !podeVender;
   const expressIdUrl = useMemo(() => {
     if (modoEdicao) return null;
     const params = new URLSearchParams(buscaAtual);
@@ -489,10 +489,9 @@ export default function TelaFormularioCliente() {
     if (erroCep) novosErros.cep = erroCep;
     if (!form.regiaoId) novosErros.regiao_id = 'Obrigatório';
     if (!modoEdicao) {
-      if (!podeVender || setorDoProduto === 'defeso' || setorDoProduto === 'previdenciario')
-        Object.assign(novosErros, faltasServico(servico, config.defeso.portarias));
+      if (!podeVender) Object.assign(novosErros, faltasServico(servico, config.defeso.portarias));
       Object.assign(novosErros, faltasDocumentos(documentos, podeVender));
-      if (podeVender) Object.assign(novosErros, faltasVenda(venda));
+      if (podeVender) Object.assign(novosErros, faltasVenda(venda, config.closer.produtos, config.defeso.portarias));
     }
 
     if (Object.keys(novosErros).length > 0) {
@@ -523,13 +522,10 @@ export default function TelaFormularioCliente() {
           {
             origem: podeVender ? 'closer' : 'base',
             cliente: form,
-            servico:
-              setorDoProduto === 'judicial' || setorDoProduto === 'recursos'
-                ? { modulo: setorDoProduto }
-                : corpoServico(servico),
+            servico: podeVender ? undefined : corpoServico(servico),
             venda: podeVender
               ? {
-                  produto: venda.produto,
+                  produtos: corpoProdutos(venda, config.closer.produtos),
                   origemLead: venda.origemLead,
                   assinadoEm: assinadoEm(venda),
                   viaIa: venda.viaIa,
@@ -587,6 +583,20 @@ export default function TelaFormularioCliente() {
 
   if ((modoEdicao && carregandoCliente) || carregandoExpress) {
     return <EstadoCarregando variante="ficha" />;
+  }
+
+  if (!modoEdicao && !geralAberto && !temCloser) {
+    return (
+      <EstadoVazio
+        icone="user"
+        titulo="Cadastro de clientes desativado"
+        acao={
+          <Botao variante="secundaria" onClick={() => irPara('/clientes')}>
+            Voltar
+          </Botao>
+        }
+      />
+    );
   }
 
   if (modoEdicao && erroCliente) {
@@ -1098,12 +1108,12 @@ export default function TelaFormularioCliente() {
           <CabecalhoCartao titulo="Serviço" />
           <CorpoCartao>
             <CamposServico
+              setoresPermitidos={expressIdUrl ? undefined : cadastro.setores}
               valor={servico}
               aoMudar={definirServico}
               erros={erros}
               aoLimparErros={limparErros}
               desabilitado={salvando}
-              setorFixo={podeVender}
             />
           </CorpoCartao>
         </Cartao>

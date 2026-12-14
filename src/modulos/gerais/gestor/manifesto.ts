@@ -35,6 +35,7 @@ export const manifestoGestor: ManifestoModulo = {
         { id: 'cargos', rotulo: 'Cargos', caminho: '/gestor', permissao: 'gestor:acessos:ver' },
         { id: 'regioes', rotulo: 'Regiões', caminho: '/gestor?aba=regioes', permissao: 'gestor:acessos:ver' },
         { id: 'regimes', rotulo: 'Regimes', caminho: '/gestor?aba=regimes', permissao: 'gestor:acessos:ver' },
+        { id: 'cadastro', rotulo: 'Cadastro de clientes', caminho: '/gestor?aba=cadastro', permissao: 'clientes:configuracao:editar' },
         { id: 'validacao', rotulo: 'Listas de validação', caminho: '/gestor?aba=validacao', permissao: 'clientes:configuracao:editar' },
         { id: 'auditoria', rotulo: 'Auditoria', caminho: '/gestor?aba=auditoria', permissao: 'gestor:auditoria:ver' },
       ],

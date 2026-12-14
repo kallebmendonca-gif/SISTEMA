@@ -153,6 +153,12 @@ export interface ServicoClientes {
     respostaId: string,
   ): Promise<{ senhaGov: string }>;
 
+  /** a Senha Gov do cadastro em validação (registrado) */
+  revelarSenhaCadastroApp(
+    escritorioId: string,
+    cadastroId: string,
+  ): Promise<{ senhaGov: string }>;
+
   obterConfiguracao(escritorioId: string): Promise<ConfiguracaoClientesApi>;
 
   salvarConfiguracao(

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alternador,
   Botao,
@@ -8,6 +8,7 @@ import {
   Campo,
   CampoLeitura,
   Cartao,
+  CartaoListaEditavel,
   CorpoCartao,
   EstadoCarregando,
   EstadoErro,
@@ -28,33 +29,41 @@ import {
   parsearMoedaBrl,
 } from '../../rh/servicos/regrasEquipe';
 import {
+  MOTIVO_DIVERSO,
   ROTULO_SETOR_PRODUTO,
   servicoProdutosApi,
+  type MotivoEditavel,
   type ProdutoEditavel,
 } from '../servicos/servicoProdutosApi';
 
-const LISTA_VAZIA: ProdutoEditavel[] = [];
+interface ConfigCloser {
+  produtos: ProdutoEditavel[];
+  motivos: MotivoEditavel[];
+}
+const VAZIO: ConfigCloser = { produtos: [], motivos: [] };
 
-/** Produtos que o closer vende: nome, valor, setor que atende. */
+async function lerConfig(): Promise<ConfigCloser> {
+  const [produtos, motivos] = await Promise.all([servicoProdutosApi.listar(), servicoProdutosApi.listarMotivos()]);
+  return { produtos: produtos.map((p) => ({ ...p, valor: formatarNumeroParaCampoMoeda(p.valor) })), motivos };
+}
+
+/** Configurações do Canal Closer: produtos (nome, valor, setor) e motivos de desqualificação. */
 export default function TelaProdutosCloser() {
   const { voltar } = useNavegacao();
   const { recarregarSessao } = useAcessos();
   const podeEditar = usePermissao('closer:produto:editar');
   const { notificar } = useAviso();
 
-  const [original, definirOriginal] = useState<ProdutoEditavel[] | null>(null);
+  const [original, definirOriginal] = useState<ConfigCloser | null>(null);
   const [erroCarga, definirErroCarga] = useState<string | null>(null);
 
-  const edicao = useModoEdicao(original ?? LISTA_VAZIA);
+  const edicao = useModoEdicao(original ?? VAZIO);
+  const contadorNovo = useRef(0);
 
   async function carregar() {
     definirErroCarga(null);
     try {
-      const lista = (await servicoProdutosApi.listar()).map((p) => ({
-        ...p,
-        valor: formatarNumeroParaCampoMoeda(p.valor),
-      }));
-      definirOriginal(lista);
+      definirOriginal(await lerConfig());
     } catch (e) {
       definirErroCarga(e instanceof Error ? e.message : 'Erro ao carregar');
     }
@@ -74,22 +83,33 @@ export default function TelaProdutosCloser() {
   }
   if (!original) return <EstadoCarregando />;
 
-  const produtos = edicao.editando ? edicao.rascunho : original;
+  const { produtos, motivos } = edicao.editando ? edicao.rascunho : original;
 
   const mudar = (i: number, m: Partial<ProdutoEditavel>) => {
-    edicao.atualizar((atual) =>
-      atual.map((p, k) => (k === i ? { ...p, ...m } : p)),
-    );
+    edicao.atualizar((atual) => ({
+      ...atual,
+      produtos: atual.produtos.map((p, k) => (k === i ? { ...p, ...m } : p)),
+    }));
     edicao.limparErro(...Object.keys(m).map((c) => `produtos.${i}.${c}`));
+  };
+  const mudarMotivo = (i: number, m: Partial<MotivoEditavel>) => {
+    edicao.atualizar((atual) => ({
+      ...atual,
+      motivos: atual.motivos.map((x, k) => (k === i ? { ...x, ...m } : x)),
+    }));
+    edicao.limparErro(`motivos.${i}.rotulo`, 'motivos');
   };
 
   async function salvar() {
     const faltas: Record<string, string> = {};
-    edicao.rascunho.forEach((p, i) => {
+    edicao.rascunho.produtos.forEach((p, i) => {
       if (p.nome.trim().length < 2)
         faltas[`produtos.${i}.nome`] = 'De 2 a 60 caracteres.';
       if (!(parsearMoedaBrl(p.valor) > 0))
         faltas[`produtos.${i}.valor`] = 'Informe o valor.';
+    });
+    edicao.rascunho.motivos.forEach((m, i) => {
+      if (m.rotulo.trim().length < 2) faltas[`motivos.${i}.rotulo`] = 'De 2 a 80 caracteres.';
     });
     if (Object.keys(faltas).length) {
       edicao.definirErros(faltas);
@@ -98,34 +118,32 @@ export default function TelaProdutosCloser() {
 
     await edicao.executarSalvamento(async (rascunho) => {
       await servicoProdutosApi.salvar(
-        rascunho.map((p) => ({
+        rascunho.produtos.map((p) => ({
           ...p,
           nome: p.nome.trim(),
           valor: parsearMoedaBrl(p.valor),
         })),
       );
+      await servicoProdutosApi.salvarMotivos(rascunho.motivos.map((m) => ({ ...m, rotulo: m.rotulo.trim() })));
       await recarregarSessao();
-      const recarregados = (await servicoProdutosApi.listar()).map((p) => ({
-        ...p,
-        valor: formatarNumeroParaCampoMoeda(p.valor),
-      }));
+      const recarregados = await lerConfig();
       definirOriginal(recarregados);
-      notificar({ tom: 'sucesso', titulo: 'Produtos salvos' });
+      notificar({ tom: 'sucesso', titulo: 'Configuração salva' });
       return recarregados;
     });
   }
 
   const novo = () =>
-    edicao.atualizar((atual) => [
+    edicao.atualizar((atual) => ({
       ...atual,
-      { nome: '', valor: '', setor: 'defeso', ativo: true },
-    ]);
+      produtos: [...atual.produtos, { nome: '', valor: '', setor: 'defeso', ativo: true }],
+    }));
 
   return (
     <div className="space-y-4">
       <CabecalhoPagina
-        titulo="Canal Closer · Produtos"
-        trilha={['Início', 'Canal Closer', 'Produtos']}
+        titulo="Canal Closer · Configuração"
+        trilha={['Início', 'Canal Closer', 'Configuração']}
         acoes={
           <div className="flex items-center gap-2">
             <Botao variante="secundaria" icone="arrow-left" onClick={voltar}>
@@ -227,9 +245,10 @@ export default function TelaProdutosCloser() {
                         aria-label="Remover produto"
                         disabled={edicao.salvando}
                         onClick={() =>
-                          edicao.atualizar((atual) =>
-                            atual.filter((_, k) => k !== i),
-                          )
+                          edicao.atualizar((atual) => ({
+                            ...atual,
+                            produtos: atual.produtos.filter((_, k) => k !== i),
+                          }))
                         }
                       />
                     )}
@@ -270,6 +289,28 @@ export default function TelaProdutosCloser() {
           )}
         </CorpoCartao>
       </Cartao>
+
+      <CartaoListaEditavel
+        titulo="Motivos de desqualificação"
+        rotuloItem="Motivo"
+        itens={motivos}
+        editando={edicao.editando}
+        salvando={edicao.salvando}
+        erroItem={(i) => edicao.erros[`motivos.${i}.rotulo`]}
+        erroLista={edicao.erros.motivos}
+        itemFixo={MOTIVO_DIVERSO.rotulo}
+        aoAdicionar={() =>
+          edicao.atualizar((atual) => ({
+            ...atual,
+            motivos: [...atual.motivos, { chave: `novo:${++contadorNovo.current}`, rotulo: '', ativo: true }],
+          }))
+        }
+        aoMudarRotulo={(i, rotulo) => mudarMotivo(i, { rotulo })}
+        aoMudarAtivo={(i, ativo) => mudarMotivo(i, { ativo })}
+        aoRemover={(i) =>
+          edicao.atualizar((atual) => ({ ...atual, motivos: atual.motivos.filter((_, k) => k !== i) }))
+        }
+      />
 
       <RodapeEdicaoPagina
         editando={edicao.editando}

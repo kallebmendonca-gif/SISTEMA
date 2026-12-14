@@ -25,7 +25,7 @@ export function criarConfiguracaoJudicialSeed(): ConfiguracaoJudicial {
       { chave: 't-2', id: 'auxilio_incapacidade', rotulo: 'Auxílio por incapacidade', ativo: true, emUso: true },
       { chave: 't-3', id: 'salario_maternidade', rotulo: 'Salário-maternidade', ativo: true, emUso: true },
       { chave: 't-4', id: 'pensao_morte', rotulo: 'Pensão por morte', ativo: true, emUso: true },
-      { chave: 't-5', id: 'bpc_loas', rotulo: 'BPC / LOAS', ativo: true, emUso: true },
+      { chave: 't-5', id: 'bpc_loas', rotulo: 'Benefício de Prestação Continuada', ativo: true, emUso: true },
       { chave: 't-6', id: 'seguro_defeso_judicial', rotulo: 'Seguro-defeso judicial', ativo: true, emUso: true },
       { chave: 't-7', id: 'revisao_beneficio', rotulo: 'Revisão de benefício', ativo: true, emUso: true },
     ],

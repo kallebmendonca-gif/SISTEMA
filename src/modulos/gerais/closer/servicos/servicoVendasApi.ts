@@ -10,34 +10,45 @@ export const SITUACOES_VENDA: Record<SituacaoVenda, { rotulo: string; tom: TomSe
   desqualificada: { rotulo: 'Desqualificada', tom: 'perigo' },
 };
 
+/** um produto da venda; depois de qualificada, o serviço que ele abriu */
+export interface ProdutoVenda {
+  produto: string;
+  produtoNome: string;
+  valor: number | null;
+  setor: string;
+  servicoId: string | null;
+  servicoSetor: string | null;
+  servicoSituacao: string | null;
+}
+
 export interface Venda {
   id: string;
   assinadoEm: string;
   clienteId: string | null;
   clienteNome: string;
   clienteCpf: string;
-  produto: string;
-  produtoNome: string;
+  produtos: ProdutoVenda[];
+  /** a soma dos produtos */
   valor: number | null;
   closerId: string | null;
   closerNome: string | null;
   origemLead: string;
   viaIa: boolean;
   situacao: SituacaoVenda;
-  /** depois de qualificada: o serviço aberto (setor e situação) */
-  servicoSetor: string | null;
-  servicoSituacao: string | null;
 }
 
 export interface DetalheVenda extends Venda {
   observacoes: string | null;
   motivo: string | null;
   entradaId: string | null;
-  servicoId: string | null;
   validadoEm: string | null;
   validadoPor: string | null;
   historico: Array<{ id: string; acao: string; em: string; autor: string | null; dados: Record<string, unknown> | null }>;
+  /** a pasta fecha com os documentos recebidos e a Senha Gov informada */
+  pasta: { documentos: number; senhaGov: boolean; govSituacao: string; completa: boolean };
+  /** qualificar só com a pasta completa; desqualificar a qualquer momento da análise */
   podeQualificar: boolean;
+  podeDesqualificar: boolean;
 }
 
 export interface ListaVendas {
@@ -68,16 +79,21 @@ function mapear(v: Record<string, any>): Venda {
     clienteId: v.cliente_id ?? null,
     clienteNome: v.cliente_nome ?? '',
     clienteCpf: v.cliente_cpf ?? '',
-    produto: v.produto ?? '',
-    produtoNome: v.produto_nome ?? v.produto ?? '',
+    produtos: (Array.isArray(v.produtos) ? v.produtos : []).map((p: Record<string, any>) => ({
+      produto: p.produto ?? '',
+      produtoNome: p.produto_nome ?? p.produto ?? '',
+      valor: numeroOuNulo(p.valor),
+      setor: p.setor ?? '',
+      servicoId: p.servico_id ?? null,
+      servicoSetor: p.servico_setor ?? null,
+      servicoSituacao: p.servico_situacao ?? null,
+    })),
     valor: numeroOuNulo(v.valor),
     closerId: v.closer_id ?? null,
     closerNome: v.closer_nome ?? null,
     origemLead: v.origem_lead ?? '',
     viaIa: Boolean(v.via_ia),
     situacao: v.situacao in SITUACOES_VENDA ? v.situacao : 'pendente',
-    servicoSetor: v.servico_setor ?? null,
-    servicoSituacao: v.servico_situacao ?? null,
   };
 }
 
@@ -100,7 +116,13 @@ export const servicoVendasApi = {
   },
 
   async obter(id: string): Promise<DetalheVenda> {
-    const r = await requisitarApi<{ venda: Record<string, any>; historico?: DetalheVenda['historico']; pode_qualificar?: boolean }>(
+    const r = await requisitarApi<{
+      venda: Record<string, any>;
+      historico?: DetalheVenda['historico'];
+      pasta?: Record<string, any>;
+      pode_qualificar?: boolean;
+      pode_desqualificar?: boolean;
+    }>(
       `/closer/vendas/${encodeURIComponent(id)}`,
     );
     const v = r.venda;
@@ -109,11 +131,17 @@ export const servicoVendasApi = {
       observacoes: v.observacoes ?? null,
       motivo: v.motivo ?? null,
       entradaId: v.entrada_id ?? null,
-      servicoId: v.servico_id ?? null,
       validadoEm: v.validado_em ?? null,
       validadoPor: v.validado_por ?? null,
       historico: Array.isArray(r.historico) ? r.historico : [],
+      pasta: {
+        documentos: Number(r.pasta?.documentos) || 0,
+        senhaGov: r.pasta?.senha_gov === true,
+        govSituacao: String(r.pasta?.gov_situacao ?? 'aguardando'),
+        completa: r.pasta?.completa === true,
+      },
       podeQualificar: r.pode_qualificar === true,
+      podeDesqualificar: r.pode_desqualificar === true,
     };
   },
 
@@ -121,7 +149,7 @@ export const servicoVendasApi = {
     await requisitarApi(`/closer/vendas/${encodeURIComponent(id)}/qualificar`, { metodo: 'POST', corpo: {} });
   },
 
-  async desqualificar(id: string, motivo: string): Promise<void> {
-    await requisitarApi(`/closer/vendas/${encodeURIComponent(id)}/desqualificar`, { metodo: 'POST', corpo: { motivo } });
+  async desqualificar(id: string, motivo: string, detalhe: string): Promise<void> {
+    await requisitarApi(`/closer/vendas/${encodeURIComponent(id)}/desqualificar`, { metodo: 'POST', corpo: { motivo, detalhe } });
   },
 };

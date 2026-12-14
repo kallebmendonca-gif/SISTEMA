@@ -31,7 +31,8 @@ function criarConfigBase(): ConfigEscritorio {
     unidades: [],
     previdenciario: { beneficios: [], categorias: [], provas: [] },
     cobranca: { prazoHoras: 48, multa: 2, jurosMes: 1 },
-  closer: { produtos: [] },
+  closer: { produtos: [], motivosDesqualificacao: [] },
+  clientes: { cadastroManual: ['defeso', 'previdenciario'] },
     defeso: {
       cicloEntrada: null,
       portarias: [],

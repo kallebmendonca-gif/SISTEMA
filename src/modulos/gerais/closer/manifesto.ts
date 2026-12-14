@@ -15,13 +15,13 @@ export const manifestoCloser: ManifestoModulo = {
   permissoes: [
     { chave: 'closer:venda:ver', rotulo: 'Ver as vendas do Canal Closer' },
     { chave: 'closer:meta:editar', rotulo: 'Definir metas por closer' },
-    { chave: 'closer:produto:editar', rotulo: 'Cadastrar produtos e valores' },
+    { chave: 'closer:produto:editar', rotulo: 'Configurar produtos e motivos de desqualificação' },
     { chave: 'closer:venda:registrar', rotulo: 'Registrar venda no cadastro do cliente' },
     { chave: 'closer:venda:qualificar', rotulo: 'Qualificar ou desqualificar vendas' },
   ],
   rotas: [
     {
-      caminho: '/closer/produtos',
+      caminho: '/closer/configuracao',
       permissao: 'closer:produto:editar',
       componente: TelaProdutosCloser,
     },

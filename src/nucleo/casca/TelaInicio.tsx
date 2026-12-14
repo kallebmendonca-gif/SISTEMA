@@ -12,6 +12,7 @@ import {
 } from '../../modulos/gerais/clientes/servicos/useClientes';
 import { usePermissao, useUsuarioAtual } from '../acessos';
 import { useConfiguracao } from '../configuracao';
+import { useCadastroManual } from '../modulos/useCadastroManual';
 import { useModulos } from '../modulos/pontos-extensao';
 import { useNavegacao } from '../navegacao';
 import type { PropriedadesContador } from '../tipos';
@@ -37,7 +38,7 @@ export function TelaInicio() {
   const { irPara } = useNavegacao();
 
   const podeVerClientes = usePermissao('clientes:cliente:ver');
-  const podeCriarCliente = usePermissao('clientes:cliente:criar');
+  const { pode: podeCriarCliente } = useCadastroManual();
 
   const primeiroNome = usuario?.nome.split(' ')[0] ?? '';
 

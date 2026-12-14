@@ -99,7 +99,19 @@ export default function TelaCloser() {
         </div>
       ),
     },
-    { id: 'produto', cabecalho: 'Produto', renderizar: (v) => v.produtoNome },
+    {
+      id: 'produto',
+      cabecalho: 'Produto',
+      renderizar: (v) => (
+        <div className="min-w-0 space-y-0.5">
+          {v.produtos.map((p) => (
+            <p key={p.produto} className="truncate">
+              {p.produtoNome}
+            </p>
+          ))}
+        </div>
+      ),
+    },
     ...(veValores
       ? [
           {
@@ -137,12 +149,7 @@ export default function TelaCloser() {
     {
       id: 'situacao',
       cabecalho: 'Situação',
-      renderizar: (v) => (
-        <div className="space-y-0.5">
-          <Selo tom={SITUACOES_VENDA[v.situacao].tom}>{SITUACOES_VENDA[v.situacao].rotulo}</Selo>
-          {v.situacao === 'qualificada' && v.servicoSetor && <p className="text-xs text-texto-suave">{v.servicoSetor}</p>}
-        </div>
-      ),
+      renderizar: (v) => <Selo tom={SITUACOES_VENDA[v.situacao].tom}>{SITUACOES_VENDA[v.situacao].rotulo}</Selo>,
     },
   ];
 
@@ -154,8 +161,8 @@ export default function TelaCloser() {
           <div className="flex items-center gap-2">
             <Selecao aria-label="Mês" opcoes={meses} valor={mes} aoMudar={definirMes} />
             {podeProdutos && (
-              <Botao variante="secundaria" icone="settings" onClick={() => irPara('/closer/produtos')}>
-                Produtos
+              <Botao variante="secundaria" icone="settings" onClick={() => irPara('/closer/configuracao')}>
+                Configuração
               </Botao>
             )}
           </div>

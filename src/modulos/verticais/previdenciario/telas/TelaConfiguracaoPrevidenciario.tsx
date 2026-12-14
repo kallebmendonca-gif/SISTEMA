@@ -1,19 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Alternador,
   Botao,
   BotaoEditarPagina,
-  CabecalhoCartao,
   CabecalhoPagina,
-  Campo,
-  Cartao,
-  CorpoCartao,
-  Dica,
+  CartaoListaEditavel,
   EstadoCarregando,
   EstadoErro,
-  RodapeCartao,
   RodapeEdicaoPagina,
-  Selo,
+  ordenarInativosNoFim,
   useAviso,
   useModoEdicao,
 } from '../../../../design-system';
@@ -22,10 +16,7 @@ import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import {
   configuracaoPrevAlterada,
-  contarAtivos,
-  formatarContagemAtivos,
   obterConfiguracaoPrev,
-  ordenarInativosNoFim,
   salvarConfiguracaoPrev,
   validarConfiguracaoPrev,
   type ChaveListaPrev,
@@ -96,22 +87,7 @@ export function VisaoConfiguracaoPrevidenciario({
   const edicao = useModoEdicao(dadosIniciais, { comparador: comparadorPrev });
 
   const contadorNovo = useRef(0);
-  const chaveFocoPendente = useRef<string | null>(null);
-  const refsInputs = useRef<Record<string, HTMLInputElement | null>>({});
-
-  useEffect(() => {
-    const chave = chaveFocoPendente.current;
-    if (!chave) return;
-    chaveFocoPendente.current = null;
-    requestAnimationFrame(() => {
-      refsInputs.current[chave]?.focus();
-    });
-  }, [edicao.rascunho]);
-
   const cfg = edicao.editando ? edicao.rascunho : dadosIniciais;
-  const classeCartao = edicao.editando
-    ? 'border-primaria ring-1 ring-primaria/20'
-    : undefined;
 
   function limparErroChave(chaveErro: string, lista: ChaveListaPrev) {
     edicao.limparErro(chaveErro, lista);
@@ -138,7 +114,6 @@ export function VisaoConfiguracaoPrevidenciario({
       ativo: true,
       emUso: false,
     };
-    chaveFocoPendente.current = novaChave;
     edicao.atualizar((atual) => ({
       ...atual,
       [lista]: ordenarInativosNoFim([...atual[lista], novo]),
@@ -196,150 +171,24 @@ export function VisaoConfiguracaoPrevidenciario({
   }
 
   function renderizarCartao(spec: ConfigCartaoLista) {
-    const itens = cfg[spec.chave];
-    const qtdAtivos = contarAtivos(itens);
-    const erroLista = edicao.erros[spec.chave];
-
     return (
-      <Cartao className={`flex flex-col ${classeCartao ?? ''}`}>
-        <CabecalhoCartao
-          titulo={
-            <span className="inline-flex items-center gap-2">
-              <span>{spec.titulo}</span>
-              <Selo tom="neutro" semIcone>
-                {formatarContagemAtivos(qtdAtivos, spec.genero)}
-              </Selo>
-            </span>
-          }
-          acoes={
-            edicao.editando ? (
-              <Botao
-                variante="secundaria"
-                tamanho="sm"
-                icone="plus"
-                disabled={edicao.salvando}
-                onClick={() => adicionarItem(spec.chave)}
-              >
-                {spec.rotuloBotao}
-              </Botao>
-            ) : undefined
-          }
-        />
-        <CorpoCartao className="flex-1">
-          {itens.length === 0 ? (
-            <p className="text-sm text-texto-suave">Nenhum item</p>
-          ) : edicao.editando ? (
-            <div
-              className={
-                spec.duasColunas
-                  ? 'grid grid-cols-1 gap-3 md:grid-cols-2'
-                  : 'space-y-2.5'
-              }
-            >
-              {itens.map((item, i) => {
-                const somenteLeitura = Boolean(spec.travarEmUso && item.emUso);
-                const erroCampo = edicao.erros[`${spec.chave}.${i}.rotulo`];
-                return (
-                  <div
-                    key={item.chave}
-                    className={`flex items-start gap-2.5 rounded-lg border border-borda px-3 py-2.5 transition-colors ${
-                      item.ativo
-                        ? 'bg-superficie'
-                        : 'bg-superficie-elevada/50 opacity-70'
-                    }`}
-                  >
-                    <Campo
-                      aria-label={`${spec.rotuloBotao} ${i + 1}`}
-                      caixa="livre"
-                      maxCaracteres={80}
-                      placeholder={spec.placeholder}
-                      className="min-w-0 flex-1"
-                      inputClassName={item.ativo ? undefined : 'text-texto-suave'}
-                      valor={item.rotulo}
-                      readOnly={somenteLeitura}
-                      disabled={edicao.salvando || somenteLeitura}
-                      inputRef={(el) => {
-                        refsInputs.current[item.chave] = el;
-                      }}
-                      aoMudar={(v) => alterarRotulo(spec.chave, i, v)}
-                      erro={erroCampo}
-                    />
-                    <div className="flex shrink-0 items-center gap-2 pt-1.5">
-                      <Alternador
-                        ariaLabel={`${spec.genero === 'm' ? 'Ativo' : 'Ativa'}: ${item.rotulo || `${spec.rotuloBotao} ${i + 1}`}`}
-                        ligado={item.ativo}
-                        desabilitado={edicao.salvando}
-                        aoMudar={(v) => alternarAtivo(spec.chave, i, v)}
-                      />
-                      <div className="flex h-8 w-8 items-center justify-center">
-                        {item.emUso ? (
-                          <Dica rotulo="Em uso">Em uso</Dica>
-                        ) : (
-                          <Botao
-                            variante="fantasma"
-                            tamanho="sm"
-                            icone="trash"
-                            apenasIcone
-                            aria-label={`Remover ${item.rotulo || spec.rotuloBotao}`}
-                            disabled={edicao.salvando}
-                            onClick={() => removerItem(spec.chave, i)}
-                          />
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <ul
-              className={
-                spec.duasColunas
-                  ? 'grid grid-cols-1 gap-2 md:grid-cols-2'
-                  : 'space-y-2'
-              }
-            >
-              {itens.map((item) => (
-                <li
-                  key={item.chave}
-                  className={`flex items-center justify-between gap-2 rounded-lg border border-borda px-3 py-2 text-sm ${
-                    item.ativo
-                      ? 'bg-superficie text-texto'
-                      : 'bg-superficie-elevada/50 text-texto-suave opacity-70'
-                  }`}
-                >
-                  <span className="min-w-0 truncate">
-                    {item.rotulo || '—'}
-                  </span>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    {item.emUso && (
-                      <Selo tom="neutro" semIcone>
-                        Em uso
-                      </Selo>
-                    )}
-                    <Selo tom={item.ativo ? 'sucesso' : 'neutro'} semIcone>
-                      {item.ativo
-                        ? spec.genero === 'm'
-                          ? 'Ativo'
-                          : 'Ativa'
-                        : spec.genero === 'm'
-                          ? 'Inativo'
-                          : 'Inativa'}
-                    </Selo>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CorpoCartao>
-        {erroLista && (
-          <RodapeCartao>
-            <p role="alert" className="text-sm text-perigo">
-              {erroLista}
-            </p>
-          </RodapeCartao>
-        )}
-      </Cartao>
+      <CartaoListaEditavel
+        titulo={spec.titulo}
+        rotuloItem={spec.rotuloBotao}
+        genero={spec.genero}
+        placeholder={spec.placeholder}
+        itens={cfg[spec.chave]}
+        editando={edicao.editando}
+        salvando={edicao.salvando}
+        duasColunas={spec.duasColunas}
+        travarEmUso={spec.travarEmUso}
+        erroItem={(i) => edicao.erros[`${spec.chave}.${i}.rotulo`]}
+        erroLista={edicao.erros[spec.chave]}
+        aoAdicionar={() => adicionarItem(spec.chave)}
+        aoMudarRotulo={(i, v) => alterarRotulo(spec.chave, i, v)}
+        aoMudarAtivo={(i, v) => alternarAtivo(spec.chave, i, v)}
+        aoRemover={(i) => removerItem(spec.chave, i)}
+      />
     );
   }
 

@@ -1,3 +1,4 @@
+import { ordenarInativosNoFim } from '../../../../design-system/utilitarios/listaEditavel';
 import { requisitarApi } from '../../../../nucleo/servicos/api/clienteApi';
 
 export interface ItemConfigPrevApi {
@@ -41,37 +42,6 @@ export interface ConfiguracaoPrevPayload {
 }
 
 export type ChaveListaPrev = 'beneficios' | 'categorias' | 'provas';
-
-/**
- * Ordena itens mantendo ativos primeiro e inativos no fim, preservando a ordem relativa de cada grupo.
- */
-export function ordenarInativosNoFim<T extends { ativo: boolean }>(itens: T[]): T[] {
-  const ativos: T[] = [];
-  const inativos: T[] = [];
-  for (const item of itens) {
-    if (item.ativo) ativos.push(item);
-    else inativos.push(item);
-  }
-  return [...ativos, ...inativos];
-}
-
-export function contarAtivos(itens: ReadonlyArray<{ ativo: boolean }>): number {
-  let n = 0;
-  for (const item of itens) {
-    if (item.ativo) n += 1;
-  }
-  return n;
-}
-
-export function formatarContagemAtivos(
-  total: number,
-  genero: 'm' | 'f',
-): string {
-  if (genero === 'm') {
-    return total === 1 ? '1 ativo' : `${total} ativos`;
-  }
-  return total === 1 ? '1 ativa' : `${total} ativas`;
-}
 
 export function mapearConfiguracaoPrev(
   api: ConfiguracaoPrevApi,

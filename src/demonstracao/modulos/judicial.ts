@@ -861,7 +861,7 @@ const SPECS_CASO: SpecCaso[] = [
   { modulo: 'previdenciario', situacao: 'quebra', abertoHa: 52, notifs: [['certidao', 'acerto', 'pendente']], criterios: ['nao_responde'] },
 ];
 
-const TITULOS_PREV = ['Aposentadoria por idade rural', 'Salário-maternidade rural', 'Auxílio por incapacidade', 'BPC / LOAS', 'Pensão por morte'];
+const TITULOS_PREV = ['Aposentadoria por idade rural', 'Salário-maternidade rural', 'Auxílio por incapacidade', 'Benefício de Prestação Continuada', 'Pensão por morte'];
 
 function servicoSituacao(modulo: Modulo, origem: 'requerimento' | 'closer', situacao: SituacaoCaso) {
   if (origem === 'closer') return SERVICO_CLOSER[situacao];

@@ -99,6 +99,14 @@ export interface ConfigEscritorio {
   previdenciario: ConfiguracaoPrevidenciario;
   closer: ConfiguracaoCloser;
   cobranca: ConfiguracaoCobranca;
+  clientes: ConfiguracaoClientes;
+}
+
+/** setores em que o botão Cadastrar cliente vale; vazio, o botão sai */
+export type SetorCadastro = 'defeso' | 'previdenciario';
+
+export interface ConfiguracaoClientes {
+  cadastroManual: SetorCadastro[];
 }
 
 /** setor que o produto vendido pelo closer abre */
@@ -112,6 +120,14 @@ export interface ProdutoCloser {
   ativo: boolean;
 }
 
+/** motivo de desqualificação da venda; "Motivo diverso" é fixo (o detalhe é o motivo) */
+export interface MotivoDesqualificacao {
+  id: string;
+  rotulo: string;
+  ativo: boolean;
+}
+
 export interface ConfiguracaoCloser {
   produtos: ProdutoCloser[];
+  motivosDesqualificacao: MotivoDesqualificacao[];
 }

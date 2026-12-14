@@ -1315,6 +1315,13 @@ export const servicoClientesApi: ServicoClientes = {
     return { senhaGov: resposta.senha_gov };
   },
 
+  async revelarSenhaCadastroApp(_escritorioId, cadastroId) {
+    const resposta = await requisitarApi<{ senha_gov: string }>(
+      `/cadastros-app/${encodeURIComponent(cadastroId)}/senha-gov/revelar`,
+      { metodo: 'POST' },
+    );
+    return { senhaGov: resposta.senha_gov };
+  },
 
   async obterConfiguracao(_escritorioId) {
     const resposta = await requisitarApi<{ reserva_express_dias?: number }>('/configuracao/clientes');
@@ -1375,7 +1382,7 @@ export const servicoClientesApi: ServicoClientes = {
         servico: entrada.servico,
         venda: entrada.venda
           ? {
-              produto: entrada.venda.produto,
+              produtos: entrada.venda.produtos,
               origem_lead: entrada.venda.origemLead,
               assinado_em: entrada.venda.assinadoEm,
               via_ia: entrada.venda.viaIa,

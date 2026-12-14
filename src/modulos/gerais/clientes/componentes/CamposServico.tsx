@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Selecao } from '../../../../design-system';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useModulos } from '../../../../nucleo/modulos/pontos-extensao';
@@ -92,12 +93,30 @@ export interface PropriedadesCamposServico {
   setorFixo?: boolean;
   /** o setor chega decidido: aparece, sem escolha */
   setorSomenteLeitura?: boolean;
+  /** só estes setores entre os ativos (o cadastro pelo botão: os que o gestor abriu) */
+  setoresPermitidos?: Setor[];
 }
 
 /** Setor do cliente e os campos do setor: Defeso (classificação, portaria, 1º recebimento, RGP) ou Previdenciário. */
-export function CamposServico({ valor: d, aoMudar, erros, aoLimparErros, desabilitado, setorFixo, setorSomenteLeitura }: PropriedadesCamposServico) {
+export function CamposServico({
+  valor: d,
+  aoMudar,
+  erros,
+  aoLimparErros,
+  desabilitado,
+  setorFixo,
+  setorSomenteLeitura: somenteLeituraPedido,
+  setoresPermitidos,
+}: PropriedadesCamposServico) {
   const { config } = useConfiguracao();
-  const { setores, nomes } = useSetores();
+  const { setores: ativos, nomes } = useSetores();
+  const setores = setoresPermitidos ? ativos.filter((s) => setoresPermitidos.includes(s)) : ativos;
+  // um setor só: vem escolhido, sem escolha
+  const unico = setores.length === 1 ? setores[0] : null;
+  const setorSomenteLeitura = somenteLeituraPedido || (Boolean(unico) && !setorFixo);
+  useEffect(() => {
+    if (unico && d.setor !== unico && !setorFixo && !somenteLeituraPedido) aoMudar({ ...SERVICO_VAZIO, setor: unico });
+  }, [unico, d.setor, setorFixo, somenteLeituraPedido, aoMudar]);
   const portarias = config.defeso.portarias.filter((p) => p.ativa && p.inicio && p.fim);
   const portariaEscolhida = portarias.find((p) => p.id === d.portaria);
   const mudar = (parcial: Partial<DadosServico>, chaves: string[]) => {

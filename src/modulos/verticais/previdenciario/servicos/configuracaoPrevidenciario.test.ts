@@ -2,14 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   configuracaoPrevAlterada,
-  contarAtivos,
-  formatarContagemAtivos,
   mapearConfiguracaoPrev,
   montarPayloadConfiguracaoPrev,
-  ordenarInativosNoFim,
   validarConfiguracaoPrev,
   type ConfiguracaoPrevEditavel,
 } from './configuracaoPrevidenciario';
+import {
+  contarAtivos,
+  formatarContagemAtivos,
+  ordenarInativosNoFim,
+} from '../../../../design-system/utilitarios/listaEditavel';
 
 test('ordenarInativosNoFim move inativos para o fim preservando ordem relativa', () => {
   const lista = [

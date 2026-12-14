@@ -13,6 +13,7 @@ import {
 import { useTextoDocumentos } from '../servicos/useTextoDocumentos';
 import type { CadastroApp, ItemChecklistApp, OrigemAcervo, SituacaoItemValidacao, VersaoAnteriorCadastroApp } from '../tipos';
 import { Acervo } from './Acervo';
+import { SenhaGovCadastro } from './SenhaGovCadastro';
 
 const MOTIVO_MINIMO = 3;
 const FINAL = '__final';
@@ -26,10 +27,18 @@ export function camposNoMotivo(motivo: string | null, campos: string[]): string[
   return campos.filter((c) => nomes.includes(rotuloCampo(c)));
 }
 
-/** o próximo item pendente depois do atual (dá a volta); sem nenhum, a etapa final */
-export function proximaEtapa(itens: Pick<ItemChecklistApp, 'id' | 'situacao'>[], atual: string): string {
-  const i = itens.findIndex((x) => x.id === atual);
-  const ordem = [...itens.slice(i + 1), ...itens.slice(0, Math.max(i, 0))];
+type ItemDaTrilha = Pick<ItemChecklistApp, 'id' | 'situacao' | 'rotulo' | 'documentos' | 'campos'>;
+
+/** a ordem da trilha: os passos na ordem do checklist e, por último, o que é decidido no Cadastro */
+function ordemDaTrilha<T extends ItemDaTrilha>(itens: T[]): T[] {
+  return [...itens.filter((i) => !vaiParaCadastro(i)), ...itens.filter(vaiParaCadastro)];
+}
+
+/** o próximo item pendente depois do atual, na ordem da trilha (dá a volta); sem nenhum, a etapa final */
+export function proximaEtapa(itens: ItemDaTrilha[], atual: string): string {
+  const trilha = ordemDaTrilha(itens);
+  const i = trilha.findIndex((x) => x.id === atual);
+  const ordem = [...trilha.slice(i + 1), ...trilha.slice(0, Math.max(i, 0))];
   return ordem.find((x) => x.situacao === 'pendente')?.id ?? FINAL;
 }
 
@@ -97,7 +106,7 @@ export function ConferenciaGuiada({
   dadosDoCadastro = [],
 }: PropriedadesConferenciaGuiada) {
   const etapaInicial = () =>
-    itens.find((i) => i.situacao === 'pendente')?.id ?? (desabilitado ? (itens[0]?.id ?? FINAL) : FINAL);
+    ordemDaTrilha(itens).find((i) => i.situacao === 'pendente')?.id ?? (desabilitado ? (itens[0]?.id ?? FINAL) : FINAL);
   const divergentesIniciais = () => Object.fromEntries(itens.map((i) => [i.id, camposNoMotivo(i.motivo, camposDoItem(i))]));
   const [etapa, definirEtapa] = useState<string>(etapaInicial);
   const [divergentes, definirDivergentes] = useState<Record<string, string[]>>(divergentesIniciais);
@@ -270,7 +279,9 @@ export function ConferenciaGuiada({
                   return (
                     <div key={campo} className="min-w-0">
                       <dt className="text-xs text-texto-suave">{rotuloCampo(campo)}</dt>
-                      <dd className={juntarClasses('mt-0.5 break-words text-sm font-medium', !valor && 'text-texto-suave')}>{valor?.trim() ? valor : '—'}</dd>
+                      <dd className={juntarClasses('mt-0.5 break-words text-sm font-medium', !valor && 'text-texto-suave')}>
+                        {campo === 'govSenha' ? <SenhaGovCadastro cadastro={cadastro} /> : valor?.trim() ? valor : '—'}
+                      </dd>
                     </div>
                   );
                 })}
@@ -406,7 +417,9 @@ function CartaoEtapa({
               return (
                 <div key={campo} className={juntarClasses('min-w-0', campo === 'endereco' && campos.length > 3 && 'sm:col-span-2')}>
                   <dt className="text-xs text-texto-suave">{rotuloCampo(campo)}</dt>
-                  <dd className={juntarClasses('mt-0.5 break-words text-sm font-medium', !valor && 'text-texto-suave')}>{valor?.trim() ? valor : '—'}</dd>
+                  <dd className={juntarClasses('mt-0.5 break-words text-sm font-medium', !valor && 'text-texto-suave')}>
+                    {campo === 'govSenha' ? <SenhaGovCadastro cadastro={cadastro} /> : valor?.trim() ? valor : '—'}
+                  </dd>
                 </div>
               );
             })}

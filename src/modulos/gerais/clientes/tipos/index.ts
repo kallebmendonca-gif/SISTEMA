@@ -450,9 +450,16 @@ export interface ArquivoEntrada {
   arquivo: File;
 }
 
-/** o que o closer informa da venda */
-export interface VendaEntrada {
+/** um produto da venda do closer: valor (o da tabela ou o negociado) e, no Defeso e no Previdenciário, o serviço */
+export interface ProdutoEntrada {
   produto: string;
+  valor: number;
+  servico?: NovoServicoCliente;
+}
+
+/** o que o closer informa da venda (o contrato) */
+export interface VendaEntrada {
+  produtos: ProdutoEntrada[];
   origemLead: string;
   assinadoEm: string;
   viaIa: boolean;
@@ -464,7 +471,8 @@ export interface NovaEntrada {
   origem: 'base' | 'ficha' | 'closer';
   cliente?: DadosFormularioCliente;
   clienteId?: string;
-  servico: NovoServicoCliente;
+  /** base e ficha; a venda do closer leva o serviço em cada produto */
+  servico?: NovoServicoCliente;
   venda?: VendaEntrada;
   arquivos: ArquivoEntrada[];
 }

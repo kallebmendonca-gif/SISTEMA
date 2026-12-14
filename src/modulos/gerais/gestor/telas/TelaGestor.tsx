@@ -7,12 +7,13 @@ import type { ItemAba } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { AbaAuditoria } from '../componentes/AbaAuditoria';
+import { AbaCadastroClientes } from '../componentes/AbaCadastroClientes';
 import { AbaCargos } from '../componentes/AbaCargos';
 import { AbaListasValidacao } from '../componentes/AbaListasValidacao';
 import { AbaRegimes } from '../componentes/AbaRegimes';
 import { AbaRegioes } from '../componentes/AbaRegioes';
 
-type AbaGestorId = 'cargos' | 'regioes' | 'regimes' | 'validacao' | 'auditoria';
+type AbaGestorId = 'cargos' | 'regioes' | 'regimes' | 'cadastro' | 'validacao' | 'auditoria';
 
 export default function TelaGestor() {
   const podeVerAcessos = usePermissao('gestor:acessos:ver');
@@ -31,7 +32,10 @@ export default function TelaGestor() {
       );
     }
     if (podeEditarValidacao) {
-      lista.push({ id: 'validacao', rotulo: 'Listas de validação', icone: 'check-circle' });
+      lista.push(
+        { id: 'cadastro', rotulo: 'Cadastro de clientes', icone: 'user-plus' },
+        { id: 'validacao', rotulo: 'Listas de validação', icone: 'check-circle' },
+      );
     }
     if (podeVerAuditoria) {
       lista.push({ id: 'auditoria', rotulo: 'Auditoria', icone: 'clock' });
@@ -62,6 +66,9 @@ export default function TelaGestor() {
           )}
           {abaAtiva === 'regimes' && podeVerAcessos && (
             <AbaRegimes podeEditar={podeEditarConfig} />
+          )}
+          {abaAtiva === 'cadastro' && podeEditarValidacao && (
+            <AbaCadastroClientes podeEditar={podeEditarValidacao} />
           )}
           {abaAtiva === 'validacao' && podeEditarValidacao && (
             <AbaListasValidacao podeEditar={podeEditarValidacao} />

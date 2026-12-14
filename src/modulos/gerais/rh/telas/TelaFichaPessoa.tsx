@@ -19,7 +19,6 @@ import { useNavegacao, useParametrosRota } from '../../../../nucleo/navegacao';
 import { CartaoAcessoSistema } from '../componentes/CartaoAcessoSistema';
 import { CartaoAgregados } from '../componentes/CartaoAgregados';
 import { CartaoDadosPessoa } from '../componentes/CartaoDadosPessoa';
-import { CartaoFolhaPessoa } from '../componentes/CartaoFolhaPessoa';
 import {
   ModalSenhaProvisoria,
   type DadosSenhaProvisoriaModal,
@@ -110,11 +109,6 @@ export default function TelaFichaPessoa() {
   const temPerfilSuperior = pessoaTemCargoSuperior(pessoa, cargos);
   const podeGerirPessoa = !temPerfilSuperior;
 
-  const mostrarSeloFolha = Boolean(
-    pessoa.folha ? !pessoa.folha.desligamento : pessoa.naFolha,
-  );
-  const mostrarSeloForaDaFolha = pessoa.cargoNaFolha === false;
-
   return (
     <div className="space-y-6">
       <div className="rounded-lg border border-borda bg-superficie p-5">
@@ -135,8 +129,6 @@ export default function TelaFichaPessoa() {
                 {pessoa.nome}
               </h1>
               <Selo tom={estiloSituacao.tom}>{estiloSituacao.rotulo}</Selo>
-              {mostrarSeloFolha && <Selo tom="sucesso">Folha</Selo>}
-              {mostrarSeloForaDaFolha && <Selo tom="info">Fora da folha</Selo>}
             </div>
 
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texto-suave tabular-nums">
@@ -179,21 +171,14 @@ export default function TelaFichaPessoa() {
         aoDesativarAcesso={desativarAcesso}
         aoReativarAcesso={reativarAcesso}
         aoAbrirSenhaProvisoria={definirSenhaProvisoriaModal}
+        regimesDisponiveis={regimes}
+        podeVerFolha={podeVerFolha}
+        podeEditarFolha={podeEditarFolha && podeGerirPessoa}
+        aoSalvarFolha={salvarFolha}
+        aoRegistrarPromocao={registrarPromocao}
       />
 
       <CartaoAgregados pessoaId={pessoa.id} />
-
-      {podeVerFolha && (
-        <CartaoFolhaPessoa
-          folha={pessoa.folha}
-          cargosDisponiveis={cargos}
-          regioesDisponiveis={regioesApi}
-          regimesDisponiveis={regimes}
-          podeEditar={podeEditarFolha && podeGerirPessoa}
-          aoSalvarFolha={salvarFolha}
-          aoRegistrarPromocao={registrarPromocao}
-        />
-      )}
 
       <Cartao>
         <CabecalhoCartao titulo="Histórico" />
