@@ -36,6 +36,7 @@ import {
   criarConfiguracaoJudicialSeed,
   somarDias,
 } from '../../modulos/gerais/judicial/servicos/dadosExemploJudicial';
+import { rotuloCiclo } from '../../modulos/verticais/defeso/servicos/codigosDefeso';
 
 /* ================================================================================================
  * Utilitários
@@ -663,7 +664,19 @@ export const rotasJudicial: Rota[] = [
           enviadaEm: reg?.enviadaEm ?? null,
         };
       });
-    return query.get('pendentes') === 'true' ? itens.filter((i) => !i.enviada) : itens;
+    return { itens: query.get('pendentes') === 'true' ? itens.filter((i) => !i.enviada) : itens };
+  }),
+
+  rota('GET', '/judicial/advogados', () => ({ advogados: ADVOGADOS_SEED })),
+
+  rota('GET', '/judicial/clientes', ({ query }) => {
+    const q = (query.get('busca') ?? '').trim().toLowerCase();
+    const digitos = q.replace(/\D/g, '');
+    return {
+      clientes: CLIENTES_BUSCA_JUDICIAL_SEED.filter(
+        (c) => !q || c.nome.toLowerCase().includes(q) || (digitos.length > 0 && c.cpf.includes(digitos)),
+      ),
+    };
   }),
 
   rota('POST', '/judicial/posicao-mensal', ({ corpo }) => {
@@ -861,7 +874,7 @@ function montarCaso(s: SpecCaso, c: ClienteBase, i: number): Caso {
   const ciclo = s.modulo === 'defeso' ? (s.ciclo ?? '2025') : null;
   const titulo =
     origem === 'closer'
-      ? `Recurso administrativo${s.modulo === 'defeso' ? ` · Defeso ${ciclo}` : ''}`
+      ? `Recurso administrativo${s.modulo === 'defeso' ? ` · Defeso ${rotuloCiclo(String(ciclo))}` : ''}`
       : s.modulo === 'defeso'
         ? `Seguro-defeso ${ciclo}`
         : TITULOS_PREV[i % TITULOS_PREV.length];

@@ -38,6 +38,7 @@ import {
   SITUACOES_DEFESO,
   TOM_SITUACAO_RGP,
   notificacaoVencida,
+  rotuloCiclo,
   rotuloPortaria,
   type TipoRgp,
 } from '../servicos/codigosDefeso';
@@ -53,6 +54,10 @@ import type {
 } from '../tipos';
 
 const ETAPA_VAZIA: EtapaRequerimento = {
+  ciclo: '',
+  tipoCliente: '',
+  portaria: '',
+  primeiroRecebimento: '',
   situacao: 'em_preparacao',
   reap: false,
   gps: false,
@@ -67,6 +72,10 @@ const ETAPA_VAZIA: EtapaRequerimento = {
 const etapaDe = (r: RequerimentoDefeso | null): EtapaRequerimento =>
   r
     ? {
+        ciclo: r.ciclo,
+        tipoCliente: r.tipoCliente ?? '',
+        portaria: r.portaria ?? '',
+        primeiroRecebimento: r.primeiroRecebimento ?? '',
         situacao: r.situacao,
         reap: r.reap,
         gps: r.gps,
@@ -80,6 +89,10 @@ const etapaDe = (r: RequerimentoDefeso | null): EtapaRequerimento =>
     : ETAPA_VAZIA;
 
 const ROTULO_CAMPO: Record<string, string> = {
+  ciclo: 'Ciclo',
+  tipo_cliente: 'Classificação',
+  portaria: 'Portaria',
+  primeiro_recebimento: '1º recebimento',
   situacao: 'Situação',
   reap: 'REAP',
   gps: 'GPS',
@@ -96,6 +109,9 @@ function valorLegivel(campo: string, v: unknown): string {
   if (typeof v === 'boolean') return v ? 'Sim' : 'Não';
   if (campo === 'situacao')
     return SITUACOES_DEFESO[v as SituacaoDefeso]?.rotulo ?? String(v);
+  if (campo === 'ciclo') return rotuloCiclo(String(v));
+  if (campo === 'tipo_cliente')
+    return ROTULO_TIPO_CLIENTE[v as keyof typeof ROTULO_TIPO_CLIENTE] ?? String(v);
   if (campo.endsWith('_em')) return formatarDataIsoBr(String(v));
   return String(v);
 }
@@ -174,6 +190,10 @@ export default function TelaRequerimentoDefeso() {
     edicao.limparErro(...chaves);
   };
   const portaria = config.defeso.portarias.find((p) => p.id === req.portaria);
+  // a entrada no ciclo se corrige até o requerimento sair (o servidor confere o mesmo)
+  const entradaEditavel = req.situacao === 'em_preparacao' || req.situacao === 'preparado';
+  const portariasValidas = config.defeso.portarias.filter((p) => p.ativa && p.inicio && p.fim);
+  const periodos = portariasValidas.find((p) => p.id === etapa.portaria)?.periodos ?? [];
   const vencida =
     req.situacao === 'notificado' && notificacaoVencida(req.prazoNotificacao);
 
@@ -186,6 +206,8 @@ export default function TelaRequerimentoDefeso() {
       await servicoDefesoApi.salvarEtapa(req.id, etapa);
       edicao.concluir(etapa);
       notificar({ tom: 'sucesso', titulo: 'Requerimento salvo' });
+      // mudou de ciclo: o endereço acompanha
+      if (etapa.ciclo !== req.ciclo) irPara(`/defeso/${etapa.ciclo}/${req.id}`, { substituir: true });
       await carregar();
     } catch (e) {
       if (e instanceof ErroApi && e.campos) edicao.definirErros(e.campos);
@@ -237,7 +259,7 @@ export default function TelaRequerimentoDefeso() {
         trilha={[
           'Início',
           config.escritorio.rotulos.defeso ?? 'Defeso',
-          req.ciclo,
+          rotuloCiclo(req.ciclo),
           req.nome,
         ]}
         acoes={
@@ -388,7 +410,51 @@ export default function TelaRequerimentoDefeso() {
             }
             edicao={
               <div className="space-y-4">
-                {dadosFixos}
+                {entradaEditavel ? (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <Selecao
+                      rotulo="Ciclo"
+                      disabled={edicao.salvando}
+                      valor={etapa.ciclo}
+                      aoMudar={(ciclo) => mudar({ ciclo }, ['ciclo'])}
+                      opcoes={config.defeso.ciclos.map((c) => ({ valor: c.id, rotulo: rotuloCiclo(c.id) }))}
+                      erro={edicao.erros.ciclo}
+                    />
+                    <Selecao
+                      rotulo="Classificação"
+                      disabled={edicao.salvando}
+                      valor={etapa.tipoCliente}
+                      aoMudar={(tipoCliente) => mudar({ tipoCliente }, ['tipo_cliente'])}
+                      opcoes={Object.entries(ROTULO_TIPO_CLIENTE).map(([valor, rotulo]) => ({ valor, rotulo }))}
+                      erro={edicao.erros.tipo_cliente}
+                    />
+                    <Selecao
+                      rotulo="Portaria"
+                      disabled={edicao.salvando}
+                      valor={etapa.portaria}
+                      aoMudar={(p) => {
+                        // o período escolhido só fica se a nova portaria também o tiver
+                        const nova = portariasValidas.find((x) => x.id === p);
+                        mudar(
+                          { portaria: p, primeiroRecebimento: nova?.periodos.includes(etapa.primeiroRecebimento) ? etapa.primeiroRecebimento : '' },
+                          ['portaria', 'primeiro_recebimento'],
+                        );
+                      }}
+                      opcoes={portariasValidas.map((p) => ({ valor: p.id, rotulo: rotuloPortaria(p) }))}
+                      erro={edicao.erros.portaria}
+                    />
+                    <Selecao
+                      rotulo="1º recebimento"
+                      disabled={edicao.salvando || periodos.length === 0}
+                      valor={etapa.primeiroRecebimento}
+                      aoMudar={(primeiroRecebimento) => mudar({ primeiroRecebimento }, ['primeiro_recebimento'])}
+                      opcoes={periodos.map((p) => ({ valor: p, rotulo: p }))}
+                      erro={edicao.erros.primeiro_recebimento}
+                    />
+                  </div>
+                ) : (
+                  dadosFixos
+                )}
                 <div className="grid grid-cols-1 gap-4 border-t border-borda pt-4 sm:grid-cols-2">
                   <Selecao
                     rotulo="Situação"

@@ -5,6 +5,7 @@ import type {
   ManifestoModulo,
 } from '../../../nucleo/tipos';
 import { ContadorTratarDefeso } from './componentes/ContadorTratarDefeso';
+import { rotuloCiclo } from './servicos/codigosDefeso';
 
 const TelaDefeso = lazy(() => import('./telas/TelaDefeso'));
 const TelaConfiguracaoDefeso = lazy(() => import('./telas/TelaConfiguracaoDefeso'));
@@ -46,7 +47,7 @@ export function gerarMenuDefeso(config: ConfigEscritorio): ItemMenu[] {
 
   return ciclos.map((ciclo) => ({
     id: `defeso-${ciclo.id}`,
-    rotulo: ciclo.rotulo,
+    rotulo: rotuloCiclo(ciclo.id),
     caminho: `/defeso/${ciclo.id}`,
     icone: ciclo.campanha?.ativa ? 'target' : 'waves',
     secao: 'verticais',

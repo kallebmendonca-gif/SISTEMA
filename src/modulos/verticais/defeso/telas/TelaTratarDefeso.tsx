@@ -16,6 +16,7 @@ import {
 } from '../servicos/codigosDefeso';
 import { servicoDefesoApi } from '../servicos/servicoDefesoApi';
 import type { EventoRequerimento, RequerimentoDefeso } from '../tipos';
+import { rotuloCiclo } from '../servicos/codigosDefeso';
 
 /** Ficha do cliente aberta a partir da aba "A tratar" com a aba Pesqbrasil ativa. */
 export default function TelaTratarDefeso() {
@@ -62,8 +63,7 @@ export default function TelaTratarDefeso() {
   }
 
   const cicloId = ciclo || requerimento.ciclo;
-  const rotuloCiclo =
-    config.defeso.ciclos.find((c) => c.id === cicloId)?.rotulo ?? cicloId;
+  const nomeCiclo = rotuloCiclo(cicloId);
   const podeEditar =
     permissaoEditar && (requerimento.podeEditarServidor ?? true);
 
@@ -79,7 +79,7 @@ export default function TelaTratarDefeso() {
       trilha={[
         'Início',
         config.escritorio.rotulos.defeso ?? 'Defeso',
-        `Ciclo ${rotuloCiclo}`,
+        `Ciclo ${nomeCiclo}`,
         ROTULO_ABA_TRATAR,
         requerimento.nome,
       ]}
@@ -92,7 +92,7 @@ export default function TelaTratarDefeso() {
             <AbaPesqbrasil
               requerimento={requerimento}
               historico={historico}
-              rotuloCiclo={rotuloCiclo}
+              rotuloCiclo={nomeCiclo}
               podeEditar={podeEditar}
               aoVoltarCiclo={voltarParaTratar}
               aoRecarregar={carregar}

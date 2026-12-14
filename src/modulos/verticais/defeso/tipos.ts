@@ -82,7 +82,6 @@ export interface HonorariosEditaveis {
 
 export interface CicloEditavel {
   id: string;
-  rotulo: string;
   honorarios: HonorariosEditaveis;
   emUso: boolean;
   /** AAAA-MM-DD, calculadas pela API no automático */
@@ -220,6 +219,11 @@ export interface EventoRequerimento {
 
 /** a etapa como a tela edita (datas em AAAA-MM-DD) */
 export interface EtapaRequerimento {
+  /** a entrada no ciclo: corrige-se até o requerimento sair */
+  ciclo: string;
+  tipoCliente: string;
+  portaria: string;
+  primeiroRecebimento: string;
   situacao: SituacaoDefeso;
   reap: boolean;
   gps: boolean;

@@ -13,8 +13,8 @@ export interface ConfiguracaoCampanhaDefeso {
 }
 
 export interface CicloDefesoConfig {
+  /** o ano em que o ciclo termina; o nome é o biênio (rotuloCiclo: 2027 → 2026-2027) */
   id: string;
-  rotulo: string;
   campanha: ConfiguracaoCampanhaDefeso | null;
   campos: string[];
   itemDeMenuProprio: boolean;

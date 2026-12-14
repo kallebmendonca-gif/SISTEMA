@@ -22,14 +22,14 @@ import {
   type Venda,
 } from '../servicos/servicoVendasApi';
 
-const ORDEM: SituacaoVenda[] = ['em_validacao', 'qualificada', 'desqualificada'];
+const ORDEM: SituacaoVenda[] = ['pendente', 'qualificada', 'desqualificada'];
 const VAZIA: ListaVendas = {
   vendas: [],
   total: 0,
   pagina: 1,
   porPagina: 50,
   contagem: {},
-  totais: { qualificadas: null, emValidacao: null },
+  totais: { qualificadas: null, pendentes: null },
   closers: [],
 };
 const formatarCpf = (cpf: string) =>
@@ -166,7 +166,7 @@ export default function TelaCloser() {
       {veValores && (
         <div className="grid grid-cols-2 gap-3">
           <Indicador rotulo="Valor qualificado" valor={formatarMoedaSimples(lista.totais.qualificadas ?? 0)} />
-          <Indicador rotulo="Valor em validação" valor={formatarMoedaSimples(lista.totais.emValidacao ?? 0)} />
+          <Indicador rotulo="Valor pendente" valor={formatarMoedaSimples(lista.totais.pendentes ?? 0)} />
         </div>
       )}
 

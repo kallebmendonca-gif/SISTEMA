@@ -36,6 +36,7 @@ import { useCicloDefeso } from '../servicos/useCicloDefeso';
 import { guardarCicloAtualDefeso, lerCicloAtualDefeso } from '../servicos/cicloAtualDefeso';
 import { useTratamentoDefeso } from '../servicos/useTratamentoDefeso';
 import type { ServicoDefeso, SituacaoDefeso, TipoClienteDefeso } from '../tipos';
+import { rotuloCiclo } from '../servicos/codigosDefeso';
 
 const formatarCpf = (cpf: string) =>
   cpf.length === 11 ? `${cpf.slice(0, 3)}.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-${cpf.slice(9)}` : cpf;
@@ -215,7 +216,7 @@ export default function TelaDefeso() {
         acoes={
           <Selecao
             aria-label="Ciclo"
-            opcoes={ciclos.map((c) => ({ valor: c.id, rotulo: c.rotulo }))}
+            opcoes={ciclos.map((c) => ({ valor: c.id, rotulo: rotuloCiclo(c.id) }))}
             valor={ciclo.id}
             aoMudar={(id) => irPara(`/defeso/${id}${buscaAtual}`)}
           />

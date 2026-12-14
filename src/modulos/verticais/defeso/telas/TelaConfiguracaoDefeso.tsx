@@ -41,6 +41,7 @@ import type {
   HonorariosEditaveis,
   PortariaEditavel,
 } from '../tipos';
+import { rotuloCiclo } from '../servicos/codigosDefeso';
 
 const CONFIG_VAZIA: ConfiguracaoDefesoEditavel = {
   cicloAtual: '',
@@ -137,7 +138,7 @@ export default function TelaConfiguracaoDefeso() {
         ...atual,
         ciclos: [
           ...atual.ciclos,
-          { id, rotulo: `Ciclo ${id}`, honorarios, emUso: false },
+          { id, honorarios, emUso: false },
         ],
       };
     });
@@ -283,7 +284,7 @@ export default function TelaConfiguracaoDefeso() {
                     }}
                     opcoes={ciclosOrdenados.map(({ c }) => ({
                       valor: c.id,
-                      rotulo: c.id,
+                      rotulo: rotuloCiclo(c.id),
                     }))}
                     erro={edicao.erros.ciclo_atual}
                   />
@@ -299,7 +300,7 @@ export default function TelaConfiguracaoDefeso() {
                     }}
                     opcoes={ciclosOrdenados.map(({ c }) => ({
                       valor: c.id,
-                      rotulo: c.id,
+                      rotulo: rotuloCiclo(c.id),
                     }))}
                     erro={edicao.erros.ciclo_entrada}
                   />
@@ -362,11 +363,11 @@ export default function TelaConfiguracaoDefeso() {
                       <tr className="align-top">
                         <td className="px-4 py-3">
                           <span className="text-base font-semibold tabular-nums text-texto">
-                            {c.id}
+                            {rotuloCiclo(c.id)}
                           </span>
-                          {(edicao.erros[`ciclos.${i}.rotulo`] ?? edicao.erros[`ciclos.${i}.id`]) && (
+                          {edicao.erros[`ciclos.${i}.id`] && (
                             <p className="mt-1 text-xs text-perigo">
-                              {edicao.erros[`ciclos.${i}.rotulo`] ?? edicao.erros[`ciclos.${i}.id`]}
+                              {edicao.erros[`ciclos.${i}.id`]}
                             </p>
                           )}
                         </td>

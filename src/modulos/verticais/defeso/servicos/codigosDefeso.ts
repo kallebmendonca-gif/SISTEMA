@@ -380,3 +380,8 @@ export function extrairQuantidadesParcelasAtivas(
   return Array.from(unicas).sort((a, b) => a - b);
 }
 
+
+/** o nome do ciclo: o biênio do defeso (o ciclo 2027 vai de 2026 a 2027) */
+export function rotuloCiclo(id: string): string {
+  return /^\d{4}$/.test(id) ? `${Number(id) - 1}-${id}` : id;
+}

@@ -682,7 +682,7 @@ export function mapearCadastroAppListaApi(
   return {
     id: dto.id,
     escritorioId,
-    origem: (['app', 'base', 'ficha', 'closer'] as const).find((o) => o === dto.origem) ?? 'app',
+    origem: (['app', 'base', 'ficha'] as const).find((o) => o === dto.origem) ?? 'app',
     servico: dto.servico ?? null,
     registroApp: dto.registro_app ?? undefined,
     versao: dto.versao,
@@ -1440,7 +1440,8 @@ function artefatoDe(a: ArquivoEntrada): string {
   if (a.documento === 'identificacao') {
     return { rg: 'IDENTITY_RG_PDF', cin: 'IDENTITY_CIN_PDF', cnh: 'IDENTITY_CNH_PDF' }[a.tipoIdentificacao ?? 'rg'];
   }
-  return { video_aceite: 'ACCEPTANCE_VIDEO_MP4', contrato: 'SIGNED_CONTRACT_PDF', foto: 'PHOTO_3X4_JPG' }[a.documento];
+  if (a.documento === 'foto') return a.arquivo.name.toLowerCase().endsWith('.png') ? 'PHOTO_3X4_PNG' : 'PHOTO_3X4_JPG';
+  return { video_aceite: 'ACCEPTANCE_VIDEO_MP4', contrato: 'SIGNED_CONTRACT_PDF' }[a.documento];
 }
 
 async function sha256Arquivo(f: File): Promise<string> {

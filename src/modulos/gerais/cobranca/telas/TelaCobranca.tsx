@@ -21,6 +21,7 @@ import {
   type ListaCobranca,
   type SituacaoCobranca,
 } from '../servicos/servicoCobrancaApi';
+import { rotuloCiclo } from '../../../verticais/defeso/servicos/codigosDefeso';
 
 const ORDEM: SituacaoCobranca[] = ['atrasada', 'a_vencer', 'devendo', 'aguardando', 'em_dia'];
 const VAZIA: ListaCobranca = {
@@ -168,7 +169,7 @@ export default function TelaCobranca() {
           <div className="flex items-center gap-2">
             <Selecao
               aria-label="Ciclo"
-              opcoes={ciclos.map((c) => ({ valor: c.id, rotulo: `${config.escritorio.rotulos.defeso ?? 'Defeso'} · ${c.rotulo}` }))}
+              opcoes={ciclos.map((c) => ({ valor: c.id, rotulo: `${config.escritorio.rotulos.defeso ?? 'Defeso'} · ${rotuloCiclo(c.id)}` }))}
               valor={ciclo}
               aoMudar={definirCiclo}
             />

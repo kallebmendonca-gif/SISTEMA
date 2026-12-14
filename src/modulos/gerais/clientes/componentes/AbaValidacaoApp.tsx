@@ -25,7 +25,6 @@ const ROTULO_ORIGEM_ENTRADA = {
   app: "APP",
   base: "Base",
   ficha: "Novo serviço",
-  closer: "Closer",
 } as const;
 
 export function AbaValidacaoApp({ abas }: { abas?: ReactNode }) {

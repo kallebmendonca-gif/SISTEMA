@@ -39,14 +39,12 @@ function criarConfigBase(): ConfigEscritorio {
       ciclos: [
         {
           id: '2027',
-          rotulo: 'Defeso 2027',
           campanha: null,
           campos: ['tipoCobranca'],
           itemDeMenuProprio: true,
         },
         {
           id: '2028',
-          rotulo: 'Defeso 2028',
           campanha: { ativa: true, contaParaMeta: 'validados-no-prazo' },
           campos: ['portaria'],
           itemDeMenuProprio: true,
@@ -181,7 +179,6 @@ test('gerarMenuDefeso alterna entre um item por ciclo e item unico unificado', (
   config.defeso.menuUnificado = false;
   config.defeso.ciclos.push({
     id: '2029',
-    rotulo: 'Defeso 2029',
     campanha: { ativa: true, contaParaMeta: 'validados-no-prazo' },
     campos: ['portaria'],
     itemDeMenuProprio: true,

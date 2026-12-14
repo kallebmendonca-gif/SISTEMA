@@ -6,6 +6,7 @@ import {
 } from '../../../../design-system';
 import type { ItemAba } from '../../../../design-system';
 import type { CicloDefesoConfig } from '../../../../nucleo/tipos';
+import { rotuloCiclo } from '../servicos/codigosDefeso';
 
 export const ABAS_CAMPANHA_DEFESO: ItemAba[] = [
   { id: 'campanha-metas', rotulo: 'Painel de metas', icone: 'target' },
@@ -44,7 +45,7 @@ export function ConteudoAbaCampanha({
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-titulo text-base font-semibold text-texto">
-            {ciclo.rotulo}
+            {rotuloCiclo(ciclo.id)}
           </h2>
           <Selo tom="marca" icone="target">
             {ciclo.campanha?.contaParaMeta === 'validados-no-prazo'

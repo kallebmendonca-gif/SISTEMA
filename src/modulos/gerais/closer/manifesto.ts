@@ -17,6 +17,7 @@ export const manifestoCloser: ManifestoModulo = {
     { chave: 'closer:meta:editar', rotulo: 'Definir metas por closer' },
     { chave: 'closer:produto:editar', rotulo: 'Cadastrar produtos e valores' },
     { chave: 'closer:venda:registrar', rotulo: 'Registrar venda no cadastro do cliente' },
+    { chave: 'closer:venda:qualificar', rotulo: 'Qualificar ou desqualificar vendas' },
   ],
   rotas: [
     {

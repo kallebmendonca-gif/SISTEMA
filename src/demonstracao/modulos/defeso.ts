@@ -4,6 +4,7 @@
  */
 import { CLIENTES, CONFIG_ESCRITORIO, EQUIPE, LOCALIDADES, REGIOES, type ClienteBase } from '../base';
 import { RespostaDemo, buscaCasa, falhar, rota } from '../servidor';
+import { rotuloCiclo } from '../../modulos/verticais/defeso/servicos/codigosDefeso';
 
 /* ---------------------------------------------------------------------------------------------- */
 /* datas                                                                                          */
@@ -47,7 +48,6 @@ interface Honorarios {
 }
 interface CicloCfg {
   id: string;
-  rotulo: string;
   campanha: { ativa: boolean; contaParaMeta: 'clientes' | 'validados-no-prazo' } | null;
   campos: string[];
   itemDeMenuProprio: boolean;
@@ -95,7 +95,6 @@ const DEFESO: DefesoCfg = {
   ciclos: [
     {
       id: CICLO_ANTERIOR,
-      rotulo: `Defeso ${A - 2}/${A - 1}`,
       campanha: null,
       campos: [],
       itemDeMenuProprio: false,
@@ -103,7 +102,6 @@ const DEFESO: DefesoCfg = {
     },
     {
       id: CICLO_ATUAL,
-      rotulo: `Defeso ${A - 1}/${A}`,
       campanha: { ativa: true, contaParaMeta: 'clientes' },
       campos: [],
       itemDeMenuProprio: false,
@@ -612,7 +610,7 @@ function configuracaoDefesoApi() {
   const usados = SERVICOS_DEF.map((s) => ({ ciclo: s.ciclo, portaria: s.portaria }));
   return {
     ciclos: DEFESO.ciclos.map((x) => ({
-      id: x.id, rotulo: x.rotulo, honorarios: { ...x.honorarios }, em_uso: usados.some((z) => z.ciclo === x.id),
+      id: x.id, honorarios: { ...x.honorarios }, em_uso: usados.some((z) => z.ciclo === x.id),
       abertura: e.janelas[x.id]?.abertura ?? null, fechamento: e.janelas[x.id]?.fechamento ?? null, situacao: e.janelas[x.id]?.situacao ?? null, janelas_portarias: e.janelas[x.id]?.portarias ?? [],
     })),
     ciclo_entrada: e.cicloEntrada,
@@ -631,11 +629,9 @@ function salvarConfiguracaoDefeso(corpo: any) {
   const ciclosEntrada: Array<Record<string, unknown>> = Array.isArray(corpo?.ciclos) ? corpo.ciclos : [];
   const ciclos: CicloCfg[] = ciclosEntrada.map((e, n): CicloCfg => {
     const id = String(e?.id ?? '').trim();
-    const rotulo = String(e?.rotulo ?? '').trim().replace(/\s+/g, ' ');
     if (!/^20\d{2}$/.test(id)) erros[`ciclos.${n}.id`] = 'Informe o ano.';
     else if (anos.has(id)) erros[`ciclos.${n}.id`] = 'Ciclo repetido.';
     anos.add(id);
-    if (rotulo.length < 2 || rotulo.length > 40) erros[`ciclos.${n}.rotulo`] = 'De 2 a 40 caracteres.';
     const atual = DEFESO.ciclos.find((x) => x.id === id);
     const h = (e?.honorarios ?? {}) as Record<string, unknown>;
     const valor = (v: unknown, k: string) => {
@@ -645,7 +641,7 @@ function salvarConfiguracaoDefeso(corpo: any) {
       return x;
     };
     return {
-      id, rotulo,
+      id,
       campanha: atual?.campanha ?? null, campos: atual?.campos ?? [], itemDeMenuProprio: atual?.itemDeMenuProprio ?? false,
       honorarios: {
         metade: valor(h.metade, 'metade'), manutencao: valor(h.manutencao, 'manutencao'),
@@ -655,7 +651,7 @@ function salvarConfiguracaoDefeso(corpo: any) {
     };
   }).sort((a, b) => a.id.localeCompare(b.id));
   for (const x of DEFESO.ciclos) {
-    if (!anos.has(x.id) && SERVICOS_DEF.some((s) => s.ciclo === x.id)) erros.ciclos = `O ciclo ${x.id} tem clientes e não pode sair.`;
+    if (!anos.has(x.id) && SERVICOS_DEF.some((s) => s.ciclo === x.id)) erros.ciclos = `O ciclo ${rotuloCiclo(x.id)} tem clientes e não pode sair.`;
   }
   const lerCiclo = (v: unknown, k: string) => {
     if (vazio(v)) return null;
@@ -864,7 +860,7 @@ export const rotasDefeso = [
     const situacao = String(corpo?.situacao ?? s.situacao) as SituacaoDef;
     const erros: Record<string, string> = {};
     if (!(situacao in TOM_DEF)) erros.situacao = 'Escolha a situação.';
-    else if (situacao !== s.situacao && etapaTravada(s.ciclo)) erros.situacao = `O ciclo ${s.ciclo} ainda não está em andamento.`;
+    else if (situacao !== s.situacao && etapaTravada(s.ciclo)) erros.situacao = `O ciclo ${rotuloCiclo(s.ciclo)} ainda não está em andamento.`;
     const data = (v: unknown) => (vazio(v) ? null : dataValida(v));
     const tem = (k: string) => corpo && k in corpo;
     const d = {
@@ -878,6 +874,18 @@ export const rotasDefeso = [
       motivo: tem('motivo') ? texto(corpo.motivo, 500) : s.motivo,
     };
     for (const k of ['requerimento_em', 'notificado_em', 'deferido_em'] as const) if (tem(k) && corpo[k] && !d[k]) erros[k] = 'Data inválida.';
+    // a entrada no ciclo se corrige até o requerimento sair (como o servidor)
+    const valorOu = (k: 'ciclo' | 'tipo_cliente' | 'portaria' | 'primeiro_recebimento') => (tem(k) ? (corpo[k] ? String(corpo[k]) : null) : (s[k] ?? null));
+    const e = { ciclo: valorOu('ciclo'), tipo_cliente: valorOu('tipo_cliente'), portaria: valorOu('portaria'), primeiro_recebimento: valorOu('primeiro_recebimento') };
+    const entradaMudou = (Object.keys(e) as Array<keyof typeof e>).some((k) => e[k] !== (s[k] ?? null));
+    if (entradaMudou) {
+      if (![s.situacao, situacao].every((x) => x === 'em_preparacao' || x === 'preparado')) erros.portaria = 'A entrada no ciclo só muda antes do requerimento.';
+      if (!DEFESO.ciclos.some((c) => c.id === e.ciclo)) erros.ciclo = 'Escolha o ciclo.';
+      if (!['metade', 'manutencao'].includes(String(e.tipo_cliente))) erros.tipo_cliente = 'Escolha a classificação.';
+      const port = DEFESO.portarias.find((x) => x.id === e.portaria && x.ativa && x.inicio && x.fim);
+      if (!port) erros.portaria ??= 'Escolha a portaria.';
+      else if (!port.periodos.includes(String(e.primeiro_recebimento))) erros.primeiro_recebimento = 'Escolha o período do primeiro recebimento.';
+    }
     if (['preparado', 'em_analise', 'notificado', 'deferido', 'indeferido'].includes(situacao)) {
       if (!d.reap) erros.reap = 'Falta o REAP.';
       if (!d.gps) erros.gps = 'Faltam as GPS.';
@@ -904,11 +912,12 @@ export const rotasDefeso = [
     if (Object.keys(erros).length) falhar(400, 'dados_invalidos', 'Confira os campos marcados.', erros);
 
     const antes: Record<string, unknown> = { situacao: s.situacao, reap: s.reap, gps: s.gps, requerimento_em: s.requerimento_em, protocolo: s.protocolo,
-      notificado_em: s.notificado_em, exigencia: s.exigencia, deferido_em: s.deferido_em, motivo: s.motivo };
-    const para: Record<string, unknown> = { situacao, ...d };
+      notificado_em: s.notificado_em, exigencia: s.exigencia, deferido_em: s.deferido_em, motivo: s.motivo,
+      ciclo: s.ciclo, tipo_cliente: s.tipo_cliente, portaria: s.portaria, primeiro_recebimento: s.primeiro_recebimento };
+    const para: Record<string, unknown> = { situacao, ...d, ...e };
     const diff: Record<string, unknown> = {};
     for (const k of Object.keys(para)) if ((antes[k] ?? null) !== (para[k] ?? null)) diff[k] = { de: antes[k] ?? null, para: para[k] ?? null };
-    Object.assign(s, d, { situacao });
+    Object.assign(s, d, { situacao }, entradaMudou ? e : {});
     if (Object.keys(diff).length) auditar(s, 'editar_requerimento', diff);
     return { ok: true };
   }),

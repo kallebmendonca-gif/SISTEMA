@@ -296,7 +296,7 @@ function servicosDe(idx: number): ServicoDemo[] {
           modulo: 'defeso',
           tipo: 'seguro_defeso',
           chave: '2025/2026',
-          titulo: 'Defeso 2025/2026',
+          titulo: 'Defeso 2025-2026',
           situacao: sit[0],
           tom: sit[1],
           setor,
@@ -314,7 +314,7 @@ function servicosDe(idx: number): ServicoDemo[] {
           modulo: 'defeso',
           tipo: 'seguro_defeso',
           chave: '2024/2025',
-          titulo: 'Defeso 2024/2025',
+          titulo: 'Defeso 2024-2025',
           situacao: idx % 2 ? 'deferido' : 'indeferido',
           tom: idx % 2 ? 'sucesso' : 'perigo',
           subpasta: 'DEFESO 2024-2025',
@@ -771,7 +771,7 @@ for (const c of CADASTROS.filter((x) => x.situacao === 'aprovado')) {
     { acao: 'criar', entidade: 'cliente', dados: { origem: 'app' }, em: f.criado_em, autor: 'Ana Paula Validadora' },
     { acao: 'enviar', entidade: 'cadastro_app', em: c.recebido_em, autor: nomeAutor(c.enviado_por) },
   ];
-  f.servicos.push(servico({ modulo: 'defeso', tipo: 'seguro_defeso', chave: '2025/2026', titulo: 'Defeso 2025/2026', situacao: 'em_preparacao', subpasta: 'DEFESO 2025-2026' }, 10));
+  f.servicos.push(servico({ modulo: 'defeso', tipo: 'seguro_defeso', chave: '2025/2026', titulo: 'Defeso 2025-2026', situacao: 'em_preparacao', subpasta: 'DEFESO 2025-2026' }, 10));
   c.cliente_id = f.id;
 }
 
@@ -871,7 +871,7 @@ function abrirServicoPedido(f: FichaDemo, pedido: Dados | null, rgp?: Dados | nu
   } else {
     const r = (rgp ?? (pedido?.rgp as Dados | undefined)) as Dados | undefined;
     s = servico(
-      { modulo: 'defeso', tipo: 'seguro_defeso', chave: '2025/2026', titulo: 'Defeso 2025/2026', situacao: 'em_preparacao', subpasta: 'DEFESO 2025-2026', setor: r ? (SETOR_DO_RGP[String(r.situacao)] ?? null) : null },
+      { modulo: 'defeso', tipo: 'seguro_defeso', chave: '2025/2026', titulo: 'Defeso 2025-2026', situacao: 'em_preparacao', subpasta: 'DEFESO 2025-2026', setor: r ? (SETOR_DO_RGP[String(r.situacao)] ?? null) : null },
       0,
     );
   }
@@ -1267,15 +1267,16 @@ export const rotasClientes = [
 
   /* ---- fila de validação: cadastros do APP e entradas ---- */
   rota('GET', '/cadastros-app/contagem', () => ({
-    em_analise: CADASTROS.filter((c) => c.situacao === 'em_analise').length,
-    devolvido: CADASTROS.filter((c) => c.situacao === 'devolvido').length,
+    em_analise: CADASTROS.filter((c) => c.origem !== 'closer' && c.situacao === 'em_analise').length,
+    devolvido: CADASTROS.filter((c) => c.origem !== 'closer' && c.situacao === 'devolvido').length,
   })),
 
   rota('GET', '/cadastros-app', ({ query }) => {
     const situacao = query.get('situacao') || 'em_analise';
     const regiaoId = query.get('regiao_id') ?? '';
     const enviadoPor = query.get('enviado_por') ?? '';
-    const lista = CADASTROS.filter((c) => (situacao === 'todas' || c.situacao === situacao) && (!regiaoId || c.regiao_id === regiaoId) && (!enviadoPor || c.enviado_por === enviadoPor)).sort((a, b) =>
+    // a venda do closer é qualificada no Canal Closer, não na Validação
+    const lista = CADASTROS.filter((c) => c.origem !== 'closer' && (situacao === 'todas' || c.situacao === situacao) && (!regiaoId || c.regiao_id === regiaoId) && (!enviadoPor || c.enviado_por === enviadoPor)).sort((a, b) =>
       a.recebido_em.localeCompare(b.recebido_em),
     );
     return { cadastros: lista.map(cadastroLista) };
@@ -1398,6 +1399,7 @@ export const rotasClientes = [
       ACCEPTANCE_VIDEO_MP4: 'VIDEO ACEITE.mp4',
       SIGNED_CONTRACT_PDF: 'CONTRATO ASSINADO.pdf',
       PHOTO_3X4_JPG: 'FOTO 3X4.jpg',
+      PHOTO_3X4_PNG: 'FOTO 3X4.png',
     };
     const arquivos = (Array.isArray(b.arquivos) ? b.arquivos : []) as Dados[];
     const dados: Dados = existente

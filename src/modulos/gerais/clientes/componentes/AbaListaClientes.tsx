@@ -18,10 +18,8 @@ import {
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import {
-  ESTILO_NIVEL_GOV,
   ESTILO_ORIGEM,
   ESTILO_PENDENCIA,
-  ESTILO_SITUACAO_GOV,
   OPCOES_NIVEL_GOV,
   OPCOES_ORIGEM,
   OPCOES_PENDENCIA,
@@ -268,7 +266,6 @@ export function AbaListaClientes() {
             <td><strong>${escaparHtml(c.nome)}</strong><br/><span>${escaparHtml(c.cpf)}</span></td>
             <td>${escaparHtml(nomeRegiao(c))}${c.localidadeNome ? `<br/><span>${escaparHtml(c.localidadeNome)}</span>` : ''}</td>
             <td>${escaparHtml(c.telefone || '—')}</td>
-            <td>${escaparHtml(rotuloNivelGov(c.senhaGov?.nivel))}<br/><span>${escaparHtml(rotuloSituacaoGov(c.senhaGov?.situacao))}</span></td>
             <td>${escaparHtml(servs)}</td>
             <td>${escaparHtml(pends)}</td>
             <td>${c.situacao === 'ativo' ? 'Ativo' : 'Inativo'}</td>
@@ -300,7 +297,6 @@ export function AbaListaClientes() {
         <th>Nome / CPF</th>
         <th>Região / Localidade</th>
         <th>Telefone</th>
-        <th>Gov.br</th>
         <th>Serviços</th>
         <th>Pendências</th>
         <th>Situação</th>
@@ -380,24 +376,6 @@ export function AbaListaClientes() {
             {c.telefone || '—'}
           </span>
         ),
-      },
-      {
-        id: 'gov',
-        cabecalho: 'Gov.br',
-        renderizar: (c) => {
-          const nivel = c.senhaGov?.nivel ?? 'nao_identificado';
-          const sit = c.senhaGov?.situacao ?? 'aguardando';
-          const estNivel = ESTILO_NIVEL_GOV[nivel];
-          const estSit = ESTILO_SITUACAO_GOV[sit];
-          return (
-            <div className="flex flex-col items-start gap-0.5">
-              <Selo tom={estNivel.tom}>{estNivel.rotulo}</Selo>
-              <span className="text-xs text-texto-suave whitespace-nowrap">
-                {estSit.rotulo}
-              </span>
-            </div>
-          );
-        },
       },
       {
         id: 'servicos',
@@ -681,8 +659,6 @@ export function AbaListaClientes() {
             <div className="space-y-2.5">
               {clientes.map((c) => {
                 const servicos = mapearServicosParaSelos(c.servicos);
-                const estNivel =
-                  ESTILO_NIVEL_GOV[c.senhaGov?.nivel ?? 'nao_identificado'];
                 return (
                   <button
                     key={c.id}
@@ -711,14 +687,9 @@ export function AbaListaClientes() {
                           {c.localidadeNome || '—'}
                         </p>
                       </div>
-                      <div className="space-y-0.5 min-w-0">
-                        <p className="text-texto tabular-nums truncate">
-                          {c.telefone || '—'}
-                        </p>
-                        <p className="text-texto-suave truncate">
-                          gov.br {estNivel.rotulo}
-                        </p>
-                      </div>
+                      <p className="min-w-0 text-texto tabular-nums truncate">
+                        {c.telefone || '—'}
+                      </p>
                     </div>
 
                     {(servicos.length > 0 || c.pendencias.length > 0) && (

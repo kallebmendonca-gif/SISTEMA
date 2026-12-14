@@ -5,6 +5,7 @@ import { useNavegacao } from '../../../../nucleo/navegacao';
 import { lerCicloAtualDefeso } from '../servicos/cicloAtualDefeso';
 import { ORDEM_SITUACOES, SITUACOES_DEFESO } from '../servicos/codigosDefeso';
 import { useCicloDefeso } from '../servicos/useCicloDefeso';
+import { rotuloCiclo } from '../servicos/codigosDefeso';
 
 const COR_BARRA: Record<TomSemantico, string> = {
   neutro: 'bg-texto-suave/50',
@@ -22,7 +23,6 @@ export default function CartaoInicioDefeso() {
   const ids = config.defeso.ciclos.map((c) => c.id);
   const guardado = lerCicloAtualDefeso();
   const ciclo = (guardado && ids.includes(guardado) ? guardado : null) ?? [...ids].sort((a, b) => b.localeCompare(a))[0] ?? '';
-  const rotuloCiclo = config.defeso.ciclos.find((c) => c.id === ciclo)?.rotulo ?? ciclo;
   const { contagem, carregando } = useCicloDefeso({ ciclo, situacao: '', busca: '', pagina: 1 });
 
   if (!ciclo) return null;
@@ -34,7 +34,7 @@ export default function CartaoInicioDefeso() {
     <CartaoAlto aoClicar={() => irPara(`/defeso/${ciclo}`)}>
       <span className="flex items-start justify-between gap-3">
         <span>
-          <span className="block text-sm font-medium text-texto-suave">{rotuloCiclo}</span>
+          <span className="block text-sm font-medium text-texto-suave">{rotuloCiclo(ciclo)}</span>
           <span className="block font-titulo text-3xl font-semibold tracking-tight tabular-nums text-texto">
             {carregando ? '—' : total.toLocaleString('pt-BR')}
           </span>

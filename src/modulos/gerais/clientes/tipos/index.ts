@@ -314,8 +314,8 @@ export interface VersaoAnteriorCadastroApp {
 export interface CadastroApp {
   id: string;
   escritorioId: string;
-  /** app, base, ficha (Novo serviço) ou closer */
-  origem: OrigemEntrada;
+  /** app, base ou ficha (Novo serviço); a venda do closer é qualificada no Canal Closer */
+  origem: Exclude<OrigemEntrada, 'closer'>;
   /** o serviço pedido; o do APP chega vazio e quem valida completa */
   servico?: NovoServicoCliente | null;
   registroApp?: string;

@@ -616,7 +616,7 @@ interface VendaDemo {
   cliente_nome: string;
   cliente_cpf: string;
   regiao_id: string | null;
-  situacao: 'em_validacao' | 'qualificada' | 'desqualificada';
+  situacao: 'pendente' | 'qualificada' | 'desqualificada';
   motivo: string | null;
   validado_em: string | null;
   validado_por: string | null;
@@ -633,6 +633,7 @@ function dataHoraLocal(diasAntes: number, hora: number, minuto: number) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
+const SETOR_SERVICO: Record<SetorProduto, string> = { defeso: 'Defeso', previdenciario: 'Previdenciário', judicial: 'Judicial', recursos: 'Recursos' };
 const SITUACAO_SERVICO: Record<SetorProduto, string[]> = {
   defeso: ['Aguardando documentos', 'Requerimento protocolado', 'Benefício concedido'],
   previdenciario: ['Em análise no INSS', 'Exigência', 'Concedido'],
@@ -674,7 +675,7 @@ const vendas: VendaDemo[] = (() => {
     const prod = ativos[(i * 7) % ativos.length];
     const recente = dias <= 3;
     const r = sorte(`venda-${i}`);
-    const situacao: VendaDemo['situacao'] = recente || r < 0.25 ? 'em_validacao' : r < 0.8 ? 'qualificada' : 'desqualificada';
+    const situacao: VendaDemo['situacao'] = recente || r < 0.25 ? 'pendente' : r < 0.8 ? 'qualificada' : 'desqualificada';
     const closerId = i % 6 === 5 ? EU_ID : 'pes-bruno';
     const sitServ = SITUACAO_SERVICO[prod.setor];
     lista.push({
@@ -695,10 +696,10 @@ const vendas: VendaDemo[] = (() => {
       regiao_id: c.regiao_id,
       situacao,
       motivo: situacao === 'desqualificada' ? MOTIVOS[i % MOTIVOS.length] : null,
-      validado_em: situacao === 'em_validacao' ? null : diasAntesIso(Math.max(dias - 1, 0)),
-      validado_por: situacao === 'em_validacao' ? null : 'Ana Paula Validadora',
+      validado_em: situacao === 'pendente' ? null : diasAntesIso(Math.max(dias - 1, 0)),
+      validado_por: situacao === 'pendente' ? null : 'Ana Paula Validadora',
       servico_id: situacao === 'qualificada' ? `srv-closer-${i + 1}` : null,
-      servico_setor: situacao === 'qualificada' ? prod.setor : null,
+      servico_setor: situacao === 'qualificada' ? SETOR_SERVICO[prod.setor] : null,
       servico_situacao: situacao === 'qualificada' ? sitServ[Math.min(Math.floor(dias / 15), sitServ.length - 1)] : null,
     });
   });
@@ -730,15 +731,13 @@ function historicoVenda(v: VendaDemo) {
     autor: nomePessoa(v.closer_id),
     dados: { produto: v.produto_nome, valor: v.valor, origem_lead: v.origem_lead },
   });
-  if (v.via_ia || v.id.endsWith('3'))
-    h.push({ id: `${v.id}-h2`, acao: 'editar_venda', em: registrada, autor: nomePessoa(v.closer_id), dados: { campo: 'valor' } });
-  if (v.situacao !== 'em_validacao')
+  if (v.situacao !== 'pendente')
     h.push({
       id: `${v.id}-h3`,
-      acao: v.situacao === 'qualificada' ? 'aprovar' : 'rejeitar',
+      acao: v.situacao === 'qualificada' ? 'qualificar' : 'desqualificar',
       em: v.validado_em ?? registrada,
       autor: v.validado_por,
-      dados: v.motivo ? { devolutiva: v.motivo } : null,
+      dados: v.motivo ? { motivo: v.motivo } : null,
     });
   return h.sort((a, b) => b.em.localeCompare(a.em));
 }
@@ -803,7 +802,7 @@ export const rotasCloser = [
       pagina,
       por_pagina: porPagina,
       contagem,
-      totais: { qualificadas: soma('qualificada'), em_validacao: soma('em_validacao') },
+      totais: { qualificadas: soma('qualificada'), pendentes: soma('pendente') },
       closers,
     };
   }),
@@ -811,6 +810,25 @@ export const rotasCloser = [
   rota('GET', '/closer/vendas/:id', ({ params }) => {
     const v = vendas.find((x) => x.id === params.id);
     if (!v) falhar(404, 'nao_encontrado', 'Venda não encontrada.');
-    return { venda: linhaVenda(v), historico: historicoVenda(v) };
+    return { venda: linhaVenda(v), historico: historicoVenda(v), pode_qualificar: v.situacao === 'pendente' };
+  }),
+
+  // o Sucesso do Cliente qualifica (abre o serviço no setor do produto) ou desqualifica com motivo
+  rota('POST', '/closer/vendas/:id/qualificar', ({ params }) => {
+    const v = vendas.find((x) => x.id === params.id);
+    if (!v) falhar(404, 'nao_encontrado', 'Venda não encontrada.');
+    if (v.situacao !== 'pendente') falhar(409, 'fora_de_analise', 'Esta venda já foi analisada.');
+    Object.assign(v, { situacao: 'qualificada', validado_em: new Date().toISOString(), validado_por: nomePessoa(EU_ID),
+      servico_id: `srv-closer-${v.id}`, servico_setor: SETOR_SERVICO[v.setor], servico_situacao: SITUACAO_SERVICO[v.setor][0] });
+    return { cliente_id: v.cliente_id, atualizado: false };
+  }),
+  rota('POST', '/closer/vendas/:id/desqualificar', ({ params, corpo }) => {
+    const v = vendas.find((x) => x.id === params.id);
+    if (!v) falhar(404, 'nao_encontrado', 'Venda não encontrada.');
+    if (v.situacao !== 'pendente') falhar(409, 'fora_de_analise', 'Esta venda já foi analisada.');
+    const motivo = String(corpo?.motivo ?? '').trim().replace(/\s+/g, ' ').slice(0, 500);
+    if (motivo.length < 3) falhar(400, 'dados_invalidos', 'Confira os campos marcados.', { motivo: 'Informe o motivo.' });
+    Object.assign(v, { situacao: 'desqualificada', motivo, validado_em: new Date().toISOString(), validado_por: nomePessoa(EU_ID) });
+    return { situacao: 'desqualificada' };
   }),
 ];

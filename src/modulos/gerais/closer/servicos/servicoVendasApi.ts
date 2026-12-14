@@ -1,11 +1,11 @@
 import { requisitarApi } from '../../../../nucleo/servicos/api/clienteApi';
 import type { TomSemantico } from '../../../../design-system';
 
-/** a venda segue o cadastro: entra em validação; aprovada = qualificada; rejeitada = desqualificada */
-export type SituacaoVenda = 'em_validacao' | 'qualificada' | 'desqualificada';
+/** a venda nasce pendente; o Sucesso do Cliente qualifica (abre o serviço) ou desqualifica (com motivo) */
+export type SituacaoVenda = 'pendente' | 'qualificada' | 'desqualificada';
 
 export const SITUACOES_VENDA: Record<SituacaoVenda, { rotulo: string; tom: TomSemantico }> = {
-  em_validacao: { rotulo: 'Em validação', tom: 'alerta' },
+  pendente: { rotulo: 'Pendente', tom: 'alerta' },
   qualificada: { rotulo: 'Qualificada', tom: 'sucesso' },
   desqualificada: { rotulo: 'Desqualificada', tom: 'perigo' },
 };
@@ -37,6 +37,7 @@ export interface DetalheVenda extends Venda {
   validadoEm: string | null;
   validadoPor: string | null;
   historico: Array<{ id: string; acao: string; em: string; autor: string | null; dados: Record<string, unknown> | null }>;
+  podeQualificar: boolean;
 }
 
 export interface ListaVendas {
@@ -46,7 +47,7 @@ export interface ListaVendas {
   porPagina: number;
   contagem: Partial<Record<SituacaoVenda, number>>;
   /** valores nulos para quem não vê valores */
-  totais: { qualificadas: number | null; emValidacao: number | null };
+  totais: { qualificadas: number | null; pendentes: number | null };
   closers: Array<{ id: string; nome: string }>;
 }
 
@@ -74,7 +75,7 @@ function mapear(v: Record<string, any>): Venda {
     closerNome: v.closer_nome ?? null,
     origemLead: v.origem_lead ?? '',
     viaIa: Boolean(v.via_ia),
-    situacao: v.situacao in SITUACOES_VENDA ? v.situacao : 'em_validacao',
+    situacao: v.situacao in SITUACOES_VENDA ? v.situacao : 'pendente',
     servicoSetor: v.servico_setor ?? null,
     servicoSituacao: v.servico_situacao ?? null,
   };
@@ -93,13 +94,13 @@ export const servicoVendasApi = {
       pagina: r.pagina ?? 1,
       porPagina: r.por_pagina ?? 50,
       contagem: r.contagem ?? {},
-      totais: { qualificadas: numeroOuNulo(r.totais?.qualificadas), emValidacao: numeroOuNulo(r.totais?.em_validacao) },
+      totais: { qualificadas: numeroOuNulo(r.totais?.qualificadas), pendentes: numeroOuNulo(r.totais?.pendentes) },
       closers: Array.isArray(r.closers) ? r.closers : [],
     };
   },
 
   async obter(id: string): Promise<DetalheVenda> {
-    const r = await requisitarApi<{ venda: Record<string, any>; historico?: DetalheVenda['historico'] }>(
+    const r = await requisitarApi<{ venda: Record<string, any>; historico?: DetalheVenda['historico']; pode_qualificar?: boolean }>(
       `/closer/vendas/${encodeURIComponent(id)}`,
     );
     const v = r.venda;
@@ -112,6 +113,15 @@ export const servicoVendasApi = {
       validadoEm: v.validado_em ?? null,
       validadoPor: v.validado_por ?? null,
       historico: Array.isArray(r.historico) ? r.historico : [],
+      podeQualificar: r.pode_qualificar === true,
     };
+  },
+
+  async qualificar(id: string): Promise<void> {
+    await requisitarApi(`/closer/vendas/${encodeURIComponent(id)}/qualificar`, { metodo: 'POST', corpo: {} });
+  },
+
+  async desqualificar(id: string, motivo: string): Promise<void> {
+    await requisitarApi(`/closer/vendas/${encodeURIComponent(id)}/desqualificar`, { metodo: 'POST', corpo: { motivo } });
   },
 };

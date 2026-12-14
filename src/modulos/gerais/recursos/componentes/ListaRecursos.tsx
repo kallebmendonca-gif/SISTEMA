@@ -54,6 +54,7 @@ import type {
   SituacaoRecurso,
 } from '../tipos';
 import { ModalPagamentosRecursos } from './ModalPagamentosRecursos';
+import { rotuloCiclo } from '../../../verticais/defeso/servicos/codigosDefeso';
 
 export interface PropriedadesListaRecursos {
   modulo: ModuloRecurso;
@@ -292,7 +293,7 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
         rotulo: 'Ciclo',
         valor: ciclo,
         aoMudar: definirCiclo,
-        opcoes: ciclosDefeso.map((c) => ({ valor: c.id, rotulo: c.rotulo })),
+        opcoes: ciclosDefeso.map((c) => ({ valor: c.id, rotulo: rotuloCiclo(c.id) })),
       });
     }
 

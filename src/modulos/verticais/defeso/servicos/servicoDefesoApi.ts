@@ -121,7 +121,6 @@ export function parametrosCiclo(f: FiltrosCicloDefeso): URLSearchParams {
 interface ConfiguracaoDto {
   ciclos?: Array<{
     id: string;
-    rotulo: string;
     honorarios?: { metade?: number | null; manutencao?: number | null; metade_cobranca?: string; manutencao_cobranca?: string };
     em_uso?: boolean;
     abertura?: string | null;
@@ -140,7 +139,6 @@ export function mapearConfiguracaoDefeso(r: ConfiguracaoDto): ConfiguracaoDefeso
   return {
     ciclos: (r.ciclos ?? []).map((c) => ({
       id: c.id,
-      rotulo: c.rotulo,
       honorarios: {
         metade: c.honorarios?.metade ? formatarNumeroParaCampoMoeda(c.honorarios.metade) : '',
         manutencao: c.honorarios?.manutencao ? formatarNumeroParaCampoMoeda(c.honorarios.manutencao) : '',
@@ -323,9 +321,8 @@ export const servicoDefesoApi = {
     await requisitarApi('/defeso/configuracao', {
       metodo: 'PUT',
       corpo: {
-        ciclos: c.ciclos.map(({ id, rotulo, honorarios: h }) => ({
+        ciclos: c.ciclos.map(({ id, honorarios: h }) => ({
           id: id.trim(),
-          rotulo,
           honorarios: {
             metade: h.metade.trim() ? parsearMoedaBrl(h.metade) : null,
             manutencao: h.manutencao.trim() ? parsearMoedaBrl(h.manutencao) : null,
@@ -384,6 +381,10 @@ export const servicoDefesoApi = {
     await requisitarApi(`/defeso/servicos/${encodeURIComponent(id)}`, {
       metodo: 'PATCH',
       corpo: {
+        ciclo: e.ciclo || null,
+        tipo_cliente: e.tipoCliente || null,
+        portaria: e.portaria || null,
+        primeiro_recebimento: e.primeiroRecebimento || null,
         situacao: e.situacao,
         reap: e.reap,
         gps: e.gps,

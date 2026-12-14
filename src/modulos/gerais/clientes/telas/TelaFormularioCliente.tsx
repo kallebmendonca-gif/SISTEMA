@@ -401,7 +401,11 @@ export default function TelaFormularioCliente() {
     definirVerificandoCpf(true);
     try {
       const resp = await verificarCpf(form.cpf);
-      if (resp.cliente) {
+      if (resp.cliente && podeVender) {
+        // a venda do closer pode ser para quem já é cliente: o serviço abre na ficha dele
+        definirCpfDuplicado(null);
+        limparErro(['cpf']);
+      } else if (resp.cliente) {
         const msg = `Este CPF já é de ${resp.cliente.nome}`;
         definirCpfDuplicado(resp.cliente);
         definirReservaExpress(null);
@@ -487,7 +491,7 @@ export default function TelaFormularioCliente() {
     if (!modoEdicao) {
       if (!podeVender || setorDoProduto === 'defeso' || setorDoProduto === 'previdenciario')
         Object.assign(novosErros, faltasServico(servico, config.defeso.portarias));
-      Object.assign(novosErros, faltasDocumentos(documentos));
+      Object.assign(novosErros, faltasDocumentos(documentos, podeVender));
       if (podeVender) Object.assign(novosErros, faltasVenda(venda));
     }
 
@@ -536,8 +540,8 @@ export default function TelaFormularioCliente() {
           },
           (enviados, total) => definirProgressoEnvio(`${enviados} de ${total}`),
         );
-        notificar({ tom: 'sucesso', titulo: 'Enviado para validação' });
-        irPara('/clientes', { substituir: true });
+        notificar({ tom: 'sucesso', titulo: podeVender ? 'Venda registrada' : 'Enviado para validação' });
+        irPara(podeVender ? '/closer' : '/clientes', { substituir: true });
       }
     } catch (e) {
       if (e instanceof ErroApi) {
@@ -575,7 +579,9 @@ export default function TelaFormularioCliente() {
     ? 'Salvar'
     : progressoEnvio
       ? `Enviando ${progressoEnvio}`
-      : 'Enviar para validação';
+      : podeVender
+        ? 'Registrar venda'
+        : 'Enviar para validação';
   const limparErros = (chaves: string[]) =>
     definirErros((a) => Object.fromEntries(Object.entries(a).filter(([k]) => !chaves.includes(k))));
 
@@ -1108,6 +1114,7 @@ export default function TelaFormularioCliente() {
           <CabecalhoCartao titulo="Documentos" />
           <CorpoCartao>
             <DocumentosEntrada
+              opcionais={podeVender}
               valor={documentos}
               aoMudar={definirDocumentos}
               erros={erros}
