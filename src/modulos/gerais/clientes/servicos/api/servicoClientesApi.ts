@@ -114,6 +114,8 @@ interface ClienteDetalheApiDto extends ClienteListaApiDto {
   pode_editar?: boolean;
   pode_ver_senha?: boolean;
   indicado_por_nome?: string | null;
+  /** o agregado de quem indicou (indicou pelo link fixo dele) */
+  agregado_nome?: string | null;
   indicado_em?: string | null;
   obs?: string | null;
   atualizado_em?: string | null;
@@ -125,6 +127,7 @@ interface ReservaCpfApiDto {
   telefone?: string | null;
   obs?: string | null;
   indicado_por_nome: string;
+  agregado_nome?: string | null;
   respondido_em: string;
   reserva_ate?: string | null;
   em_cadastro_no_app?: boolean;
@@ -153,6 +156,7 @@ interface ExpressRespostaApiDto {
   telefone?: string | null;
   obs?: string | null;
   indicado_por_nome?: string | null;
+  agregado_nome?: string | null;
   regiao_id?: string | null;
   regiao_nome?: string | null;
   respondido_em: string;
@@ -405,7 +409,7 @@ export function mapearRespostaExpressApi(
     cpf: formatarCpf(dto.cpf),
     telefone: dto.telefone ? formatarTelefone(dto.telefone) : '',
     obs: dto.obs ?? null,
-    indicadoPorNome: dto.indicado_por_nome?.trim() || '—',
+    indicadoPorNome: comAgregado(dto.indicado_por_nome?.trim() || '—', dto.agregado_nome),
     regiaoId: dto.regiao_id ?? null,
     regiaoNome: dto.regiao_nome ?? null,
     respondidoEm: dto.respondido_em,
@@ -422,6 +426,11 @@ export function mapearRespostaExpressApi(
   };
 }
 
+/** a indicação pelo agregado é dos dois: quem indicou e o agregado */
+function comAgregado(nome: string, agregado?: string | null): string {
+  return agregado ? `${nome} · ${agregado}` : nome;
+}
+
 function mapearReservaCpfApi(
   dto?: ReservaCpfApiDto | null,
 ): ReservaExpressCpf | null {
@@ -431,7 +440,7 @@ function mapearReservaCpfApi(
     nome: dto.nome ?? '',
     telefone: dto.telefone ? formatarTelefone(dto.telefone) : undefined,
     obs: dto.obs ?? null,
-    indicadoPorNome: dto.indicado_por_nome ?? '',
+    indicadoPorNome: comAgregado(dto.indicado_por_nome ?? '', dto.agregado_nome),
     respondidoEm: dto.respondido_em ?? '',
     reservaAte: dto.reserva_ate ?? null,
     emCadastroNoApp: Boolean(dto.em_cadastro_no_app),
@@ -647,7 +656,10 @@ export function mapearClienteDetalheApi(
       typeof dto.pode_editar === 'boolean' ? dto.pode_editar : undefined,
     podeVerSenha:
       typeof dto.pode_ver_senha === 'boolean' ? dto.pode_ver_senha : undefined,
-    indicadoPorNome: lerTexto(dto.indicado_por_nome, extras.indicado_por_nome),
+    indicadoPorNome: (() => {
+      const nome = lerTexto(dto.indicado_por_nome, extras.indicado_por_nome);
+      return nome ? comAgregado(nome, dto.agregado_nome) : nome;
+    })(),
     indicadoEm: lerTexto(dto.indicado_em, extras.indicado_em),
     obs: lerTexto(dto.obs, extras.obs),
     atualizadoEm: dto.atualizado_em ?? undefined,

@@ -106,6 +106,7 @@ export function Aplicacao() {
     <BrowserRouter>
       <Routes>
         <Route path="/express/:token" element={<TelaCadastroExpress />} />
+        <Route path="/express/a/:token" element={<TelaCadastroExpress agregado />} />
         <Route path="/*" element={<AplicacaoPrivada />} />
       </Routes>
     </BrowserRouter>

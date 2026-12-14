@@ -207,7 +207,7 @@ describe('formatarDetalhesAuditoria', () => {
     );
 
     assert.ok(
-      linhas.some((l) => l.startsWith('+ ') && l.includes('(Minhas regiões)')),
+      linhas.some((l) => l.startsWith('+ ') && l.includes('(Das suas regiões)')),
     );
     assert.ok(
       linhas.some((l) => l.startsWith('− ') && l.includes('(Todas)')),

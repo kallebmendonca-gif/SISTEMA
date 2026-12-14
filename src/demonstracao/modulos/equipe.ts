@@ -4,7 +4,8 @@
  * acesso ativo, sem acesso, aguardando primeiro acesso, provisória vencida, desativado; fora da folha; desligada;
  * admissão agendada; sem cargo.
  */
-import { CARGOS, CLIENTES, EQUIPE, EU_ID, REGIMES, REGIOES, regiao } from '../base';
+import { AGREGADOS, CARGOS, CLIENTES, EQUIPE, EU_ID, REGIMES, REGIOES, RESPONSAVEIS, regiao } from '../base';
+import type { AgregadoBase } from '../base';
 import type { PessoaBase } from '../base';
 import { RespostaDemo, buscaCasa, dataIso, diasAtras, escolher, falhar, inteiro, novoId, rota } from '../servidor';
 
@@ -67,6 +68,8 @@ interface Pessoa {
   senha_provisoria_ate: string | null;
   criado_em: string;
   regioes: string[];
+  /** base + responsável */
+  responsavel_id?: string | null;
   folha: Folha | null;
   base: PessoaBase | null;
 }
@@ -280,6 +283,8 @@ const pessoas: Pessoa[] = [
 ];
 // Otávio: parceiro sem cargo; Tiago: na folha, ainda sem acesso; Sandra: desligada (acesso cortado)
 
+for (const p of pessoas) p.responsavel_id = RESPONSAVEIS[p.id] ?? null;
+
 const pessoaDe = (id: string | null | undefined) => pessoas.find((p) => p.id === id) ?? null;
 
 function situacaoAcesso(p: Pessoa) {
@@ -449,6 +454,7 @@ function dtoPessoa(p: Pessoa, completo = false) {
     cargo: cargo?.nome ?? null,
     cargo_na_folha: cargo ? cargo.folha : null,
     na_folha: naFolha(p),
+    responsavel_nome: pessoaDe(p.responsavel_id)?.nome ?? null,
     regioes: REGIOES.filter((r) => regioes.includes(r.id)).map((r) => ({ id: r.id, codigo: r.codigo, nome: r.nome, ativa: r.ativa })),
     situacao_acesso: situacaoAcesso(p),
   };
@@ -522,7 +528,82 @@ const maiusculas = (s: unknown) => String(s ?? '').trim().replace(/\s+/g, ' ').t
 
 /* ------------------------------------------------------------------ rotas */
 
+/* ------------------------------------------------------------------ vínculos: responsável e agregados */
+
+function trocarResponsavel(p: Pessoa, id: string | null) {
+  if ((p.responsavel_id ?? null) === id) return;
+  const novo = id ? pessoaDe(id) : null;
+  if (id && (!novo || !novo.ativo)) invalido({ responsavel_id: 'Escolha o responsável.' });
+  for (let atual = novo, i = 0; atual && i < 50; atual = pessoaDe(atual.responsavel_id), i++) {
+    if (atual.id === p.id) invalido({ responsavel_id: 'Esta pessoa já responde a ela.' });
+  }
+  registrar(EU_ID, 'pessoa', p.id, 'editar_responsavel', { responsavel: { de: pessoaDe(p.responsavel_id)?.nome ?? null, para: novo?.nome ?? null } });
+  p.responsavel_id = novo?.id ?? null;
+}
+
+// o que cada agregado já trouxe (a demonstração não cruza com o Express)
+const CONTAGEM_AGREGADO: Record<string, { reservas: number; clientes: number }> = {
+  'agr-1': { reservas: 1, clientes: 3 },
+  'agr-2': { reservas: 1, clientes: 0 },
+  'agr-3': { reservas: 0, clientes: 2 },
+  'agr-4': { reservas: 0, clientes: 1 },
+};
+const URL_EXPRESS = `${typeof window !== 'undefined' ? window.location.origin : ''}/express`;
+
+function dtoAgregado(a: AgregadoBase, comLink: boolean) {
+  const { token, responsavel_id: _r, ...resto } = a;
+  return { ...resto, ...(CONTAGEM_AGREGADO[a.id] ?? { reservas: 0, clientes: 0 }), ...(comLink ? { link: `${URL_EXPRESS}/a/${token}` } : {}) };
+}
+const ordenarAgregados = (l: AgregadoBase[]) => [...l].sort((x, y) => Number(y.ativo) - Number(x.ativo) || x.nome.localeCompare(y.nome, 'pt-BR'));
+
+function prepararAgregado(corpo: Record<string, unknown> | null | undefined, atual: AgregadoBase | null) {
+  const erros: Record<string, string> = {};
+  const v: Partial<AgregadoBase> = {};
+  const digitos = (x: unknown) => String(x ?? '').replace(/\D/g, '');
+  if (!atual || corpo?.nome !== undefined) {
+    v.nome = String(corpo?.nome ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
+    if (v.nome.length < 3 || !v.nome.includes(' ')) erros.nome = 'Informe o nome completo.';
+  }
+  if (!atual || corpo?.cpf !== undefined) {
+    v.cpf = digitos(corpo?.cpf) || null;
+    if (v.cpf && v.cpf.length !== 11) erros.cpf = 'CPF inválido.';
+    else if (v.cpf && AGREGADOS.some((a) => a.cpf === v.cpf && a.id !== atual?.id)) erros.cpf = 'Este CPF já é agregado.';
+  }
+  if (!atual || corpo?.telefone !== undefined) {
+    v.telefone = digitos(corpo?.telefone) || null;
+    if (v.telefone && !/^[0-9]{10,11}$/.test(v.telefone)) erros.telefone = 'Telefone inválido.';
+  }
+  if (!atual || corpo?.chave_pix !== undefined) v.chave_pix = String(corpo?.chave_pix ?? '').trim() || null;
+  if (corpo?.ativo !== undefined) v.ativo = corpo.ativo === true;
+  if (Object.keys(erros).length) invalido(erros);
+  return v;
+}
+
 export const rotasEquipe = [
+  /* agregados de quem está usando */
+  rota('GET', '/agregados', () => ({
+    agregados: ordenarAgregados(AGREGADOS.filter((a) => a.responsavel_id === EU_ID)).map((a) => dtoAgregado(a, true)),
+  })),
+  rota('POST', '/agregados', ({ corpo }) => {
+    const v = prepararAgregado(corpo, null);
+    const a: AgregadoBase = {
+      id: novoId('agr'), responsavel_id: EU_ID, nome: v.nome!, cpf: v.cpf ?? null, telefone: v.telefone ?? null,
+      chave_pix: v.chave_pix ?? null, ativo: true, criado_em: new Date().toISOString(), token: novoId('tok'),
+    };
+    AGREGADOS.push(a);
+    registrar(EU_ID, 'agregado', a.id, 'criar', { nome: a.nome });
+    return new RespostaDemo(201, { agregado: dtoAgregado(a, true) });
+  }),
+  rota('PATCH', '/agregados/:id', ({ params, corpo }) => {
+    const a = AGREGADOS.find((x) => x.id === params.id && x.responsavel_id === EU_ID);
+    if (!a) falhar(404, 'nao_encontrado', 'Agregado não encontrado.');
+    Object.assign(a, prepararAgregado(corpo, a));
+    return { agregado: dtoAgregado(a, true) };
+  }),
+  rota('GET', '/equipe/:id/agregados', ({ params }) => ({
+    agregados: ordenarAgregados(AGREGADOS.filter((a) => a.responsavel_id === obter(params.id).id)).map((a) => dtoAgregado(a, false)),
+  })),
+
   /* equipe */
   rota('GET', '/equipe', ({ query }) => {
     const busca = query.get('busca');
@@ -604,6 +685,7 @@ export const rotasEquipe = [
     const depois = nomes(ids);
     p.regioes = ids;
     if (antes.join('|') !== depois.join('|')) registrar(EU_ID, 'pessoa', p.id, 'editar_acesso', { regioes: { de: antes, para: depois } });
+    if (corpo?.responsavel_id !== undefined) trocarResponsavel(p, corpo.responsavel_id ? String(corpo.responsavel_id) : null);
     if (p.tem_conta) {
       sincronizarBase(p);
       return { pessoa: dtoPessoa(p, true) };

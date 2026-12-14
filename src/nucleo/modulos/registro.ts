@@ -4,6 +4,7 @@ import { manifestoControladoria } from '../../modulos/gerais/controladoria/manif
 import { manifestoCobranca } from '../../modulos/gerais/cobranca/manifesto';
 import { manifestoFinanceiro } from '../../modulos/gerais/financeiro/manifesto';
 import { manifestoGestor } from '../../modulos/gerais/gestor/manifesto';
+import { manifestoIndicadores } from '../../modulos/gerais/indicadores/manifesto';
 import { manifestoJudicial } from '../../modulos/gerais/judicial/manifesto';
 import { manifestoRecursos } from '../../modulos/gerais/recursos/manifesto';
 import { manifestoRegras } from '../../modulos/gerais/regras/manifesto';
@@ -24,6 +25,7 @@ export const MANIFESTOS_MODULOS: ManifestoModulo[] = [
   manifestoRecursos,
   manifestoJudicial,
   manifestoCloser,
+  manifestoIndicadores,
   manifestoCobranca,
   // Gestao (Gerais)
   manifestoFinanceiro,

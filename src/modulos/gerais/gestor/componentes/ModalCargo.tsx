@@ -322,22 +322,20 @@ export function ModalCargo({
               ]}
               erro={erros.origem}
             />
-            <div className="pb-2">
-              <Caixa
-                rotulo="Não adicionar na folha de pagamento"
-                marcado={foraDaFolha}
-                desabilitado={bloqueado || salvando}
-                aoMudar={(v) => {
-                  definirForaDaFolha(v);
-                  if (erros.folha) definirErros((a) => ({ ...a, folha: '' }));
-                }}
-              />
-              {erros.folha && (
-                <p role="alert" className="mt-1 text-xs text-perigo">
-                  {erros.folha}
-                </p>
-              )}
-            </div>
+            <Selecao
+              rotulo="Atribuição"
+              disabled={bloqueado || salvando}
+              valor={foraDaFolha ? 'acesso' : 'folha'}
+              aoMudar={(v) => {
+                definirForaDaFolha(v === 'acesso');
+                if (erros.folha) definirErros((e) => ({ ...e, folha: '' }));
+              }}
+              opcoes={[
+                { valor: 'folha', rotulo: 'Pela folha' },
+                { valor: 'acesso', rotulo: 'Pelo acesso ao sistema' },
+              ]}
+              erro={erros.folha || undefined}
+            />
           </div>
 
           <div className="space-y-3">

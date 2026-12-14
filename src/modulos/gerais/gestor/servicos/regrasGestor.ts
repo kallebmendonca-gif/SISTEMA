@@ -40,20 +40,20 @@ export const OPCOES_ESCOPO_PERMISSAO: ReadonlyArray<{
   valor: EscopoPermissao;
   rotulo: string;
 }> = [
-  { valor: 'proprios', rotulo: 'Próprios' },
-  { valor: 'minhas-unidades', rotulo: 'Minhas regiões' },
+  { valor: 'proprios', rotulo: 'Seus e da equipe' },
+  { valor: 'minhas-unidades', rotulo: 'Das suas regiões' },
   { valor: 'todas', rotulo: 'Todas' },
 ];
 
 export const ROTULO_ESCOPO_PERMISSAO: Record<EscopoPermissao, string> = {
-  proprios: 'Próprios',
-  'minhas-unidades': 'Minhas regiões',
+  proprios: 'Seus e da equipe',
+  'minhas-unidades': 'Das suas regiões',
   todas: 'Todas',
 };
 
 export const DESCRICAO_ESCOPO_PERMISSAO: Record<EscopoPermissao, string> = {
-  proprios: 'Só o que a própria pessoa cadastrou ou de que é responsável.',
-  'minhas-unidades': 'Os próprios e tudo das regiões marcadas na ficha da pessoa.',
+  proprios: 'O que a pessoa cadastrou ou indicou e o que é da equipe dela (pessoas ligadas a ela e agregados).',
+  'minhas-unidades': 'Os da pessoa e da equipe, e tudo das regiões marcadas na ficha dela.',
   todas: 'Tudo do escritório, sem filtro de região.',
 };
 

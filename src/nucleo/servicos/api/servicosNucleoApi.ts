@@ -100,6 +100,8 @@ interface PessoaEquipeApiDto {
   cargo?: string | null;
   cargo_na_folha?: boolean | null;
   na_folha?: boolean | null;
+  responsavel_id?: string | null;
+  responsavel_nome?: string | null;
   ativo?: boolean;
   acesso?: boolean;
   tem_conta?: boolean;
@@ -297,6 +299,8 @@ export function mapearPessoaEquipeApi(
     senhaProvisoriaAte: dto.senha_provisoria_ate ?? null,
     criadoEm: dto.criado_em ?? undefined,
     regioes,
+    responsavelId: dto.responsavel_id ?? null,
+    responsavelNome: dto.responsavel_nome ?? null,
     situacaoAcesso,
     folha,
     historico,
@@ -508,7 +512,10 @@ export const servicoEquipeApi: ServicoEquipe = {
       valida_ate?: string;
     }>(`/equipe/${encodeURIComponent(pessoaId)}/acesso`, {
       metodo: 'PUT',
-      corpo: { regioes: dados.regioes },
+      corpo: {
+        regioes: dados.regioes,
+        ...(dados.responsavel_id !== undefined ? { responsavel_id: dados.responsavel_id } : {}),
+      },
     });
     return {
       pessoa: mapearPessoaEquipeApi(escritorioId, resposta.pessoa),

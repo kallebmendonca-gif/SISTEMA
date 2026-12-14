@@ -71,17 +71,17 @@ export function AbaCargos({ podeEditar }: PropriedadesAbaCargos) {
       },
       {
         id: 'folha',
-        cabecalho: 'Folha',
-        classeCabecalho: 'w-36',
-        classeCelula: 'w-36',
+        cabecalho: 'Atribuição',
+        classeCabecalho: 'w-52',
+        classeCelula: 'w-52 whitespace-nowrap',
         renderizar: (c) =>
           c.folha ? (
             <Selo tom="sucesso" semIcone>
-              Folha
+              Pela folha
             </Selo>
           ) : (
             <Selo tom="info" semIcone>
-              Fora da folha
+              Pelo acesso ao sistema
             </Selo>
           ),
       },

@@ -148,6 +148,9 @@ export interface PessoaEquipe {
   senhaProvisoriaAte?: string | null;
   criadoEm?: string;
   regioes: RegiaoResumoEquipe[];
+  /** base + responsável: a pessoa a quem esta responde (vê o que é dela) */
+  responsavelId?: string | null;
+  responsavelNome?: string | null;
   situacaoAcesso: SituacaoAcessoEquipe;
   folha?: FolhaEquipe | null;
   historico?: EventoHistoricoEquipe[];
@@ -198,6 +201,7 @@ export interface PayloadEditarPessoaEquipe {
 
 export interface PayloadSalvarAcessoEquipe {
   regioes: string[];
+  responsavel_id?: string | null;
 }
 
 export interface PayloadSalvarCargoEquipe {

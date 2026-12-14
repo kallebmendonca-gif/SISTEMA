@@ -46,8 +46,10 @@ const VALORES_INICIAIS: ValoresFormularioExpress = {
   obs: '',
 };
 
-export function TelaCadastroExpress() {
-  const { token = '' } = useParams<{ token: string }>();
+/** `agregado`: o link fixo do agregado, que recebe um cadastro atrás do outro */
+export function TelaCadastroExpress({ agregado = false }: { agregado?: boolean }) {
+  const { token: tokenRota = '' } = useParams<{ token: string }>();
+  const token = agregado && tokenRota ? `a/${tokenRota}` : tokenRota;
   const idObs = useId();
 
   const [estado, definirEstado] = useState<EstadoTelaExpress>('carregando');
@@ -303,6 +305,21 @@ export function TelaCadastroExpress() {
             role="status"
             titulo="Dados enviados!"
             mensagem={`${rotuloEscritorio} vai entrar em contato para continuar o seu cadastro.`}
+            acao={
+              agregado ? (
+                <Botao
+                  variante="secundaria"
+                  icone="plus"
+                  onClick={() => {
+                    definirValores(VALORES_INICIAIS);
+                    definirErros({});
+                    definirEstado('aguardando');
+                  }}
+                >
+                  Novo cadastro
+                </Botao>
+              ) : undefined
+            }
           />
         )}
 

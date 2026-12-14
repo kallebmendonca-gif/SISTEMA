@@ -17,6 +17,7 @@ import {
 } from '../../../../nucleo/acessos';
 import { useNavegacao, useParametrosRota } from '../../../../nucleo/navegacao';
 import { CartaoAcessoSistema } from '../componentes/CartaoAcessoSistema';
+import { CartaoAgregados } from '../componentes/CartaoAgregados';
 import { CartaoDadosPessoa } from '../componentes/CartaoDadosPessoa';
 import { CartaoFolhaPessoa } from '../componentes/CartaoFolhaPessoa';
 import {
@@ -30,6 +31,7 @@ import {
 } from '../servicos/regrasEquipe';
 import {
   useCargosEquipe,
+  useEquipe,
   usePessoaEquipe,
   useRegimesEquipe,
 } from '../servicos/useEquipe';
@@ -67,6 +69,9 @@ export default function TelaFichaPessoa() {
     erro: erroCargos,
     recarregar: recarregarCargos,
   } = useCargosEquipe(Boolean(pessoaId) && (podeVerFolha || podeEditarAcesso));
+
+  // quem pode ser o responsável (base + responsável)
+  const { pessoas: equipe } = useEquipe();
 
   const [senhaProvisoriaModal, definirSenhaProvisoriaModal] =
     useState<DadosSenhaProvisoriaModal | null>(null);
@@ -164,6 +169,7 @@ export default function TelaFichaPessoa() {
         erroCargos={erroCargos}
         aoRecarregarCargos={recarregarCargos}
         regioesDisponiveis={regioesApi}
+        pessoasDisponiveis={equipe}
         podeEditarAcesso={podeEditarAcesso}
         ehProprioUsuario={ehProprioUsuario}
         temPerfilSuperior={temPerfilSuperior}
@@ -174,6 +180,8 @@ export default function TelaFichaPessoa() {
         aoReativarAcesso={reativarAcesso}
         aoAbrirSenhaProvisoria={definirSenhaProvisoriaModal}
       />
+
+      <CartaoAgregados pessoaId={pessoa.id} />
 
       {podeVerFolha && (
         <CartaoFolhaPessoa

@@ -145,6 +145,13 @@ function extrairCamposErro(corpo: unknown): {
   return { campos, mensagem };
 }
 
+/** o link fixo do agregado chega como "a/<token>" */
+function caminhoDoToken(token: string): string {
+  return token.startsWith('a/')
+    ? `a/${encodeURIComponent(token.slice(2))}`
+    : encodeURIComponent(token);
+}
+
 export async function consultarCadastroExpress(
   token: string,
   signal?: AbortSignal,
@@ -154,7 +161,7 @@ export async function consultarCadastroExpress(
     return { tipo: 'invalido' };
   }
 
-  const url = `${obterUrlBaseApiPublica()}/express/${encodeURIComponent(tokenLimpo)}`;
+  const url = `${obterUrlBaseApiPublica()}/express/${caminhoDoToken(tokenLimpo)}`;
 
   try {
     const resposta = await ambientePublico.fetchImpl(url, {
@@ -212,7 +219,7 @@ export async function enviarCadastroExpress(
     return { tipo: 'invalido' };
   }
 
-  const url = `${obterUrlBaseApiPublica()}/express/${encodeURIComponent(tokenLimpo)}`;
+  const url = `${obterUrlBaseApiPublica()}/express/${caminhoDoToken(tokenLimpo)}`;
 
   try {
     const resposta = await ambientePublico.fetchImpl(url, {

@@ -374,6 +374,7 @@ const ROTULO_CAMPO_HISTORICO: Record<string, string> = {
   chave_pix: 'Chave Pix',
   observacoes: 'Observações',
   regioes: 'Regiões',
+  responsavel: 'Responsável',
   ativo: 'Situação',
   acesso: 'Acesso',
   cargo: 'Cargo',
@@ -501,6 +502,7 @@ const META_ACAO_HISTORICO: Record<
   criar: { titulo: 'Cadastrado', icone: 'user-check', tom: 'sucesso' },
   editar: { titulo: 'Dados alterados', icone: 'edit', tom: 'info' },
   editar_cargo: { titulo: 'Cargo alterado', icone: 'briefcase', tom: 'info' },
+  editar_responsavel: { titulo: 'Responsável alterado', icone: 'users', tom: 'info' },
   editar_acesso: {
     titulo: 'Regiões alteradas',
     icone: 'shield',
@@ -547,6 +549,7 @@ const META_ACAO_HISTORICO: Record<
 const ACOES_COM_DIFF = new Set([
   'editar',
   'editar_acesso',
+  'editar_responsavel',
   'editar_folha',
   'promocao',
   'editar_cargo',

@@ -37,6 +37,8 @@ interface PropriedadesCartaoAcessoSistema {
   erroCargos: string | null;
   aoRecarregarCargos: () => void;
   regioesDisponiveis: RegiaoApi[];
+  /** quem pode ser o responsável (base + responsável) */
+  pessoasDisponiveis: Array<Pick<PessoaEquipe, 'id' | 'nome' | 'ativo'>>;
   podeEditarAcesso: boolean;
   ehProprioUsuario: boolean;
   temPerfilSuperior?: boolean;
@@ -55,6 +57,7 @@ interface PropriedadesCartaoAcessoSistema {
 interface RascunhoAcesso {
   cargoId: string;
   regioes: string[];
+  responsavelId: string;
 }
 
 export function CartaoAcessoSistema({
@@ -64,6 +67,7 @@ export function CartaoAcessoSistema({
   erroCargos,
   aoRecarregarCargos,
   regioesDisponiveis,
+  pessoasDisponiveis,
   podeEditarAcesso,
   ehProprioUsuario,
   temPerfilSuperior = false,
@@ -80,8 +84,9 @@ export function CartaoAcessoSistema({
     () => ({
       cargoId: pessoa.cargoId ?? '',
       regioes: pessoa.regioes.map((r) => r.id),
+      responsavelId: pessoa.responsavelId ?? '',
     }),
-    [pessoa.cargoId, pessoa.regioes],
+    [pessoa.cargoId, pessoa.regioes, pessoa.responsavelId],
   );
   const edicao = useModoEdicao(valorSalvo);
 
@@ -103,6 +108,18 @@ export function CartaoAcessoSistema({
         )
         .map((c) => ({ valor: c.id, rotulo: c.nome })),
     [cargosDisponiveis, pessoa.cargoId],
+  );
+
+  const opcoesResponsavel = useMemo(
+    () =>
+      pessoasDisponiveis
+        .filter(
+          (p) =>
+            p.id !== pessoa.id &&
+            (p.ativo || p.id === pessoa.responsavelId),
+        )
+        .map((p) => ({ valor: p.id, rotulo: p.nome })),
+    [pessoasDisponiveis, pessoa.id, pessoa.responsavelId],
   );
 
   const regioesExibidas = filtrarRegioesParaSelecao(
@@ -136,7 +153,10 @@ export function CartaoAcessoSistema({
       if (cargoMudou) {
         await aoSalvarCargo({ cargo_id: r.cargoId || null });
       }
-      const resposta = await aoSalvarAcesso({ regioes: r.regioes });
+      const resposta = await aoSalvarAcesso({
+        regioes: r.regioes,
+        responsavel_id: r.responsavelId || null,
+      });
       if (resposta?.senhaProvisoria && resposta.validaAte) {
         notificar({ tom: 'sucesso', titulo: 'Acesso criado' });
         aoAbrirSenhaProvisoria({
@@ -266,9 +286,13 @@ export function CartaoAcessoSistema({
                       </Selo>
                     </div>
                   ) : (
-                    nomeCargoAtual
+                    nomeCargoAtual ?? 'Sem cargo'
                   )
                 }
+              />
+              <CampoLeitura
+                rotulo="Responsável"
+                valor={pessoa.responsavelNome ?? 'Sem responsável'}
               />
               <CampoLeitura
                 rotulo="Regiões"
@@ -303,8 +327,7 @@ export function CartaoAcessoSistema({
               ) : (
                 <Selecao
                   rotulo="Cargo"
-                  obrigatorio
-                  placeholder="Escolha o cargo"
+                  placeholder="Sem cargo"
                   disabled={edicao.salvando}
                   valor={edicao.rascunho.cargoId}
                   aoMudar={(v) => {
@@ -315,6 +338,18 @@ export function CartaoAcessoSistema({
                   erro={edicao.erros.cargo_id || undefined}
                 />
               )}
+              <Selecao
+                rotulo="Responsável"
+                placeholder="Sem responsável"
+                disabled={edicao.salvando}
+                valor={edicao.rascunho.responsavelId}
+                aoMudar={(v) => {
+                  edicao.atualizarCampo('responsavelId', v);
+                  edicao.limparErro('responsavel_id');
+                }}
+                opcoes={opcoesResponsavel}
+                erro={edicao.erros.responsavel_id || undefined}
+              />
             </div>
 
             <div className="space-y-2.5">

@@ -88,6 +88,29 @@ export const EQUIPE: PessoaBase[] = [
   { id: 'pes-helena', nome: 'Helena Duarte', cargo_id: 'cargo-atendente', regioes: ['reg-salinas'], email: 'helena@demonstracao.local', cpf: cpfValido(), telefone: telefone(), admissao: '2020-04-01', salario: 2100, acesso: 'desativado' },
 ];
 
+/** base + responsável: a Carla responde ao João (ele vê o que é dela) */
+export const RESPONSAVEIS: Record<string, string> = { 'pes-carla': 'pes-joao' };
+
+/** agregados: indicadores sem acesso, cadastrados por quem indica; indicam pelo link fixo */
+export interface AgregadoBase {
+  id: string;
+  responsavel_id: string;
+  nome: string;
+  cpf: string | null;
+  telefone: string | null;
+  chave_pix: string | null;
+  ativo: boolean;
+  criado_em: string;
+  token: string;
+}
+export const AGREGADOS: AgregadoBase[] = [
+  { id: 'agr-1', responsavel_id: 'pes-joao', nome: 'RAIMUNDO NONATO SILVA', cpf: cpfValido(), telefone: telefone(), chave_pix: null, ativo: true, criado_em: '2026-09-02T13:00:00Z', token: 'demo-agregado-raimundo' },
+  { id: 'agr-2', responsavel_id: 'pes-joao', nome: 'LUZIA FERREIRA COSTA', cpf: null, telefone: telefone(), chave_pix: null, ativo: true, criado_em: '2026-10-15T13:00:00Z', token: 'demo-agregado-luzia' },
+  { id: 'agr-3', responsavel_id: 'pes-joao', nome: 'DOMINGOS PEREIRA', cpf: null, telefone: null, chave_pix: null, ativo: false, criado_em: '2026-06-20T13:00:00Z', token: 'demo-agregado-domingos' },
+  { id: 'agr-4', responsavel_id: EU_ID, nome: 'TEREZA DOS SANTOS LIMA', cpf: cpfValido(), telefone: telefone(), chave_pix: null, ativo: true, criado_em: '2026-11-03T13:00:00Z', token: 'demo-agregado-tereza' },
+];
+export const agregado = (id: string | null | undefined) => AGREGADOS.find((a) => a.id === id) ?? null;
+
 export function pessoa(id: string | null | undefined) {
   return EQUIPE.find((p) => p.id === id) ?? null;
 }
