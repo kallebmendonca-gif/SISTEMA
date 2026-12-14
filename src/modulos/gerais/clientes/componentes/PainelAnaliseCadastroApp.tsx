@@ -24,14 +24,6 @@ import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
-  CamposServico,
-  corpoServico,
-  ehErroDeServico,
-  faltasServico,
-  servicoParaDados,
-  type DadosServico,
-} from './CamposServico';
-import {
   ESTILO_NIVEL_GOV,
   ESTILO_SITUACAO_CADASTRO_APP,
   ESTILO_SITUACAO_GOV,
@@ -51,7 +43,23 @@ import type {
 } from '../tipos';
 import { linhasReprovadas, marcacoesDe } from './ConferenciaValidacao';
 import { ConferenciaGuiada } from './ConferenciaGuiada';
+import type { PortariaDefeso } from '../../../../nucleo/tipos';
+import {
+  ROTULO_SITUACAO_RGP,
+  ROTULO_TIPO_CLIENTE,
+  ROTULO_TIPO_RGP,
+  rotuloPortaria,
+  type SituacaoRgp,
+  type TipoRgp,
+} from '../../../verticais/defeso/servicos/codigosDefeso';
 import { SeletorLocalidade } from './SeletorLocalidade';
+
+const ROTULO_SETOR: Record<string, string> = {
+  defeso: 'Defeso',
+  previdenciario: 'Previdenciário',
+  judicial: 'Judicial',
+  recursos: 'Recursos',
+};
 
 export type AcaoValidacaoApp = 'aprovar' | 'devolver' | null;
 
@@ -137,11 +145,8 @@ export function PainelAnaliseCadastroApp({
   >(undefined);
 
   // o cliente aprovado entra no setor: quem valida confere e completa o serviço (o do APP chega vazio e vai para o Defeso)
-  const [servico, definirServico] = useState<DadosServico>(() => servicoParaDados(cadastro?.servico, 'defeso'));
-  const [errosServico, definirErrosServico] = useState<Record<string, string>>({});
   // Judicial e Recursos vêm do produto do closer: não têm campos a completar
   const moduloPedido = cadastro?.servico?.modulo;
-  const semCampos = moduloPedido === 'judicial' || moduloPedido === 'recursos';
 
   const [modalAcao, definirModalAcao] = useState<
     null | 'devolver' | 'encerrar'
@@ -156,8 +161,6 @@ export function PainelAnaliseCadastroApp({
     definirLocalidadeIdEscolhida(cadastro?.localidadeId);
     definirLocalidadeNovaEscolhida(undefined);
     definirErroLocalidadeModal(undefined);
-    definirServico(servicoParaDados(cadastro?.servico, 'defeso'));
-    definirErrosServico({});
   }, [cadastro?.id, cadastro?.checklist, cadastro?.localidadeId]);
 
   const nomeRegiao = useMemo(() => {
@@ -223,20 +226,11 @@ export function PainelAnaliseCadastroApp({
   }) {
     definirErroAprovacao(null);
     definirErroLocalidadeModal(undefined);
-    const faltas = semCampos ? {} : faltasServico(servico, config.defeso.portarias);
-    definirErrosServico(faltas);
-    if (Object.keys(faltas).length) {
-      definirModalLocalidadeAberto(false);
-      notificar({ tom: 'perigo', titulo: 'Complete o serviço.' });
-      return;
-    }
-    const corpo = semCampos ? null : corpoServico(servico);
     try {
+      // o serviço não se preenche aqui: segue o que veio pedido (do APP, da base, da ficha ou do closer)
       const resultado = await aoAprovar({
         ...opcoes,
         checklist: marcacoesDe(checklistLocal),
-        ...(corpo ? { servico: corpo } : {}),
-        ...(corpo?.modulo === 'defeso' ? { rgp: corpo.rgp } : {}),
       });
       definirModalLocalidadeAberto(false);
       notificar({
@@ -254,12 +248,6 @@ export function PainelAnaliseCadastroApp({
           return;
         }
         if (pegarErrosChecklist(e)) return;
-        if (Object.keys(e.campos ?? {}).some(ehErroDeServico)) {
-          definirErrosServico(e.campos ?? {});
-          definirModalLocalidadeAberto(false);
-          notificar({ tom: 'perigo', titulo: 'Complete o serviço.' });
-          return;
-        }
         if (
           e.codigo === 'gov_invalido' ||
           e.codigo === 'checklist_incompleto' ||
@@ -397,31 +385,16 @@ export function PainelAnaliseCadastroApp({
             erros={errosChecklist}
             desabilitado={!podeEditar || processando}
             origemAcervo={{ tipo: 'cadastro', id: cadastro.id }}
-            rotuloFinal="Serviço"
+            rotuloFinal="Cadastro"
             final={
               <>
-                <section className="space-y-2">
-                {semCampos ? (
-                <p className="text-sm font-medium text-texto">{moduloPedido === 'judicial' ? 'Judicial' : 'Recursos'}</p>
-              ) : (
-                <CamposServico
-                  valor={servico}
-                  aoMudar={definirServico}
-                  erros={errosServico}
-                  aoLimparErros={(chaves) =>
-                    definirErrosServico((a) => Object.fromEntries(Object.entries(a).filter(([k]) => !chaves.includes(k))))
-                  }
-                  desabilitado={!podeEditar || processando}
-                  setorSomenteLeitura
-                />
-              )}
-                </section>
-                <details className="group rounded-2xl border border-borda">
-                  <summary className="flex cursor-pointer list-none items-center justify-between px-3.5 py-2.5 text-sm font-semibold">
-                    Dados do cadastro
-                    <Icone nome="chevron-down" tamanho={16} className="text-texto-suave transition-transform group-open:rotate-180" />
-                  </summary>
-                  <div className="border-t border-borda p-4">
+                <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                  <ItemDado rotulo="Setor" valor={ROTULO_SETOR[moduloPedido ?? 'defeso'] ?? moduloPedido} />
+                  {cadastro.servico?.modulo === 'defeso' && (
+                    <ResumoServicoDefeso servico={cadastro.servico} portarias={config.defeso.portarias} />
+                  )}
+                </dl>
+                <div className="rounded-2xl border border-borda p-4">
                   <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
                 <ItemDado rotulo="Nome" valor={cadastro.nome} />
                 <ItemDado rotulo="CPF" valor={cadastro.cpf} tabular />
@@ -498,8 +471,7 @@ export function PainelAnaliseCadastroApp({
                   </div>
                 )}
               </dl>
-                  </div>
-                </details>
+                </div>
               {anteriores.length > 0 && (
                 <details className="group rounded-2xl border border-borda">
                   <summary className="flex cursor-pointer list-none items-center justify-between px-3.5 py-2.5 text-sm font-semibold">
@@ -703,6 +675,31 @@ export function PainelAnaliseCadastroApp({
         />
       </Modal>
     </div>
+  );
+}
+
+/** o serviço do Defeso como chegou do APP (ou da entrada): só leitura */
+function ResumoServicoDefeso({
+  servico,
+  portarias,
+}: {
+  servico: Extract<NovoServicoCliente, { modulo: 'defeso' }>;
+  portarias: PortariaDefeso[];
+}) {
+  const portaria = portarias.find((p) => p.id === servico.portaria);
+  const situacao = servico.rgp?.situacao as SituacaoRgp | undefined;
+  const rgp = [
+    situacao ? ROTULO_SITUACAO_RGP[situacao] ?? situacao : '',
+    servico.rgp?.tipo ? ROTULO_TIPO_RGP[servico.rgp.tipo as TipoRgp] ?? servico.rgp.tipo : '',
+    servico.rgp?.data ? formatarDataIsoBr(servico.rgp.data) : '',
+  ].filter(Boolean).join(' · ');
+  return (
+    <>
+      <ItemDado rotulo="Classificação" valor={ROTULO_TIPO_CLIENTE[servico.tipo_cliente]} />
+      <ItemDado rotulo="Portaria" valor={portaria ? rotuloPortaria(portaria) : servico.portaria} />
+      <ItemDado rotulo="1º recebimento" valor={servico.primeiro_recebimento} tabular />
+      <ItemDado rotulo="RGP" valor={rgp} />
+    </>
   );
 }
 

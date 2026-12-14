@@ -53,15 +53,19 @@ test('portaria: fim antes do início atravessa o ano e vira biênio; DD/MM se co
   assert.equal(rotuloPortaria({ numero: '048', agua: 'doce' }), '048 - Água Doce');
 });
 
-test('RGP: ativo e em rascunho pedem tipo e data; os outros só a situação', async () => {
+test('RGP: toda situação com registro pede tipo e data de 1º registro; sem registro, só a situação', async () => {
   const { faltasRgp, corpoRgp } = await import('./codigosDefeso');
   assert.deepEqual(faltasRgp({ situacao: '', tipo: '', data: '' }), { 'rgp.situacao': 'Escolha a situação do RGP.' });
   assert.deepEqual(faltasRgp({ situacao: 'rascunho', tipo: '', data: '' }), {
     'rgp.tipo': 'Escolha o tipo.',
-    'rgp.data': 'Informe a data da solicitação.',
+    'rgp.data': 'Informe a data de 1º registro.',
   });
-  assert.deepEqual(faltasRgp({ situacao: 'cancelado', tipo: '', data: '' }), {});
-  assert.deepEqual(corpoRgp({ situacao: 'suspenso', tipo: 'inicial', data: '2020-01-01' }), { situacao: 'suspenso' });
+  assert.deepEqual(faltasRgp({ situacao: 'cancelado', tipo: '', data: '' }), {
+    'rgp.tipo': 'Escolha o tipo.',
+    'rgp.data': 'Informe a data de 1º registro.',
+  });
+  assert.deepEqual(faltasRgp({ situacao: 'sem_registro', tipo: '', data: '' }), {});
+  assert.deepEqual(corpoRgp({ situacao: 'sem_registro', tipo: 'inicial', data: '2020-01-01' }), { situacao: 'sem_registro' });
   assert.deepEqual(corpoRgp({ situacao: 'ativo', tipo: 'inicial', data: '2020-01-01' }), { situacao: 'ativo', tipo: 'inicial', data: '2020-01-01' });
 });
 
@@ -177,8 +181,8 @@ test('Pesqbrasil: validação, corpo de salvar RGP, normalização de erros e hi
     }),
     {
       situacao: 'cancelado',
-      tipo: null,
-      data: null,
+      tipo: 'inicial',
+      data: '2025-01-01',
       numero: null,
       observacao: 'RGP CANCELADO NO SISTEMA',
     },

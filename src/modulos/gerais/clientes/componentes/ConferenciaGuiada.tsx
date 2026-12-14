@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AreaTexto, Botao, Icone, juntarClasses } from '../../../../design-system';
-import { camposDoItem, motivoDivergencia, rotuloCampo, valorCampo } from '../servicos/camposConferencia';
+import {
+  camposDoItem,
+  conferirNoTexto,
+  motivoDivergencia,
+  prepararTexto,
+  rotuloCampo,
+  valorCampo,
+} from '../servicos/camposConferencia';
+import { useTextoDocumentos } from '../servicos/useTextoDocumentos';
 import type { CadastroApp, ItemChecklistApp, OrigemAcervo, SituacaoItemValidacao } from '../tipos';
 import { Acervo } from './Acervo';
 
@@ -67,6 +75,9 @@ export function ConferenciaGuiada({
 
   const item = itens.find((i) => i.id === etapa) ?? null;
   const campos = useMemo(() => (item ? camposDoItem(item) : []), [item]);
+  // o texto do documento (PDF pesquisável do APP): cada campo é procurado nele
+  const { texto: textoDocumento } = useTextoDocumentos(origemAcervo, campos.length && item ? item.documentos : []);
+  const documentoLido = useMemo(() => (textoDocumento ? prepararTexto(textoDocumento) : null), [textoDocumento]);
 
   useEffect(() => {
     if (focarMotivo) motivoRef.current?.focus();
@@ -165,11 +176,22 @@ export function ConferenciaGuiada({
                 {campos.map((campo) => {
                   const diverge = (divergentes[item.id] ?? []).includes(campo);
                   const valor = valorCampo(cadastro, campo);
+                  const noDocumento = documentoLido ? conferirNoTexto(cadastro, campo, documentoLido) : null;
                   return (
                     <div key={campo} className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2">
                       <dt className="text-xs text-texto-suave">{rotuloCampo(campo)}</dt>
-                      <dd className={juntarClasses('min-w-0 break-words text-sm font-medium', diverge ? 'text-perigo' : 'text-texto', !valor && 'text-texto-suave')}>
-                        {valor?.trim() ? valor : '—'}
+                      <dd className={juntarClasses('flex min-w-0 items-center gap-1.5 break-words text-sm font-medium', diverge ? 'text-perigo' : 'text-texto', !valor && 'text-texto-suave')}>
+                        <span className="min-w-0">{valor?.trim() ? valor : '—'}</span>
+                        {noDocumento === 'confere' && (
+                          <span title="Confere com o documento" aria-label="Confere com o documento" className="shrink-0 text-sucesso">
+                            <Icone nome="check" tamanho={14} />
+                          </span>
+                        )}
+                        {noDocumento === 'ausente' && (
+                          <span title="Não encontrado no documento" aria-label="Não encontrado no documento" className="shrink-0 text-alerta">
+                            <Icone nome="alert-triangle" tamanho={14} />
+                          </span>
+                        )}
                       </dd>
                       {desabilitado ? (
                         diverge ? <Icone nome="x" tamanho={16} className="text-perigo" /> : <span />

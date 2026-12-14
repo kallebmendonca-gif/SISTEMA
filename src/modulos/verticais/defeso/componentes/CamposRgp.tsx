@@ -54,7 +54,7 @@ export function CamposRgp({ valor, aoMudar, erros, aoLimparErro, desabilitado }:
             erro={erros['rgp.tipo']}
           />
           <Campo
-            rotulo={valor.situacao === 'ativo' ? 'Data do RGP' : 'Data da solicitação'}
+            rotulo="Data de 1º registro"
             obrigatorio
             tipo="data"
             max={hojeIso()}

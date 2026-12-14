@@ -12,6 +12,13 @@ import {
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import { formatarDataHoraBr } from '../servicos/codigosClientes';
 import { servicoClientes } from '../servicos/provedorClientes';
+import {
+  TokenVencido,
+  lerListaAcervo as lerLista,
+  nomeSemExtensao,
+  urlArquivoAcervo,
+  type FalhaAcervo,
+} from '../servicos/acervoRemoto';
 import type {
   AcessoAcervo,
   ArquivoAcervo,
@@ -20,10 +27,6 @@ import type {
 } from '../tipos';
 
 const SERVIDOR = 'servidor-adv';
-
-type FalhaAcervo = { tipo: 'indisponivel' } | { tipo: 'mensagem'; texto: string };
-
-class TokenVencido extends Error {}
 
 export function formatarTamanho(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return '—';
@@ -44,32 +47,6 @@ function tipoVisual(tipo: string): 'imagem' | 'video' | 'audio' | 'pdf' | 'outro
 }
 
 const ICONE_TIPO = { imagem: 'file', video: 'video', audio: 'volume', pdf: 'file-text', outro: 'file' } as const;
-
-/** nome do documento no acervo ("RG 2.pdf" → "RG 2") para casar com os documentos da lista de validação */
-function nomeSemExtensao(nome: string) {
-  const i = nome.lastIndexOf('.');
-  return (i > 0 ? nome.slice(0, i) : nome).toUpperCase();
-}
-
-async function lerLista(acesso: AcessoAcervo): Promise<ListaAcervo> {
-  let resposta: Response;
-  try {
-    resposta = await fetch(acesso.listaUrl, {
-      headers: { authorization: `Bearer ${acesso.token}` },
-    });
-  } catch {
-    throw { tipo: 'indisponivel' } satisfies FalhaAcervo;
-  }
-  if (resposta.ok) return (await resposta.json()) as ListaAcervo;
-  const corpo = (await resposta.json().catch(() => null)) as
-    | { erro?: { codigo?: string; mensagem?: string } }
-    | null;
-  if (resposta.status === 401 && corpo?.erro?.codigo === 'token_vencido') throw new TokenVencido();
-  if (corpo?.erro?.mensagem && resposta.status < 500) {
-    throw { tipo: 'mensagem', texto: corpo.erro.mensagem } satisfies FalhaAcervo;
-  }
-  throw { tipo: 'indisponivel' } satisfies FalhaAcervo;
-}
 
 export interface PropriedadesAcervo {
   origem: OrigemAcervo;
@@ -184,8 +161,7 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
   }, [selecionado]);
 
   const atual = ordem.find((a) => a.caminho === selecionado) ?? null;
-  const urlDe = (a: ArquivoAcervo) =>
-    acesso ? `${acesso.arquivoUrl}?caminho=${encodeURIComponent(a.caminho)}&t=${encodeURIComponent(acesso.token)}` : '';
+  const urlDe = (a: ArquivoAcervo) => (acesso ? urlArquivoAcervo(acesso, a.caminho) : '');
 
   function mover(passo: number) {
     if (!atual) return;

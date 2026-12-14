@@ -297,14 +297,14 @@ const chave = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerC
 /* ---------------------------------------------------------------------------------------------- */
 
 type SituacaoDef = 'em_preparacao' | 'preparado' | 'em_analise' | 'notificado' | 'deferido' | 'indeferido';
-type SituacaoRgp = 'ativo' | 'suspenso' | 'cancelado' | 'rascunho' | 'sem_registro';
+type SituacaoRgp = 'ativo' | 'aguardando_analise' | 'suspenso' | 'cancelado' | 'rascunho' | 'sem_registro';
 type Setor = 'Sucesso do Cliente' | 'Judicial';
 
 const TOM_DEF: Record<SituacaoDef, string> = {
   em_preparacao: 'neutro', preparado: 'info', em_analise: 'info', notificado: 'alerta', deferido: 'sucesso', indeferido: 'perigo',
 };
 const SETOR_DO_RGP: Record<SituacaoRgp, Setor | null> = {
-  ativo: null, suspenso: 'Judicial', cancelado: 'Judicial', rascunho: 'Sucesso do Cliente', sem_registro: 'Sucesso do Cliente',
+  ativo: null, suspenso: 'Judicial', cancelado: 'Judicial', rascunho: 'Sucesso do Cliente', aguardando_analise: 'Sucesso do Cliente', sem_registro: 'Sucesso do Cliente',
 };
 const CODIGO_SETOR: Record<Setor, 'sucesso_cliente' | 'judicial'> = { 'Sucesso do Cliente': 'sucesso_cliente', Judicial: 'judicial' };
 const SETOR_DO_CODIGO: Record<string, Setor> = { sucesso_cliente: 'Sucesso do Cliente', judicial: 'Judicial' };
@@ -480,8 +480,8 @@ function montarServico(sp: Spec, ciclo: string): ServicoDef {
     portaria: portaria.id,
     primeiro_recebimento: portaria.periodos[sp.c % portaria.periodos.length] ?? null,
     rgp_situacao: rgp,
-    rgp_tipo: rgp === 'ativo' ? (sp.c % 3 === 0 ? 'inicial' : 'recadastramento') : rgp === 'rascunho' ? 'protocolo' : null,
-    rgp_data: rgp === 'ativo' ? dia(400 + sp.c * 11) : rgp === 'rascunho' ? dia((sp.setorDias ?? 0) + 3) : null,
+    rgp_tipo: rgp === 'sem_registro' ? null : rgp === 'rascunho' ? 'protocolo' : sp.c % 3 === 0 ? 'inicial' : 'recadastramento',
+    rgp_data: rgp === 'sem_registro' ? null : rgp === 'rascunho' ? dia((sp.setorDias ?? 0) + 3) : dia(400 + sp.c * 11),
     rgp_numero: rgp === 'ativo' || rgp === 'suspenso' || rgp === 'cancelado' ? `PA${String(41_000_000 + sp.c * 13_577).padStart(9, '0')}` : null,
     setor,
     setor_em: setor ? momento(sp.setorDias ?? 0, 9 + (sp.c % 8), (sp.c * 7) % 60) : null,
@@ -772,7 +772,7 @@ export const rotasDefeso = [
       if (s.ciclo !== ciclo || !s.setor) return false;
       if (!buscaCasa(busca, s.cliente.nome, s.cliente.cpf)) return false;
       if (regiaoId && s.cliente.regiao_id !== regiaoId) return false;
-      if (['rascunho', 'sem_registro', 'suspenso', 'cancelado'].includes(rgp) && s.rgp_situacao !== rgp) return false;
+      if (['rascunho', 'aguardando_analise', 'sem_registro', 'suspenso', 'cancelado'].includes(rgp) && s.rgp_situacao !== rgp) return false;
       return true;
     });
     const contagem = {
@@ -800,11 +800,11 @@ export const rotasDefeso = [
     const erros: Record<string, string> = {};
     const situacao = String(corpo?.situacao ?? '') as SituacaoRgp;
     if (!(situacao in SETOR_DO_RGP)) erros.situacao = 'Escolha a situação do RGP.';
-    const pede = situacao === 'ativo' || situacao === 'rascunho';
+    const pede = situacao !== 'sem_registro';
     const tipo = pede ? (['recadastramento', 'protocolo', 'inicial'].includes(corpo?.tipo) ? String(corpo.tipo) : null) : null;
     const data = pede ? dataValida(corpo?.data) : null;
     if (pede && !tipo) erros.tipo = 'Escolha o tipo.';
-    if (pede && !data) erros.data = situacao === 'ativo' ? 'Informe a data do RGP.' : 'Informe a data da solicitação.';
+    if (pede && !data) erros.data = 'Informe a data de 1º registro.';
     const numero = corpo && 'numero' in corpo ? texto(corpo.numero, 30) : s.rgp_numero;
     const observacao = corpo && 'observacao' in corpo ? texto(corpo.observacao, 500) : s.tratamento_obs;
     if (corpo?.observacao && String(corpo.observacao).trim().length > 500) erros.observacao = 'Use até 500 caracteres.';

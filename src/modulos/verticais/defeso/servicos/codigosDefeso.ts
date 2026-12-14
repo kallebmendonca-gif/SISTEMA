@@ -59,11 +59,12 @@ export function normalizarDiaMes(v: string): string | null {
   return `${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}`;
 }
 
-export type SituacaoRgp = 'ativo' | 'suspenso' | 'cancelado' | 'rascunho' | 'sem_registro';
+export type SituacaoRgp = 'ativo' | 'aguardando_analise' | 'suspenso' | 'cancelado' | 'rascunho' | 'sem_registro';
 export type TipoRgp = 'recadastramento' | 'protocolo' | 'inicial';
 
 export const ROTULO_SITUACAO_RGP: Record<SituacaoRgp, string> = {
   ativo: 'Ativo',
+  aguardando_analise: 'Aguardando análise',
   suspenso: 'Suspenso',
   cancelado: 'Cancelado',
   rascunho: 'Em rascunho',
@@ -72,6 +73,7 @@ export const ROTULO_SITUACAO_RGP: Record<SituacaoRgp, string> = {
 
 export const TOM_SITUACAO_RGP: Record<SituacaoRgp, TomSemantico> = {
   ativo: 'sucesso',
+  aguardando_analise: 'alerta',
   suspenso: 'perigo',
   cancelado: 'perigo',
   rascunho: 'alerta',
@@ -84,7 +86,7 @@ export const ROTULO_TIPO_RGP: Record<TipoRgp, string> = {
   inicial: 'Inicial',
 };
 
-/** o RGP como a API recebe: ativo e em rascunho levam tipo e data */
+/** o RGP como a API recebe: toda situação com registro leva tipo e data de 1º registro; sem registro, só a situação */
 export interface DadosRgp {
   situacao: SituacaoRgp | '';
   tipo: TipoRgp | '';
@@ -93,7 +95,8 @@ export interface DadosRgp {
 
 export const RGP_VAZIO: DadosRgp = { situacao: '', tipo: '', data: '' };
 
-export const rgpPedeTipoEData = (s: SituacaoRgp | '') => s === 'ativo' || s === 'rascunho';
+export const rgpPedeTipoEData = (s: SituacaoRgp | '') => s !== '' && s !== 'sem_registro';
+
 
 /** o que falta preencher, com as chaves de erro da API */
 export function faltasRgp(r: DadosRgp): Record<string, string> {
@@ -101,7 +104,7 @@ export function faltasRgp(r: DadosRgp): Record<string, string> {
   if (!r.situacao) f['rgp.situacao'] = 'Escolha a situação do RGP.';
   else if (rgpPedeTipoEData(r.situacao)) {
     if (!r.tipo) f['rgp.tipo'] = 'Escolha o tipo.';
-    if (!r.data) f['rgp.data'] = r.situacao === 'ativo' ? 'Informe a data do RGP.' : 'Informe a data da solicitação.';
+    if (!r.data) f['rgp.data'] = 'Informe a data de 1º registro.';
   }
   return f;
 }
@@ -160,6 +163,7 @@ export const TOM_SETOR_TRATAMENTO: Record<SetorTratamentoDefeso, TomSemantico> =
 
 export const SITUACOES_RGP_TRATAMENTO: SituacaoRgp[] = [
   'rascunho',
+  'aguardando_analise',
   'sem_registro',
   'suspenso',
   'cancelado',

@@ -250,6 +250,22 @@ const SITUACOES_JUDICIAL: Array<[string, string]> = [
   ['procedente', 'sucesso'],
 ];
 
+/** o serviço do Defeso que o funcionário preenche no APP (o RGP vem da consulta ao PesqBrasil) */
+function servicoDoApp(i: number): Dados {
+  const hoje = new Date();
+  const ano = hoje.getMonth() >= 8 ? hoje.getFullYear() + 1 : hoje.getFullYear(); // o ciclo do Defeso, como na demonstração do módulo
+  const rgp = [
+    { situacao: 'ativo', tipo: 'recadastramento', data: dataIso(2400 + i * 37) },
+    { situacao: 'ativo', tipo: 'inicial', data: dataIso(900 + i * 11) },
+    { situacao: 'rascunho', tipo: 'protocolo', data: dataIso(120 + i) },
+    { situacao: 'suspenso', tipo: 'recadastramento', data: dataIso(4100 + i * 23) },
+    { situacao: 'sem_registro' },
+  ][i % 5];
+  return i % 3 === 2
+    ? { modulo: 'defeso', tipo_cliente: 'manutencao', portaria: '6', primeiro_recebimento: String(ano - 1), rgp }
+    : { modulo: 'defeso', tipo_cliente: 'metade', portaria: '48', primeiro_recebimento: `${ano - 1}-${ano}`, rgp };
+}
+
 function servico(parcial: Partial<ServicoDemo> & Pick<ServicoDemo, 'modulo' | 'titulo' | 'situacao'>, diasAberto: number): ServicoDemo {
   return {
     id: novoId('srv'),
@@ -714,7 +730,7 @@ const CADASTROS: CadastroDemo[] = SEMENTES.map((s, i) => {
   return {
     id: `cad-${String(i + 1).padStart(3, '0')}`,
     origem,
-    servico: s.servico ?? null,
+    servico: s.servico ?? (origem === 'app' ? servicoDoApp(i) : null),
     registro_app: origem === 'app' ? `APP-${String(48213 + i * 7)}` : null,
     versao,
     cpf: existente?.cpf ?? cpfNovo(),
