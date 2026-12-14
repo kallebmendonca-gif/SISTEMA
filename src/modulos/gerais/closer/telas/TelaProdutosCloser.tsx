@@ -22,7 +22,9 @@ import {
 } from '../../../../design-system';
 import { formatarMoedaBrl } from '../../../../design-system/utilitarios/mascaras';
 import { useAcessos, usePermissao } from '../../../../nucleo/acessos';
+import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
+import { servicoMetasApi } from '../servicos/servicoMetasApi';
 import type { SetorProduto } from '../../../../nucleo/tipos';
 import {
   formatarNumeroParaCampoMoeda,
@@ -39,17 +41,24 @@ import {
 interface ConfigCloser {
   produtos: ProdutoEditavel[];
   motivos: MotivoEditavel[];
+  /** marcos da barra de meta, em % */
+  marcos: string[];
 }
-const VAZIO: ConfigCloser = { produtos: [], motivos: [] };
+const VAZIO: ConfigCloser = { produtos: [], motivos: [], marcos: [] };
 
-async function lerConfig(): Promise<ConfigCloser> {
+async function lerConfig(marcos: number[]): Promise<ConfigCloser> {
   const [produtos, motivos] = await Promise.all([servicoProdutosApi.listar(), servicoProdutosApi.listarMotivos()]);
-  return { produtos: produtos.map((p) => ({ ...p, valor: formatarNumeroParaCampoMoeda(p.valor) })), motivos };
+  return {
+    produtos: produtos.map((p) => ({ ...p, valor: formatarNumeroParaCampoMoeda(p.valor) })),
+    motivos,
+    marcos: marcos.map(String),
+  };
 }
 
 /** Configurações do Canal Closer: produtos (nome, valor, setor) e motivos de desqualificação. */
 export default function TelaProdutosCloser() {
   const { voltar } = useNavegacao();
+  const { config } = useConfiguracao();
   const { recarregarSessao } = useAcessos();
   const podeEditar = usePermissao('closer:produto:editar');
   const { notificar } = useAviso();
@@ -63,7 +72,7 @@ export default function TelaProdutosCloser() {
   async function carregar() {
     definirErroCarga(null);
     try {
-      definirOriginal(await lerConfig());
+      definirOriginal(await lerConfig(config.closer.marcos));
     } catch (e) {
       definirErroCarga(e instanceof Error ? e.message : 'Erro ao carregar');
     }
@@ -83,7 +92,7 @@ export default function TelaProdutosCloser() {
   }
   if (!original) return <EstadoCarregando />;
 
-  const { produtos, motivos } = edicao.editando ? edicao.rascunho : original;
+  const { produtos, motivos, marcos: marcosVisiveis } = edicao.editando ? edicao.rascunho : original;
 
   const mudar = (i: number, m: Partial<ProdutoEditavel>) => {
     edicao.atualizar((atual) => ({
@@ -111,6 +120,12 @@ export default function TelaProdutosCloser() {
     edicao.rascunho.motivos.forEach((m, i) => {
       if (m.rotulo.trim().length < 2) faltas[`motivos.${i}.rotulo`] = 'De 2 a 80 caracteres.';
     });
+    const marcos = edicao.rascunho.marcos.map((m) => Number(m.trim()));
+    marcos.forEach((m, i) => {
+      if (!Number.isInteger(m) || m < 1 || m > 300) faltas[`marcos.${i}`] = 'De 1 a 300.';
+      else if (i > 0 && m <= marcos[i - 1]) faltas[`marcos.${i}`] = 'Maior que o anterior.';
+    });
+    if (!marcos.length) faltas.marcos = 'Informe um marco.';
     if (Object.keys(faltas).length) {
       edicao.definirErros(faltas);
       return;
@@ -125,8 +140,9 @@ export default function TelaProdutosCloser() {
         })),
       );
       await servicoProdutosApi.salvarMotivos(rascunho.motivos.map((m) => ({ ...m, rotulo: m.rotulo.trim() })));
+      const salvos = await servicoMetasApi.salvarMarcos(marcos);
       await recarregarSessao();
-      const recarregados = await lerConfig();
+      const recarregados = await lerConfig(salvos);
       definirOriginal(recarregados);
       notificar({ tom: 'sucesso', titulo: 'Configuração salva' });
       return recarregados;
@@ -311,6 +327,73 @@ export default function TelaProdutosCloser() {
           edicao.atualizar((atual) => ({ ...atual, motivos: atual.motivos.filter((_, k) => k !== i) }))
         }
       />
+
+      <Cartao className={edicao.editando ? 'border-primaria ring-1 ring-primaria/20' : undefined}>
+        <CabecalhoCartao
+          titulo="Marcos da meta"
+          acoes={
+            edicao.editando && marcosVisiveis.length < 6 ? (
+              <Botao
+                variante="secundaria"
+                tamanho="sm"
+                icone="plus"
+                disabled={edicao.salvando}
+                onClick={() => edicao.atualizar((atual) => ({ ...atual, marcos: [...atual.marcos, ''] }))}
+              >
+                Marco
+              </Botao>
+            ) : undefined
+          }
+        />
+        <CorpoCartao>
+          {edicao.editando ? (
+            <div className="flex flex-wrap items-start gap-3">
+              {marcosVisiveis.map((m, i) => (
+                <div key={i} className="flex items-start gap-1">
+                  <Campo
+                    aria-label={`Marco ${i + 1} (%)`}
+                    tipo="numero"
+                    className="w-24"
+                    disabled={edicao.salvando}
+                    valor={m}
+                    aoMudar={(v) => {
+                      edicao.atualizar((atual) => ({ ...atual, marcos: atual.marcos.map((x, k) => (k === i ? v : x)) }));
+                      edicao.limparErro(`marcos.${i}`, 'marcos');
+                    }}
+                    erro={edicao.erros[`marcos.${i}`]}
+                  />
+                  {marcosVisiveis.length > 1 && (
+                    <Botao
+                      variante="fantasma"
+                      tamanho="sm"
+                      icone="trash"
+                      apenasIcone
+                      aria-label={`Remover marco ${m || i + 1}`}
+                      disabled={edicao.salvando}
+                      onClick={() =>
+                        edicao.atualizar((atual) => ({ ...atual, marcos: atual.marcos.filter((_, k) => k !== i) }))
+                      }
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {marcosVisiveis.map((m) => (
+                <Selo key={m} tom="neutro" semIcone>
+                  {m}%
+                </Selo>
+              ))}
+            </div>
+          )}
+          {edicao.erros.marcos && (
+            <p role="alert" className="mt-2 text-sm text-perigo">
+              {edicao.erros.marcos}
+            </p>
+          )}
+        </CorpoCartao>
+      </Cartao>
 
       <RodapeEdicaoPagina
         editando={edicao.editando}

@@ -130,4 +130,6 @@ export interface MotivoDesqualificacao {
 export interface ConfiguracaoCloser {
   produtos: ProdutoCloser[];
   motivosDesqualificacao: MotivoDesqualificacao[];
+  /** marcos da barra de meta, em % (padrão 70, 80, 90 e 100) */
+  marcos: number[];
 }

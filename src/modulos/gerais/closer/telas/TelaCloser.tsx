@@ -10,10 +10,11 @@ import {
   Tabela,
 } from '../../../../design-system';
 import type { ColunaTabela, ItemAba } from '../../../../design-system';
-import { useEscopoPermissao, usePermissao } from '../../../../nucleo/acessos';
+import { useAcessos, useEscopoPermissao, usePermissao } from '../../../../nucleo/acessos';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { formatarMoedaSimples } from '../../clientes/servicos/codigosClientes';
 import { rotuloOrigemLead, ultimosMeses } from '../servicos/codigosCloser';
+import { servicoMetasApi, type PainelMetas } from '../servicos/servicoMetasApi';
 import {
   SITUACOES_VENDA,
   servicoVendasApi,
@@ -54,6 +55,20 @@ export default function TelaCloser() {
   const [carregando, definirCarregando] = useState(true);
   const [erro, definirErro] = useState<string | null>(null);
   const [recarga, definirRecarga] = useState(0);
+  const { usuarioAtual } = useAcessos();
+  const [metas, definirMetas] = useState<PainelMetas | null>(null);
+
+  useEffect(() => {
+    let cancelado = false;
+    definirMetas(null);
+    servicoMetasApi
+      .obter(mes, null)
+      .then((r) => !cancelado && definirMetas(r))
+      .catch(() => !cancelado && definirMetas(null));
+    return () => {
+      cancelado = true;
+    };
+  }, [mes, recarga]);
 
   useEffect(() => {
     const t = window.setTimeout(() => definirBuscaFeita(busca), 300);
@@ -81,6 +96,12 @@ export default function TelaCloser() {
     ...ORDEM.map((s) => ({ id: s, rotulo: SITUACOES_VENDA[s].rotulo, contador: lista.contagem[s] ?? 0 })),
   ];
   const veValores = lista.totais.qualificadas !== null;
+  // a meta de quem está na tela: o closer filtrado, o próprio closer ou a equipe
+  const alvoMeta = closerId || (veTodas ? '' : usuarioAtual?.pessoaId ?? '');
+  const daMeta = (metas?.closers ?? []).filter((c) => !alvoMeta || c.id === alvoMeta);
+  const metaMes = daMeta.reduce((n, c) => n + c.meta, 0);
+  const realizadoMes = daMeta.reduce((n, c) => n + c.realizado, 0);
+  const percentualMeta = metaMes > 0 ? Math.round((realizadoMes / metaMes) * 100) : null;
 
   const colunas: ColunaTabela<Venda>[] = [
     {
@@ -170,10 +191,28 @@ export default function TelaCloser() {
       />
 
       {/* as quantidades ficam nas abas; aqui só os valores */}
-      {veValores && (
-        <div className="grid grid-cols-2 gap-3">
-          <Indicador rotulo="Valor qualificado" valor={formatarMoedaSimples(lista.totais.qualificadas ?? 0)} />
-          <Indicador rotulo="Valor pendente" valor={formatarMoedaSimples(lista.totais.pendentes ?? 0)} />
+      {(veValores || percentualMeta !== null) && (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          {veValores && (
+            <>
+              <Indicador rotulo="Valor qualificado" valor={formatarMoedaSimples(lista.totais.qualificadas ?? 0)} />
+              <Indicador rotulo="Valor pendente" valor={formatarMoedaSimples(lista.totais.pendentes ?? 0)} />
+            </>
+          )}
+          {percentualMeta !== null && (
+            <button
+              type="button"
+              onClick={() => irPara('/closer/metas')}
+              className="rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primaria"
+            >
+              <Indicador
+                rotulo="Meta do mês"
+                valor={`${percentualMeta}%`}
+                detalhe={`${realizadoMes.toLocaleString('pt-BR')}/${metaMes.toLocaleString('pt-BR')}`}
+                clicavel
+              />
+            </button>
+          )}
         </div>
       )}
 
@@ -227,9 +266,21 @@ export default function TelaCloser() {
   );
 }
 
-function Indicador({ rotulo, valor, detalhe }: { rotulo: string; valor: string; detalhe?: string }) {
+function Indicador({
+  rotulo,
+  valor,
+  detalhe,
+  clicavel,
+}: {
+  rotulo: string;
+  valor: string;
+  detalhe?: string;
+  clicavel?: boolean;
+}) {
   return (
-    <div className="rounded-lg border border-borda bg-superficie px-4 py-3">
+    <div
+      className={`h-full rounded-lg border border-borda bg-superficie px-4 py-3 ${clicavel ? 'transition-colors hover:border-primaria/60' : ''}`}
+    >
       <p className="text-xs text-texto-suave">{rotulo}</p>
       <p className="mt-1 text-xl font-semibold tabular-nums text-texto">{valor}</p>
       {detalhe && <p className="text-xs tabular-nums text-texto-suave">{detalhe}</p>}

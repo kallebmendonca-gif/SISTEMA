@@ -605,7 +605,11 @@ const MOTIVOS_INICIAIS: MotivoDemo[] = [
   { id: 'qualidade_segurado', rotulo: 'Não tem direito pela qualidade de segurado', ativo: true },
 ];
 Object.assign(CONFIG_ESCRITORIO, {
-  closer: { produtos: PRODUTOS_INICIAIS.map((p) => ({ ...p })), motivos_desqualificacao: MOTIVOS_INICIAIS.map((m) => ({ ...m })) },
+  closer: {
+    produtos: PRODUTOS_INICIAIS.map((p) => ({ ...p })),
+    motivos_desqualificacao: MOTIVOS_INICIAIS.map((m) => ({ ...m })),
+    marcos: [70, 80, 90, 100],
+  },
 });
 
 function motivosAtuais(): MotivoDemo[] {
@@ -753,6 +757,39 @@ function diasAntesIso(dias: number) {
   return d.toISOString();
 }
 
+// metas do demo: o mês corrente já vem com metas para o Bruno e para o gestor
+const METAS_DEMO = new Map<string, Array<{ closer_id: string; produto: string; quantidade: number }>>();
+function metasDemo(mes: string) {
+  if (!METAS_DEMO.has(mes)) {
+    const hoje = new Date();
+    const corrente = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+    const ativos = PRODUTOS_INICIAIS.filter((p) => p.ativo).slice(0, 6);
+    METAS_DEMO.set(
+      mes,
+      mes === corrente
+        ? ativos.flatMap((p, i) => [
+            { closer_id: 'pes-bruno', produto: p.id, quantidade: 2 + (i % 3) },
+            ...(i % 2 === 0 ? [{ closer_id: EU_ID, produto: p.id, quantidade: 1 + (i % 2) }] : []),
+          ])
+        : [],
+    );
+  }
+  return METAS_DEMO.get(mes)!;
+}
+function semanasDemo(mes: string) {
+  const [a, m] = mes.split('-').map(Number);
+  const dias = new Date(Date.UTC(a, m, 0)).getUTCDate();
+  const semanas: Array<{ numero: number; inicio: string; fim: string; dias: number }> = [];
+  let ini = 1;
+  for (let d = 1; d <= dias; d++) {
+    if (new Date(Date.UTC(a, m - 1, d)).getUTCDay() === 0 || d === dias) {
+      semanas.push({ numero: semanas.length + 1, inicio: `${mes}-${String(ini).padStart(2, '0')}`, fim: `${mes}-${String(d).padStart(2, '0')}`, dias: d - ini + 1 });
+      ini = d + 1;
+    }
+  }
+  return { dias, semanas };
+}
+
 function nomePessoa(id: string | null) {
   return EQUIPE.find((p) => p.id === id)?.nome ?? null;
 }
@@ -789,6 +826,83 @@ function historicoVenda(v: VendaDemo) {
 
 export const rotasCloser = [
   rota('GET', '/closer/produtos', () => ({ produtos: produtosAtuais() })),
+
+  rota('GET', '/closer/metas', ({ query }) => {
+    const mes = String(query.get('mes') ?? '');
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) falhar(400, 'dados_invalidos', 'Informe o mês.');
+    const { dias, semanas } = semanasDemo(mes);
+    const n = Number(query.get('semana')) || 0;
+    const semana = n ? semanas.find((x) => x.numero === n) : null;
+    if (n && !semana) falhar(400, 'dados_invalidos', 'Semana inválida.');
+    const inicio = semana?.inicio ?? `${mes}-01`;
+    const fim = semana?.fim ?? `${mes}-${String(dias).padStart(2, '0')}`;
+    const fator = semana ? semana.dias / dias : 1;
+    const catalogo = produtosAtuais();
+    const metas = metasDemo(mes);
+    const feitos: Array<{ closer_id: string; produto: string; quantidade: number; valor: number }> = [];
+    for (const v of vendas) {
+      const dia = v.assinado_em.slice(0, 10);
+      if (v.situacao === 'desqualificada' || dia < inicio || dia > fim) continue;
+      for (const p of v.produtos) {
+        const f = feitos.find((x) => x.closer_id === v.closer_id && x.produto === p.produto);
+        if (f) {
+          f.quantidade += 1;
+          f.valor += p.valor;
+        } else feitos.push({ closer_id: v.closer_id, produto: p.produto, quantidade: 1, valor: p.valor });
+      }
+    }
+    const ids = [...new Set(['pes-bruno', ...metas.map((m) => m.closer_id), ...feitos.map((f) => f.closer_id)])];
+    const uma = (x: number) => Math.round(x * 10) / 10;
+    const closers = ids
+      .map((id) => {
+        const produtos = [...new Set([...metas, ...feitos].filter((x) => x.closer_id === id).map((x) => x.produto))].map((pid) => {
+          const meta = metas.find((x) => x.closer_id === id && x.produto === pid)?.quantidade ?? 0;
+          const f = feitos.find((x) => x.closer_id === id && x.produto === pid);
+          const valor = catalogo.find((c) => c.id === pid)?.valor ?? 0;
+          return { produto: pid, meta: uma(meta * fator), realizado: f?.quantidade ?? 0, valor_meta: meta * fator * valor, valor_realizado: f?.valor ?? 0 };
+        });
+        const soma = (k: 'meta' | 'realizado' | 'valor_meta' | 'valor_realizado') => produtos.reduce((a, x) => a + x[k], 0);
+        const meta = uma(soma('meta'));
+        return {
+          id,
+          nome: nomePessoa(id) ?? '—',
+          meta,
+          realizado: soma('realizado'),
+          percentual: meta > 0 ? Math.round((soma('realizado') / meta) * 100) : null,
+          valor_meta: soma('valor_meta'),
+          valor_realizado: soma('valor_realizado'),
+          produtos,
+        };
+      })
+      .sort((a, b) => (b.percentual ?? -1) - (a.percentual ?? -1) || b.realizado - a.realizado);
+    const marcos = ((CONFIG_ESCRITORIO.closer as { marcos?: number[] }).marcos ?? [70, 80, 90, 100]);
+    return {
+      mes,
+      semana: semana ? semana.numero : null,
+      semanas: semanas.map(({ numero, inicio: i, fim: f }) => ({ numero, inicio: i, fim: f })),
+      marcos,
+      produtos: catalogo,
+      closers,
+      metas,
+      pode_editar: true,
+    };
+  }),
+
+  rota('PUT', '/closer/metas', ({ corpo }) => {
+    const b = (corpo ?? {}) as { mes?: string; metas?: Array<{ closer_id: string; produto: string; quantidade: number }> };
+    const mes = String(b.mes ?? '');
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) falhar(400, 'dados_invalidos', 'Informe o mês.');
+    METAS_DEMO.set(mes, (b.metas ?? []).filter((m) => Number(m.quantidade) > 0).map((m) => ({ ...m, quantidade: Number(m.quantidade) })));
+    return { ok: true };
+  }),
+
+  rota('PUT', '/closer/marcos', ({ corpo }) => {
+    const marcos = (((corpo ?? {}) as { marcos?: unknown[] }).marcos ?? []).map(Number);
+    const valido = marcos.length >= 1 && marcos.length <= 6 && marcos.every((x, i) => Number.isInteger(x) && x >= 1 && x <= 300 && (i === 0 || x > marcos[i - 1]));
+    if (!valido) falhar(400, 'dados_invalidos', 'Confira os campos marcados.', { marcos: 'De 1 a 6 marcos, em ordem crescente, de 1% a 300%.' });
+    Object.assign(CONFIG_ESCRITORIO, { closer: { ...((CONFIG_ESCRITORIO.closer as object) ?? {}), marcos } });
+    return { marcos };
+  }),
 
   rota('GET', '/closer/motivos', () => ({
     motivos: motivosAtuais().map((m) => ({ ...m, em_uso: vendas.some((v) => v.motivo_desqualificacao === m.id) })),

@@ -128,7 +128,7 @@ function montarConfiguracaoDeApi(
   const prevBruto = bruto.previdenciario as Partial<ConfigEscritorio['previdenciario']> | undefined;
   const cobrancaBruto = bruto.cobranca as Record<string, unknown> | undefined;
   const closerBruto = bruto.closer as
-    | { produtos?: Array<Record<string, unknown>>; motivos_desqualificacao?: Array<Record<string, unknown>> }
+    | { produtos?: Array<Record<string, unknown>>; motivos_desqualificacao?: Array<Record<string, unknown>>; marcos?: unknown }
     | undefined;
   const SETORES = ['defeso', 'previdenciario', 'judicial', 'recursos'];
   const cadastroBruto = (bruto.clientes as Record<string, unknown> | undefined)?.cadastro_manual;
@@ -233,6 +233,10 @@ function montarConfiguracaoDeApi(
       motivosDesqualificacao: (Array.isArray(closerBruto?.motivos_desqualificacao) ? closerBruto.motivos_desqualificacao : [])
         .filter((m) => typeof m?.id === 'string' && typeof m?.rotulo === 'string')
         .map((m) => ({ id: String(m.id), rotulo: String(m.rotulo), ativo: m.ativo !== false })),
+      marcos:
+        Array.isArray(closerBruto?.marcos) && closerBruto.marcos.length
+          ? closerBruto.marcos.map(Number).filter((x) => Number.isFinite(x) && x > 0)
+          : [70, 80, 90, 100],
     },
     clientes: {
       // sem a chave, ficam os dois
