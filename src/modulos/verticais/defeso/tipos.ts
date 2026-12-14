@@ -89,6 +89,8 @@ export interface CicloEditavel {
   abertura?: string | null;
   fechamento?: string | null;
   situacaoJanela?: 'aguardando' | 'aberto' | 'fechado' | null;
+  /** a janela de cada portaria ativa: abre antes do início dela, fecha depois */
+  janelasPortarias?: Array<{ portaria: string; abertura: string; fechamento: string }>;
 }
 
 export interface PortariaEditavel {
@@ -110,7 +112,7 @@ export interface ConfiguracaoDefesoEditavel {
   cicloAtual: string;
   /** dias antes do início do defeso em que o ciclo abre; vazio = manual */
   abrirDias: string;
-  /** dias antes do fim do defeso em que o ciclo fecha (deixa de receber clientes) */
+  /** dias depois do início do defeso em que o ciclo fecha (deixa de receber clientes) */
   fecharDias: string;
   portarias: PortariaEditavel[];
 }

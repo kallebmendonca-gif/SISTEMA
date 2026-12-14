@@ -127,6 +127,7 @@ interface ConfiguracaoDto {
     abertura?: string | null;
     fechamento?: string | null;
     situacao?: 'aguardando' | 'aberto' | 'fechado' | null;
+    janelas_portarias?: Array<{ portaria: string; abertura: string; fechamento: string }>;
   }>;
   ciclo_entrada?: string | null;
   ciclo_atual?: string | null;
@@ -150,6 +151,7 @@ export function mapearConfiguracaoDefeso(r: ConfiguracaoDto): ConfiguracaoDefeso
       abertura: c.abertura ?? null,
       fechamento: c.fechamento ?? null,
       situacaoJanela: c.situacao ?? null,
+      janelasPortarias: c.janelas_portarias ?? [],
     })),
     cicloEntrada: r.ciclo_entrada ?? '',
     cicloAtual: r.ciclo_atual ?? '',

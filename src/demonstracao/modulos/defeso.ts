@@ -167,12 +167,18 @@ function janelaCiclo(id: string) {
   const ativas = DEFESO.portarias.filter((p) => p.ativa && p.inicio && p.fim);
   if (!Number.isInteger(n) || !ativas.length) return null;
   const iso = (dm: string, ano: number) => `${ano}-${dm.slice(3, 5)}-${dm.slice(0, 2)}`;
-  const inicio = ativas.map((p) => iso(p.inicio!, portariaBienio(p) ? n - 1 : n)).sort()[0];
-  const fim = ativas.map((p) => iso(p.fim!, n)).sort().at(-1)!;
-  const abertura = somarDias(inicio, -DEFESO.abrirDias);
-  const fechamento = somarDias(fim, -DEFESO.fecharDias);
+  const abrir = DEFESO.abrirDias;
+  const fechar = DEFESO.fecharDias;
+  const portarias = ativas
+    .map((p) => {
+      const inicio = iso(p.inicio!, portariaBienio(p) ? n - 1 : n);
+      return { portaria: p.id, abertura: somarDias(inicio, -abrir), fechamento: somarDias(inicio, fechar) };
+    })
+    .sort((a, b) => a.abertura.localeCompare(b.abertura));
+  const abertura = portarias[0].abertura;
+  const fechamento = portarias.map((x) => x.fechamento).sort().at(-1)!;
   const h = hoje();
-  return { abertura, fechamento, situacao: (h < abertura ? 'aguardando' : h < fechamento ? 'aberto' : 'fechado') as 'aguardando' | 'aberto' | 'fechado' };
+  return { abertura, fechamento, portarias, situacao: (h < abertura ? 'aguardando' : h < fechamento ? 'aberto' : 'fechado') as 'aguardando' | 'aberto' | 'fechado' };
 }
 
 function estadoCiclos() {
@@ -607,7 +613,7 @@ function configuracaoDefesoApi() {
   return {
     ciclos: DEFESO.ciclos.map((x) => ({
       id: x.id, rotulo: x.rotulo, honorarios: { ...x.honorarios }, em_uso: usados.some((z) => z.ciclo === x.id),
-      abertura: e.janelas[x.id]?.abertura ?? null, fechamento: e.janelas[x.id]?.fechamento ?? null, situacao: e.janelas[x.id]?.situacao ?? null,
+      abertura: e.janelas[x.id]?.abertura ?? null, fechamento: e.janelas[x.id]?.fechamento ?? null, situacao: e.janelas[x.id]?.situacao ?? null, janelas_portarias: e.janelas[x.id]?.portarias ?? [],
     })),
     ciclo_entrada: e.cicloEntrada,
     ciclo_atual: e.cicloAtual,
