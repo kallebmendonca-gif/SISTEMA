@@ -28,8 +28,38 @@ export interface PropriedadesPainelMarca {
   lateralNoTopo?: boolean;
   /** a fila ao lado pode ficar estreita (só as iniciais), dando a largura ao item aberto */
   filaRecolhivel?: boolean;
+  /** item aberto: a fila sai da tela e vira um painel; no alto, anterior / próximo */
+  navegacao?: NavegacaoFila;
   children?: ReactNode;
   className?: string;
+}
+
+/** posição do item aberto na fila (1…total) e os passos */
+export interface NavegacaoFila {
+  posicao: number;
+  total: number;
+  aoAnterior?: () => void;
+  aoProximo?: () => void;
+  /** volta para a fila (fecha o item aberto) */
+  aoVoltar: () => void;
+}
+
+/** posição do aberto na fila e os passos (sem passo nas pontas) */
+export function navegacaoNaFila<T extends { id: string }>(
+  lista: T[],
+  abertoId: string | null,
+  abrir: (id: string) => void,
+  aoVoltar: () => void,
+): NavegacaoFila | undefined {
+  const i = abertoId ? lista.findIndex((x) => x.id === abertoId) : -1;
+  if (i < 0) return undefined;
+  return {
+    posicao: i + 1,
+    total: lista.length,
+    aoAnterior: i > 0 ? () => abrir(lista[i - 1].id) : undefined,
+    aoProximo: i < lista.length - 1 ? () => abrir(lista[i + 1].id) : undefined,
+    aoVoltar,
+  };
 }
 
 const ContextoFila = createContext<{ recolhida: boolean; alternar?: () => void }>({ recolhida: false });
@@ -40,10 +70,19 @@ export function filaNoTopo(quantidade: number) {
   return quantidade <= LIMITE_FILA_NO_TOPO;
 }
 
-export function PainelMarca({ abas, titulo, acoes, lateral, lateralNoTopo, filaRecolhivel, children, className }: PropriedadesPainelMarca) {
-  const temCabecalho = Boolean(abas || titulo || acoes);
+export function PainelMarca({ abas, titulo, acoes, lateral, lateralNoTopo, filaRecolhivel, navegacao, children, className }: PropriedadesPainelMarca) {
+  const filaEmGaveta = Boolean(navegacao && lateral && children);
+  const acoesComFila = filaEmGaveta ? (
+    <>
+      <PassosFila navegacao={navegacao!} />
+      {acoes}
+    </>
+  ) : (
+    acoes
+  );
+  const temCabecalho = Boolean(abas || titulo || acoesComFila);
   const [recolher, definirRecolher] = useState(true);
-  const podeRecolher = Boolean(filaRecolhivel && !lateralNoTopo && lateral && children);
+  const podeRecolher = Boolean(filaRecolhivel && !filaEmGaveta && !lateralNoTopo && lateral && children);
   const recolhida = podeRecolher && recolher;
   return (
     <div className={juntarClasses('sobre-marca rounded-[2rem] bg-lateral px-3 pb-3 shadow-sm', !temCabecalho && 'pt-3', className)}>
@@ -57,19 +96,48 @@ export function PainelMarca({ abas, titulo, acoes, lateral, lateralNoTopo, filaR
           )}
           <div className={juntarClasses('min-w-0 pl-2 md:col-start-1 md:row-start-1', abas ? 'md:pt-4' : 'pt-4')}>{titulo}</div>
           <div className={juntarClasses('flex items-center justify-end gap-2 md:col-start-3 md:row-start-1', abas ? 'md:pt-3' : 'pt-3')}>
-            {acoes}
+            {acoesComFila}
           </div>
         </div>
       )}
       <div
         className={juntarClasses(
           'grid grid-cols-1 gap-3',
-          !lateralNoTopo && Boolean(lateral && children) && (recolhida ? 'lg:grid-cols-[3.5rem_minmax(0,1fr)]' : 'lg:grid-cols-[19rem_minmax(0,1fr)]'),
+          !filaEmGaveta && !lateralNoTopo && Boolean(lateral && children) && (recolhida ? 'lg:grid-cols-[3.5rem_minmax(0,1fr)]' : 'lg:grid-cols-[19rem_minmax(0,1fr)]'),
         )}
       >
-        <ContextoFila.Provider value={{ recolhida, alternar: podeRecolher ? () => definirRecolher((r) => !r) : undefined }}>{lateral}</ContextoFila.Provider>
+        {!filaEmGaveta && (
+          <ContextoFila.Provider value={{ recolhida, alternar: podeRecolher ? () => definirRecolher((r) => !r) : undefined }}>{lateral}</ContextoFila.Provider>
+        )}
         {children && <div className="min-w-0">{children}</div>}
       </div>
+    </div>
+  );
+}
+
+/** ‹ 3 de 10 › e a volta para a fila */
+function PassosFila({ navegacao }: { navegacao: NavegacaoFila }) {
+  const { posicao, total, aoAnterior, aoProximo, aoVoltar } = navegacao;
+  const passo = 'flex h-9 w-9 items-center justify-center rounded-full text-lateral-texto/80 transition-colors enabled:hover:bg-white/10 enabled:hover:text-lateral-texto disabled:opacity-30 cursor-pointer disabled:cursor-default';
+  return (
+    <div className="flex items-center gap-1">
+      <button type="button" className={passo} onClick={aoAnterior} disabled={!aoAnterior} aria-label="Anterior" title="Anterior">
+        <Icone nome="chevron-left" tamanho={18} />
+      </button>
+      <span className="min-w-[4.5rem] text-center text-sm tabular-nums text-lateral-texto/80">
+        {posicao} de {total}
+      </span>
+      <button type="button" className={passo} onClick={aoProximo} disabled={!aoProximo} aria-label="Próximo" title="Próximo">
+        <Icone nome="chevron-right" tamanho={18} />
+      </button>
+      <button
+        type="button"
+        onClick={aoVoltar}
+        className="ml-1 flex h-9 items-center gap-2 rounded-full px-3 text-sm font-medium text-lateral-texto/90 transition-colors hover:bg-white/10 hover:text-lateral-texto cursor-pointer"
+      >
+        <Icone nome="list" tamanho={16} />
+        Fila
+      </button>
     </div>
   );
 }
@@ -193,8 +261,9 @@ export interface PropriedadesItemFila {
   aoClicar: () => void;
 }
 
-export function ItemFila({ nome, apoio, pilula, tomPilula, ativo, aoClicar }: PropriedadesItemFila) {
+export function ItemFila({ nome, apoio, pilula, tomPilula, ativo, aoClicar: escolher }: PropriedadesItemFila) {
   const { recolhida } = useContext(ContextoFila);
+  const aoClicar = escolher;
   if (recolhida) {
     return (
       <button
@@ -283,18 +352,18 @@ export function CabecalhoDestaque({
   antes?: ReactNode;
 }) {
   return (
-    <header className="sobre-marca destaque-marca space-y-3 rounded-2xl p-4 text-texto">
+    <header className="space-y-3 border-b border-borda px-2 pb-4 pt-1 text-texto">
       {antes}
-      <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-[minmax(0,1.6fr)_minmax(0,2fr)]">
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
         <div className="min-w-0">
           {rotulo && <span className="text-xs text-texto-suave">{rotulo}</span>}
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate font-titulo text-2xl font-semibold tracking-tight">{titulo}</h2>
+            <h2 className="truncate font-titulo text-xl font-semibold tracking-tight">{titulo}</h2>
             {pilulas}
           </div>
           {apoio && <p className="mt-0.5 truncate text-xs tabular-nums text-texto-suave">{apoio}</p>}
         </div>
-        {dados && <div className="grid grid-cols-1 gap-4 @md:grid-cols-2">{dados}</div>}
+        {dados && <div className="flex flex-wrap items-center gap-x-8 gap-y-3">{dados}</div>}
       </div>
     </header>
   );

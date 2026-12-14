@@ -8,7 +8,8 @@ test('padrão dos campos pelo item', () => {
   assert.deepEqual(camposPadrao({ id: 'dados', rotulo: 'Dados pessoais conferem com o documento', documentos: ['RG'] }), [
     'nome', 'cpf', 'rg', 'nascimento', 'nomeMae', 'naturalidade',
   ]);
-  assert.deepEqual(camposPadrao({ id: 'gov', rotulo: 'Conta gov.br prata ou ouro', documentos: [] }), ['govNivel', 'govSituacao']);
+  assert.deepEqual(camposPadrao({ id: 'gov', rotulo: 'Conta gov.br prata ou ouro', documentos: [] }), ['govNivel', 'govSenha']);
+  assert.deepEqual(camposPadrao({ id: 'nivel', rotulo: 'Nível da conta', documentos: [] }), ['govNivel', 'govSenha']);
   assert.deepEqual(camposPadrao({ id: 'video', rotulo: 'Vídeo de aceite', documentos: ['VIDEO ACEITE'] }), []);
   // a escolha do gestor vale, mesmo vazia
   assert.deepEqual(camposDoItem({ id: 'dados', rotulo: 'Dados pessoais', documentos: [], campos: [] }), []);

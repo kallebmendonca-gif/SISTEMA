@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   ColunaFila,
@@ -7,23 +7,20 @@ import {
   ItemFila,
   PainelMarca,
   TituloPainelMarca,
-  filaNoTopo,
+  navegacaoNaFila,
   tempoDesde,
 } from '../../../../design-system';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import {
-  ESTILO_SITUACAO_CADASTRO_APP,
-  ESTILO_SITUACAO_EXPRESS,
   OPCOES_SITUACAO_EXPRESS,
+  situacaoNaFilaExpress,
 } from '../servicos/codigosClientes';
 import { useFilaExpressRespostas } from '../servicos/useClientes';
 import type { FiltroSituacaoExpress, RespostaExpress } from '../tipos';
 import { PainelDetalheExpress } from './PainelDetalheExpress';
 
 function situacaoDe(r: RespostaExpress) {
-  return r.cadastro
-    ? (ESTILO_SITUACAO_CADASTRO_APP[r.cadastro.situacao] ?? ESTILO_SITUACAO_CADASTRO_APP.em_analise)
-    : ESTILO_SITUACAO_EXPRESS[r.situacao];
+  return situacaoNaFilaExpress(r);
 }
 
 // fila do Express no bloco da marca: a resposta escolhida abre ao lado
@@ -41,17 +38,11 @@ export function AbaExpressRespostas({ abas }: { abas?: ReactNode }) {
     [config.unidades],
   );
 
-  // tela larga: a primeira resposta já abre
-  useEffect(() => {
-    if (abertoId || respostas.length === 0) return;
-    if (window.matchMedia('(min-width: 1024px)').matches) definirAbertoId(respostas[0].id);
-  }, [abertoId, respostas]);
 
   const rotuloFiltro = OPCOES_SITUACAO_EXPRESS.find((o) => o.valor === situacao)?.rotulo ?? 'Todas';
 
-  const noTopo = filaNoTopo(respostas.length);
   const fila = (
-    <ColunaFila ocultarNoCelular={Boolean(abertoId)} emGrade={noTopo}>
+    <ColunaFila emGrade>
       {carregando && respostas.length === 0 && (
         <p className="px-3 py-6 text-center text-sm text-texto-suave">Carregando…</p>
       )}
@@ -109,10 +100,11 @@ export function AbaExpressRespostas({ abas }: { abas?: ReactNode }) {
         />
       }
       lateral={fila}
-      lateralNoTopo={noTopo}
+      lateralNoTopo
+      navegacao={navegacaoNaFila(respostas, abertoId, definirAbertoId, () => definirAbertoId(null))}
     >
       {abertoId ? (
-        <PainelDetalheExpress respostaId={abertoId} aoFechar={() => definirAbertoId(null)} />
+        <PainelDetalheExpress respostaId={abertoId} aoFechar={() => definirAbertoId(null)} ocultarSituacao={situacao !== 'todas'} />
       ) : (
         !carregando && !erro && respostas.length === 0 && <DestaqueVazio titulo="Nenhuma resposta encontrada" />
       )}

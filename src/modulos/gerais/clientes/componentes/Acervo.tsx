@@ -6,6 +6,7 @@ import {
   EstadoErro,
   EstadoVazio,
   Icone,
+  juntarClasses,
   Selo,
   useAviso,
 } from '../../../../design-system';
@@ -246,20 +247,21 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
             )}
           </span>
         </div>
-        <div className="flex h-[clamp(22rem,62vh,46rem)] min-w-0 flex-col">
+        <div className={juntarClasses('flex min-w-0 flex-col', !falha && 'h-[clamp(22rem,62vh,46rem)]')}>
           {carregando && !lista ? (
             <div className="p-4">
               <EstadoCarregando variante="linhas" quantidade={4} />
             </div>
           ) : falha ? (
-            <div className="p-4">
-              {falha.tipo === 'indisponivel' ? (
-                <EstadoErro mensagem="Servidor de arquivos indisponível" aoTentarNovamente={() => void carregar()} />
-              ) : (
-                <p role="alert" className="rounded-padrao border border-perigo/30 bg-perigo-suave/50 px-3 py-2 text-sm text-perigo">
-                  {falha.texto}
-                </p>
-              )}
+            // sem o arquivo, uma linha só: o motivo e tentar de novo
+            <div role="alert" className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+              <span className="flex min-w-0 items-center gap-2 text-texto-suave">
+                <Icone nome="alert-triangle" tamanho={16} className="shrink-0 text-alerta" />
+                <span className="truncate">{falha.tipo === 'indisponivel' ? 'Servidor de arquivos indisponível' : falha.texto}</span>
+              </span>
+              <Botao variante="fantasma" tamanho="sm" icone="refresh" onClick={() => void carregar()}>
+                Tentar de novo
+              </Botao>
             </div>
           ) : !lista?.existe ? (
             <EstadoVazio icone="folder" titulo="Pasta não encontrada no servidor" className="m-3 flex-1" />

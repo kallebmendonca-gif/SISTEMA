@@ -24,8 +24,6 @@ function renderizarExpress(resposta: RespostaExpress): string {
           aoFechar: () => {},
           aoRecarregar: () => {},
           aoAtualizarRegiao: async () => {},
-          aoRevelarSenha: async () => '',
-          aoSalvarConferenciaGov: async () => {},
           aoConcluirCadastro: () => {},
           aoAbrirFicha: () => {},
           aoAbrirCadastro: () => {},
@@ -56,7 +54,7 @@ const RESPOSTA_BASE: RespostaExpress = {
 };
 
 describe('PainelDetalheExpress — análise do cadastro do APP', () => {
-  it('com cadastro devolvido mostra cartão Análise, devolutiva, Abrir cadastro e oculta Conferir gov.br e Concluir cadastro', () => {
+  it('com cadastro devolvido mostra cartão Análise, devolutiva, Validar travado e sem Concluir cadastro', () => {
     const html = renderizarExpress({
       ...RESPOSTA_BASE,
       govNivel: 'ouro',
@@ -75,24 +73,33 @@ describe('PainelDetalheExpress — análise do cadastro do APP', () => {
       },
     });
 
-    assert.equal(html.match(/>Devolvido</g)?.length, 1);
+    // devolvido volta para a edição no APP: na fila, é "Em edição"
+    assert.equal(html.match(/>Em edição</g)?.length, 1);
     assert.equal(html.match(/529\.982\.247-25/g)?.length, 1);
-    assert.match(html, />Em cadastro no APP</);
+    // devolvido volta para a edição no APP: o histórico mostra (como linha, não como selo)
+    assert.match(html, />Em edição no APP</);
+    assert.match(html, />Respondido</);
     assert.equal(/>Reservado</.test(html), false);
     assert.match(html, />Análise</);
     assert.match(html, />v2</);
     assert.match(html, /ANA VALIDADORA/);
     assert.match(html, /Faltou assinatura no contrato/);
-    assert.match(html, />Abrir cadastro</);
-    assert.match(html, />Ouro · Aprovada</);
+    // devolvido e em edição no APP: Validar aparece travado até o reenvio
+    assert.match(html, /<button[^>]* disabled=""[^>]*>Validar<\/button>/);
+    assert.match(html, /Aguarde o reenvio completo/);
+    // com cadastro, o gov.br é do cadastro (Formulário): o bloco sai
+    assert.equal(/>Gov\.br</.test(html), false);
+    assert.equal(/>Ouro</.test(html), false);
     assert.equal(/>A conferir</.test(html), false);
-    assert.equal(/Conferir gov\.br/.test(html), false);
+    // só o Editar da região: o gov.br não se edita depois do cadastro
+    assert.equal(html.match(/>Editar</g)?.length, 1);
     assert.equal(/>Concluir cadastro</.test(html), false);
   });
 
   it('com cadastro v1 não exibe selo de versão no cartão Análise', () => {
     const html = renderizarExpress({
       ...RESPOSTA_BASE,
+      emCadastroNoApp: false,
       cadastro: {
         id: 'cad-11',
         situacao: 'em_analise',
@@ -106,13 +113,14 @@ describe('PainelDetalheExpress — análise do cadastro do APP', () => {
       },
     });
 
-    assert.match(html, />Em análise</);
+    // o cadastro chegou: disponível para validar
+    assert.match(html, />Disponível</);
     assert.equal(/>v1</.test(html), false);
-    assert.equal(/Conferir gov\.br/.test(html), false);
+    assert.equal(html.match(/>Editar</g)?.length, 1);
     assert.equal(/>Concluir cadastro</.test(html), false);
   });
 
-  it('sem cadastro mantém Conferir gov.br, Concluir cadastro e selo Reservado', () => {
+  it('só reservado: Concluir cadastro e selo Reservado; o gov.br é conferido no cadastro', () => {
     const html = renderizarExpress({
       ...RESPOSTA_BASE,
       emCadastroNoApp: false,
@@ -120,10 +128,30 @@ describe('PainelDetalheExpress — análise do cadastro do APP', () => {
     });
 
     assert.match(html, />Reservado</);
-    assert.match(html, /Conferir gov\.br/);
+    // só o Editar da região: nada de campo aberto nem de gov.br no Express
+    assert.equal(html.match(/>Editar</g)?.length, 1);
+    assert.equal(/<select/.test(html), false);
+    assert.equal(/Gov\.br|Senha/.test(html), false);
     assert.match(html, />Concluir cadastro</);
-    assert.match(html, />A conferir</);
     assert.equal(/>Análise</.test(html), false);
-    assert.equal(/>Abrir cadastro</.test(html), false);
+    assert.equal(/>Validar</.test(html), false);
+  });
+
+  it('em edição no APP (sem cadastro ainda): Validar travado, sem Concluir cadastro', () => {
+    const html = renderizarExpress({ ...RESPOSTA_BASE, emCadastroNoApp: true, cadastro: null });
+    assert.match(html, />Em edição no APP</);
+    assert.match(html, /<button[^>]* disabled=""[^>]*>Validar<\/button>/);
+    assert.equal(/>Concluir cadastro</.test(html), false);
+  });
+
+  it('cadastro enviado (em análise): Validar liberado', () => {
+    const html = renderizarExpress({
+      ...RESPOSTA_BASE,
+      emCadastroNoApp: false,
+      cadastro: { id: 'cad-12', situacao: 'em_analise', versao: 1, devolutiva: null, recebidoEm: '2026-06-02T10:00:00Z', analisadoEm: null, analisadoPor: null, govSituacao: null, govNivel: null },
+    });
+    assert.match(html, />Validar</);
+    assert.equal(/<button[^>]* disabled=""[^>]*>Validar/.test(html), false);
+    assert.equal(/Aguarde o reenvio/.test(html), false);
   });
 });

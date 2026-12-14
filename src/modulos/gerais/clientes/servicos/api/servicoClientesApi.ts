@@ -162,6 +162,7 @@ interface ExpressRespostaApiDto {
   respondido_em: string;
   reserva_ate?: string | null;
   situacao: string;
+  usado_em?: string | null;
   em_cadastro_no_app?: boolean;
   sem_reserva?:
     | {
@@ -271,6 +272,7 @@ interface CadastroAppDetalheApiDto extends CadastroAppListaApiDto {
     situacao: string;
     devolutiva?: string | null;
     analisado_em?: string | null;
+    checklist?: Array<{ id: string; situacao: string; motivo?: string | null }> | null;
   }> | null;
 }
 
@@ -416,6 +418,7 @@ export function mapearRespostaExpressApi(
     reservaAte: dto.reserva_ate ?? null,
     situacao: normalizarSituacaoExpress(dto.situacao),
     emCadastroNoApp: Boolean(dto.em_cadastro_no_app),
+    usadoEm: dto.usado_em ?? null,
     semReserva,
     temSenha: Boolean(dto.tem_senha),
     govNivel,
@@ -782,6 +785,9 @@ export function mapearCadastroAppDetalheApi(
           situacao: ant.situacao,
           devolutiva: ant.devolutiva ?? null,
           analisadoEm: ant.analisado_em ?? null,
+          reprovados: (ant.checklist ?? [])
+            .filter((i) => i.situacao === 'reprovado')
+            .map((i) => ({ id: i.id, motivo: i.motivo?.trim() ?? '' })),
         }))
       : [],
   };
@@ -1309,19 +1315,6 @@ export const servicoClientesApi: ServicoClientes = {
     return { senhaGov: resposta.senha_gov };
   },
 
-  async conferirGovExpress(_escritorioId, respostaId, payload) {
-    const resposta = await requisitarApi<{ resposta: ExpressRespostaApiDto }>(
-      `/express-respostas/${encodeURIComponent(respostaId)}/gov`,
-      {
-        metodo: 'PATCH',
-        corpo: {
-          nivel: payload.nivel,
-          situacao: payload.situacao,
-        },
-      },
-    );
-    return mapearRespostaExpressApi(resposta.resposta);
-  },
 
   async obterConfiguracao(_escritorioId) {
     const resposta = await requisitarApi<{ reserva_express_dias?: number }>('/configuracao/clientes');

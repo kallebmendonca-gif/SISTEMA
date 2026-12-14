@@ -746,7 +746,7 @@ export default function TelaFormularioCliente() {
                     {formatarDataIsoBr(reservaExpress.respondidoEm)}
                   </span>
                   {reservaExpress.emCadastroNoApp && (
-                    <Selo tom="info">Em cadastro no APP</Selo>
+                    <Selo tom="info">Em edição no APP</Selo>
                   )}
                 </div>
               )}

@@ -1,5 +1,5 @@
 /*
- * Modo demonstração: liga com ?demo=1 na URL e desliga com ?demo=0 (fica guardado no navegador).
+ * Modo demonstração: liga com ?demo=1 na URL e desliga com ?demo=0 (fica guardado na aba).
  * Só em desenvolvimento; não entra no build de produção.
  */
 import { configurarAmbienteClienteApi, salvarSessaoArmazenada } from '../nucleo/servicos/api/clienteApi';
@@ -20,7 +20,8 @@ function todasAsRotas(): Rota[] {
 }
 
 export function instalarDemonstracao() {
-  configurarAmbienteClienteApi({ urlBase: URL_BASE_DEMO, fetch: criarFetchDemo(todasAsRotas()) });
+  // o login do demo fica só nesta aba: o login real (localStorage) não é tocado
+  configurarAmbienteClienteApi({ urlBase: URL_BASE_DEMO, fetch: criarFetchDemo(todasAsRotas()), storage: sessionStorage });
   // já entra como gestor
   salvarSessaoArmazenada({ access_token: 'demo-acesso', refresh_token: 'demo-renovacao', expira_em: Math.floor(Date.now() / 1000) + 12 * 3600 });
   (globalThis as { __modoDemonstracao?: boolean }).__modoDemonstracao = true;

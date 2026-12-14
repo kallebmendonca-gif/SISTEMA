@@ -41,7 +41,7 @@ const MODULOS_PADRAO = [
   'recursos',
   'judicial',
   'closer',
-  'indicadores',
+  'equipe',
   'cobranca',
   'financeiro',
   'gestor',

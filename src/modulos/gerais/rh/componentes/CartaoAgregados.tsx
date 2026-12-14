@@ -10,7 +10,7 @@ import {
 import {
   servicoAgregadosApi,
   type Agregado,
-} from '../../indicadores/servicos/servicoAgregadosApi';
+} from '../../equipe/servicos/servicoAgregadosApi';
 
 /** os indicadores que a pessoa cadastrou (sem acesso; ela os paga) */
 export function CartaoAgregados({ pessoaId }: { pessoaId: string }) {

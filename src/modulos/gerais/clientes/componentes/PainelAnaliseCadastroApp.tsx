@@ -6,16 +6,15 @@ import {
   EstadoCarregando,
   EstadoErro,
   EstadoVazio,
-  Icone,
   AvisoDestaque,
   BarraDecisao,
   CabecalhoDestaque,
   CartaoDestaque,
   DadoRotulado,
-  MenuAcoes,
   Modal,
   PainelMarca,
   Pilula,
+  type NavegacaoFila,
   Selo,
   useAviso,
 } from '../../../../design-system';
@@ -24,14 +23,9 @@ import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
-  ESTILO_NIVEL_GOV,
   ESTILO_SITUACAO_CADASTRO_APP,
-  ESTILO_SITUACAO_GOV,
   formatarDataHoraBr,
   formatarDataIsoBr,
-  rotuloEscolaridade,
-  rotuloEstadoCivil,
-  rotuloSexo,
 } from '../servicos/codigosClientes';
 import type {
   CadastroApp,
@@ -42,7 +36,11 @@ import type {
   NovoServicoCliente,
 } from '../tipos';
 import { linhasReprovadas, marcacoesDe } from './ConferenciaValidacao';
-import { ConferenciaGuiada } from './ConferenciaGuiada';
+import { ConferenciaGuiada, vaiParaCadastro } from './ConferenciaGuiada';
+import { camposDoItem, rotuloCampo, valorCampo } from '../servicos/camposConferencia';
+
+/** os dados do cadastro que a etapa final mostra, quando nenhuma etapa os confere */
+const RESTO_DO_CADASTRO = ['rg', 'nascimento', 'sexo', 'estadoCivil', 'naturalidade', 'nomeMae', 'nomePai', 'escolaridade', 'telefone', 'email', 'endereco'];
 import type { PortariaDefeso } from '../../../../nucleo/tipos';
 import {
   ROTULO_SITUACAO_RGP,
@@ -102,6 +100,8 @@ export interface PropriedadesPainelAnaliseCadastroApp {
   acoes?: ReactNode;
   fila?: ReactNode;
   filaNoTopo?: boolean;
+  /** posição na fila e os passos anterior / próximo */
+  navegacao?: NavegacaoFila;
   /** a fila está filtrada numa situação só: o título já diz qual */
   ocultarSituacao?: boolean;
 }
@@ -121,6 +121,7 @@ export function PainelAnaliseCadastroApp({
   acoes,
   fila,
   filaNoTopo,
+  navegacao,
   ocultarSituacao,
 }: PropriedadesPainelAnaliseCadastroApp) {
   const { config } = useConfiguracao();
@@ -172,17 +173,11 @@ export function PainelAnaliseCadastroApp({
     );
   }, [config.unidades, cadastro]);
 
-  const voltar = (
-    <Botao variante="secundaria" tamanho="sm" icone="arrow-left" onClick={aoVoltar} className="lg:hidden">
-      Voltar à fila
-    </Botao>
-  );
 
   if (carregando || erro || !cadastro) {
     return (
-      <PainelMarca abas={abas} titulo={titulo} acoes={acoes} lateral={fila} lateralNoTopo={filaNoTopo} filaRecolhivel>
+      <PainelMarca abas={abas} titulo={titulo} acoes={acoes} lateral={fila} lateralNoTopo={filaNoTopo} navegacao={navegacao}>
         <CartaoDestaque>
-          {voltar}
           {carregando ? (
             <EstadoCarregando variante="ficha" />
           ) : erro ? (
@@ -199,9 +194,19 @@ export function PainelAnaliseCadastroApp({
   const seloSituacao =
     ESTILO_SITUACAO_CADASTRO_APP[cadastro.situacao] ??
     ESTILO_SITUACAO_CADASTRO_APP.em_analise;
-  const seloGovNivel = ESTILO_NIVEL_GOV[cadastro.govNivel];
-  const seloGovSit = ESTILO_SITUACAO_GOV[cadastro.govSituacao];
-  const anteriores = cadastro.anteriores ?? [];
+  // das versões anteriores, na etapa Cadastro só fica o que não é de uma etapa (as reprovações vão para a etapa que originou)
+  const anteriores = (cadastro.anteriores ?? [])
+    .map((a) => {
+      const daEtapa = new Set(
+        (a.reprovados ?? []).flatMap((r) => {
+          const rotulo = checklistLocal.find((i) => i.id === r.id)?.rotulo;
+          return rotulo ? [`${rotulo}: ${r.motivo}`.trim()] : [];
+        }),
+      );
+      const resto = (a.devolutiva ?? '').split('\n').filter((l) => l.trim() && !daEtapa.has(l.trim())).join('\n');
+      return { ...a, devolutiva: resto };
+    })
+    .filter((a) => a.devolutiva);
   const reprovadas = linhasReprovadas(checklistLocal);
   const acao = decidirAcaoValidacaoApp(cadastro, checklistLocal);
   const reprovadoSemMotivo = checklistLocal.some(
@@ -317,29 +322,27 @@ export function PainelAnaliseCadastroApp({
     }
   }
 
-  const aprovados = checklistLocal.filter((i) => i.situacao === 'aprovado').length;
   // a devolutiva repete os motivos das caixas reprovadas: fica só o que não está nelas
   const restoDevolutiva = (cadastro.devolutiva ?? '')
     .split('\n')
     .filter((linha) => linha.trim() && !reprovadas.includes(linha.trim()))
     .join('\n');
-  const reprovados = checklistLocal.filter((i) => i.situacao === 'reprovado').length;
-  const pendentes = checklistLocal.length - aprovados - reprovados;
+  // o que o cabeçalho (nome, CPF, região, localidade) e as etapas já mostram não se repete no fim
+  const jaMostrados = new Set(['nome', 'cpf', 'localidade', ...checklistLocal.flatMap((i) => camposDoItem(i))]);
+  const restoDoCadastro = RESTO_DO_CADASTRO.filter((c) => !jaMostrados.has(c) && valorCampo(cadastro, c));
 
   return (
     <div className="@container space-y-5">
-      <PainelMarca abas={abas} titulo={titulo} acoes={acoes} lateral={fila} lateralNoTopo={filaNoTopo} filaRecolhivel>
+      <PainelMarca abas={abas} titulo={titulo} acoes={acoes} lateral={fila} lateralNoTopo={filaNoTopo} navegacao={navegacao}>
         <CartaoDestaque>
-          {voltar}
 
-          {/* quem é, quem mandou e a conta gov.br */}
+          {/* quem é e quem mandou (a conta gov.br é conferida na etapa dela) */}
           <CabecalhoDestaque
-            rotulo="Cadastro"
             titulo={cadastro.nome}
             pilulas={
               <>
-                {!ocultarSituacao && <Pilula tom={seloSituacao.tom}>{seloSituacao.rotulo}</Pilula>}
-                {cadastro.versao > 1 && <Pilula>v{cadastro.versao}</Pilula>}
+                {!ocultarSituacao && <Pilula suave tom={seloSituacao.tom}>{seloSituacao.rotulo}</Pilula>}
+                {cadastro.versao > 1 && <Pilula suave>v{cadastro.versao}</Pilula>}
               </>
             }
             apoio={`${cadastro.cpf} · ${nomeRegiao}${cadastro.localidadeNome ? ` · ${cadastro.localidadeNome}` : ''}`}
@@ -350,11 +353,6 @@ export function PainelAnaliseCadastroApp({
                   valor={cadastro.enviadoPorNome}
                   detalhe={formatarDataHoraBr(cadastro.recebidoEm)}
                   avatar={cadastro.enviadoPorNome}
-                />
-                <DadoRotulado
-                  rotulo="Gov.br"
-                  valor={`${seloGovNivel.rotulo} · ${seloGovSit.rotulo}`}
-                  detalhe={cadastro.temSenhaGov === undefined ? undefined : cadastro.temSenhaGov ? 'Senha informada' : 'Sem senha'}
                 />
               </>
             }
@@ -386,6 +384,7 @@ export function PainelAnaliseCadastroApp({
             desabilitado={!podeEditar || processando}
             origemAcervo={{ tipo: 'cadastro', id: cadastro.id }}
             rotuloFinal="Cadastro"
+            dadosDoCadastro={restoDoCadastro}
             final={
               <>
                 <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
@@ -393,85 +392,20 @@ export function PainelAnaliseCadastroApp({
                   {cadastro.servico?.modulo === 'defeso' && (
                     <ResumoServicoDefeso servico={cadastro.servico} portarias={config.defeso.portarias} />
                   )}
+                  {cadastro.pastaFinal && <ItemDado rotulo="Pasta" valor={cadastro.pastaFinal} />}
                 </dl>
-                <div className="rounded-2xl border border-borda p-4">
-                  <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
-                <ItemDado rotulo="Nome" valor={cadastro.nome} />
-                <ItemDado rotulo="CPF" valor={cadastro.cpf} tabular />
-                <ItemDado rotulo="RG" valor={cadastro.rg} />
-                <ItemDado
-                  rotulo="Data de nascimento"
-                  valor={
-                    cadastro.nascimento
-                      ? formatarDataIsoBr(cadastro.nascimento)
-                      : undefined
-                  }
-                  tabular
-                />
-                <ItemDado rotulo="Sexo" valor={rotuloSexo(cadastro.sexo)} />
-                <ItemDado
-                  rotulo="Estado civil"
-                  valor={rotuloEstadoCivil(cadastro.estadoCivil)}
-                />
-                <ItemDado
-                  rotulo="Naturalidade"
-                  valor={cadastro.naturalidade}
-                />
-                <ItemDado rotulo="Nome da mãe" valor={cadastro.nomeMae} />
-                <ItemDado rotulo="Nome do pai" valor={cadastro.nomePai} />
-                <ItemDado
-                  rotulo="Escolaridade"
-                  valor={rotuloEscolaridade(cadastro.escolaridade)}
-                />
-                <ItemDado
-                  rotulo="Telefone"
-                  valor={cadastro.telefone}
-                  tabular
-                />
-                <ItemDado
-                  rotulo="Telefone secundário"
-                  valor={cadastro.telefone2}
-                  tabular
-                />
-                <ItemDado rotulo="E-mail" valor={cadastro.email} />
-                <ItemDado rotulo="Região" valor={nomeRegiao} />
-                <ItemDado
-                  rotulo="Localidade"
-                  valor={cadastro.localidadeNome}
-                />
-                <ItemDado
-                  rotulo="Senha Gov"
-                  valor={
-                    cadastro.temSenhaGov === undefined
-                      ? undefined
-                      : cadastro.temSenhaGov
-                        ? 'Informada'
-                        : 'Não informada'
-                  }
-                />
-                {cadastro.pastaFinal && (
-                  <ItemDado rotulo="Pasta" valor={cadastro.pastaFinal} />
-                )}
-                {cadastro.endereco && (
-                  <div className="sm:col-span-2">
-                    <ItemDado
-                      rotulo="Endereço"
-                      valor={[
-                        cadastro.endereco.logradouro,
-                        cadastro.endereco.numero,
-                        cadastro.endereco.complemento,
-                        cadastro.endereco.bairro,
-                        cadastro.endereco.cidade,
-                        cadastro.endereco.uf,
-                        cadastro.endereco.cep,
-                      ]
-                        .filter(Boolean)
-                        .join(', ')}
-                    />
+                {/* sem etapa que confira o cadastro, o resto dele fica aqui; com ela, no cartão dela */}
+                {!checklistLocal.some(vaiParaCadastro) && restoDoCadastro.length > 0 && (
+                  <div className="rounded-2xl border border-borda p-4">
+                    <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                      {restoDoCadastro.map((c) => (
+                        <div key={c} className={c === 'endereco' ? 'sm:col-span-2' : undefined}>
+                          <ItemDado rotulo={rotuloCampo(c)} valor={valorCampo(cadastro, c)} />
+                        </div>
+                      ))}
+                    </dl>
                   </div>
                 )}
-              </dl>
-                </div>
               {anteriores.length > 0 && (
                 <details className="group rounded-2xl border border-borda">
                   <summary className="flex cursor-pointer list-none items-center justify-between px-3.5 py-2.5 text-sm font-semibold">
@@ -519,9 +453,6 @@ export function PainelAnaliseCadastroApp({
           {/* placar da conferência e a decisão */}
           <BarraDecisao
             placar={[
-              { rotulo: 'Aprovados', valor: `${aprovados}/${checklistLocal.length}` },
-              ...(reprovados > 0 ? [{ rotulo: 'Reprovados', valor: reprovados }] : []),
-              ...(podeEditar && pendentes > 0 ? [{ rotulo: 'Pendentes', valor: pendentes }] : []),
               ...(!podeEditar && cadastro.analisadoPorNome
                 ? [
                     {
@@ -535,22 +466,18 @@ export function PainelAnaliseCadastroApp({
           >
             {podeEditar && (
               <>
-                <MenuAcoes
-                  className="[&>button]:h-11 [&>button]:w-11"
-                  desabilitado={processando}
-                  itens={[
-                    {
-                      id: 'encerrar',
-                      rotulo: 'Encerrar',
-                      icone: 'x',
-                      tom: 'perigo',
-                      aoClicar: () => {
-                        definirTextoAcao('');
-                        definirModalAcao('encerrar');
-                      },
-                    },
-                  ]}
-                />
+                <Botao
+                  variante="secundaria"
+                  tamanho="lg"
+                  icone="x"
+                  disabled={processando}
+                  onClick={() => {
+                    definirTextoAcao('');
+                    definirModalAcao('encerrar');
+                  }}
+                >
+                  Encerrar
+                </Botao>
                 {acao === 'devolver' && (
                   <Botao
                     variante="primaria"

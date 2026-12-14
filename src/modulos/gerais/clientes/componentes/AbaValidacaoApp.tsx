@@ -8,6 +8,7 @@ import {
   PainelMarca,
   TituloPainelMarca,
   filaNoTopo,
+  navegacaoNaFila,
   tempoDesde,
 } from "../../../../design-system";
 import { useConfiguracao } from "../../../../nucleo/configuracao";
@@ -113,12 +114,6 @@ export function AbaValidacaoApp({ abas }: { abas?: ReactNode }) {
     }
   }
 
-  // tela larga: a fila fica ao lado e o primeiro da fila já abre
-  useEffect(() => {
-    if (abertoId || cadastros.length === 0) return;
-    if (window.matchMedia("(min-width: 1024px)").matches)
-      definirAbertoId(cadastros[0].id);
-  }, [abertoId, cadastros]);
 
   const ROTULO_FILA: Record<string, string> = {
     em_analise: "Em análise",
@@ -183,7 +178,7 @@ export function AbaValidacaoApp({ abas }: { abas?: ReactNode }) {
 
   const noTopo = filaNoTopo(cadastros.length);
   const fila = (
-    <ColunaFila ocultarNoCelular={Boolean(abertoId)} emGrade={noTopo}>
+    <ColunaFila emGrade>
       {carregando && cadastros.length === 0 && (
         <p className="px-3 py-6 text-center text-sm text-texto-suave">Carregando…</p>
       )}
@@ -231,6 +226,7 @@ export function AbaValidacaoApp({ abas }: { abas?: ReactNode }) {
         acoes={acoes}
         fila={fila}
         filaNoTopo={noTopo}
+        navegacao={navegacaoNaFila(cadastros, abertoId, definirAbertoId, fecharPainel)}
         ocultarSituacao={situacao !== "todas"}
         cadastro={detalheCadastro}
         carregando={carregandoDetalhe}
@@ -258,7 +254,7 @@ export function AbaValidacaoApp({ abas }: { abas?: ReactNode }) {
   }
 
   return (
-    <PainelMarca abas={abas} titulo={titulo} acoes={acoes} lateral={fila} lateralNoTopo={noTopo}>
+    <PainelMarca abas={abas} titulo={titulo} acoes={acoes} lateral={fila} lateralNoTopo>
       {!carregando && !erro && cadastros.length === 0 && <DestaqueVazio titulo="Nenhum cadastro na fila" />}
     </PainelMarca>
   );

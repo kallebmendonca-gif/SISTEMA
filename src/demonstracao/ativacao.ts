@@ -1,4 +1,5 @@
 const CHAVE = 'sistema_demonstracao';
+// por aba (sessionStorage): o demo ligado numa aba não muda as outras, que seguem na produção com o login real
 
 // fora do Vite (testes em Node) import.meta.env não existe
 const DEV = Boolean((import.meta as { env?: { DEV?: boolean } }).env?.DEV);
@@ -9,15 +10,12 @@ export function demonstracaoLigada(): boolean {
   const url = new URL(window.location.href);
   const pedido = url.searchParams.get('demo');
   if (pedido !== null) {
-    if (pedido === '1') localStorage.setItem(CHAVE, '1');
-    else {
-      localStorage.removeItem(CHAVE);
-      localStorage.removeItem('sistema_adv_sessao_v1');
-    }
+    if (pedido === '1') sessionStorage.setItem(CHAVE, '1');
+    else sessionStorage.removeItem(CHAVE);
     url.searchParams.delete('demo');
     window.history.replaceState(null, '', url.pathname + url.search + url.hash);
   }
-  return localStorage.getItem(CHAVE) === '1';
+  return sessionStorage.getItem(CHAVE) === '1';
 }
 
 export function emDemonstracao(): boolean {
@@ -30,5 +28,5 @@ export function demonstracaoGuardada(): boolean {
   // os módulos carregam antes de main.tsx ler ?demo=1, então a URL também conta
   const pedido = new URL(window.location.href).searchParams.get('demo');
   if (pedido !== null) return pedido === '1';
-  return localStorage.getItem(CHAVE) === '1';
+  return sessionStorage.getItem(CHAVE) === '1';
 }

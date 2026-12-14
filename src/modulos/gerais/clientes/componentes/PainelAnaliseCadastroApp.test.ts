@@ -97,7 +97,7 @@ function extrairAcoesCabecalho(html: string): string {
 }
 
 describe('PainelAnaliseCadastroApp — ações exclusivas', () => {
-  it('item reprovado → mostra só Devolver (e menu de ações para Encerrar)', () => {
+  it('item reprovado → mostra só Devolver, e Encerrar como botão', () => {
     const cadastro = criarCadastro({
       checklist: [
         criarItem('doc', 'aprovado'),
@@ -110,8 +110,8 @@ describe('PainelAnaliseCadastroApp — ações exclusivas', () => {
     const acoes = extrairAcoesCabecalho(renderizarPainel(cadastro));
     assert.match(acoes, />Devolver</);
     assert.equal(/>Aprovar</.test(acoes), false);
-    assert.equal(/>Encerrar</.test(acoes), false);
-    assert.match(acoes, /aria-haspopup="menu"/);
+    assert.match(acoes, />Encerrar</);
+    assert.equal(/aria-haspopup="menu"/.test(acoes), false);
   });
 
   it('tudo aprovado e gov.br ok → mostra só Aprovar', () => {
@@ -126,7 +126,8 @@ describe('PainelAnaliseCadastroApp — ações exclusivas', () => {
     const acoes = extrairAcoesCabecalho(renderizarPainel(cadastro));
     assert.match(acoes, />Aprovar</);
     assert.equal(/>Devolver</.test(acoes), false);
-    assert.match(acoes, /aria-haspopup="menu"/);
+    assert.match(acoes, />Encerrar</);
+    assert.equal(/aria-haspopup="menu"/.test(acoes), false);
   });
 
   it('item pendente com gov.br ok → não mostra nem Aprovar nem Devolver', () => {
@@ -141,7 +142,8 @@ describe('PainelAnaliseCadastroApp — ações exclusivas', () => {
     const acoes = extrairAcoesCabecalho(renderizarPainel(cadastro));
     assert.equal(/>Aprovar</.test(acoes), false);
     assert.equal(/>Devolver</.test(acoes), false);
-    assert.match(acoes, /aria-haspopup="menu"/);
+    assert.match(acoes, />Encerrar</);
+    assert.equal(/aria-haspopup="menu"/.test(acoes), false);
   });
 
   it('conta Bronze mesmo com todos os itens aprovados → mostra só Devolver', () => {
@@ -186,8 +188,8 @@ describe('PainelAnaliseCadastroApp — ações exclusivas', () => {
     assert.match(html, />Devolvido</);
     assert.match(html, /Reenviar vídeo com áudio legível/);
     assert.match(html, /ANA VALIDADORA/);
-    // a fila fica ao lado: o único jeito de sair é a fila (no celular, Voltar à fila)
-    assert.match(html, /Voltar à fila/);
+    // sair é pelo botão Fila do alto (fora do cartão): nada de voltar duplicado
+    assert.equal(/Voltar à fila/.test(html), false);
     assert.equal(/>Aprovar</.test(acoes), false);
     assert.equal(/>Devolver</.test(acoes), false);
     assert.equal(/aria-haspopup="menu"/.test(acoes), false);

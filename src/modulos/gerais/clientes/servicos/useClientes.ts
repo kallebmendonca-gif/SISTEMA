@@ -600,38 +600,12 @@ export function useDetalheExpressResposta(respostaId: string | null) {
     [escritorioId, respostaId],
   );
 
-  const revelarSenha = useCallback(async () => {
-    if (!respostaId) throw new Error('Resposta inválida');
-    const res = await servicoClientes.revelarSenhaExpress(
-      escritorioId,
-      respostaId,
-    );
-    return res.senhaGov;
-  }, [escritorioId, respostaId]);
-
-  const salvarConferenciaGov = useCallback(
-    async (payload: { nivel: NivelGov; situacao: SituacaoGov }) => {
-      if (!respostaId) throw new Error('Resposta inválida');
-      const atualizada = await servicoClientes.conferirGovExpress(
-        escritorioId,
-        respostaId,
-        payload,
-      );
-      definirResposta(atualizada);
-      emitirMudancaClientes();
-      return atualizada;
-    },
-    [escritorioId, respostaId],
-  );
-
   return {
     resposta,
     carregando,
     erro,
     recarregar: carregar,
     atualizarRegiao,
-    revelarSenha,
-    salvarConferenciaGov,
   };
 }
 

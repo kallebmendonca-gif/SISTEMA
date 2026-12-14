@@ -418,16 +418,6 @@ test('servicoClientesApi cobre endpoints de Express e reserva automatica na veri
       if (method === 'POST' && url.endsWith('/express-respostas/exp-10/senha-gov/revelar')) {
         return jsonResp(200, { senha_gov: 'Pescador@2026' });
       }
-      if (method === 'PATCH' && url.endsWith('/express-respostas/exp-10/gov')) {
-        const b = body as { nivel: string; situacao: string };
-        return jsonResp(200, {
-          resposta: {
-            ...respostaBase,
-            gov_nivel: b.nivel,
-            gov_situacao: b.situacao,
-          },
-        });
-      }
       if (method === 'GET' && url.endsWith('/clientes/cpf/52998224725')) {
         return jsonResp(200, {
           cliente: null,
@@ -483,13 +473,6 @@ test('servicoClientesApi cobre endpoints de Express e reserva automatica na veri
 
   const senha = await servicoClientesApi.revelarSenhaExpress('esc-1', 'exp-10');
   assert.equal(senha.senhaGov, 'Pescador@2026');
-
-  const govConferido = await servicoClientesApi.conferirGovExpress('esc-1', 'exp-10', {
-    nivel: 'ouro',
-    situacao: 'aprovado',
-  });
-  assert.equal(govConferido.govNivel, 'ouro');
-  assert.equal(govConferido.govSituacao, 'aprovado');
 
   const cpfComReserva = await servicoClientesApi.verificarCpf(
     'esc-1',

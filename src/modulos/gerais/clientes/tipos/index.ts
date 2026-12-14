@@ -244,6 +244,8 @@ export interface RespostaExpress {
   reservaAte?: string | null;
   situacao: SituacaoExpressResposta;
   emCadastroNoApp: boolean;
+  /** quando a edição no APP começou */
+  usadoEm?: string | null;
   semReserva?: MotivoSemReservaExpress | null;
   temSenha: boolean;
   govNivel?: NivelGov | null;
@@ -305,6 +307,8 @@ export interface VersaoAnteriorCadastroApp {
   situacao: string;
   devolutiva?: string | null;
   analisadoEm?: string | null;
+  /** o que foi reprovado nesta versão, por item da lista: aparece na etapa que originou */
+  reprovados?: Array<{ id: string; motivo: string }>;
 }
 
 export interface CadastroApp {

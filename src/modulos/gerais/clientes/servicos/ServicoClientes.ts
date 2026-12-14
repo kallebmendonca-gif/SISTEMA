@@ -153,12 +153,6 @@ export interface ServicoClientes {
     respostaId: string,
   ): Promise<{ senhaGov: string }>;
 
-  conferirGovExpress(
-    escritorioId: string,
-    respostaId: string,
-    payload: { nivel: NivelGov; situacao: SituacaoGov },
-  ): Promise<RespostaExpress>;
-
   obterConfiguracao(escritorioId: string): Promise<ConfiguracaoClientesApi>;
 
   salvarConfiguracao(

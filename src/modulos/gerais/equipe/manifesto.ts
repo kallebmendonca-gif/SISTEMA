@@ -3,25 +3,25 @@ import type { ManifestoModulo } from '../../../nucleo/tipos';
 
 const TelaAgregados = lazy(() => import('./telas/TelaAgregados'));
 
-/** os indicadores (agregados) de quem indica: cadastrados por ela, sem acesso, indicam pelo link fixo */
-export const manifestoIndicadores: ManifestoModulo = {
-  id: 'indicadores',
+/** a equipe de quem indica: os agregados que ela cadastra (sem acesso; indicam pelo link fixo) */
+export const manifestoEquipe: ManifestoModulo = {
+  id: 'equipe',
   tipo: 'geral',
-  nome: 'Indicadores',
-  descricao: 'Seus indicadores e o link de cadastro de cada um.',
+  nome: 'Equipe',
+  descricao: 'Seus indicadores agregados e o link de cadastro de cada um.',
   icone: 'users',
   dependeDe: [],
   // a permissão é a do APP (quem indica): o menu filtra por ela
   paraTodos: true,
   permissoes: [],
   rotas: [
-    { caminho: '/indicadores', permissao: 'app:cadastro:enviar', componente: TelaAgregados },
+    { caminho: '/equipe', permissao: 'app:cadastro:enviar', componente: TelaAgregados },
   ],
   menu: () => [
     {
-      id: 'indicadores',
-      rotulo: 'Indicadores',
-      caminho: '/indicadores',
+      id: 'equipe',
+      rotulo: 'Equipe',
+      caminho: '/equipe',
       icone: 'users',
       secao: 'operacao',
       permissao: 'app:cadastro:enviar',

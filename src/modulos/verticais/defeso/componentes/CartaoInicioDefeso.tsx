@@ -1,4 +1,4 @@
-import { Icone } from '../../../../design-system';
+import { CartaoAlto, Icone } from '../../../../design-system';
 import type { TomSemantico } from '../../../../design-system';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
@@ -31,11 +31,7 @@ export default function CartaoInicioDefeso() {
   const maior = Math.max(1, ...totais);
 
   return (
-    <button
-      type="button"
-      onClick={() => irPara(`/defeso/${ciclo}`)}
-      className="group flex flex-col gap-5 rounded-[1.5rem] border border-borda bg-superficie p-5 text-left shadow-sm transition-shadow duration-200 hover:shadow-md cursor-pointer"
-    >
+    <CartaoAlto aoClicar={() => irPara(`/defeso/${ciclo}`)}>
       <span className="flex items-start justify-between gap-3">
         <span>
           <span className="block text-sm font-medium text-texto-suave">{rotuloCiclo}</span>
@@ -45,6 +41,7 @@ export default function CartaoInicioDefeso() {
         </span>
         <Icone nome="arrow-right" tamanho={16} className="text-texto-suave transition-transform group-hover:translate-x-0.5" />
       </span>
+      <span className="flex flex-col gap-2">
       <span className="grid h-36 grid-cols-6 items-end gap-2 sm:gap-3">
         {ORDEM_SITUACOES.map((s, i) => (
           <span key={s} className="flex h-full flex-col items-center justify-end gap-1.5">
@@ -56,13 +53,14 @@ export default function CartaoInicioDefeso() {
           </span>
         ))}
       </span>
-      <span className="-mt-3 grid grid-cols-6 gap-2 sm:gap-3">
+      <span className="grid grid-cols-6 gap-2 sm:gap-3">
         {ORDEM_SITUACOES.map((s) => (
           <span key={s} className="truncate text-center text-[11px] text-texto-suave" title={SITUACOES_DEFESO[s].rotulo}>
             {SITUACOES_DEFESO[s].rotulo}
           </span>
         ))}
       </span>
-    </button>
+      </span>
+    </CartaoAlto>
   );
 }

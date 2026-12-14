@@ -33,6 +33,8 @@ export {
   CorpoCartao,
   RodapeCartao,
 } from './Cartao';
+export { CartaoAlto } from './CartaoAlto';
+export type { PropriedadesCartaoAlto, TomLingueta } from './CartaoAlto';
 export { Dica } from './Dica';
 export type { PropriedadesDica } from './Dica';
 export { EstadoCarregando } from './EstadoCarregando';
@@ -99,7 +101,8 @@ export {
   PainelMarca,
   Pilula,
   TituloPainelMarca,
+  navegacaoNaFila,
   LIMITE_FILA_NO_TOPO,
   filaNoTopo,
 } from './PainelMarca';
-export type { ItemPlacar, PropriedadesCaixaItem, PropriedadesItemFila, PropriedadesPainelMarca } from './PainelMarca';
+export type { ItemPlacar, NavegacaoFila, PropriedadesCaixaItem, PropriedadesItemFila, PropriedadesPainelMarca } from './PainelMarca';

@@ -199,6 +199,22 @@ export const ESTILO_SITUACAO_CADASTRO_APP: Record<
   encerrado: { rotulo: 'Encerrado', tom: 'neutro' },
 };
 
+/**
+ * a situação de uma resposta do Express na fila: em edição no APP (travada até o reenvio),
+ * disponível (o cadastro chegou e pode ser validado) ou a da própria reserva / do cadastro
+ */
+export function situacaoNaFilaExpress(r: {
+  situacao: SituacaoExpressResposta;
+  emCadastroNoApp: boolean;
+  cadastro?: { situacao: SituacaoCadastroApp } | null;
+}): { rotulo: string; tom: TomSemantico } {
+  if (r.situacao === 'concluido') return ESTILO_SITUACAO_EXPRESS.concluido;
+  if (r.emCadastroNoApp) return { rotulo: 'Em edição', tom: 'alerta' };
+  if (r.cadastro?.situacao === 'em_analise') return { rotulo: 'Disponível', tom: 'info' };
+  if (r.cadastro) return ESTILO_SITUACAO_CADASTRO_APP[r.cadastro.situacao] ?? ESTILO_SITUACAO_EXPRESS[r.situacao];
+  return ESTILO_SITUACAO_EXPRESS[r.situacao];
+}
+
 export const OPCOES_SITUACAO_EXPRESS: ReadonlyArray<{
   valor: SituacaoExpressResposta | 'todas';
   rotulo: string;

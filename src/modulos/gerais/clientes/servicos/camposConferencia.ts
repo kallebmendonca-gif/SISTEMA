@@ -1,7 +1,6 @@
 import type { CadastroApp, ItemListaValidacao } from '../tipos';
 import {
   ESTILO_NIVEL_GOV,
-  ESTILO_SITUACAO_GOV,
   formatarDataIsoBr,
   rotuloEscolaridade,
   rotuloEstadoCivil,
@@ -25,7 +24,7 @@ export const CAMPOS_CONFERENCIA = [
   { id: 'endereco', rotulo: 'Endereço' },
   { id: 'localidade', rotulo: 'Localidade' },
   { id: 'govNivel', rotulo: 'Nível gov.br' },
-  { id: 'govSituacao', rotulo: 'Conta gov.br' },
+  { id: 'govSenha', rotulo: 'Senha gov.br' },
 ] as const;
 
 export type CampoConferencia = (typeof CAMPOS_CONFERENCIA)[number]['id'];
@@ -39,7 +38,7 @@ const IDENTIFICACAO = ['RG', 'CIN', 'CNH'];
 export function camposPadrao(item: Pick<ItemListaValidacao, 'id' | 'rotulo' | 'documentos'>): CampoConferencia[] {
   const texto = `${item.id} ${item.rotulo}`.toLowerCase();
   const docs = item.documentos.map((d) => d.toUpperCase());
-  if (/gov/.test(texto)) return ['govNivel', 'govSituacao'];
+  if (/gov|n[ií]vel da conta/.test(texto)) return ['govNivel', 'govSenha'];
   if (/endere|resid|comprovante/.test(texto) || docs.some((d) => d.includes('COMPROVANTE'))) return ['endereco'];
   if (/dados|pessoa/.test(texto)) return ['nome', 'cpf', 'rg', 'nascimento', 'nomeMae', 'naturalidade'];
   if (/contrato|procura/.test(texto)) return ['nome', 'cpf'];
@@ -89,8 +88,8 @@ export function valorCampo(cadastro: CadastroApp, campo: string): string | undef
       return cadastro.localidadeNome;
     case 'govNivel':
       return ESTILO_NIVEL_GOV[cadastro.govNivel]?.rotulo;
-    case 'govSituacao':
-      return ESTILO_SITUACAO_GOV[cadastro.govSituacao]?.rotulo;
+    case 'govSenha':
+      return cadastro.temSenhaGov === undefined ? undefined : cadastro.temSenhaGov ? 'Informada' : 'Não informada';
     default:
       return undefined;
   }

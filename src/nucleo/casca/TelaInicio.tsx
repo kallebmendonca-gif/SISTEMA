@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 import {
   Botao,
   CabecalhoPagina,
+  CartaoAlto,
   Icone,
   LogoEscritorio,
 } from '../../design-system';
@@ -99,11 +100,7 @@ function DestaqueClientes({ aoAbrir }: { aoAbrir: () => void }) {
   const { total, carregando } = useListaClientes({ situacao: 'ativo', pagina: 1, porPagina: 1 });
 
   return (
-    <button
-      type="button"
-      onClick={aoAbrir}
-      className="sobre-marca group relative flex min-h-40 flex-col justify-between overflow-hidden rounded-[1.5rem] bg-lateral p-5 text-left shadow-md transition-transform duration-200 hover:-translate-y-0.5 cursor-pointer"
-    >
+    <CartaoAlto variante="marca" aoClicar={aoAbrir}>
       <div aria-hidden className="pointer-events-none absolute -right-10 -bottom-12 opacity-[0.12] transition-transform duration-500 group-hover:rotate-6">
         <LogoEscritorio logo={tema.logo} className="block h-44 w-44" />
       </div>
@@ -114,7 +111,7 @@ function DestaqueClientes({ aoAbrir }: { aoAbrir: () => void }) {
       <span className="relative font-titulo text-5xl font-semibold tracking-tight tabular-nums">
         {carregando ? '—' : total.toLocaleString('pt-BR')}
       </span>
-    </button>
+    </CartaoAlto>
   );
 }
 
@@ -133,15 +130,7 @@ function CartaoPendencia({
   aoAbrir: () => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={aoAbrir}
-      className="group relative flex min-h-40 flex-col justify-between rounded-[1.5rem] border border-borda bg-superficie p-5 pr-8 text-left shadow-sm transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
-    >
-      <span
-        aria-hidden
-        className="absolute top-1/2 -right-px h-16 w-2 -translate-y-1/2 rounded-l-full bg-primaria transition-[height] duration-200 group-hover:h-24"
-      />
+    <CartaoAlto lingueta="primaria" aoClicar={aoAbrir}>
       <span className="flex items-start justify-between gap-3">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primaria-suave text-primaria">
           <Icone nome={icone} tamanho={18} />
@@ -155,6 +144,6 @@ function CartaoPendencia({
         <span className="mt-1 block text-sm font-medium text-texto">{rotulo}</span>
         <span className="block text-xs text-texto-suave">{modulo}</span>
       </span>
-    </button>
+    </CartaoAlto>
   );
 }

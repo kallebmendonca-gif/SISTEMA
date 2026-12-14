@@ -142,7 +142,7 @@ export default function TelaAgregados() {
   );
 
   return (
-    <ModeloLista titulo="Indicadores" trilha={['Início', 'Indicadores']}>
+    <ModeloLista titulo="Equipe" trilha={['Início', 'Equipe']}>
       <div className="space-y-4">
         <Filtros
           busca={busca}

@@ -115,7 +115,7 @@ interface CadastroDemo {
   analisado_por: string | null;
   arquivos_finais: ArquivoFinalDemo[];
   senha: string | null;
-  anteriores: Array<{ versao: number; situacao: string; devolutiva: string | null; analisado_em: string | null }>;
+  anteriores: Array<{ versao: number; situacao: string; devolutiva: string | null; analisado_em: string | null; checklist: Array<{ id: string; situacao: string; motivo: string }> }>;
   cliente_id: string | null;
 }
 
@@ -614,12 +614,15 @@ const DOCUMENTOS = ['RG', 'CIN', 'CNH', 'VIDEO ACEITE', 'CONTRATO ASSINADO', 'FO
 
 const LISTAS_VALIDACAO: Record<string, Array<{ id: string; rotulo: string; documentos: string[]; campos?: string[] }>> = {
   defeso: [
-    { id: 'ident', rotulo: 'Documento de identificação legível', documentos: ['RG', 'CIN', 'CNH'] },
-    { id: 'dados', rotulo: 'Dados pessoais conferem com o documento', documentos: ['RG', 'CIN', 'CNH'] },
-    { id: 'contrato', rotulo: 'Contrato assinado', documentos: ['CONTRATO ASSINADO'] },
-    { id: 'video', rotulo: 'Vídeo de aceite', documentos: ['VIDEO ACEITE'] },
-    { id: 'foto', rotulo: 'Foto 3x4', documentos: ['FOTO 3X4'] },
-    { id: 'gov', rotulo: 'Conta gov.br prata ou ouro', documentos: [] },
+    { id: 'nivel_conta', rotulo: 'Nível da conta', documentos: [] },
+    { id: 'documento_identificacao', rotulo: 'Documento de identificação', documentos: ['RG', 'CIN', 'CNH'] },
+    { id: 'video', rotulo: 'Vídeo', documentos: ['VIDEO ACEITE'] },
+    { id: 'contrato', rotulo: 'Contrato', documentos: ['CONTRATO ASSINADO'] },
+    { id: 'foto', rotulo: 'Foto', documentos: ['FOTO 3X4'] },
+    { id: 'dados_pessoais_endereco', rotulo: 'Dados pessoais e endereço', documentos: [] },
+    { id: 'sigess', rotulo: 'SIGESS', documentos: [] },
+    { id: 'sem_vinculo', rotulo: 'Sem vínculo (CNIS, MTE e REDSIM)', documentos: [] },
+    { id: 'cadunico', rotulo: 'CadÚnico', documentos: [] },
   ],
   previdenciario: [
     { id: 'ident', rotulo: 'Documento de identificação legível', documentos: ['RG', 'CIN', 'CNH'] },
@@ -688,19 +691,19 @@ interface Semente {
 const MOTIVO_RG = 'Foto do documento cortada; reenviar frente e verso.';
 const SEMENTES: Semente[] = [
   { nome: 'MARIA JOSÉ DOS SANTOS PINHEIRO', sexo: 'feminino', regiao: 'reg-braganca', situacao: 'em_analise', dias: 0, enviado: 'pes-joao', gov: ['ouro', 'aprovado'] },
-  { nome: 'RAIMUNDO NONATO COSTA', sexo: 'masculino', regiao: 'reg-augusto', situacao: 'em_analise', dias: 1, enviado: 'pes-lucia', gov: ['prata', 'aguardando'], marcas: [{ id: 'ident', situacao: 'aprovado' }, { id: 'dados', situacao: 'aprovado' }] },
-  { nome: 'FRANCISCA DAS CHAGAS LIMA', sexo: 'feminino', regiao: 'reg-viseu', situacao: 'em_analise', dias: 1, enviado: 'pes-carla', gov: ['bronze', 'conta_bronze'], marcas: [{ id: 'gov', situacao: 'reprovado', motivo: 'Conta bronze; precisa subir o nível no aplicativo gov.br.' }] },
+  { nome: 'RAIMUNDO NONATO COSTA', sexo: 'masculino', regiao: 'reg-augusto', situacao: 'em_analise', dias: 1, enviado: 'pes-lucia', gov: ['prata', 'aguardando'], marcas: [{ id: 'documento_identificacao', situacao: 'aprovado' }, { id: 'dados_pessoais_endereco', situacao: 'aprovado' }] },
+  { nome: 'FRANCISCA DAS CHAGAS LIMA', sexo: 'feminino', regiao: 'reg-viseu', situacao: 'em_analise', dias: 1, enviado: 'pes-carla', gov: ['bronze', 'conta_bronze'], marcas: [{ id: 'nivel_conta', situacao: 'reprovado', motivo: 'Conta bronze; precisa subir o nível no aplicativo gov.br.' }] },
   { nome: 'JOSÉ RIBAMAR FERREIRA', sexo: 'masculino', regiao: 'reg-braganca', situacao: 'em_analise', dias: 2, enviado: 'pes-joao', gov: ['ouro', 'aprovado'], versao: 2, existente: 0 },
   { nome: 'BENEDITA NAZARÉ MONTEIRO', sexo: 'feminino', regiao: 'reg-salinas', situacao: 'em_analise', dias: 3, enviado: 'pes-carla', gov: ['nao_identificado', 'senha_incorreta'], versao: 3 },
   { nome: 'ANTÔNIO CARLOS DE JESUS', sexo: 'masculino', regiao: 'reg-capanema', situacao: 'em_analise', origem: 'base', dias: 0, enviado: 'pes-marcos', gov: ['prata', 'aprovado'], servico: { modulo: 'defeso', tipo_cliente: 'metade', portaria: 'Portaria SAP/MAPA nº 48/2025', primeiro_recebimento: dataIso(-20), rgp: { situacao: 'ativo', tipo: 'recadastramento', data: dataIso(400) } } },
   { nome: 'JOANA DARC RIBEIRO ALVES', sexo: 'feminino', regiao: 'reg-braganca', situacao: 'em_analise', origem: 'ficha', dias: 1, enviado: 'pes-lucia', gov: ['ouro', 'aprovado'], existente: 1, servico: { modulo: 'previdenciario', beneficio: 'salario_maternidade', categoria: 'segurada_especial', provas: ['Carteira de pescadora', 'Declaração da colônia Z-17'] } },
   { nome: 'PEDRO PAULO CARDOSO', sexo: 'masculino', regiao: 'reg-augusto', situacao: 'em_analise', origem: 'closer', dias: 0, enviado: 'pes-bruno', gov: ['prata', '2fa_ativo'], servico: { modulo: 'judicial' } },
-  { nome: 'LUZIA DO SOCORRO GOMES', sexo: 'feminino', regiao: 'reg-viseu', situacao: 'em_analise', dias: 4, enviado: 'pes-marcos', gov: ['ouro', 'aguardando'], semSenha: true, marcas: [{ id: 'ident', situacao: 'aprovado' }, { id: 'contrato', situacao: 'reprovado', motivo: 'Falta a assinatura na última página.' }] },
-  { nome: 'SEBASTIÃO DOS SANTOS BRITO', sexo: 'masculino', regiao: 'reg-braganca', situacao: 'devolvido', dias: 6, enviado: 'pes-joao', gov: ['prata', 'aprovado'], marcas: [{ id: 'ident', situacao: 'reprovado', motivo: MOTIVO_RG }, { id: 'dados', situacao: 'aprovado' }, { id: 'contrato', situacao: 'aprovado' }], devolutiva: `Documento de identificação legível: ${MOTIVO_RG}` },
-  { nome: 'TEREZA CRISTINA MORAES', sexo: 'feminino', regiao: 'reg-salinas', situacao: 'devolvido', dias: 9, enviado: 'pes-carla', gov: ['bronze', 'conta_bronze'], versao: 2, marcas: [{ id: 'gov', situacao: 'reprovado', motivo: 'Conta bronze.' }, { id: 'video', situacao: 'reprovado', motivo: 'O vídeo não tem áudio.' }], devolutiva: 'Conta gov.br prata ou ouro: Conta bronze.\nVídeo de aceite: O vídeo não tem áudio.\nPedir para gravar em lugar sem vento.' },
+  { nome: 'LUZIA DO SOCORRO GOMES', sexo: 'feminino', regiao: 'reg-viseu', situacao: 'em_analise', dias: 4, enviado: 'pes-marcos', gov: ['ouro', 'aguardando'], semSenha: true, marcas: [{ id: 'documento_identificacao', situacao: 'aprovado' }, { id: 'contrato', situacao: 'reprovado', motivo: 'Falta a assinatura na última página.' }] },
+  { nome: 'SEBASTIÃO DOS SANTOS BRITO', sexo: 'masculino', regiao: 'reg-braganca', situacao: 'devolvido', dias: 6, enviado: 'pes-joao', gov: ['prata', 'aprovado'], marcas: [{ id: 'documento_identificacao', situacao: 'reprovado', motivo: MOTIVO_RG }, { id: 'dados_pessoais_endereco', situacao: 'aprovado' }, { id: 'contrato', situacao: 'aprovado' }], devolutiva: `Documento de identificação: ${MOTIVO_RG}` },
+  { nome: 'TEREZA CRISTINA MORAES', sexo: 'feminino', regiao: 'reg-salinas', situacao: 'devolvido', dias: 9, enviado: 'pes-carla', gov: ['bronze', 'conta_bronze'], versao: 2, marcas: [{ id: 'nivel_conta', situacao: 'reprovado', motivo: 'Conta bronze.' }, { id: 'video', situacao: 'reprovado', motivo: 'O vídeo não tem áudio.' }], devolutiva: 'Nível da conta: Conta bronze.\nVídeo: O vídeo não tem áudio.\nPedir para gravar em lugar sem vento.' },
   { nome: 'DOMINGOS SÁVIO OLIVEIRA', sexo: 'masculino', regiao: 'reg-capanema', situacao: 'aprovado', dias: 15, enviado: 'pes-marcos', gov: ['ouro', 'aprovado'], marcas: LISTAS_VALIDACAO.defeso.map((i) => ({ id: i.id, situacao: 'aprovado' as const })) },
   { nome: 'MARINALVA DE JESUS SOUZA', sexo: 'feminino', regiao: 'reg-augusto', situacao: 'aprovado', dias: 22, enviado: 'pes-lucia', gov: ['prata', 'aprovado'], versao: 2, marcas: LISTAS_VALIDACAO.defeso.map((i) => ({ id: i.id, situacao: 'aprovado' as const })) },
-  { nome: 'OSVALDO PEREIRA NASCIMENTO', sexo: 'masculino', regiao: 'reg-viseu', situacao: 'encerrado', dias: 30, enviado: 'pes-carla', gov: ['nao_identificado', 'senha_incorreta'], marcas: [{ id: 'ident', situacao: 'reprovado', motivo: 'Documento de outra pessoa.' }], devolutiva: 'Cliente desistiu do serviço; não respondeu às devolutivas.' },
+  { nome: 'OSVALDO PEREIRA NASCIMENTO', sexo: 'masculino', regiao: 'reg-viseu', situacao: 'encerrado', dias: 30, enviado: 'pes-carla', gov: ['nao_identificado', 'senha_incorreta'], marcas: [{ id: 'documento_identificacao', situacao: 'reprovado', motivo: 'Documento de outra pessoa.' }], devolutiva: 'Cliente desistiu do serviço; não respondeu às devolutivas.' },
   { nome: 'EDILENE BARBOSA RODRIGUES', sexo: 'feminino', regiao: 'reg-braganca', situacao: 'em_analise', dias: 2, enviado: 'pes-gestor', gov: ['ouro', 'aprovado'], marcas: LISTAS_VALIDACAO.defeso.map((i) => ({ id: i.id, situacao: 'aprovado' as const })) },
 ];
 
@@ -725,8 +728,11 @@ const CADASTROS: CadastroDemo[] = SEMENTES.map((s, i) => {
     anteriores.push({
       versao: v,
       situacao: 'devolvido',
-      devolutiva: v === 1 ? 'Documento de identificação legível: foto tremida.' : 'Vídeo de aceite: cliente não falou o nome completo.',
+      devolutiva: v === 1 ? 'Documento de identificação: foto tremida.\nPedir foto com luz natural.' : 'SIGESS: não cadastrado.',
       analisado_em: diasAtras(s.dias + (versao - v) * 4),
+      checklist: [v === 1
+        ? { id: 'documento_identificacao', situacao: 'reprovado', motivo: 'foto tremida.' }
+        : { id: 'sigess', situacao: 'reprovado', motivo: 'não cadastrado.' }],
     });
   }
   return {
@@ -978,6 +984,7 @@ function expressDto(l: ExpressDemo) {
     reserva_ate: l.reserva_ate,
     situacao: situacaoExpress(l),
     em_cadastro_no_app: !!l.usado_em && !l.concluido_em && (!c || c.situacao === 'devolvido'),
+    usado_em: l.usado_em,
     sem_reserva: l.sem_reserva ? { codigo: l.sem_reserva, mensagem: MENSAGENS_SEM_RESERVA[l.sem_reserva] ?? 'Sem reserva.' } : null,
     tem_senha: !!l.senha,
     gov_nivel: l.gov_nivel ?? c?.gov_nivel ?? null,
@@ -985,6 +992,11 @@ function expressDto(l: ExpressDemo) {
     cliente_id: l.cliente_id,
     cadastro: resumo,
   };
+}
+
+/** o APP já mandou o cadastro completo: daí em diante ele é do Formulário (devolvido também) */
+function naFilaDoFormulario(l: Parameters<typeof expressDto>[0]) {
+  return !!expressDto(l).cadastro;
 }
 
 function expressPorId(id: string) {
@@ -1430,13 +1442,13 @@ export const rotasClientes = [
   rota('POST', '/entradas/:id/recibo', () => undefined),
 
   /* ---- respostas do Express ---- */
-  rota('GET', '/express-respostas/contagem', () => ({ reservado: EXPRESS.filter((l) => situacaoExpress(l) === 'reservado').length })),
+  rota('GET', '/express-respostas/contagem', () => ({ reservado: EXPRESS.filter((l) => situacaoExpress(l) === 'reservado' && !naFilaDoFormulario(l)).length })),
 
   rota('GET', '/express-respostas', ({ query }) => {
     const situacao = query.get('situacao') || 'reservado';
     const busca = query.get('busca')?.trim() ?? '';
     const digitos = soDigitos(busca);
-    const lista = EXPRESS.filter((l) => situacao === 'todas' || situacaoExpress(l) === situacao)
+    const lista = EXPRESS.filter((l) => situacao === 'todas' || (situacaoExpress(l) === situacao && !(situacao === 'reservado' && naFilaDoFormulario(l))))
       .filter((l) => !busca || (digitos.length >= 3 && l.cpf.startsWith(digitos)) || casaNome(busca, l.nome))
       .sort((a, b) => b.respondido_em.localeCompare(a.respondido_em));
     return { respostas: lista.map(expressDto) };
@@ -1455,18 +1467,6 @@ export const rotasClientes = [
     const l = expressPorId(params.id);
     if (!l.senha) falhar(409, 'sem_senha', 'Esta resposta não tem senha guardada.');
     return { senha_gov: l.senha };
-  }),
-
-  rota('PATCH', '/express-respostas/:id/gov', ({ params, corpo }) => {
-    const l = expressPorId(params.id);
-    exigirReserva(l);
-    const erros: Record<string, string> = {};
-    if (!['ouro', 'prata', 'bronze', 'nao_identificado'].includes(String(corpo?.nivel))) erros.nivel = 'Nível gov.br inválido.';
-    if (!['aguardando', 'aprovado', 'senha_incorreta', '2fa_ativo', 'conta_bronze'].includes(String(corpo?.situacao))) erros.situacao = 'Situação gov.br inválida.';
-    if (Object.keys(erros).length) falhar(400, 'dados_invalidos', 'Confira os campos marcados.', erros);
-    l.gov_nivel = corpo.nivel;
-    l.gov_situacao = corpo.situacao;
-    return { resposta: expressDto(l) };
   }),
 
   /* ---- configuração ---- */
