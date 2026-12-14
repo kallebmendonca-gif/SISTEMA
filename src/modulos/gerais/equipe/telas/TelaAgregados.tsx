@@ -180,6 +180,10 @@ export default function TelaAgregados() {
               : [...lista, salvo].sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR')),
           );
         }}
+        aoExcluir={(id) => {
+          definirEmEdicao(undefined);
+          definirAgregados((lista) => lista.filter((a) => a.id !== id));
+        }}
       />
     </ModeloLista>
   );

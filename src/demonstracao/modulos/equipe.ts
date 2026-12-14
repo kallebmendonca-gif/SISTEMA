@@ -552,7 +552,8 @@ const URL_EXPRESS = `${typeof window !== 'undefined' ? window.location.origin : 
 
 function dtoAgregado(a: AgregadoBase, comLink: boolean) {
   const { token, responsavel_id: _r, ...resto } = a;
-  return { ...resto, ...(CONTAGEM_AGREGADO[a.id] ?? { reservas: 0, clientes: 0 }), ...(comLink ? { link: `${URL_EXPRESS}/a/${token}` } : {}) };
+  const contagem = CONTAGEM_AGREGADO[a.id] ?? { reservas: 0, clientes: 0 };
+  return { ...resto, ...contagem, pode_excluir: !CONTAGEM_AGREGADO[a.id], ...(comLink ? { link: `${URL_EXPRESS}/a/${token}` } : {}) };
 }
 const ordenarAgregados = (l: AgregadoBase[]) => [...l].sort((x, y) => Number(y.ativo) - Number(x.ativo) || x.nome.localeCompare(y.nome, 'pt-BR'));
 
@@ -573,7 +574,6 @@ function prepararAgregado(corpo: Record<string, unknown> | null | undefined, atu
     v.telefone = digitos(corpo?.telefone) || null;
     if (v.telefone && !/^[0-9]{10,11}$/.test(v.telefone)) erros.telefone = 'Telefone inválido.';
   }
-  if (!atual || corpo?.chave_pix !== undefined) v.chave_pix = String(corpo?.chave_pix ?? '').trim() || null;
   if (corpo?.ativo !== undefined) v.ativo = corpo.ativo === true;
   if (Object.keys(erros).length) invalido(erros);
   return v;
@@ -588,7 +588,7 @@ export const rotasEquipe = [
     const v = prepararAgregado(corpo, null);
     const a: AgregadoBase = {
       id: novoId('agr'), responsavel_id: EU_ID, nome: v.nome!, cpf: v.cpf ?? null, telefone: v.telefone ?? null,
-      chave_pix: v.chave_pix ?? null, ativo: true, criado_em: new Date().toISOString(), token: novoId('tok'),
+      ativo: true, criado_em: new Date().toISOString(), token: novoId('tok'),
     };
     AGREGADOS.push(a);
     registrar(EU_ID, 'agregado', a.id, 'criar', { nome: a.nome });
@@ -599,6 +599,14 @@ export const rotasEquipe = [
     if (!a) falhar(404, 'nao_encontrado', 'Agregado não encontrado.');
     Object.assign(a, prepararAgregado(corpo, a));
     return { agregado: dtoAgregado(a, true) };
+  }),
+  rota('DELETE', '/agregados/:id', ({ params }) => {
+    const i = AGREGADOS.findIndex((x) => x.id === params.id && x.responsavel_id === EU_ID);
+    if (i < 0) falhar(404, 'nao_encontrado', 'Agregado não encontrado.');
+    if (CONTAGEM_AGREGADO[AGREGADOS[i].id]) falhar(409, 'em_uso', 'Este indicador já trouxe clientes: desative em vez de excluir.');
+    registrar(EU_ID, 'agregado', AGREGADOS[i].id, 'excluir', { nome: AGREGADOS[i].nome });
+    AGREGADOS.splice(i, 1);
+    return { ok: true };
   }),
   rota('GET', '/equipe/:id/agregados', ({ params }) => ({
     agregados: ordenarAgregados(AGREGADOS.filter((a) => a.responsavel_id === obter(params.id).id)).map((a) => dtoAgregado(a, false)),

@@ -98,16 +98,15 @@ export interface AgregadoBase {
   nome: string;
   cpf: string | null;
   telefone: string | null;
-  chave_pix: string | null;
   ativo: boolean;
   criado_em: string;
   token: string;
 }
 export const AGREGADOS: AgregadoBase[] = [
-  { id: 'agr-1', responsavel_id: 'pes-joao', nome: 'RAIMUNDO NONATO SILVA', cpf: cpfValido(), telefone: telefone(), chave_pix: null, ativo: true, criado_em: '2026-09-02T13:00:00Z', token: 'demo-agregado-raimundo' },
-  { id: 'agr-2', responsavel_id: 'pes-joao', nome: 'LUZIA FERREIRA COSTA', cpf: null, telefone: telefone(), chave_pix: null, ativo: true, criado_em: '2026-10-15T13:00:00Z', token: 'demo-agregado-luzia' },
-  { id: 'agr-3', responsavel_id: 'pes-joao', nome: 'DOMINGOS PEREIRA', cpf: null, telefone: null, chave_pix: null, ativo: false, criado_em: '2026-06-20T13:00:00Z', token: 'demo-agregado-domingos' },
-  { id: 'agr-4', responsavel_id: EU_ID, nome: 'TEREZA DOS SANTOS LIMA', cpf: cpfValido(), telefone: telefone(), chave_pix: null, ativo: true, criado_em: '2026-11-03T13:00:00Z', token: 'demo-agregado-tereza' },
+  { id: 'agr-1', responsavel_id: 'pes-joao', nome: 'RAIMUNDO NONATO SILVA', cpf: cpfValido(), telefone: telefone(), ativo: true, criado_em: '2026-09-02T13:00:00Z', token: 'demo-agregado-raimundo' },
+  { id: 'agr-2', responsavel_id: 'pes-joao', nome: 'LUZIA FERREIRA COSTA', cpf: null, telefone: telefone(), ativo: true, criado_em: '2026-10-15T13:00:00Z', token: 'demo-agregado-luzia' },
+  { id: 'agr-3', responsavel_id: 'pes-joao', nome: 'DOMINGOS PEREIRA', cpf: null, telefone: null, ativo: false, criado_em: '2026-06-20T13:00:00Z', token: 'demo-agregado-domingos' },
+  { id: 'agr-4', responsavel_id: EU_ID, nome: 'TEREZA DOS SANTOS LIMA', cpf: cpfValido(), telefone: telefone(), ativo: true, criado_em: '2026-11-03T13:00:00Z', token: 'demo-agregado-tereza' },
 ];
 export const agregado = (id: string | null | undefined) => AGREGADOS.find((a) => a.id === id) ?? null;
 

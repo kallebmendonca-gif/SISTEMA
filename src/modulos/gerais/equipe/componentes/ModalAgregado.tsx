@@ -7,7 +7,6 @@ import {
   Selecao,
   mascararCpf,
   mascararTelefone,
-  normalizarPix,
   normalizarTexto,
   useAviso,
   validarCpfCampo,
@@ -26,6 +25,7 @@ interface PropriedadesModalAgregado {
   agregado: Agregado | null;
   aoFechar: () => void;
   aoSalvar: (agregado: Agregado) => void;
+  aoExcluir: (id: string) => void;
 }
 
 export function ModalAgregado({
@@ -33,25 +33,46 @@ export function ModalAgregado({
   agregado,
   aoFechar,
   aoSalvar,
+  aoExcluir,
 }: PropriedadesModalAgregado) {
   const { notificar } = useAviso();
   const [nome, definirNome] = useState('');
   const [cpf, definirCpf] = useState('');
   const [telefone, definirTelefone] = useState('');
-  const [chavePix, definirChavePix] = useState('');
   const [situacao, definirSituacao] = useState<'ativo' | 'inativo'>('ativo');
   const [erros, definirErros] = useState<Record<string, string>>({});
   const [salvando, definirSalvando] = useState(false);
+  const [confirmarExclusao, definirConfirmarExclusao] = useState(false);
+  const [excluindo, definirExcluindo] = useState(false);
 
   useEffect(() => {
     if (!aberto) return;
     definirNome(agregado?.nome ?? '');
     definirCpf(agregado?.cpf ? mascararCpf(agregado.cpf) : '');
     definirTelefone(agregado?.telefone ? mascararTelefone(agregado.telefone) : '');
-    definirChavePix(agregado?.chave_pix ?? '');
     definirSituacao(agregado && !agregado.ativo ? 'inativo' : 'ativo');
     definirErros({});
+    definirConfirmarExclusao(false);
   }, [aberto, agregado]);
+
+  async function excluir() {
+    if (!agregado) return;
+    if (!confirmarExclusao) {
+      definirConfirmarExclusao(true);
+      return;
+    }
+    definirExcluindo(true);
+    try {
+      await servicoAgregadosApi.excluir(agregado.id);
+      notificar({ tom: 'sucesso', titulo: 'Indicador excluído' });
+      aoExcluir(agregado.id);
+    } catch (e) {
+      const msg = e instanceof ErroApi ? e.mensagem : e instanceof Error ? e.message : 'Não foi possível excluir.';
+      notificar({ tom: 'perigo', titulo: msg });
+    } finally {
+      definirExcluindo(false);
+    }
+  }
 
   function limpar(campo: string) {
     if (erros[campo]) definirErros((e) => ({ ...e, [campo]: '' }));
@@ -76,7 +97,6 @@ export function ModalAgregado({
       nome: nomeLimpo,
       cpf: cpf.trim() || null,
       telefone: telefone.trim() || null,
-      chave_pix: normalizarPix(chavePix) || null,
       ...(agregado ? { ativo: situacao === 'ativo' } : {}),
     };
     definirSalvando(true);
@@ -101,9 +121,16 @@ export function ModalAgregado({
       aoFechar={aoFechar}
       titulo={agregado ? 'Editar indicador' : 'Novo indicador'}
       rodape={
-        <Botao type="submit" form="form-agregado" variante="primaria" carregando={salvando}>
-          {agregado ? 'Salvar' : 'Cadastrar'}
-        </Botao>
+        <>
+          {agregado?.pode_excluir && (
+            <Botao variante="perigo" icone="trash" carregando={excluindo} disabled={salvando} onClick={() => void excluir()}>
+              {confirmarExclusao ? 'Confirmar exclusão' : 'Excluir'}
+            </Botao>
+          )}
+          <Botao type="submit" form="form-agregado" variante="primaria" carregando={salvando} disabled={excluindo}>
+            {agregado ? 'Salvar' : 'Cadastrar'}
+          </Botao>
+        </>
       }
     >
       <form id="form-agregado" onSubmit={(e) => void salvar(e)} noValidate className="space-y-4">
@@ -138,16 +165,6 @@ export function ModalAgregado({
               limpar('telefone');
             }}
             erro={erros.telefone}
-          />
-          <Campo
-            rotulo="Chave Pix"
-            tipo="pix"
-            valor={chavePix}
-            aoMudar={(v) => {
-              definirChavePix(v);
-              limpar('chave_pix');
-            }}
-            erro={erros.chave_pix}
           />
           {agregado && (
             <Selecao
