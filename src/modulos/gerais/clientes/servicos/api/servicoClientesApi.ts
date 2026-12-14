@@ -381,12 +381,9 @@ export function mapearRespostaExpressApi(
   dto: ExpressRespostaApiDto,
 ): RespostaExpress {
   const cadastro = mapearCadastroExpressApi(dto.cadastro);
-  const govNivel =
-    normalizarNivelGovOpcional(dto.gov_nivel) ?? cadastro?.govNivel ?? null;
-  const govSituacao =
-    normalizarSituacaoGovOpcional(dto.gov_situacao) ??
-    cadastro?.govSituacao ??
-    null;
+  // a conta gov.br vem do cadastro que o APP mandou
+  const govNivel = cadastro?.govNivel ?? null;
+  const govSituacao = cadastro?.govSituacao ?? null;
   const govConferido = Boolean(govNivel || govSituacao);
 
   let semReserva: RespostaExpress['semReserva'] = null;
@@ -448,8 +445,6 @@ function mapearReservaCpfApi(
     reservaAte: dto.reserva_ate ?? null,
     emCadastroNoApp: Boolean(dto.em_cadastro_no_app),
     temSenha: Boolean(dto.tem_senha),
-    govNivel: normalizarNivelGovOpcional(dto.gov_nivel),
-    govSituacao: normalizarSituacaoGovOpcional(dto.gov_situacao),
   };
 }
 

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Abas,
   Botao,
+  Kpi,
   CabecalhoPagina,
   EstadoVazio,
   Filtros,
@@ -180,9 +181,9 @@ export default function TelaCobranca() {
 
       {/* quantos estão atrasados já aparece na aba Atrasados */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Indicador rotulo="A receber" valor={formatarMoedaSimples(indicadores.aReceber)} />
-        <Indicador rotulo="Multa e juros" valor={formatarMoedaSimples(indicadores.encargos)} />
-        <Indicador rotulo="Parcelas a vencer" valor={String(indicadores.aVencer)} />
+        <Kpi rotulo="A receber" valor={formatarMoedaSimples(indicadores.aReceber)} />
+        <Kpi rotulo="Multa e juros" valor={formatarMoedaSimples(indicadores.encargos)} />
+        <Kpi rotulo="Parcelas a vencer" valor={String(indicadores.aVencer)} />
       </div>
 
       <Abas itens={abas} ativa={situacao} aoSelecionar={(id) => definirSituacao(id as SituacaoCobranca | '')} />
@@ -228,11 +229,3 @@ export default function TelaCobranca() {
   );
 }
 
-function Indicador({ rotulo, valor, perigo }: { rotulo: string; valor: string; perigo?: boolean }) {
-  return (
-    <div className="rounded-lg border border-borda bg-superficie px-4 py-3">
-      <p className="text-xs text-texto-suave">{rotulo}</p>
-      <p className={`mt-1 text-xl font-semibold tabular-nums ${perigo ? 'text-perigo' : 'text-texto'}`}>{valor}</p>
-    </div>
-  );
-}

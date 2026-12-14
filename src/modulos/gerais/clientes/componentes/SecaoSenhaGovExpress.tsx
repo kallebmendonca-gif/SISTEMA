@@ -20,7 +20,6 @@ const MASCARA_OCULTA = '••••••••';
 
 interface PropriedadesSecaoSenhaGovExpress {
   expressId: string;
-  govConferidoInicial: boolean;
   valorEditado: string;
   alterada: boolean;
   nivel: NivelGov;
@@ -36,7 +35,6 @@ interface PropriedadesSecaoSenhaGovExpress {
 
 export function SecaoSenhaGovExpress({
   expressId,
-  govConferidoInicial,
   valorEditado,
   alterada,
   nivel,
@@ -55,14 +53,15 @@ export function SecaoSenhaGovExpress({
   const [mostrando, definirMostrando] = useState(false);
   const [revelando, definirRevelando] = useState(false);
   const [podeMostrar, definirPodeMostrar] = useState(true);
-  const [conferido, definirConferido] = useState(govConferidoInicial);
+  // a conta gov.br é conferida aqui: o selo sai quando o nível ou a situação são escolhidos
+  const [conferido, definirConferido] = useState(false);
 
   useEffect(() => {
     definirSenhaRevelada(null);
     definirMostrando(false);
     definirPodeMostrar(true);
-    definirConferido(govConferidoInicial);
-  }, [expressId, govConferidoInicial]);
+    definirConferido(false);
+  }, [expressId]);
 
   const valorExibido = alterada
     ? valorEditado
@@ -128,9 +127,7 @@ export function SecaoSenhaGovExpress({
     <Cartao>
       <CabecalhoCartao
         titulo="Senha Gov"
-        acoes={
-          !conferido ? <Selo tom="neutro">A conferir</Selo> : undefined
-        }
+        acoes={!conferido ? <Selo tom="neutro">A conferir</Selo> : undefined}
       />
       <CorpoCartao>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

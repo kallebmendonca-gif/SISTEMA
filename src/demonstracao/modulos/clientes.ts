@@ -133,8 +133,6 @@ interface ExpressDemo {
   usado_em: string | null;
   concluido_em: string | null;
   cliente_id: string | null;
-  gov_nivel: string | null;
-  gov_situacao: string | null;
   senha: string | null;
   cadastro_id: string | null;
   /** respondido no link fixo de um agregado de quem indicou */
@@ -924,8 +922,6 @@ function express(
     usado_em: null,
     concluido_em: null,
     cliente_id: null,
-    gov_nivel: null,
-    gov_situacao: null,
     senha: senhaFicticia(),
     cadastro_id: null,
     ...resto,
@@ -939,16 +935,16 @@ const cadBronze = CADASTROS[2];
 
 const EXPRESS: ExpressDemo[] = [
   express(1, 'ROSA MARIA DA CONCEIÇÃO', { dias: 0, obs: 'Mora na Vila do Treme; trabalha com caranguejo.', indicado_por: 'pes-joao', agregado_id: 'agr-2' }),
-  express(2, 'MANOEL MESSIAS BARBOSA', { dias: 3, gov_nivel: 'ouro', gov_situacao: 'aprovado' }),
-  express(3, 'ANA CLÁUDIA PINHEIRO', { dias: 5, usado_em: diasAtras(1), gov_nivel: 'prata', gov_situacao: 'aguardando' }),
+  express(2, 'MANOEL MESSIAS BARBOSA', { dias: 3 }),
+  express(3, 'ANA CLÁUDIA PINHEIRO', { dias: 5, usado_em: diasAtras(1) }),
   express(4, cadEmAnalise.nome, { dias: 4, cpf: cadEmAnalise.cpf, usado_em: diasAtras(1), cadastro_id: cadEmAnalise.id, regiao_id: cadEmAnalise.regiao_id, indicado_por: cadEmAnalise.enviado_por }),
   express(5, cadDevolvido.nome, { dias: 12, cpf: cadDevolvido.cpf, usado_em: diasAtras(8), cadastro_id: cadDevolvido.id, regiao_id: cadDevolvido.regiao_id, indicado_por: cadDevolvido.enviado_por }),
   express(6, 'JORGE LUÍS NASCIMENTO', { dias: reservaDias - 2, obs: 'Pediu para ligar só depois das 17h.', indicado_por: 'pes-joao', agregado_id: 'agr-1' }),
-  express(7, 'VALDIR SANTOS MORAES', { dias: reservaDias + 8, gov_nivel: 'bronze', gov_situacao: 'conta_bronze' }),
+  express(7, 'VALDIR SANTOS MORAES', { dias: reservaDias + 8 }),
   express(8, FICHAS[2].nome, { dias: 6, cpf: FICHAS[2].cpf, sem_reserva: 'cliente_existente', regiao_id: FICHAS[2].regiao_id }),
   express(9, cadBronze.nome, { dias: 2, cpf: cadBronze.cpf, sem_reserva: 'cadastro_em_analise', regiao_id: cadBronze.regiao_id }),
-  express(10, cadAprovado.nome, { dias: 25, cpf: cadAprovado.cpf, usado_em: diasAtras(20), concluido_em: cadAprovado.analisado_em, cliente_id: cadAprovado.cliente_id, cadastro_id: cadAprovado.id, regiao_id: cadAprovado.regiao_id, gov_nivel: 'ouro', gov_situacao: 'aprovado' }),
-  express(11, FICHAS[5].nome, { dias: 40, cpf: FICHAS[5].cpf, concluido_em: diasAtras(35), cliente_id: FICHAS[5].id, regiao_id: FICHAS[5].regiao_id, gov_nivel: 'prata', gov_situacao: 'aprovado' }),
+  express(10, cadAprovado.nome, { dias: 25, cpf: cadAprovado.cpf, usado_em: diasAtras(20), concluido_em: cadAprovado.analisado_em, cliente_id: cadAprovado.cliente_id, cadastro_id: cadAprovado.id, regiao_id: cadAprovado.regiao_id }),
+  express(11, FICHAS[5].nome, { dias: 40, cpf: FICHAS[5].cpf, concluido_em: diasAtras(35), cliente_id: FICHAS[5].id, regiao_id: FICHAS[5].regiao_id }),
   express(12, 'PAULO ROBERTO GOMES', { dias: 1, senha: null, regiao_id: null }),
   express(13, 'SOCORRO DE FÁTIMA LIMA', { dias: 8, sem_reserva: 'indicado_por_outro' }),
 ];
@@ -993,8 +989,8 @@ function expressDto(l: ExpressDemo) {
     usado_em: l.usado_em,
     sem_reserva: l.sem_reserva ? { codigo: l.sem_reserva, mensagem: MENSAGENS_SEM_RESERVA[l.sem_reserva] ?? 'Sem reserva.' } : null,
     tem_senha: !!l.senha,
-    gov_nivel: l.gov_nivel ?? c?.gov_nivel ?? null,
-    gov_situacao: l.gov_situacao ?? c?.gov_situacao ?? null,
+    gov_nivel: c?.gov_nivel ?? null,
+    gov_situacao: c?.gov_situacao ?? null,
     cliente_id: l.cliente_id,
     cadastro: resumo,
   };
@@ -1135,8 +1131,6 @@ export const rotasClientes = [
             reserva_ate: l.reserva_ate,
             em_cadastro_no_app: !!l.usado_em,
             tem_senha: !!l.senha,
-            gov_nivel: l.gov_nivel,
-            gov_situacao: l.gov_situacao,
           }
         : null,
     };
@@ -1164,7 +1158,7 @@ export const rotasClientes = [
     }
     if (l) {
       const g = (c.senha_gov && typeof c.senha_gov === 'object' ? c.senha_gov : {}) as Dados;
-      c.senha_gov = { nivel: l.gov_nivel ?? 'nao_identificado', situacao: l.gov_situacao ?? 'aguardando', ...g, senha: typeof g.senha === 'string' && g.senha ? g.senha : l.senha };
+      c.senha_gov = { nivel: 'nao_identificado', situacao: 'aguardando', ...g, senha: typeof g.senha === 'string' && g.senha ? g.senha : l.senha };
     }
     const f = criarFicha(c, { canal: l ? 'express' : 'sistema', indicado_por: l?.indicado_por ?? EU_ID, origem: l ? (l.indicado_por === 'pes-bruno' ? 'digital_closer' : 'organico_prospectador') : 'organico_base' });
     registrar(f, 'criar', { origem: l ? 'express' : 'sistema' });

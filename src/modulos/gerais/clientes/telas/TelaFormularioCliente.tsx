@@ -265,8 +265,6 @@ export default function TelaFormularioCliente() {
           reservaAte: resposta.reservaAte ?? null,
           emCadastroNoApp: resposta.emCadastroNoApp,
           temSenha: resposta.temSenha,
-          govNivel: resposta.govNivel ?? null,
-          govSituacao: resposta.govSituacao ?? null,
         });
 
         definirForm((atual) => ({
@@ -432,9 +430,8 @@ export default function TelaFormularioCliente() {
           usaSenhaExpress: reserva.temSenha,
           senhaExpressAlterada: false,
           senhaGovTexto: reserva.temSenha ? '' : atual.senhaGovTexto,
-          senhaGovNivel: reserva.govNivel ?? atual.senhaGovNivel ?? 'nao_identificado',
-          senhaGovSituacao:
-            reserva.govSituacao ?? atual.senhaGovSituacao ?? 'aguardando',
+          senhaGovNivel: atual.senhaGovNivel ?? 'nao_identificado',
+          senhaGovSituacao: atual.senhaGovSituacao ?? 'aguardando',
         }));
       } else {
         definirCpfDuplicado(null);
@@ -616,9 +613,6 @@ export default function TelaFormularioCliente() {
   const cpfTravado = modoEdicao || Boolean(expressIdUrl);
   const usaSecaoSenhaExpress = Boolean(
     !modoEdicao && form.expressId && form.usaSenhaExpress,
-  );
-  const govConferidoExpress = Boolean(
-    reservaExpress?.govNivel || reservaExpress?.govSituacao,
   );
 
   return (
@@ -1011,7 +1005,6 @@ export default function TelaFormularioCliente() {
       {!modoEdicao && usaSecaoSenhaExpress && form.expressId && (
         <SecaoSenhaGovExpress
           expressId={form.expressId}
-          govConferidoInicial={govConferidoExpress}
           valorEditado={form.senhaGovTexto ?? ''}
           alterada={Boolean(form.senhaExpressAlterada)}
           nivel={form.senhaGovNivel ?? 'nao_identificado'}

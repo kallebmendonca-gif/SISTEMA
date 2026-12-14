@@ -187,8 +187,6 @@ export interface ReservaExpressCpf {
   reservaAte?: string | null;
   emCadastroNoApp: boolean;
   temSenha: boolean;
-  govNivel?: NivelGov | null;
-  govSituacao?: SituacaoGov | null;
 }
 
 export interface VerificacaoCpfResposta {

@@ -483,7 +483,6 @@ test('servicoClientesApi cobre endpoints de Express e reserva automatica na veri
   assert.equal(cpfComReserva.reserva?.indicadoPorNome, 'CARLOS PROSPECTADOR');
   assert.equal(cpfComReserva.reserva?.temSenha, true);
   assert.equal(cpfComReserva.reserva?.emCadastroNoApp, true);
-  assert.equal(cpfComReserva.reserva?.govNivel, 'ouro');
 
   resetarAmbienteClienteApi();
 });

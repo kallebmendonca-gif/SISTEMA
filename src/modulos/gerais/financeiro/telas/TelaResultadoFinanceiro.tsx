@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Kpi,
   CabecalhoCartao,
   Cartao,
   CorpoCartao,
@@ -205,107 +206,37 @@ export default function TelaResultadoFinanceiro() {
         />
       ) : (
         <div className="space-y-4">
-          {/* 4 números grandes */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Cartao>
-              <CorpoCartao className="space-y-1">
-                <p className="text-xs font-medium uppercase tracking-wide text-texto-suave">
-                  Receita
-                </p>
-                <p className="text-2xl font-semibold tabular-nums text-texto">
-                  {formatarReais(dados.indicadores.receita)}
-                </p>
-              </CorpoCartao>
-            </Cartao>
-
-            <Cartao>
-              <CorpoCartao className="space-y-1">
-                <p className="text-xs font-medium uppercase tracking-wide text-texto-suave">
-                  Saídas
-                </p>
-                <p className="text-2xl font-semibold tabular-nums text-texto">
-                  {formatarReais(dados.indicadores.saidas)}
-                </p>
-              </CorpoCartao>
-            </Cartao>
-
-            <Cartao>
-              <CorpoCartao className="space-y-1">
-                <p className="text-xs font-medium uppercase tracking-wide text-texto-suave">
-                  Resultado
-                </p>
-                <p
-                  className={`text-2xl font-semibold tabular-nums ${
-                    dados.indicadores.resultado >= 0
-                      ? 'text-sucesso'
-                      : 'text-perigo'
-                  }`}
-                >
-                  {formatarReais(dados.indicadores.resultado)}
-                </p>
-              </CorpoCartao>
-            </Cartao>
-
-            <Cartao>
-              <CorpoCartao className="space-y-1">
-                <p className="text-xs font-medium uppercase tracking-wide text-texto-suave">
-                  Margem líquida
-                </p>
-                <p
-                  className={`text-2xl font-semibold tabular-nums ${
-                    dados.indicadores.margemLiquidaPct >= 0
-                      ? 'text-texto'
-                      : 'text-perigo'
-                  }`}
-                >
-                  {formatarPercentual(dados.indicadores.margemLiquidaPct)}
-                </p>
-              </CorpoCartao>
-            </Cartao>
+            <Kpi rotulo="Receita" valor={formatarReais(dados.indicadores.receita)} />
+            <Kpi rotulo="Saídas" valor={formatarReais(dados.indicadores.saidas)} />
+            <Kpi
+              rotulo="Resultado"
+              valor={formatarReais(dados.indicadores.resultado)}
+              lingueta={dados.indicadores.resultado >= 0 ? 'sucesso' : 'perigo'}
+            />
+            <Kpi
+              rotulo="Margem líquida"
+              valor={formatarPercentual(dados.indicadores.margemLiquidaPct)}
+              lingueta={dados.indicadores.margemLiquidaPct >= 0 ? undefined : 'perigo'}
+            />
           </div>
 
-          {/* 3 números secundários */}
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            <Cartao>
-              <CorpoCartao className="space-y-1 py-3.5">
-                <p className="text-xs font-medium text-texto-suave">
-                  Margem de contribuição
-                </p>
-                <p className="text-base font-semibold tabular-nums text-texto">
-                  {formatarReais(dados.indicadores.margemContribuicao)} (
-                  {formatarPercentual(dados.indicadores.margemContribuicaoPct)})
-                </p>
-              </CorpoCartao>
-            </Cartao>
-
-            <Cartao>
-              <CorpoCartao className="space-y-1 py-3.5">
-                <p className="text-xs font-medium text-texto-suave">
-                  Ponto de equilíbrio
-                </p>
-                <p className="text-base font-semibold tabular-nums text-texto">
-                  {formatarReais(dados.indicadores.pontoEquilibrioReais)} ·{' '}
-                  {dados.indicadores.pontoEquilibrioClientes} clientes
-                </p>
-              </CorpoCartao>
-            </Cartao>
-
-            <Cartao>
-              <CorpoCartao className="space-y-1 py-3.5">
-                <p className="text-xs font-medium text-texto-suave">
-                  Margem de segurança
-                </p>
-                <p
-                  className={`text-base font-semibold tabular-nums ${
-                    dados.indicadores.margemSegurancaPct >= 0
-                      ? 'text-sucesso'
-                      : 'text-perigo'
-                  }`}
-                >
-                  {formatarPercentual(dados.indicadores.margemSegurancaPct)}
-                </p>
-              </CorpoCartao>
-            </Cartao>
+            <Kpi
+              rotulo="Margem de contribuição"
+              valor={formatarReais(dados.indicadores.margemContribuicao)}
+              descricao={formatarPercentual(dados.indicadores.margemContribuicaoPct)}
+            />
+            <Kpi
+              rotulo="Ponto de equilíbrio"
+              valor={formatarReais(dados.indicadores.pontoEquilibrioReais)}
+              descricao={`${dados.indicadores.pontoEquilibrioClientes} clientes`}
+            />
+            <Kpi
+              rotulo="Margem de segurança"
+              valor={formatarPercentual(dados.indicadores.margemSegurancaPct)}
+              lingueta={dados.indicadores.margemSegurancaPct >= 0 ? 'sucesso' : 'perigo'}
+            />
           </div>
 
           <GraficosResultadoFinanceiro

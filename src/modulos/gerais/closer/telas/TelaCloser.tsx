@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   Abas,
   Botao,
+  Kpi,
   CabecalhoPagina,
   Filtros,
   Icone,
@@ -195,23 +196,18 @@ export default function TelaCloser() {
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           {veValores && (
             <>
-              <Indicador rotulo="Valor qualificado" valor={formatarMoedaSimples(lista.totais.qualificadas ?? 0)} />
-              <Indicador rotulo="Valor pendente" valor={formatarMoedaSimples(lista.totais.pendentes ?? 0)} />
+              <Kpi rotulo="Valor qualificado" valor={formatarMoedaSimples(lista.totais.qualificadas ?? 0)} lingueta="sucesso" />
+              <Kpi rotulo="Valor pendente" valor={formatarMoedaSimples(lista.totais.pendentes ?? 0)} />
             </>
           )}
           {percentualMeta !== null && (
-            <button
-              type="button"
-              onClick={() => irPara('/closer/metas')}
-              className="rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primaria"
-            >
-              <Indicador
-                rotulo="Meta do mês"
-                valor={`${percentualMeta}%`}
-                detalhe={`${realizadoMes.toLocaleString('pt-BR')}/${metaMes.toLocaleString('pt-BR')}`}
-                clicavel
-              />
-            </button>
+            <Kpi
+              rotulo="Meta do mês"
+              valor={`${percentualMeta}%`}
+              descricao={`${realizadoMes.toLocaleString('pt-BR')}/${metaMes.toLocaleString('pt-BR')}`}
+              lingueta="primaria"
+              aoClicar={() => irPara('/closer/metas')}
+            />
           )}
         </div>
       )}
@@ -266,24 +262,3 @@ export default function TelaCloser() {
   );
 }
 
-function Indicador({
-  rotulo,
-  valor,
-  detalhe,
-  clicavel,
-}: {
-  rotulo: string;
-  valor: string;
-  detalhe?: string;
-  clicavel?: boolean;
-}) {
-  return (
-    <div
-      className={`h-full rounded-lg border border-borda bg-superficie px-4 py-3 ${clicavel ? 'transition-colors hover:border-primaria/60' : ''}`}
-    >
-      <p className="text-xs text-texto-suave">{rotulo}</p>
-      <p className="mt-1 text-xl font-semibold tabular-nums text-texto">{valor}</p>
-      {detalhe && <p className="text-xs tabular-nums text-texto-suave">{detalhe}</p>}
-    </div>
-  );
-}
