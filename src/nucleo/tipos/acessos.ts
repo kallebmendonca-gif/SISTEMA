@@ -82,7 +82,6 @@ export interface PayloadEditarCargoApi {
 }
 
 export interface PayloadCriarRegiaoApi {
-  codigo: string;
   nome: string;
 }
 

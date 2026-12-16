@@ -236,7 +236,8 @@ const SITUACOES_DEFESO: Array<[string, string, number]> = [
   ['deferido', 'sucesso', 3],
   ['indeferido', 'perigo', 1],
 ];
-const SETORES_CADASTRO = ['defeso', 'previdenciario'];
+const BENEFICIOS_INATIVAVEIS = ['bpc_loas', 'salario_maternidade'];
+const SETORES_CADASTRO = ['defeso', ...BENEFICIOS_INATIVAVEIS];
 function cadastroManualDemo(): string[] {
   const c = (CONFIG_ESCRITORIO.clientes as { cadastro_manual?: unknown } | undefined)?.cadastro_manual;
   return Array.isArray(c) ? SETORES_CADASTRO.filter((x) => c.includes(x)) : SETORES_CADASTRO;
@@ -1410,9 +1411,12 @@ export const rotasClientes = [
     if (!existente) validarCliente(cli, true);
     if (origem === 'base' && !cli.express_id) {
       const abertos = cadastroManualDemo();
-      if (!abertos.length) falhar(403, 'cadastro_fechado', 'O cadastro de clientes está desativado.');
-      const modulo = String(((b.servico ?? {}) as Dados).modulo ?? '');
-      if (modulo && !abertos.includes(modulo)) falhar(400, 'dados_invalidos', 'Confira os campos marcados.', { modulo: 'Cadastro fechado neste setor.' });
+      const servico = (b.servico ?? {}) as Dados;
+      if (servico.modulo === 'defeso' && !abertos.includes('defeso')) falhar(400, 'dados_invalidos', 'Confira os campos marcados.', { modulo: 'Cadastro fechado neste setor.' });
+      const beneficio = String(servico.beneficio ?? '');
+      if (servico.modulo === 'previdenciario' && BENEFICIOS_INATIVAVEIS.includes(beneficio) && !abertos.includes(beneficio)) {
+        falhar(400, 'dados_invalidos', 'Confira os campos marcados.', { beneficio: 'Cadastro fechado para este benefício.' });
+      }
     }
     const cpf = existente?.cpf ?? soDigitos(cli.cpf);
     if (CADASTROS.some((c) => c.cpf === cpf && (c.situacao === 'em_analise' || c.situacao === 'devolvido'))) {

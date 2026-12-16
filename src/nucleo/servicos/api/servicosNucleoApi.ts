@@ -664,10 +664,7 @@ export const servicoGestorApi: ServicoGestor = {
   async criarRegiao(dados) {
     const resposta = await requisitarApi<{ regiao: RegiaoApi }>('/regioes', {
       metodo: 'POST',
-      corpo: {
-        codigo: dados.codigo.trim(),
-        nome: dados.nome.trim(),
-      },
+      corpo: { nome: dados.nome.trim() },
     });
     return resposta.regiao;
   },

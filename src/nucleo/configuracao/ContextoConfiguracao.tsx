@@ -16,6 +16,7 @@ import type {
   RegiaoApi,
   SecaoMenuConfig,
 } from '../tipos';
+import { OPCOES_CADASTRO } from '../tipos';
 import { AplicadorTema } from './AplicadorTema';
 
 interface ValorContextoConfiguracao {
@@ -134,7 +135,6 @@ function montarConfiguracaoDeApi(
     | undefined;
   const SETORES = ['defeso', 'previdenciario', 'judicial', 'recursos'];
   const cadastroBruto = (bruto.clientes as Record<string, unknown> | undefined)?.cadastro_manual;
-  const SETORES_CADASTRO = ['defeso', 'previdenciario'] as const;
   const opcoes = (v: unknown) =>
     Array.isArray(v)
       ? v
@@ -242,10 +242,10 @@ function montarConfiguracaoDeApi(
       prazoPosVenda: Number(closerBruto?.prazo_pos_venda) > 0 ? Number(closerBruto?.prazo_pos_venda) : 30,
     },
     clientes: {
-      // sem a chave, ficam os dois
+      // sem a chave, fica tudo aberto
       cadastroManual: Array.isArray(cadastroBruto)
-        ? SETORES_CADASTRO.filter((x) => cadastroBruto.includes(x))
-        : [...SETORES_CADASTRO],
+        ? OPCOES_CADASTRO.filter((x) => cadastroBruto.includes(x))
+        : [...OPCOES_CADASTRO],
     },
   };
 

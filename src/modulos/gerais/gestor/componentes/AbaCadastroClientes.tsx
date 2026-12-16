@@ -11,25 +11,27 @@ import { useAcessos } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useModulos } from '../../../../nucleo/modulos/pontos-extensao';
 import { requisitarApi } from '../../../../nucleo/servicos/api/clienteApi';
-import type { SetorCadastro } from '../../../../nucleo/tipos';
+import { BENEFICIOS_INATIVAVEIS, type SetorCadastro } from '../../../../nucleo/tipos';
 
-/** o botão Cadastrar cliente: o gestor abre por setor; sem setor aberto, o botão sai */
+/** o botão Cadastrar cliente: o gestor abre ou fecha o Defeso, o BPC e o Salário-Maternidade (os outros benefícios ficam sempre abertos) */
 export function AbaCadastroClientes({ podeEditar }: { podeEditar: boolean }) {
   const { config } = useConfiguracao();
   const { modulosAtivos } = useModulos();
   const { recarregarSessao } = useAcessos();
   const { notificar } = useAviso();
 
-  const setores = useMemo(
-    () =>
-      (
-        [
-          { id: 'defeso', rotulo: config.escritorio.rotulos.defeso ?? 'Defeso' },
-          { id: 'previdenciario', rotulo: 'Previdenciário' },
-        ] as Array<{ id: SetorCadastro; rotulo: string }>
-      ).filter((s) => modulosAtivos.some((m) => m.id === s.id)),
-    [config.escritorio.rotulos.defeso, modulosAtivos],
-  );
+  const setores = useMemo(() => {
+    const ativo = (id: string) => modulosAtivos.some((m) => m.id === id);
+    const lista: Array<{ id: SetorCadastro; rotulo: string }> = [];
+    if (ativo('defeso')) lista.push({ id: 'defeso', rotulo: config.escritorio.rotulos.defeso ?? 'Defeso' });
+    if (ativo('previdenciario')) {
+      for (const id of BENEFICIOS_INATIVAVEIS) {
+        const b = config.previdenciario.beneficios.find((x) => x.id === id);
+        if (b) lista.push({ id, rotulo: b.rotulo });
+      }
+    }
+    return lista;
+  }, [config.escritorio.rotulos.defeso, config.previdenciario.beneficios, modulosAtivos]);
   const salvos = config.clientes.cadastroManual;
   const edicao = useModoEdicao(salvos);
 

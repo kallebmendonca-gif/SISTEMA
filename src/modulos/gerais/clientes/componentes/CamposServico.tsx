@@ -95,6 +95,8 @@ export interface PropriedadesCamposServico {
   setorSomenteLeitura?: boolean;
   /** só estes setores entre os ativos (o cadastro pelo botão: os que o gestor abriu) */
   setoresPermitidos?: Setor[];
+  /** benefícios que o gestor fechou para o cadastro pelo botão */
+  beneficiosFechados?: string[];
 }
 
 /** Setor do cliente e os campos do setor: Defeso (classificação, portaria, 1º recebimento, RGP) ou Previdenciário. */
@@ -107,6 +109,7 @@ export function CamposServico({
   setorFixo,
   setorSomenteLeitura: somenteLeituraPedido,
   setoresPermitidos,
+  beneficiosFechados,
 }: PropriedadesCamposServico) {
   const { config } = useConfiguracao();
   const { setores: ativos, nomes } = useSetores();
@@ -216,7 +219,7 @@ export function CamposServico({
             valor={d.beneficio}
             aoMudar={(v) => mudar({ beneficio: v }, ['beneficio'])}
             opcoes={config.previdenciario.beneficios
-              .filter((b) => b.ativo !== false || b.id === d.beneficio)
+              .filter((b) => (b.ativo !== false && !beneficiosFechados?.includes(b.id)) || b.id === d.beneficio)
               .map((b) => ({ valor: b.id, rotulo: b.rotulo }))}
             erro={erros.beneficio}
           />

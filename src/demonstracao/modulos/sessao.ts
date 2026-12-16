@@ -30,8 +30,9 @@ export const rotasSessao = [
   })),
   rota('GET', '/regioes', () => ({ regioes: REGIOES })),
   rota('POST', '/regioes', ({ corpo }) => {
-    if (!corpo?.nome?.trim()) falhar(422, 'validacao', 'Informe o nome.', { nome: 'Obrigatório' });
-    const r = { id: novoId('reg'), codigo: String(corpo.codigo ?? corpo.nome).slice(0, 3).toUpperCase(), nome: corpo.nome, ativa: true };
+    if (!corpo?.nome?.trim()) falhar(400, 'dados_invalidos', 'Confira os campos marcados.', { nome: 'Informe o nome da região.' });
+    const codigo = Math.max(0, ...REGIOES.map((x) => Number(x.codigo) || 0)) + 1;
+    const r = { id: novoId('reg'), codigo: String(codigo), nome: corpo.nome.trim(), ativa: true };
     REGIOES.push(r);
     return { regiao: r };
   }),

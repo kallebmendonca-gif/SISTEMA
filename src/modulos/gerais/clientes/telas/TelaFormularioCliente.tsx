@@ -1102,6 +1102,7 @@ export default function TelaFormularioCliente() {
           <CorpoCartao>
             <CamposServico
               setoresPermitidos={expressIdUrl ? undefined : cadastro.setores}
+              beneficiosFechados={expressIdUrl ? undefined : cadastro.beneficiosFechados}
               valor={servico}
               aoMudar={definirServico}
               erros={erros}

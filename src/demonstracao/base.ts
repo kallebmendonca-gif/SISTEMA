@@ -7,12 +7,12 @@ import { aleatorio, dataIso, diasAtras, escolher, inteiro } from './servidor';
 export const ESCRITORIO = { id: 'esc-demo', nome: 'Grupo Kalleb Mendonça Advocacia', slug: 'gkm' };
 
 export const REGIOES = [
-  { id: 'reg-braganca', codigo: 'BRG', nome: 'Bragança', ativa: true },
-  { id: 'reg-augusto', codigo: 'AUG', nome: 'Augusto Corrêa', ativa: true },
-  { id: 'reg-viseu', codigo: 'VIS', nome: 'Viseu', ativa: true },
-  { id: 'reg-capanema', codigo: 'CAP', nome: 'Capanema', ativa: true },
-  { id: 'reg-salinas', codigo: 'SAL', nome: 'Salinópolis', ativa: true },
-  { id: 'reg-curuca', codigo: 'CUR', nome: 'Curuçá', ativa: false },
+  { id: 'reg-braganca', codigo: '1', nome: 'Bragança', ativa: true },
+  { id: 'reg-augusto', codigo: '2', nome: 'Augusto Corrêa', ativa: true },
+  { id: 'reg-viseu', codigo: '3', nome: 'Viseu', ativa: true },
+  { id: 'reg-capanema', codigo: '4', nome: 'Capanema', ativa: true },
+  { id: 'reg-salinas', codigo: '5', nome: 'Salinópolis', ativa: true },
+  { id: 'reg-curuca', codigo: '6', nome: 'Curuçá', ativa: false },
 ];
 
 export const LOCALIDADES = [

@@ -102,8 +102,11 @@ export interface ConfigEscritorio {
   clientes: ConfiguracaoClientes;
 }
 
-/** setores em que o botão Cadastrar cliente vale; vazio, o botão sai */
-export type SetorCadastro = 'defeso' | 'previdenciario';
+/** o que o gestor abre ou fecha no botão Cadastrar cliente: o Defeso e os benefícios que se inativam
+ * (os outros benefícios do Previdenciário estão sempre abertos) */
+export const BENEFICIOS_INATIVAVEIS = ['bpc_loas', 'salario_maternidade'] as const;
+export const OPCOES_CADASTRO = ['defeso', ...BENEFICIOS_INATIVAVEIS] as const;
+export type SetorCadastro = (typeof OPCOES_CADASTRO)[number];
 
 export interface ConfiguracaoClientes {
   cadastroManual: SetorCadastro[];

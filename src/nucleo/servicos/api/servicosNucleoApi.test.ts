@@ -500,14 +500,11 @@ describe('servicosNucleoApi (sessão, trocar senha e equipe RH)', () => {
 
     responder = () =>
       new Response(
-        JSON.stringify({ regiao: { id: 'reg-2', codigo: 'PA-MRJ', nome: 'Marajó', ativa: true } }),
+        JSON.stringify({ regiao: { id: 'reg-2', codigo: '7', nome: 'Marajó', ativa: true } }),
         { status: 201 },
       );
-    const regiao = await servicoGestorApi.criarRegiao({
-      codigo: 'PA-MRJ',
-      nome: 'Marajó',
-    });
-    assert.equal(regiao.codigo, 'PA-MRJ');
+    const regiao = await servicoGestorApi.criarRegiao({ nome: 'Marajó' });
+    assert.equal(regiao.codigo, '7');
 
     responder = () =>
       new Response(

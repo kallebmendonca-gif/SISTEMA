@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import {
   Botao,
   Campo,
+  CampoLeitura,
   Modal,
   Selo,
   Tabela,
@@ -30,7 +31,6 @@ export function AbaRegioes({ podeEditar }: PropriedadesAbaRegioes) {
 
   const [modalAberto, definirModalAberto] = useState(false);
   const [editando, definirEditando] = useState<RegiaoApi | null>(null);
-  const [codigo, definirCodigo] = useState('');
   const [nome, definirNome] = useState('');
   const [erros, definirErros] = useState<Record<string, string>>({});
   const [erroGeral, definirErroGeral] = useState<string | null>(null);
@@ -39,7 +39,6 @@ export function AbaRegioes({ podeEditar }: PropriedadesAbaRegioes) {
 
   useEffect(() => {
     if (!modalAberto) return;
-    definirCodigo(editando?.codigo ?? '');
     definirNome(editando?.nome ?? '');
     definirErros({});
     definirErroGeral(null);
@@ -60,9 +59,6 @@ export function AbaRegioes({ podeEditar }: PropriedadesAbaRegioes) {
     definirErroGeral(null);
 
     const novosErros: Record<string, string> = {};
-    if (!editando && !codigo.trim()) {
-      novosErros.codigo = 'Informe o código.';
-    }
     if (!nome.trim()) {
       novosErros.nome = 'Informe o nome.';
     }
@@ -78,7 +74,7 @@ export function AbaRegioes({ podeEditar }: PropriedadesAbaRegioes) {
         await editarRegiao(editando.id, { nome: nome.trim() });
         notificar({ tom: 'sucesso', titulo: 'Região atualizada' });
       } else {
-        await criarRegiao({ codigo: codigo.trim(), nome: nome.trim() });
+        await criarRegiao({ nome: nome.trim() });
         notificar({ tom: 'sucesso', titulo: 'Região criada' });
       }
       definirModalAberto(false);
@@ -252,17 +248,10 @@ export function AbaRegioes({ podeEditar }: PropriedadesAbaRegioes) {
           noValidate
           className="space-y-4"
         >
-          <Campo
+          {/* o código não se escolhe: o servidor dá o próximo número */}
+          <CampoLeitura
             rotulo="Código"
-            obrigatorio={!editando}
-            disabled={Boolean(editando) || salvando}
-            valor={codigo}
-            aoMudar={(v) => {
-              definirCodigo(v);
-              if (erros.codigo) definirErros((a) => ({ ...a, codigo: '' }));
-            }}
-            erro={erros.codigo}
-            placeholder="Ex.: PA-BEL"
+            valor={editando ? String(editando.codigo) : String(Math.max(0, ...(regioes ?? []).map((x) => Number(x.codigo) || 0)) + 1)}
           />
 
           <Campo
