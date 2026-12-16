@@ -24,14 +24,14 @@ import {
   type Venda,
 } from '../servicos/servicoVendasApi';
 
-const ORDEM: SituacaoVenda[] = ['pendente', 'qualificada', 'desqualificada'];
+const ORDEM: SituacaoVenda[] = ['pasta', 'controladoria', 'setor', 'desqualificada'];
 const VAZIA: ListaVendas = {
   vendas: [],
   total: 0,
   pagina: 1,
   porPagina: 50,
   contagem: {},
-  totais: { qualificadas: null, pendentes: null },
+  totais: { setor: null, posVenda: null },
   closers: [],
 };
 const formatarCpf = (cpf: string) =>
@@ -96,7 +96,7 @@ export default function TelaCloser() {
     { id: '', rotulo: 'Todas', contador: total },
     ...ORDEM.map((s) => ({ id: s, rotulo: SITUACOES_VENDA[s].rotulo, contador: lista.contagem[s] ?? 0 })),
   ];
-  const veValores = lista.totais.qualificadas !== null;
+  const veValores = lista.totais.setor !== null;
   // a meta de quem está na tela: o closer filtrado, o próprio closer ou a equipe
   const alvoMeta = closerId || (veTodas ? '' : usuarioAtual?.pessoaId ?? '');
   const daMeta = (metas?.closers ?? []).filter((c) => !alvoMeta || c.id === alvoMeta);
@@ -196,8 +196,8 @@ export default function TelaCloser() {
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           {veValores && (
             <>
-              <Kpi rotulo="Valor qualificado" valor={formatarMoedaSimples(lista.totais.qualificadas ?? 0)} lingueta="sucesso" />
-              <Kpi rotulo="Valor pendente" valor={formatarMoedaSimples(lista.totais.pendentes ?? 0)} />
+              <Kpi rotulo="Valor no setor" valor={formatarMoedaSimples(lista.totais.setor ?? 0)} lingueta="sucesso" />
+              <Kpi rotulo="Valor no pós-venda" valor={formatarMoedaSimples(lista.totais.posVenda ?? 0)} />
             </>
           )}
           {percentualMeta !== null && (

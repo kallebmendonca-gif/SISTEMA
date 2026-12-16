@@ -6,7 +6,6 @@ import {
   type DadosServico,
 } from '../../clientes/componentes/CamposServico';
 import type { ProdutoEntrada } from '../../clientes/tipos';
-import { formatarNumeroParaCampoMoeda, parsearMoedaBrl } from '../../rh/servicos/regrasEquipe';
 
 export const ORIGENS_LEAD = [
   { valor: 'meta_ads', rotulo: 'Meta ADS' },
@@ -17,10 +16,9 @@ export const ORIGENS_LEAD = [
   { valor: 'outros', rotulo: 'Outros' },
 ];
 
-/** um produto da venda enquanto a tela preenche: o valor começa no da tabela; Defeso e Previdenciário pedem o serviço */
+/** um produto da venda enquanto a tela preenche: o valor é o do cadastro; Defeso e Previdenciário pedem o serviço */
 export interface ItemVenda {
   produto: string;
-  valor: string;
   servico: DadosServico;
 }
 
@@ -34,7 +32,7 @@ export interface DadosVenda {
   observacoes: string;
 }
 
-export const ITEM_VAZIO: ItemVenda = { produto: '', valor: '', servico: SERVICO_VAZIO };
+export const ITEM_VAZIO: ItemVenda = { produto: '', servico: SERVICO_VAZIO };
 
 export const VENDA_VAZIA: DadosVenda = {
   produtos: [ITEM_VAZIO],
@@ -49,11 +47,10 @@ export const VENDA_VAZIA: DadosVenda = {
 export const pedeServico = (setor?: string): setor is 'defeso' | 'previdenciario' =>
   setor === 'defeso' || setor === 'previdenciario';
 
-/** escolher o produto: valor da tabela e o serviço no setor dele */
+/** escolher o produto: o serviço no setor dele */
 export function itemDoProduto(p: ProdutoCloser | undefined, id: string): ItemVenda {
   return {
     produto: id,
-    valor: p ? formatarNumeroParaCampoMoeda(p.valor) : '',
     servico: pedeServico(p?.setor) ? { ...SERVICO_VAZIO, setor: p.setor } : SERVICO_VAZIO,
   };
 }
@@ -71,7 +68,6 @@ export function faltasVenda(v: DadosVenda, catalogo: ProdutoCloser[], portarias:
     if (v.produtos.findIndex((x) => x.produto === item.produto) < i) f[`${k}.produto`] = 'Produto repetido.';
     else if (p.setor === 'defeso' && v.produtos.slice(0, i).some((x) => catalogo.find((c) => c.id === x.produto)?.setor === 'defeso'))
       f[`${k}.produto`] = 'Só um produto do Defeso por venda.';
-    if (!(parsearMoedaBrl(item.valor) > 0)) f[`${k}.valor`] = 'Informe o valor.';
     if (pedeServico(p.setor))
       for (const [c, m] of Object.entries(faltasServico(item.servico, portarias))) f[`${k}.${c}`] = m;
   });
@@ -87,7 +83,6 @@ export function corpoProdutos(v: DadosVenda, catalogo: ProdutoCloser[]): Produto
     const setor = catalogo.find((x) => x.id === item.produto)?.setor;
     return {
       produto: item.produto,
-      valor: parsearMoedaBrl(item.valor),
       servico: pedeServico(setor) ? corpoServico(item.servico) : undefined,
     };
   });

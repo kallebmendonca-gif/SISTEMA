@@ -451,7 +451,6 @@ export interface ArquivoEntrada {
 /** um produto da venda do closer: valor (o da tabela ou o negociado) e, no Defeso e no Previdenciário, o serviço */
 export interface ProdutoEntrada {
   produto: string;
-  valor: number;
   servico?: NovoServicoCliente;
 }
 

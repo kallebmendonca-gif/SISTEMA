@@ -24,6 +24,7 @@ import { formatarMoedaBrl } from '../../../../design-system/utilitarios/mascaras
 import { useAcessos, usePermissao } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
+import { servicoVendasApi } from '../servicos/servicoVendasApi';
 import { servicoMetasApi } from '../servicos/servicoMetasApi';
 import type { SetorProduto } from '../../../../nucleo/tipos';
 import {
@@ -43,19 +44,22 @@ interface ConfigCloser {
   motivos: MotivoEditavel[];
   /** marcos da barra de meta, em % */
   marcos: string[];
+  /** dias desde a assinatura para a venda chegar ao setor */
+  prazo: string;
 }
-const VAZIO: ConfigCloser = { produtos: [], motivos: [], marcos: [] };
+const VAZIO: ConfigCloser = { produtos: [], motivos: [], marcos: [], prazo: '' };
 
-async function lerConfig(marcos: number[]): Promise<ConfigCloser> {
+async function lerConfig(marcos: number[], prazo: number): Promise<ConfigCloser> {
   const [produtos, motivos] = await Promise.all([servicoProdutosApi.listar(), servicoProdutosApi.listarMotivos()]);
   return {
     produtos: produtos.map((p) => ({ ...p, valor: formatarNumeroParaCampoMoeda(p.valor) })),
     motivos,
     marcos: marcos.map(String),
+    prazo: String(prazo),
   };
 }
 
-/** Configurações do Canal Closer: produtos (nome, valor, setor) e motivos de desqualificação. */
+/** Configurações do Canal Closer: produtos (nome, valor, setor), motivos de desqualificação, marcos da meta e prazo do pós-venda. */
 export default function TelaProdutosCloser() {
   const { voltar } = useNavegacao();
   const { config } = useConfiguracao();
@@ -72,7 +76,7 @@ export default function TelaProdutosCloser() {
   async function carregar() {
     definirErroCarga(null);
     try {
-      definirOriginal(await lerConfig(config.closer.marcos));
+      definirOriginal(await lerConfig(config.closer.marcos, config.closer.prazoPosVenda));
     } catch (e) {
       definirErroCarga(e instanceof Error ? e.message : 'Erro ao carregar');
     }
@@ -92,7 +96,7 @@ export default function TelaProdutosCloser() {
   }
   if (!original) return <EstadoCarregando />;
 
-  const { produtos, motivos, marcos: marcosVisiveis } = edicao.editando ? edicao.rascunho : original;
+  const { produtos, motivos, marcos: marcosVisiveis, prazo } = edicao.editando ? edicao.rascunho : original;
 
   const mudar = (i: number, m: Partial<ProdutoEditavel>) => {
     edicao.atualizar((atual) => ({
@@ -126,6 +130,8 @@ export default function TelaProdutosCloser() {
       else if (i > 0 && m <= marcos[i - 1]) faltas[`marcos.${i}`] = 'Maior que o anterior.';
     });
     if (!marcos.length) faltas.marcos = 'Informe um marco.';
+    const dias = Number(edicao.rascunho.prazo.trim());
+    if (!Number.isInteger(dias) || dias < 1 || dias > 365) faltas.prazo = 'De 1 a 365 dias.';
     if (Object.keys(faltas).length) {
       edicao.definirErros(faltas);
       return;
@@ -141,8 +147,9 @@ export default function TelaProdutosCloser() {
       );
       await servicoProdutosApi.salvarMotivos(rascunho.motivos.map((m) => ({ ...m, rotulo: m.rotulo.trim() })));
       const salvos = await servicoMetasApi.salvarMarcos(marcos);
+      const prazoSalvo = await servicoVendasApi.salvarPrazo(dias);
       await recarregarSessao();
-      const recarregados = await lerConfig(salvos);
+      const recarregados = await lerConfig(salvos, prazoSalvo);
       definirOriginal(recarregados);
       notificar({ tom: 'sucesso', titulo: 'Configuração salva' });
       return recarregados;
@@ -391,6 +398,28 @@ export default function TelaProdutosCloser() {
             <p role="alert" className="mt-2 text-sm text-perigo">
               {edicao.erros.marcos}
             </p>
+          )}
+        </CorpoCartao>
+      </Cartao>
+
+      <Cartao className={edicao.editando ? 'border-primaria ring-1 ring-primaria/20' : undefined}>
+        <CabecalhoCartao titulo="Prazo do pós-venda" />
+        <CorpoCartao>
+          {edicao.editando ? (
+            <Campo
+              rotulo="Dias desde a assinatura"
+              tipo="numero"
+              className="w-48"
+              disabled={edicao.salvando}
+              valor={prazo}
+              aoMudar={(v) => {
+                edicao.atualizar((atual) => ({ ...atual, prazo: v }));
+                edicao.limparErro('prazo');
+              }}
+              erro={edicao.erros.prazo}
+            />
+          ) : (
+            <p className="text-sm text-texto">{prazo} dias</p>
           )}
         </CorpoCartao>
       </Cartao>

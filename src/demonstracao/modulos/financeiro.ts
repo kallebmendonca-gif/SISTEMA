@@ -609,6 +609,7 @@ Object.assign(CONFIG_ESCRITORIO, {
     produtos: PRODUTOS_INICIAIS.map((p) => ({ ...p })),
     motivos_desqualificacao: MOTIVOS_INICIAIS.map((m) => ({ ...m })),
     marcos: [70, 80, 90, 100],
+    prazo_pos_venda: 30,
   },
 });
 
@@ -652,8 +653,11 @@ interface VendaDemo {
   cliente_nome: string;
   cliente_cpf: string;
   regiao_id: string | null;
-  situacao: 'pendente' | 'qualificada' | 'desqualificada';
+  situacao: 'pasta' | 'controladoria' | 'setor' | 'desqualificada';
   motivo: string | null;
+  pendencia: string | null;
+  pasta_fechada_em: string | null;
+  pasta_fechada_por: string | null;
   motivo_desqualificacao: string | null;
   /** a pasta: documentos recebidos e a Senha Gov */
   documentos: number;
@@ -709,7 +713,7 @@ const vendas: VendaDemo[] = (() => {
       .filter((p, k, a) => a.findIndex((x) => x.id === p.id) === k);
     const recente = dias <= 3;
     const r = sorte(`venda-${i}`);
-    const situacao: VendaDemo['situacao'] = recente || r < 0.25 ? 'pendente' : r < 0.8 ? 'qualificada' : 'desqualificada';
+    const situacao: VendaDemo['situacao'] = recente || r < 0.2 ? 'pasta' : r < 0.32 ? 'controladoria' : r < 0.8 ? 'setor' : 'desqualificada';
     const closerId = i % 6 === 5 ? EU_ID : 'pes-bruno';
     const produtos: ProdutoVendaDemo[] = prods.map((prod, k) => {
       const sitServ = SITUACAO_SERVICO[prod.setor];
@@ -718,9 +722,9 @@ const vendas: VendaDemo[] = (() => {
         produto_nome: prod.nome,
         valor: prod.valor,
         setor: prod.setor,
-        servico_id: situacao === 'qualificada' ? `srv-closer-${i + 1}-${k + 1}` : null,
-        servico_setor: situacao === 'qualificada' ? SETOR_SERVICO[prod.setor] : null,
-        servico_situacao: situacao === 'qualificada' ? sitServ[Math.min(Math.floor(dias / 15), sitServ.length - 1)] : null,
+        servico_id: situacao === 'setor' ? `srv-closer-${i + 1}-${k + 1}` : null,
+        servico_setor: situacao === 'setor' ? SETOR_SERVICO[prod.setor] : null,
+        servico_situacao: situacao === 'setor' ? sitServ[Math.min(Math.floor(dias / 15), sitServ.length - 1)] : null,
       };
     });
     lista.push({
@@ -739,12 +743,15 @@ const vendas: VendaDemo[] = (() => {
       regiao_id: c.regiao_id,
       situacao,
       motivo: situacao === 'desqualificada' ? MOTIVOS_INICIAIS[i % MOTIVOS_INICIAIS.length].rotulo : null,
-      documentos: situacao === 'pendente' && i % 3 === 1 ? 0 : 3 + (i % 4),
+      pendencia: situacao === 'pasta' && i % 3 === 2 ? 'Falta o comprovante de residência atualizado.' : null,
+      pasta_fechada_em: situacao === 'controladoria' || situacao === 'setor' ? diasAntesIso(Math.max(dias - 1, 0)) : null,
+      pasta_fechada_por: situacao === 'controladoria' || situacao === 'setor' ? 'Carlos Fechador' : null,
+      documentos: situacao === 'pasta' && i % 3 === 1 ? 0 : 3 + (i % 4),
       senha_gov: true,
-      gov_situacao: situacao === 'pendente' && i % 4 === 3 ? 'senha_incorreta' : 'aprovado',
+      gov_situacao: situacao === 'pasta' && i % 4 === 3 ? 'senha_incorreta' : 'aprovado',
       motivo_desqualificacao: situacao === 'desqualificada' ? MOTIVOS_INICIAIS[i % MOTIVOS_INICIAIS.length].id : null,
-      validado_em: situacao === 'pendente' ? null : diasAntesIso(Math.max(dias - 1, 0)),
-      validado_por: situacao === 'pendente' ? null : 'Ana Paula Validadora',
+      validado_em: situacao === 'setor' || situacao === 'desqualificada' ? diasAntesIso(Math.max(dias - 1, 0)) : null,
+      validado_por: situacao === 'setor' ? 'Ana Paula Controladoria' : situacao === 'desqualificada' ? 'Carlos Fechador' : null,
     });
   });
   return lista.sort((a, b) => b.assinado_em.localeCompare(a.assinado_em));
@@ -798,6 +805,20 @@ function linhaVenda(v: VendaDemo) {
   return { ...v, closer_nome: nomePessoa(v.closer_id) };
 }
 
+function vendaDemo(id: string) {
+  const v = vendas.find((x) => x.id === id);
+  if (!v) falhar(404, 'nao_encontrado', 'Venda não encontrada.');
+  return v;
+}
+function vendaNaEtapa(id: string, etapa: 'pasta' | 'controladoria') {
+  const v = vendaDemo(id);
+  if (v.situacao !== etapa) falhar(409, 'fora_da_etapa', etapa === 'pasta' ? 'A pasta desta venda não está aberta.' : 'Esta venda não está na Controladoria.');
+  return v;
+}
+function prazoDemo() {
+  return Number((CONFIG_ESCRITORIO.closer as { prazo_pos_venda?: number }).prazo_pos_venda) || 30;
+}
+
 function pastaDemo(v: VendaDemo) {
   const completa = v.documentos > 0 && v.senha_gov && !['senha_incorreta', '2fa_ativo', 'conta_bronze'].includes(v.gov_situacao);
   return { documentos: v.documentos, senha_gov: v.senha_gov, gov_situacao: v.gov_situacao, completa };
@@ -813,10 +834,12 @@ function historicoVenda(v: VendaDemo) {
     autor: nomePessoa(v.closer_id),
     dados: { produtos: v.produtos.map((p) => ({ produto: p.produto_nome, valor: p.valor })), origem_lead: v.origem_lead },
   });
-  if (v.situacao !== 'pendente')
+  if (v.pasta_fechada_em)
+    h.push({ id: `${v.id}-h2`, acao: 'fechar_pasta', em: v.pasta_fechada_em, autor: v.pasta_fechada_por, dados: null });
+  if (v.situacao === 'setor' || v.situacao === 'desqualificada')
     h.push({
       id: `${v.id}-h3`,
-      acao: v.situacao === 'qualificada' ? 'qualificar' : 'desqualificar',
+      acao: v.situacao === 'setor' ? 'validar_pasta' : 'desqualificar',
       em: v.validado_em ?? registrada,
       autor: v.validado_por,
       dados: v.motivo ? { motivo: v.motivo } : null,
@@ -998,39 +1021,79 @@ export const rotasCloser = [
       pagina,
       por_pagina: porPagina,
       contagem,
-      totais: { qualificadas: soma('qualificada'), pendentes: soma('pendente') },
+      totais: { setor: soma('setor'), pos_venda: Math.round((soma('pasta') + soma('controladoria')) * 100) / 100 },
       closers,
     };
   }),
 
   rota('GET', '/closer/vendas/:id', ({ params }) => {
-    const v = vendas.find((x) => x.id === params.id);
-    if (!v) falhar(404, 'nao_encontrado', 'Venda não encontrada.');
+    const v = vendaDemo(params.id);
     const pasta = pastaDemo(v);
+    const aberta = v.situacao === 'pasta';
+    const naControladoria = v.situacao === 'controladoria';
     return {
       venda: linhaVenda(v),
       historico: historicoVenda(v),
       pasta,
-      pode_qualificar: v.situacao === 'pendente' && pasta.completa,
-      pode_desqualificar: v.situacao === 'pendente',
+      pode_fechar: aberta && pasta.completa,
+      pode_anotar: aberta,
+      pode_desqualificar: aberta,
+      pode_validar: naControladoria,
+      pode_reprovar: naControladoria,
     };
   }),
 
-  // o Sucesso do Cliente qualifica (abre o serviço no setor do produto) ou desqualifica com motivo
-  rota('POST', '/closer/vendas/:id/qualificar', ({ params }) => {
-    const v = vendas.find((x) => x.id === params.id);
-    if (!v) falhar(404, 'nao_encontrado', 'Venda não encontrada.');
-    if (v.situacao !== 'pendente') falhar(409, 'fora_de_analise', 'Esta venda já foi analisada.');
+  // o quadro do pós-venda: pastas abertas, na Controladoria e as validadas no mês
+  rota('GET', '/closer/pos-venda', () => {
+    const mes = new Date().toISOString().slice(0, 7);
+    return {
+      vendas: vendas
+        .filter((v) => v.situacao === 'pasta' || v.situacao === 'controladoria' || (v.situacao === 'setor' && (v.validado_em ?? '').slice(0, 7) === mes))
+        .sort((a, b) => a.assinado_em.localeCompare(b.assinado_em))
+        .map(linhaVenda),
+      prazo_dias: prazoDemo(),
+      pode_fechar: true,
+      pode_validar: true,
+    };
+  }),
+  rota('PUT', '/closer/pos-venda/prazo', ({ corpo }) => {
+    const dias = Number(corpo?.prazo_dias);
+    if (!Number.isInteger(dias) || dias < 1 || dias > 365) falhar(400, 'dados_invalidos', 'Confira os campos marcados.', { prazo_dias: 'De 1 a 365 dias.' });
+    Object.assign(CONFIG_ESCRITORIO, { closer: { ...((CONFIG_ESCRITORIO.closer as object) ?? {}), prazo_pos_venda: dias } });
+    return { prazo_dias: dias };
+  }),
+
+  // o Fechador de pasta fecha a pasta (vai para a Controladoria) ou anota a pendência
+  rota('POST', '/closer/vendas/:id/fechar-pasta', ({ params }) => {
+    const v = vendaNaEtapa(params.id, 'pasta');
     if (!pastaDemo(v).completa) falhar(409, 'pasta_incompleta', 'A pasta ainda não tem os documentos e a Senha Gov.');
-    Object.assign(v, { situacao: 'qualificada', validado_em: new Date().toISOString(), validado_por: nomePessoa(EU_ID) });
+    Object.assign(v, { situacao: 'controladoria', pendencia: null, pasta_fechada_em: new Date().toISOString(), pasta_fechada_por: nomePessoa(EU_ID) });
+    return { situacao: 'controladoria' };
+  }),
+  rota('PUT', '/closer/vendas/:id/pendencia', ({ params, corpo }) => {
+    const v = vendaNaEtapa(params.id, 'pasta');
+    const texto = String(corpo?.pendencia ?? '').trim().replace(/\s+/g, ' ');
+    if (texto.length > 500) falhar(400, 'dados_invalidos', 'Confira os campos marcados.', { pendencia: 'Até 500 caracteres.' });
+    v.pendencia = texto || null;
+    return { pendencia: v.pendencia };
+  }),
+  // a Controladoria valida (abre o serviço no setor de cada produto) ou reprova com o que falta
+  rota('POST', '/closer/vendas/:id/validar', ({ params }) => {
+    const v = vendaNaEtapa(params.id, 'controladoria');
+    Object.assign(v, { situacao: 'setor', validado_em: new Date().toISOString(), validado_por: nomePessoa(EU_ID) });
     v.produtos.forEach((p, k) =>
       Object.assign(p, { servico_id: `srv-closer-${v.id}-${k + 1}`, servico_setor: SETOR_SERVICO[p.setor], servico_situacao: SITUACAO_SERVICO[p.setor][0] }));
     return { cliente_id: v.cliente_id, atualizado: false };
   }),
+  rota('POST', '/closer/vendas/:id/reprovar', ({ params, corpo }) => {
+    const v = vendaNaEtapa(params.id, 'controladoria');
+    const motivo = String(corpo?.motivo ?? '').trim().replace(/\s+/g, ' ');
+    if (motivo.length < 3 || motivo.length > 500) falhar(400, 'dados_invalidos', 'Confira os campos marcados.', { motivo: 'Informe o que falta.' });
+    Object.assign(v, { situacao: 'pasta', pendencia: motivo, pasta_fechada_em: null, pasta_fechada_por: null });
+    return { situacao: 'pasta' };
+  }),
   rota('POST', '/closer/vendas/:id/desqualificar', ({ params, corpo }) => {
-    const v = vendas.find((x) => x.id === params.id);
-    if (!v) falhar(404, 'nao_encontrado', 'Venda não encontrada.');
-    if (v.situacao !== 'pendente') falhar(409, 'fora_de_analise', 'Esta venda já foi analisada.');
+    const v = vendaNaEtapa(params.id, 'pasta');
     const id = String(corpo?.motivo ?? '');
     const item = id === MOTIVO_DIVERSO.id ? MOTIVO_DIVERSO : motivosAtuais().find((m) => m.id === id && m.ativo);
     const detalhe = String(corpo?.detalhe ?? '').trim().replace(/\s+/g, ' ').slice(0, 500);

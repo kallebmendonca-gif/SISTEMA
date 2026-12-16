@@ -51,6 +51,8 @@ export type { PontoGrafico, SerieGrafico, TipoGrafico } from './Grafico';
 export { Icone } from './Icone';
 export { Kpi } from './Kpi';
 export type { PropriedadesKpi } from './Kpi';
+export { Quadro, CartaoQuadro } from './Quadro';
+export type { ColunaQuadro } from './Quadro';
 export { LinhaDoTempo } from './LinhaDoTempo';
 export {
   CartaoListaEditavel,

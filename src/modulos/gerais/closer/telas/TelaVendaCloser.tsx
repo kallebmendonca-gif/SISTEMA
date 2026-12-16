@@ -4,6 +4,7 @@ import {
   CabecalhoCartao,
   CabecalhoPagina,
   Cartao,
+  CartaoEditavel,
   CorpoCartao,
   EstadoCarregando,
   EstadoErro,
@@ -15,6 +16,7 @@ import {
   Selecao,
   Selo,
   useAviso,
+  useModoEdicao,
 } from "../../../../design-system";
 import { useConfiguracao } from "../../../../nucleo/configuracao";
 import { useUsuarioAtual } from "../../../../nucleo/acessos";
@@ -46,11 +48,14 @@ const diaHora = (iso: string) =>
 
 const ROTULO_ACAO: Record<string, string> = {
   registrar_venda: "Venda registrada",
-  qualificar: "Qualificada",
+  anotar_pendencia: "Pendência anotada",
+  fechar_pasta: "Pasta fechada",
+  reprovar_pasta: "Reprovada na Controladoria",
+  validar_pasta: "Validada pela Controladoria",
   desqualificar: "Desqualificada",
 };
 
-/** Uma venda: o que o closer lançou e o caminho dela depois da qualificação. */
+/** Uma venda: o que o closer lançou e o pós-venda: Fechador de pasta → Controladoria → setor. */
 export default function TelaVendaCloser() {
   const { id } = useParametrosRota<{ id: string }>();
   const { irPara, voltar } = useNavegacao();
@@ -59,6 +64,10 @@ export default function TelaVendaCloser() {
   const { notificar } = useAviso();
   const [enviando, definirEnviando] = useState(false);
   const [desqualificando, definirDesqualificando] = useState(false);
+  const [reprovando, definirReprovando] = useState(false);
+  const [falta, definirFalta] = useState("");
+  const [erroFalta, definirErroFalta] = useState("");
+  const pendencia = useModoEdicao(venda?.pendencia ?? "");
   const { config } = useConfiguracao();
   const usuario = useUsuarioAtual();
   const [motivo, definirMotivo] = useState("");
@@ -70,21 +79,42 @@ export default function TelaVendaCloser() {
   ];
   const diverso = motivo === MOTIVO_DIVERSO.id;
 
-  async function qualificar() {
-    if (!venda) return;
+  /** uma ação do pós-venda: chama a API, avisa e recarrega */
+  async function agir(acao: () => Promise<void>, sucesso: string, falha: string) {
     definirEnviando(true);
     try {
-      await servicoVendasApi.qualificar(venda.id);
-      notificar({ tom: "sucesso", titulo: "Venda qualificada" });
+      await acao();
+      notificar({ tom: "sucesso", titulo: sucesso });
       await carregar();
+      return true;
     } catch (e) {
-      notificar({
-        tom: "perigo",
-        titulo: e instanceof Error ? e.message : "Não foi possível qualificar",
-      });
+      notificar({ tom: "perigo", titulo: e instanceof Error ? e.message : falha });
+      return false;
     } finally {
       definirEnviando(false);
     }
+  }
+
+  async function reprovar() {
+    if (!venda) return;
+    if (falta.trim().length < 3) {
+      definirErroFalta("Informe o que falta.");
+      return;
+    }
+    const feito = await agir(() => servicoVendasApi.reprovar(venda.id, falta.trim()), "Pasta reprovada", "Não foi possível reprovar");
+    if (feito) {
+      definirReprovando(false);
+      definirFalta("");
+    }
+  }
+
+  async function salvarPendencia() {
+    if (!venda) return;
+    await pendencia.executarSalvamento(async (texto) => {
+      await servicoVendasApi.anotar(venda.id, texto.trim());
+      await carregar();
+      return texto.trim();
+    });
   }
 
   async function desqualificar() {
@@ -168,13 +198,32 @@ export default function TelaVendaCloser() {
                 Desqualificar
               </Botao>
             )}
-            {venda.podeQualificar && (
+            {venda.podeReprovar && (
+              <Botao
+                variante="secundaria"
+                icone="x"
+                disabled={enviando}
+                onClick={() => definirReprovando(true)}
+              >
+                Reprovar
+              </Botao>
+            )}
+            {venda.podeFechar && (
               <Botao
                 icone="check"
                 carregando={enviando}
-                onClick={() => void qualificar()}
+                onClick={() => void agir(() => servicoVendasApi.fecharPasta(venda.id), "Pasta fechada", "Não foi possível fechar a pasta")}
               >
-                Qualificar
+                Fechar pasta
+              </Botao>
+            )}
+            {venda.podeValidar && (
+              <Botao
+                icone="check"
+                carregando={enviando}
+                onClick={() => void agir(() => servicoVendasApi.validar(venda.id), "Venda validada", "Não foi possível validar")}
+              >
+                Validar
               </Botao>
             )}
           </div>
@@ -245,56 +294,85 @@ export default function TelaVendaCloser() {
           </Cartao>
 
           {venda.entradaId && (
-            <Cartao>
-              <CabecalhoCartao titulo="Pasta" />
-              <CorpoCartao>
-                <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-                  <Dado
-                    rotulo="Documentos"
-                    valor={
-                      venda.pasta.documentos
-                        ? `${venda.pasta.documentos} ${venda.pasta.documentos === 1 ? "arquivo" : "arquivos"}`
-                        : "Não enviados"
-                    }
-                  />
-                  <div>
-                    <dt className="text-xs text-texto-suave">Senha Gov</dt>
-                    <dd className="mt-0.5 text-texto">
-                      <SenhaGovCadastro
-                        cadastro={{
-                          id: venda.entradaId,
-                          escritorioId: usuario?.escritorioId ?? "",
-                          temSenhaGov: venda.pasta.senhaGov,
-                        }}
+            <CartaoEditavel
+              titulo="Pasta"
+              podeEditar={venda.podeAnotar}
+              rotuloEditar="Pendência"
+              editando={pendencia.editando}
+              outroEmEdicao={pendencia.outroEmEdicao}
+              mudou={pendencia.mudou}
+              salvando={pendencia.salvando}
+              erroGeral={pendencia.erroGeral}
+              aoEditar={pendencia.editar}
+              aoCancelar={pendencia.cancelar}
+              aoSalvar={salvarPendencia}
+              leitura={
+                <div className="space-y-4">
+                    <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+                      <Dado
+                        rotulo="Documentos"
+                        valor={
+                          venda.pasta.documentos
+                            ? `${venda.pasta.documentos} ${venda.pasta.documentos === 1 ? "arquivo" : "arquivos"}`
+                            : "Não enviados"
+                        }
                       />
-                    </dd>
-                  </div>
-                  {venda.pasta.senhaGov && (
-                    <div>
-                      <dt className="text-xs text-texto-suave">Situação da Senha Gov</dt>
-                      <dd className="mt-0.5">
-                        <Selo tom={govSituacao.tom}>{govSituacao.rotulo}</Selo>
-                      </dd>
-                    </div>
+                      <div>
+                        <dt className="text-xs text-texto-suave">Senha Gov</dt>
+                        <dd className="mt-0.5 text-texto">
+                          <SenhaGovCadastro
+                            cadastro={{
+                              id: venda.entradaId,
+                              escritorioId: usuario?.escritorioId ?? "",
+                              temSenhaGov: venda.pasta.senhaGov,
+                            }}
+                          />
+                        </dd>
+                      </div>
+                      {venda.pasta.senhaGov && (
+                        <div>
+                          <dt className="text-xs text-texto-suave">Situação da Senha Gov</dt>
+                          <dd className="mt-0.5">
+                            <Selo tom={govSituacao.tom}>{govSituacao.rotulo}</Selo>
+                          </dd>
+                        </div>
+                      )}
+                    </dl>
+                  {venda.pendencia && (
+                    <p className="whitespace-pre-line border-t border-borda pt-3 text-sm text-alerta">{venda.pendencia}</p>
                   )}
-                </dl>
-              </CorpoCartao>
-            </Cartao>
+                </div>
+              }
+              edicao={
+                <AreaTexto
+                  rotulo="Pendência"
+                  caixa="livre"
+                  linhas={3}
+                  maxCaracteres={500}
+                  disabled={pendencia.salvando}
+                  valor={pendencia.rascunho}
+                  aoMudar={(t) => pendencia.atualizar(() => t)}
+                />
+              }
+            />
           )}
 
-          {venda.situacao !== "pendente" && (
+          {(venda.pastaFechadaEm || venda.situacao === "setor" || venda.situacao === "desqualificada") && (
             <Cartao>
               <CabecalhoCartao titulo="Andamento" />
               <CorpoCartao>
                 <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-                  {venda.validadoEm && (
+                  {venda.pastaFechadaEm && (
                     <Dado
-                      rotulo="Em"
-                      valor={formatarDataHoraBr(venda.validadoEm)}
+                      rotulo="Pasta fechada"
+                      valor={`${formatarDataHoraBr(venda.pastaFechadaEm)}${venda.pastaFechadaPor ? ` · ${venda.pastaFechadaPor}` : ""}`}
                     />
                   )}
-                  {venda.validadoPor && (
-                    <Dado rotulo="Por" valor={venda.validadoPor} />
+                  {venda.validadoEm && venda.situacao !== "pasta" && venda.situacao !== "controladoria" && (
+                    <Dado
+                      rotulo={venda.situacao === "setor" ? "Validada" : "Desqualificada"}
+                      valor={`${formatarDataHoraBr(venda.validadoEm)}${venda.validadoPor ? ` · ${venda.validadoPor}` : ""}`}
+                    />
                   )}
                 </dl>
                 {venda.situacao === "desqualificada" && venda.motivo && (
@@ -325,6 +403,30 @@ export default function TelaVendaCloser() {
           </CorpoCartao>
         </Cartao>
       </div>
+      <Modal
+        aberto={reprovando}
+        aoFechar={() => !enviando && definirReprovando(false)}
+        titulo="Reprovar pasta"
+        tamanho="sm"
+        rodape={
+          <Botao variante="perigo" carregando={enviando} onClick={() => void reprovar()}>
+            Reprovar
+          </Botao>
+        }
+      >
+        <AreaTexto
+          rotulo="O que falta"
+          obrigatorio
+          caixa="livre"
+          maxCaracteres={500}
+          valor={falta}
+          aoMudar={(v) => {
+            definirFalta(v);
+            definirErroFalta("");
+          }}
+          erro={erroFalta || undefined}
+        />
+      </Modal>
       <Modal
         aberto={desqualificando}
         aoFechar={() => !enviando && definirDesqualificando(false)}

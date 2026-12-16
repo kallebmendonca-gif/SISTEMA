@@ -5,6 +5,7 @@ const TelaCloser = lazy(() => import('./telas/TelaCloser'));
 const TelaProdutosCloser = lazy(() => import('./telas/TelaProdutosCloser'));
 const TelaVendaCloser = lazy(() => import('./telas/TelaVendaCloser'));
 const TelaMetasCloser = lazy(() => import('./telas/TelaMetasCloser'));
+const TelaPosVendaCloser = lazy(() => import('./telas/TelaPosVendaCloser'));
 
 export const manifestoCloser: ManifestoModulo = {
   id: 'closer',
@@ -16,9 +17,10 @@ export const manifestoCloser: ManifestoModulo = {
   permissoes: [
     { chave: 'closer:venda:ver', rotulo: 'Ver as vendas do Canal Closer' },
     { chave: 'closer:meta:editar', rotulo: 'Definir metas por closer' },
-    { chave: 'closer:produto:editar', rotulo: 'Configurar produtos, motivos de desqualificação e marcos da meta' },
+    { chave: 'closer:produto:editar', rotulo: 'Configurar produtos, motivos de desqualificação, marcos da meta e prazo do pós-venda' },
     { chave: 'closer:venda:registrar', rotulo: 'Registrar venda no cadastro do cliente' },
-    { chave: 'closer:venda:qualificar', rotulo: 'Qualificar ou desqualificar vendas' },
+    { chave: 'closer:pasta:fechar', rotulo: 'Fechar a pasta, anotar pendências e desqualificar vendas' },
+    { chave: 'closer:pasta:validar', rotulo: 'Validar ou reprovar pastas (Controladoria)' },
   ],
   rotas: [
     {
@@ -30,6 +32,11 @@ export const manifestoCloser: ManifestoModulo = {
       caminho: '/closer/metas',
       permissao: 'closer:venda:ver',
       componente: TelaMetasCloser,
+    },
+    {
+      caminho: '/closer/pos-venda',
+      permissao: 'closer:venda:ver',
+      componente: TelaPosVendaCloser,
     },
     {
       caminho: '/closer/vendas/:id',
@@ -52,6 +59,7 @@ export const manifestoCloser: ManifestoModulo = {
       permissao: 'closer:venda:ver',
       subitens: [
         { id: 'vendas', rotulo: 'Vendas', caminho: '/closer', permissao: 'closer:venda:ver' },
+        { id: 'pos-venda', rotulo: 'Pós-venda', caminho: '/closer/pos-venda', permissao: 'closer:venda:ver' },
         { id: 'metas', rotulo: 'Metas', caminho: '/closer/metas', permissao: 'closer:venda:ver' },
       ],
     },

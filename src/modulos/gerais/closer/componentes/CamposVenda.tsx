@@ -1,8 +1,7 @@
-import { AreaTexto, Botao, Caixa, Campo, Selecao } from '../../../../design-system';
+import { AreaTexto, Botao, Caixa, Campo, CampoLeitura, Selecao } from '../../../../design-system';
 import { formatarMoedaSimples } from '../../clientes/servicos/codigosClientes';
 import { CamposServico } from '../../clientes/componentes/CamposServico';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
-import { parsearMoedaBrl } from '../../rh/servicos/regrasEquipe';
 import {
   ITEM_VAZIO,
   ORIGENS_LEAD,
@@ -22,7 +21,7 @@ export interface PropriedadesCamposVenda {
 
 const hojeIso = () => new Date().toISOString().slice(0, 10);
 
-/** O que o closer informa da venda, no cadastro do cliente: os produtos (cada um com valor e serviço) e o contrato. */
+/** O que o closer informa da venda, no cadastro do cliente: os produtos (com o serviço de cada um) e o contrato. O valor é o do cadastro. */
 export function CamposVenda({ valor: v, aoMudar, erros, aoLimparErros, desabilitado }: PropriedadesCamposVenda) {
   const { config } = useConfiguracao();
   const catalogo = config.closer.produtos;
@@ -43,7 +42,7 @@ export function CamposVenda({ valor: v, aoMudar, erros, aoLimparErros, desabilit
     const n = t.replace(/\D/g, '').slice(0, 4);
     return n.length > 2 ? `${n.slice(0, 2)}:${n.slice(2)}` : n;
   };
-  const total = v.produtos.reduce((s, item) => s + (parsearMoedaBrl(item.valor) || 0), 0);
+  const total = v.produtos.reduce((s, item) => s + (catalogo.find((p) => p.id === item.produto)?.valor ?? 0), 0);
 
   return (
     <div className="space-y-5">
@@ -54,7 +53,7 @@ export function CamposVenda({ valor: v, aoMudar, erros, aoLimparErros, desabilit
           const prefixo = `${k}.`;
           const errosServico = Object.fromEntries(
             Object.entries(erros)
-              .filter(([c]) => c.startsWith(prefixo) && c !== `${k}.produto` && c !== `${k}.valor`)
+              .filter(([c]) => c.startsWith(prefixo) && c !== `${k}.produto`)
               .map(([c, m]) => [c.slice(prefixo.length), m]),
           );
           return (
@@ -75,18 +74,7 @@ export function CamposVenda({ valor: v, aoMudar, erros, aoLimparErros, desabilit
                     .map((p) => ({ valor: p.id, rotulo: p.nome }))}
                   erro={erros[`${k}.produto`]}
                 />
-                <Campo
-                  rotulo="Valor"
-                  obrigatorio
-                  tipo="moeda"
-                  disabled={desabilitado || !produto}
-                  valor={item.valor}
-                  aoMudar={(valor) => {
-                    mudarItem(i, { ...item, valor });
-                    aoLimparErros([`${k}.valor`]);
-                  }}
-                  erro={erros[`${k}.valor`]}
-                />
+                <CampoLeitura rotulo="Valor" valor={produto ? formatarMoedaSimples(produto.valor) : '—'} />
                 <div className="flex h-full items-end pb-1">
                   {v.produtos.length > 1 && (
                     <Botao

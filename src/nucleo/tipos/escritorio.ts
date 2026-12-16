@@ -132,4 +132,6 @@ export interface ConfiguracaoCloser {
   motivosDesqualificacao: MotivoDesqualificacao[];
   /** marcos da barra de meta, em % (padrão 70, 80, 90 e 100) */
   marcos: number[];
+  /** dias desde a assinatura para a venda chegar ao setor (padrão 30) */
+  prazoPosVenda: number;
 }
