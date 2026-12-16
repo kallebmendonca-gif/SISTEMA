@@ -20,6 +20,8 @@ import type {
 export interface ServicoJudicial {
   listarProcessos(filtros: FiltrosListaJudicial): Promise<RespostaListaJudicial>;
   receberEncaminhamento(encaminhamentoId: string): Promise<{ processoId: string }>;
+  /** a venda do closer volta à Controladoria, com o motivo */
+  devolverEncaminhamento(encaminhamentoId: string, motivo: string): Promise<void>;
   obterProcesso(id: string): Promise<ProcessoJudicialDetalhe>;
   criarProcesso(payload: PayloadNovoProcesso): Promise<{ processoId: string }>;
   atualizarProcesso(
@@ -105,6 +107,9 @@ export const servicoJudicialHttp: ServicoJudicial = {
       { metodo: 'POST' },
     );
     return { processoId: r.processo_id };
+  },
+  async devolverEncaminhamento(encaminhamentoId, motivo) {
+    await requisitarApi(`/judicial/encaminhamentos/${encaminhamentoId}/devolver`, { metodo: 'POST', corpo: { motivo } });
   },
   obterProcesso(id) {
     return requisitarApi<ProcessoJudicialDetalhe>(`/judicial/processos/${id}`);

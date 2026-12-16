@@ -421,6 +421,16 @@ export const rotasJudicial: Rota[] = [
     return { total: ordenada.length, pagina, porPagina, contagem, itens: ordenada.slice((pagina - 1) * porPagina, pagina * porPagina) };
   }),
 
+  rota('POST', '/judicial/encaminhamentos/:id/devolver', ({ params, corpo }) => {
+    const idx = encaminhamentos.findIndex((e) => e.id === params.id);
+    if (idx < 0) falhar(404, 'nao_encontrado', 'Encaminhamento não encontrado.');
+    if (encaminhamentos[idx].origem !== 'closer') falhar(422, 'sem_devolucao', 'Só a venda do closer volta à Controladoria.');
+    const motivo = String(corpo?.motivo ?? '').trim();
+    if (motivo.length < 3) falhar(400, 'dados_invalidos', 'Confira os campos marcados.', { motivo: 'Informe o motivo.' });
+    encaminhamentos.splice(idx, 1);
+    return { situacao: 'controladoria' };
+  }),
+
   rota('POST', '/judicial/encaminhamentos/:id/receber', ({ params }) => {
     const idx = encaminhamentos.findIndex((e) => e.id === params.id);
     if (idx < 0) falhar(404, 'nao_encontrado', 'Encaminhamento não encontrado.');

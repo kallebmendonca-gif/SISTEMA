@@ -2,7 +2,7 @@
 // listas de validação, configuração e acervo. Tudo na memória.
 import { CLIENTES, CONFIG_ESCRITORIO, EU_ID, LOCALIDADES, REGIOES, agregado, pessoa, regiao } from '../base';
 import type { ClienteBase } from '../base';
-import { aleatorio, buscaCasa, dataIso, diasAtras, escolher, falhar, inteiro, novoId, rota } from '../servidor';
+import { RespostaDemo, aleatorio, buscaCasa, dataIso, diasAtras, escolher, falhar, inteiro, novoId, rota } from '../servidor';
 
 /* ------------------------------------------------------------------------------------------------ */
 /* tipos locais (formato da API, snake_case)                                                         */
@@ -893,6 +893,36 @@ function abrirServicoPedido(f: FichaDemo, pedido: Dados | null, rgp?: Dados | nu
 
 let reservaDias = 30;
 
+// aplicativo de campo: versão e avisos
+let versaoApp = { versao_minima: 1, versao_atual: 2, versao_nome: '1.0.1', apk_url: 'https://exemplo.local/defeso-1.0.1.apk', novidades: 'Busca de regiões e selo de cadastro enviado.' };
+interface AvisoAppDemo { id: string; titulo: string; texto: string; tom: string; ativo: boolean; ate: string | null; regiao_id: string | null; criado_em: string; atualizado_em: string; criado_por: string }
+const AVISOS_APP: AvisoAppDemo[] = [
+  { id: novoId('aviso'), titulo: 'Reunião de equipe na sexta', texto: 'Às 9h no escritório de Bragança. Tragam os cadastros devolvidos.', tom: 'info', ativo: true, ate: null, regiao_id: null, criado_em: diasAtras(2), atualizado_em: diasAtras(2), criado_por: EU_ID },
+  { id: novoId('aviso'), titulo: 'Atualize o aplicativo', texto: 'A versão 1.0.1 corrige o envio de vídeos grandes.', tom: 'alerta', ativo: false, ate: null, regiao_id: REGIOES[0].id, criado_em: diasAtras(9), atualizado_em: diasAtras(5), criado_por: EU_ID },
+];
+function avisoParaApi(a: AvisoAppDemo) {
+  const r = regiao(a.regiao_id);
+  return { ...a, regiao_codigo: r ? Number(r.codigo) : null, regiao_nome: r?.nome ?? null, criado_por_nome: pessoa(a.criado_por)?.nome ?? null };
+}
+function dadosAvisoDemo(corpo: Dados, parcial: boolean) {
+  const v: Partial<AvisoAppDemo> = {};
+  const erros: Record<string, string> = {};
+  if (!parcial || 'titulo' in corpo) {
+    v.titulo = String(corpo.titulo ?? '').trim();
+    if (v.titulo.length < 3 || v.titulo.length > 120) erros.titulo = 'Título: de 3 a 120 caracteres.';
+  }
+  if (!parcial || 'texto' in corpo) v.texto = String(corpo.texto ?? '').trim();
+  if (!parcial || 'tom' in corpo) v.tom = corpo.tom === 'alerta' ? 'alerta' : 'info';
+  if ('ativo' in corpo) v.ativo = corpo.ativo === true;
+  if (!parcial || 'ate' in corpo) v.ate = String(corpo.ate ?? '').trim() ? new Date(String(corpo.ate)).toISOString() : null;
+  if (!parcial || 'regiao_id' in corpo) {
+    v.regiao_id = corpo.regiao_id ? String(corpo.regiao_id) : null;
+    if (v.regiao_id && !regiao(v.regiao_id)) erros.regiao_id = 'Região inválida.';
+  }
+  if (Object.keys(erros).length) falhar(400, 'dados_invalidos', 'Confira os campos marcados.', erros);
+  return v;
+}
+
 const MENSAGENS_SEM_RESERVA: Record<string, string> = {
   cliente_existente: 'Cliente já cadastrado.',
   indicado_por_outro: 'Já indicado por outro prospectador.',
@@ -1510,6 +1540,41 @@ export const rotasClientes = [
     if (!Number.isInteger(dias) || dias < 1 || dias > 365) falhar(400, 'dados_invalidos', 'Confira os campos marcados.', { reserva_express_dias: 'De 1 a 365 dias.' });
     reservaDias = dias;
     return { reserva_express_dias: reservaDias };
+  }),
+
+  rota('GET', '/configuracao/aplicativo', () => versaoApp),
+
+  rota('PUT', '/configuracao/aplicativo', ({ corpo }) => {
+    const v = { ...versaoApp, ...corpo } as typeof versaoApp;
+    const erros: Record<string, string> = {};
+    for (const c of ['versao_minima', 'versao_atual'] as const) {
+      if (!Number.isInteger(Number(v[c])) || Number(v[c]) < 0 || Number(v[c]) > 999) erros[c] = 'Número inteiro de 0 a 999.';
+    }
+    if (!erros.versao_minima && Number(v.versao_minima) > Number(v.versao_atual)) erros.versao_minima = 'A mínima não pode passar da versão mais recente.';
+    if (v.apk_url && !/^https:\/\/\S+$/.test(v.apk_url)) erros.apk_url = 'Use um endereço https://.';
+    if (Number(v.versao_minima) > 0 && !v.apk_url && !erros.apk_url) erros.apk_url = 'Para exigir atualização, informe o link do APK.';
+    if (Object.keys(erros).length) falhar(400, 'dados_invalidos', 'Confira os campos marcados.', erros);
+    versaoApp = { ...v, versao_minima: Number(v.versao_minima), versao_atual: Number(v.versao_atual) };
+    return versaoApp;
+  }),
+
+  rota('GET', '/avisos-app', () => ({
+    avisos: [...AVISOS_APP].sort((a, b) => Number(b.ativo) - Number(a.ativo) || b.criado_em.localeCompare(a.criado_em)).map(avisoParaApi),
+  })),
+
+  rota('POST', '/avisos-app', ({ corpo }) => {
+    const v = dadosAvisoDemo(corpo ?? {}, false);
+    const agora = new Date().toISOString();
+    const a: AvisoAppDemo = { id: novoId('aviso'), titulo: '', texto: '', tom: 'info', ativo: true, ate: null, regiao_id: null, criado_em: agora, atualizado_em: agora, criado_por: EU_ID, ...v };
+    AVISOS_APP.push(a);
+    return new RespostaDemo(201, { aviso_id: a.id });
+  }),
+
+  rota('PATCH', '/avisos-app/:id', ({ params, corpo }) => {
+    const a = AVISOS_APP.find((x) => x.id === params.id);
+    if (!a) falhar(404, 'nao_encontrado', 'Aviso não encontrado.');
+    Object.assign(a, dadosAvisoDemo(corpo ?? {}, true), { atualizado_em: new Date().toISOString() });
+    return { aviso_id: a.id };
   }),
 
   rota('GET', '/configuracao/validacao/:modulo', ({ params }) => {

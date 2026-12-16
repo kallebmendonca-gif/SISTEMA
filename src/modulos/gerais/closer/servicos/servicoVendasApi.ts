@@ -38,6 +38,10 @@ export interface Venda {
   situacao: SituacaoVenda;
   /** o que falta na pasta, anotado pelo Fechador ou pela Controladoria ao reprovar */
   pendencia: string | null;
+  pastaFechadaEm: string | null;
+  pastaFechadaPor: string | null;
+  /** o setor devolveu a venda validada à Controladoria */
+  devolucao: { setor: string; motivo: string; em: string; por: string | null } | null;
 }
 
 export interface DetalheVenda extends Venda {
@@ -49,8 +53,6 @@ export interface DetalheVenda extends Venda {
   historico: Array<{ id: string; acao: string; em: string; autor: string | null; dados: Record<string, unknown> | null }>;
   /** a pasta fecha com os documentos recebidos e a Senha Gov informada */
   pasta: { documentos: number; senhaGov: boolean; govSituacao: string; completa: boolean };
-  pastaFechadaEm: string | null;
-  pastaFechadaPor: string | null;
   /** Fechador: fechar (pasta completa), anotar e desqualificar com a pasta aberta; Controladoria: validar ou reprovar */
   podeFechar: boolean;
   podeAnotar: boolean;
@@ -108,8 +110,15 @@ function mapear(v: Record<string, any>): Venda {
     viaIa: Boolean(v.via_ia),
     situacao: v.situacao in SITUACOES_VENDA ? v.situacao : 'pasta',
     pendencia: v.pendencia ?? null,
+    pastaFechadaEm: v.pasta_fechada_em ?? null,
+    pastaFechadaPor: v.pasta_fechada_por ?? null,
+    devolucao: v.devolvida_em
+      ? { setor: SETOR_DEVOLUCAO[v.devolvida_setor] ?? v.devolvida_setor ?? '', motivo: v.devolucao ?? '', em: v.devolvida_em, por: v.devolvida_por ?? null }
+      : null,
   };
 }
+
+const SETOR_DEVOLUCAO: Record<string, string> = { judicial: 'Judicial' };
 
 export const servicoVendasApi = {
   async listar(f: FiltrosVendas): Promise<ListaVendas> {
@@ -153,14 +162,18 @@ export const servicoVendasApi = {
         govSituacao: String(r.pasta?.gov_situacao ?? 'aguardando'),
         completa: r.pasta?.completa === true,
       },
-      pastaFechadaEm: v.pasta_fechada_em ?? null,
-      pastaFechadaPor: v.pasta_fechada_por ?? null,
       podeFechar: r.pode_fechar === true,
       podeAnotar: r.pode_anotar === true,
       podeDesqualificar: r.pode_desqualificar === true,
       podeValidar: r.pode_validar === true,
       podeReprovar: r.pode_reprovar === true,
     };
+  },
+
+  /** a fila da Controladoria: pastas fechadas a validar, as devolvidas pelo setor primeiro */
+  async controladoria(): Promise<Venda[]> {
+    const r = await requisitarApi<Record<string, any>>('/closer/controladoria');
+    return (r.vendas ?? []).map(mapear);
   },
 
   async quadro(): Promise<QuadroPosVenda> {

@@ -2,20 +2,26 @@ import { lazy } from 'react';
 import type { ManifestoModulo } from '../../../nucleo/tipos';
 
 const TelaControladoria = lazy(() => import('./telas/TelaControladoria'));
+const TelaVendaCloser = lazy(() => import('../closer/telas/TelaVendaCloser'));
 
-// etapa própria da Controladoria (a validação dos cadastros fica em Clientes)
+// a Controladoria valida as pastas fechadas do Canal Closer e recebe o que o setor devolve
 export const manifestoControladoria: ManifestoModulo = {
   id: 'controladoria',
   tipo: 'geral',
   nome: 'Controladoria',
-  descricao: 'Etapa própria da Controladoria.',
+  descricao: 'Validação das pastas do Canal Closer.',
   icone: 'shield-check',
-  dependeDe: ['clientes'],
+  dependeDe: ['closer'],
   permissoes: [],
   rotas: [
     {
+      caminho: '/controladoria/:id',
+      permissao: 'closer:pasta:validar',
+      componente: TelaVendaCloser,
+    },
+    {
       caminho: '/controladoria',
-      permissao: 'clientes:validacao-app:executar',
+      permissao: 'closer:pasta:validar',
       componente: TelaControladoria,
     },
   ],
@@ -26,7 +32,7 @@ export const manifestoControladoria: ManifestoModulo = {
       caminho: '/controladoria',
       icone: 'shield-check',
       secao: 'operacao',
-      permissao: 'clientes:validacao-app:executar',
+      permissao: 'closer:pasta:validar',
     },
   ],
 };

@@ -120,6 +120,11 @@ interface VendaDemo {
   gov_situacao: string;
   validado_em: string | null;
   validado_por: string | null;
+  /** o setor devolveu a venda validada à Controladoria */
+  devolvida_em?: string | null;
+  devolvida_setor?: string | null;
+  devolucao?: string | null;
+  devolvida_por?: string | null;
 }
 
 function dataHoraLocal(diasAntes: number, hora: number, minuto: number) {
@@ -209,6 +214,10 @@ export const vendas: VendaDemo[] = (() => {
       validado_por: situacao === 'setor' ? 'Ana Paula Controladoria' : situacao === 'desqualificada' ? 'Carlos Fechador' : null,
     });
   });
+  // uma validada que o Judicial devolveu
+  const devolvida = lista.find((v) => v.situacao === 'controladoria' && v.produtos.some((p) => p.setor === 'judicial'))
+    ?? lista.find((v) => v.situacao === 'controladoria');
+  if (devolvida) Object.assign(devolvida, { devolvida_em: diasAntesIso(1), devolvida_setor: 'judicial', devolucao: 'Carteira antiga ilegível.', devolvida_por: 'Dra. Marina Judicial' });
   return lista.sort((a, b) => b.assinado_em.localeCompare(a.assinado_em));
 })();
 
@@ -492,11 +501,19 @@ export const rotasCloser = [
       pasta,
       pode_fechar: aberta && pasta.completa,
       pode_anotar: aberta,
-      pode_desqualificar: aberta,
+      pode_desqualificar: aberta && !v.devolvida_em,
       pode_validar: naControladoria,
       pode_reprovar: naControladoria,
     };
   }),
+
+  // a fila da Controladoria: as devolvidas pelo setor primeiro
+  rota('GET', '/closer/controladoria', () => ({
+    vendas: vendas
+      .filter((v) => v.situacao === 'controladoria')
+      .sort((a, b) => Number(!a.devolvida_em) - Number(!b.devolvida_em) || (a.pasta_fechada_em ?? '').localeCompare(b.pasta_fechada_em ?? ''))
+      .map(linhaVenda),
+  })),
 
   // o quadro do pós-venda: pastas abertas, na Controladoria e as validadas no mês
   rota('GET', '/closer/pos-venda', () => {
@@ -535,6 +552,7 @@ export const rotasCloser = [
   // a Controladoria valida (abre o serviço no setor de cada produto) ou reprova com o que falta
   rota('POST', '/closer/vendas/:id/validar', ({ params }) => {
     const v = vendaNaEtapa(params.id, 'controladoria');
+    Object.assign(v, { devolvida_em: null, devolvida_setor: null, devolucao: null, devolvida_por: null });
     Object.assign(v, { situacao: 'setor', validado_em: new Date().toISOString(), validado_por: nomePessoa(EU_ID) });
     v.produtos.forEach((p, k) =>
       Object.assign(p, { servico_id: `srv-closer-${v.id}-${k + 1}`, servico_setor: SETOR_SERVICO[p.setor], servico_situacao: SITUACAO_SERVICO[p.setor][0] }));

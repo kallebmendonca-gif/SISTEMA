@@ -52,6 +52,7 @@ const ROTULO_ACAO: Record<string, string> = {
   fechar_pasta: "Pasta fechada",
   reprovar_pasta: "Reprovada na Controladoria",
   validar_pasta: "Validada pela Controladoria",
+  devolver_pasta: "Devolvida pelo setor",
   desqualificar: "Desqualificada",
 };
 
@@ -338,6 +339,15 @@ export default function TelaVendaCloser() {
                         </div>
                       )}
                     </dl>
+                  {venda.devolucao && (
+                    <div className="space-y-0.5 border-t border-borda pt-3 text-sm">
+                      <p className="text-xs text-texto-suave">
+                        Devolvida pelo {venda.devolucao.setor} · {formatarDataHoraBr(venda.devolucao.em)}
+                        {venda.devolucao.por && ` · ${venda.devolucao.por}`}
+                      </p>
+                      <p className="whitespace-pre-line text-perigo">{venda.devolucao.motivo}</p>
+                    </div>
+                  )}
                   {venda.pendencia && (
                     <p className="whitespace-pre-line border-t border-borda pt-3 text-sm text-alerta">{venda.pendencia}</p>
                   )}

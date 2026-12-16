@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Abas,
+  AreaTexto,
   Botao,
   CabecalhoPagina,
   Dica,
   Filtros,
+  Modal,
   Selo,
   Tabela,
   useAviso,
@@ -76,6 +78,10 @@ export default function TelaListaJudicial() {
   const [carregando, definirCarregando] = useState(true);
   const [erro, definirErro] = useState<string | null>(null);
   const [recebendoId, definirRecebendoId] = useState<string | null>(null);
+  const [devolvendo, definirDevolvendo] = useState<ItemListaJudicial | null>(null);
+  const [motivoDevolucao, definirMotivoDevolucao] = useState('');
+  const [erroDevolucao, definirErroDevolucao] = useState('');
+  const [enviandoDevolucao, definirEnviandoDevolucao] = useState(false);
 
   const [config, definirConfig] = useState<ConfiguracaoJudicial | null>(null);
   const [advogados, definirAdvogados] = useState<OpcaoAdvogado[]>([]);
@@ -138,6 +144,26 @@ export default function TelaListaJudicial() {
       });
     } finally {
       definirRecebendoId(null);
+    }
+  }
+
+  async function devolver() {
+    if (!devolvendo?.encaminhamentoId) return;
+    if (motivoDevolucao.trim().length < 3) {
+      definirErroDevolucao('Informe o motivo.');
+      return;
+    }
+    definirEnviandoDevolucao(true);
+    try {
+      await servicoJudicialApi.devolverEncaminhamento(devolvendo.encaminhamentoId, motivoDevolucao.trim());
+      notificar({ tom: 'sucesso', titulo: 'Devolvida à Controladoria' });
+      definirDevolvendo(null);
+      definirMotivoDevolucao('');
+      await carregar();
+    } catch (e) {
+      notificar({ tom: 'perigo', titulo: e instanceof Error ? e.message : 'Não foi possível devolver' });
+    } finally {
+      definirEnviandoDevolucao(false);
     }
   }
 
@@ -304,6 +330,20 @@ export default function TelaListaJudicial() {
           alinhamento: 'direita',
           renderizar: (item) =>
             podeCriar || podeGerenciar ? (
+              <div className="flex justify-end gap-2">
+              {podeCriar && item.origem === 'closer' && (
+                <Botao
+                  variante="secundaria"
+                  tamanho="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    definirErroDevolucao('');
+                    definirDevolvendo(item);
+                  }}
+                >
+                  Devolver
+                </Botao>
+              )}
               <Botao
                 variante="primaria"
                 tamanho="sm"
@@ -315,6 +355,7 @@ export default function TelaListaJudicial() {
               >
                 Receber
               </Botao>
+              </div>
             ) : null,
         },
       ];
@@ -637,6 +678,30 @@ export default function TelaListaJudicial() {
         }
         vazioTitulo="Nenhum processo"
       />
+      <Modal
+        aberto={devolvendo !== null}
+        aoFechar={() => !enviandoDevolucao && definirDevolvendo(null)}
+        titulo="Devolver à Controladoria"
+        tamanho="sm"
+        rodape={
+          <Botao variante="perigo" carregando={enviandoDevolucao} onClick={() => void devolver()}>
+            Devolver
+          </Botao>
+        }
+      >
+        <AreaTexto
+          rotulo="Motivo"
+          obrigatorio
+          caixa="livre"
+          maxCaracteres={500}
+          valor={motivoDevolucao}
+          aoMudar={(v) => {
+            definirMotivoDevolucao(v);
+            definirErroDevolucao('');
+          }}
+          erro={erroDevolucao || undefined}
+        />
+      </Modal>
     </div>
   );
 }

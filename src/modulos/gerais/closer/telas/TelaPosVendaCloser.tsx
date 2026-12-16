@@ -72,6 +72,7 @@ export default function TelaPosVendaCloser() {
             {p.produtoNome}
           </p>
         ))}
+        {v.devolucao && <p className="line-clamp-2 text-perigo">{v.devolucao.setor}: {v.devolucao.motivo}</p>}
         {andando && v.pendencia && <p className="line-clamp-2 text-alerta">{v.pendencia}</p>}
       </CartaoQuadro>
     );
