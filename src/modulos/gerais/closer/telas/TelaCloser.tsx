@@ -45,6 +45,7 @@ export default function TelaCloser() {
   const podeVender = usePermissao('closer:venda:registrar');
   const veTodas = useEscopoPermissao('closer:venda:ver') !== 'proprios';
   const meses = ultimosMeses();
+  const periodos = [{ valor: '', rotulo: 'Todos' }, ...meses];
 
   const [mes, definirMes] = useState(meses[0].valor);
   const [situacao, definirSituacao] = useState<SituacaoVenda | ''>('');
@@ -62,6 +63,8 @@ export default function TelaCloser() {
   useEffect(() => {
     let cancelado = false;
     definirMetas(null);
+    // a meta é do mês: em "Todos" não há meta
+    if (!mes) return;
     servicoMetasApi
       .obter(mes, null)
       .then((r) => !cancelado && definirMetas(r))
@@ -134,17 +137,6 @@ export default function TelaCloser() {
         </div>
       ),
     },
-    ...(veValores
-      ? [
-          {
-            id: 'valor',
-            cabecalho: 'Valor',
-            alinhamento: 'direita' as const,
-            classeCelula: 'whitespace-nowrap tabular-nums',
-            renderizar: (v: Venda) => (v.valor === null ? '—' : formatarMoedaSimples(v.valor)),
-          },
-        ]
-      : []),
     ...(veTodas
       ? [
           {
@@ -181,7 +173,7 @@ export default function TelaCloser() {
         titulo="Canal Closer"
         acoes={
           <div className="flex items-center gap-2">
-            <Selecao aria-label="Mês" opcoes={meses} valor={mes} aoMudar={definirMes} />
+            <Selecao aria-label="Mês" opcoes={periodos} valor={mes} aoMudar={definirMes} />
             {podeProdutos && (
               <Botao variante="secundaria" icone="settings" onClick={() => irPara('/closer/configuracao')}>
                 Configuração

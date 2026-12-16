@@ -369,16 +369,6 @@ export function AbaListaClientes() {
         ),
       },
       {
-        id: 'telefone',
-        cabecalho: 'Telefone',
-        classeCelula: 'whitespace-nowrap',
-        renderizar: (c) => (
-          <span className="text-sm tabular-nums text-texto">
-            {c.telefone || '—'}
-          </span>
-        ),
-      },
-      {
         id: 'servicos',
         cabecalho: 'Serviços',
         classeCabecalho: 'hidden lg:table-cell',
@@ -681,15 +671,10 @@ export function AbaListaClientes() {
                       </Selo>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="space-y-0.5 min-w-0">
-                        <p className="text-texto truncate">{nomeRegiao(c)}</p>
-                        <p className="text-texto-suave truncate">
-                          {c.localidadeNome || '—'}
-                        </p>
-                      </div>
-                      <p className="min-w-0 text-texto tabular-nums truncate">
-                        {c.telefone || '—'}
+                    <div className="space-y-0.5 min-w-0 text-xs">
+                      <p className="text-texto truncate">{nomeRegiao(c)}</p>
+                      <p className="text-texto-suave truncate">
+                        {c.localidadeNome || '—'}
                       </p>
                     </div>
 

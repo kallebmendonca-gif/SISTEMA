@@ -320,7 +320,8 @@ export function Tabela<T>({
                               e.stopPropagation();
                               aoClicarLinha(item);
                             }}
-                            className="text-left font-medium text-texto hover:text-primaria hover:underline transition-colors cursor-pointer"
+                            // o botão ocupa a célula e não passa dela: o texto longo trunca em vez de cobrir a coluna seguinte
+                            className="block w-full min-w-0 max-w-full text-left font-medium text-texto hover:text-primaria hover:underline transition-colors cursor-pointer"
                           >
                             {coluna.renderizar(item)}
                           </button>

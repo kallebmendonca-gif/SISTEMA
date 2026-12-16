@@ -78,6 +78,7 @@ export interface ListaVendas {
 }
 
 export interface FiltrosVendas {
+  /** '' = todos os meses */
   mes: string;
   situacao: SituacaoVenda | '';
   closerId: string;
@@ -122,7 +123,8 @@ const SETOR_DEVOLUCAO: Record<string, string> = { judicial: 'Judicial' };
 
 export const servicoVendasApi = {
   async listar(f: FiltrosVendas): Promise<ListaVendas> {
-    const q = new URLSearchParams({ mes: f.mes, pagina: String(f.pagina) });
+    const q = new URLSearchParams({ pagina: String(f.pagina) });
+    if (f.mes) q.set('mes', f.mes);
     if (f.situacao) q.set('situacao', f.situacao);
     if (f.closerId) q.set('closer_id', f.closerId);
     if (f.busca.trim()) q.set('busca', f.busca.trim());
