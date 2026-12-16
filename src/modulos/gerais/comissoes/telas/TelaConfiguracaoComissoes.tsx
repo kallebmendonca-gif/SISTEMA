@@ -25,11 +25,13 @@ import { formatarNumeroParaCampoMoeda, parsearMoedaBrl } from '../../rh/servicos
 import {
   BASES,
   GATILHOS,
+  RECEBE,
   servicoComissoesApi,
   type BaseMeta,
   type ConfigComissoes,
   type ConfiguracaoComissoes,
   type GatilhoComissao,
+  type RecebeComissao,
 } from '../servicos/servicoComissoesApi';
 
 interface RegraEditavel {
@@ -38,6 +40,7 @@ interface RegraEditavel {
   /** '' = todos os produtos */
   produto: string;
   gatilho: GatilhoComissao | '';
+  recebe: RecebeComissao;
   tipo: 'valor' | 'percentual';
   valor: string;
   ativo: boolean;
@@ -74,6 +77,7 @@ const OPCOES_FECHAMENTO = [
 const OPCOES_PAGAMENTO = Array.from({ length: 28 }, (_, i) => ({ valor: String(i + 1), rotulo: `Dia ${i + 1}` }));
 const rotuloGatilho = (g: string) => GATILHOS.find((x) => x.valor === g)?.rotulo ?? g;
 const rotuloBase = (b: string) => BASES.find((x) => x.valor === b)?.rotulo ?? b;
+const rotuloRecebe = (r: string) => RECEBE.find((x) => x.valor === r)?.rotulo ?? r;
 
 function paraRascunho(c: Omit<ConfiguracaoComissoes, 'cargos' | 'produtos'>, novaChave: () => string): Rascunho {
   return {
@@ -82,6 +86,7 @@ function paraRascunho(c: Omit<ConfiguracaoComissoes, 'cargos' | 'produtos'>, nov
       cargoId: r.cargoId,
       produto: r.produto ?? '',
       gatilho: r.gatilho,
+      recebe: r.recebe,
       tipo: r.tipo,
       valor: r.tipo === 'valor' ? formatarNumeroParaCampoMoeda(r.valor) : numeroCampo(r.valor),
       ativo: r.ativo,
@@ -161,9 +166,10 @@ export default function TelaConfiguracaoComissoes() {
       const valor = x.tipo === 'valor' ? parsearMoedaBrl(x.valor) : lerNumero(x.valor);
       if (!x.cargoId) faltas[`regras.${i}.cargo_id`] = 'Escolha o cargo.';
       if (!x.gatilho) faltas[`regras.${i}.gatilho`] = 'Escolha o momento.';
+      else if (x.recebe === 'fechador' && x.gatilho === 'assinatura') faltas[`regras.${i}.gatilho`] = 'Quem fecha a pasta recebe no fechamento da pasta.';
       if (!(valor > 0) || (x.tipo === 'percentual' && valor > 100))
         faltas[`regras.${i}.valor`] = x.tipo === 'percentual' ? 'De 0,01 a 100%.' : 'Informe o valor.';
-      return { cargoId: x.cargoId, produto: x.produto || null, gatilho: x.gatilho as GatilhoComissao, tipo: x.tipo, valor, ativo: x.ativo };
+      return { cargoId: x.cargoId, produto: x.produto || null, gatilho: x.gatilho as GatilhoComissao, recebe: x.recebe, tipo: x.tipo, valor, ativo: x.ativo };
     });
     const metas = edicao.rascunho.metas.map((m, i) => {
       if (!m.cargoId) faltas[`metas.${i}.cargo_id`] = 'Escolha o cargo.';
@@ -231,7 +237,7 @@ export default function TelaConfiguracaoComissoes() {
                 onClick={() =>
                   edicao.atualizar((a) => ({
                     ...a,
-                    regras: [...a.regras, { chave: novaChave(), cargoId: '', produto: '', gatilho: '', tipo: 'valor', valor: '', ativo: true }],
+                    regras: [...a.regras, { chave: novaChave(), cargoId: '', produto: '', gatilho: '', recebe: 'vendedor', tipo: 'valor', valor: '', ativo: true }],
                   }))
                 }
               >
@@ -248,7 +254,7 @@ export default function TelaConfiguracaoComissoes() {
               {r.regras.map((x, i) => (
                 <div
                   key={x.chave}
-                  className={`grid grid-cols-1 items-start gap-3 py-3 first:pt-0 last:pb-0 md:grid-cols-2 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1.1fr)_7rem_minmax(0,0.9fr)_auto_auto] ${x.ativo ? '' : 'opacity-60'}`}
+                  className={`grid grid-cols-1 items-start gap-3 py-3 first:pt-0 last:pb-0 md:grid-cols-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.1fr)_minmax(0,1.1fr)_6rem_minmax(0,0.9fr)_auto_auto] ${x.ativo ? '' : 'opacity-60'}`}
                 >
                   <Selecao rotulo="Cargo" obrigatorio placeholder="Escolha" disabled={travado} valor={x.cargoId}
                     aoMudar={(cargoId) => mudarRegra(i, { cargoId })} opcoes={opcoesCargo} erro={erro(`regras.${i}.cargo_id`)} />
@@ -256,6 +262,8 @@ export default function TelaConfiguracaoComissoes() {
                     aoMudar={(produto) => mudarRegra(i, { produto })} opcoes={opcoesProduto} erro={erro(`regras.${i}.produto`)} />
                   <Selecao rotulo="Momento" obrigatorio placeholder="Escolha" disabled={travado} valor={x.gatilho}
                     aoMudar={(g) => mudarRegra(i, { gatilho: g as GatilhoComissao })} opcoes={GATILHOS} erro={erro(`regras.${i}.gatilho`)} />
+                  <Selecao rotulo="Recebe" obrigatorio disabled={travado} valor={x.recebe}
+                    aoMudar={(v) => mudarRegra(i, { recebe: v as RecebeComissao })} opcoes={RECEBE} erro={erro(`regras.${i}.recebe`)} />
                   <Selecao rotulo="Tipo" disabled={travado} valor={x.tipo}
                     aoMudar={(t) => mudarRegra(i, { tipo: t as RegraEditavel['tipo'], valor: '' })}
                     opcoes={[{ valor: 'valor', rotulo: 'R$' }, { valor: 'percentual', rotulo: '%' }]} />
@@ -286,7 +294,7 @@ export default function TelaConfiguracaoComissoes() {
                   <ListaCamposLeitura colunas={4}>
                     <CampoLeitura rotulo="Cargo" valor={nomeCargo(x.cargoId)} destaque />
                     <CampoLeitura rotulo="Produto" valor={nomeProduto(x.produto)} />
-                    <CampoLeitura rotulo="Momento" valor={rotuloGatilho(x.gatilho)} />
+                    <CampoLeitura rotulo="Momento · recebe" valor={`${rotuloGatilho(x.gatilho)} · ${rotuloRecebe(x.recebe)}`} />
                     <CampoLeitura
                       rotulo="Valor"
                       tabular

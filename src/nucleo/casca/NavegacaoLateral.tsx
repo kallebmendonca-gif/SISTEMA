@@ -3,7 +3,7 @@ import { Botao, Gaveta, Icone, juntarClasses } from '../../design-system';
 import { useConfiguracao } from '../configuracao';
 import { useNavegacao } from '../navegacao';
 import type { ItemMenu, SubitemMenu } from '../tipos';
-import { agruparItensMenuPorSecoes } from './agruparMenu';
+import { SECAO_INICIO, agruparItensMenuPorSecoes } from './agruparMenu';
 
 export interface PropriedadesNavegacaoLateral {
   itens: ItemMenu[];
@@ -52,6 +52,18 @@ export function NavegacaoLateral({
               compacto={compacto}
               aoClicar={() => navegarPara('/')}
             />
+            {itens
+              .filter((item) => item.secao === SECAO_INICIO)
+              .map((item) => (
+                <BotaoItemMenu
+                  key={item.id}
+                  rotulo={item.rotulo}
+                  icone={item.icone}
+                  ativo={caminhoAtual === item.caminho || caminhoAtual.startsWith(`${item.caminho}/`)}
+                  compacto={compacto}
+                  aoClicar={() => navegarPara(item.caminho)}
+                />
+              ))}
           </div>
 
           {grupos.map((grupo) => (

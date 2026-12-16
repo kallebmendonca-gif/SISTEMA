@@ -31,12 +31,16 @@ export function gerarMenuPorManifestos(
   for (const modulo of obterModulosAtivos(manifestos, config)) {
     if (!modulo.paraTodos && !usuarioTemAlgumaPermissaoNoModulo(usuario, modulo.id)) continue;
     for (const item of modulo.menu(config)) {
-      if (item.permissao && !usuarioTemPermissao(usuario, item.permissao)) {
-        continue;
-      }
       // seções que o usuário não alcança somem; com uma só, não há o que escolher
       const subitens = item.subitens?.filter((s) => !s.permissao || usuarioTemPermissao(usuario, s.permissao));
-      itens.push({ ...item, subitens: subitens && subitens.length > 1 ? subitens : undefined });
+      // sem a permissão do item, ele ainda aparece se alguma seção for alcançável, e leva à primeira delas
+      const podeItem = !item.permissao || usuarioTemPermissao(usuario, item.permissao);
+      if (!podeItem && !subitens?.length) continue;
+      itens.push({
+        ...item,
+        caminho: podeItem ? item.caminho : subitens![0].caminho,
+        subitens: subitens && subitens.length > 1 ? subitens : undefined,
+      });
     }
   }
   return itens;

@@ -6,12 +6,15 @@ export interface GrupoMenuSecao {
   itens: ItemMenu[];
 }
 
+export const SECAO_INICIO = 'inicio';
+
 export function agruparItensMenuPorSecoes(
   itens: ItemMenu[],
   secoes: SecaoMenuConfig[],
 ): GrupoMenuSecao[] {
   const secoesOrdenadas = [...secoes].sort((a, b) => a.ordem - b.ordem);
-  const idsConhecidos = new Set(secoesOrdenadas.map((s) => s.id));
+  // 'inicio' não é grupo: os itens dela ficam logo abaixo de Início
+  const idsConhecidos = new Set([...secoesOrdenadas.map((s) => s.id), SECAO_INICIO]);
 
   const grupos: GrupoMenuSecao[] = [];
 

@@ -42,7 +42,7 @@ export const CARGOS = [
   { id: 'cargo-atendente', nome: 'Atendente', origem: 'organico_base', ativo: true, folha: true, permissoes: [{ chave: 'clientes:cliente:*', escopo: 'minhas-unidades' }, { chave: 'defeso:*:*', escopo: 'minhas-unidades' }] },
   { id: 'cargo-prospectador', nome: 'Prospectador', origem: 'organico_prospectador', ativo: true, folha: false, permissoes: [{ chave: 'clientes:cliente:criar', escopo: 'proprios' }] },
   { id: 'cargo-closer', nome: 'Closer', origem: 'digital_closer', ativo: true, folha: true, permissoes: [{ chave: 'closer:*:*', escopo: 'proprios' }] },
-  { id: 'cargo-financeiro', nome: 'Financeiro', origem: null, ativo: true, folha: true, permissoes: [{ chave: 'financeiro:*:*' }, { chave: 'cobranca:*:*' }] },
+  { id: 'cargo-financeiro', nome: 'Financeiro', origem: null, ativo: true, folha: true, permissoes: [{ chave: 'cobranca:*:*' }, { chave: 'comissoes:fechamento:autorizar' }] },
 ];
 
 export interface PessoaBase {

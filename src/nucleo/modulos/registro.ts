@@ -1,9 +1,10 @@
+import { manifestoAtendimento } from '../../modulos/gerais/atendimento/manifesto';
 import { manifestoClientes } from '../../modulos/gerais/clientes/manifesto';
 import { manifestoCloser } from '../../modulos/gerais/closer/manifesto';
+import { manifestoCrm } from '../../modulos/gerais/crm/manifesto';
 import { manifestoControladoria } from '../../modulos/gerais/controladoria/manifesto';
 import { manifestoCobranca } from '../../modulos/gerais/cobranca/manifesto';
 import { manifestoComissoes } from '../../modulos/gerais/comissoes/manifesto';
-import { manifestoFinanceiro } from '../../modulos/gerais/financeiro/manifesto';
 import { manifestoGestor } from '../../modulos/gerais/gestor/manifesto';
 import { manifestoEquipe } from '../../modulos/gerais/equipe/manifesto';
 import { manifestoJudicial } from '../../modulos/gerais/judicial/manifesto';
@@ -21,15 +22,16 @@ export const MANIFESTOS_MODULOS: ManifestoModulo[] = [
   manifestoDefeso,
   manifestoPrevidenciario,
   // Operacao (Gerais)
+  manifestoAtendimento,
   manifestoClientes,
   manifestoControladoria,
   manifestoRecursos,
   manifestoJudicial,
   manifestoCloser,
+  manifestoCrm,
   manifestoEquipe,
   manifestoCobranca,
   // Gestao (Gerais)
-  manifestoFinanceiro,
   manifestoComissoes,
   manifestoRh,
   manifestoRegras,
