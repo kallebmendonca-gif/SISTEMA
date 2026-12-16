@@ -44,6 +44,7 @@ const MODULOS_PADRAO = [
   'equipe',
   'cobranca',
   'financeiro',
+  'comissoes',
   'gestor',
   'defeso',
   'previdenciario',
