@@ -24,6 +24,7 @@ export interface CicloDefesoConfig {
 
 export interface HonorariosCiclo {
   metade: number | null;
+  metadeParcelas: number[];
   manutencao: number | null;
   metadeCobranca: 'primeira' | 'dividir';
   manutencaoCobranca: 'primeira' | 'dividir';

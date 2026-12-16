@@ -332,12 +332,10 @@ export function calcularParcelasHonorario(
 
   const centavos = Math.round(valor * 100);
 
+  // Metade tudo na 1ª: valor por parcela vezes as parcelas (em cada parcela, cada uma tem o seu valor na configuração)
   if (classificacao === 'metade') {
-    if (cobranca === 'primeira') {
-      const primeira = (centavos * n) / 100;
-      return [primeira, ...Array<number>(n - 1).fill(0)];
-    }
-    return Array<number>(n).fill(centavos / 100);
+    const primeira = (centavos * n) / 100;
+    return [primeira, ...Array<number>(n - 1).fill(0)];
   }
 
   // Aditivo / Manutenção (valor é total do ciclo)

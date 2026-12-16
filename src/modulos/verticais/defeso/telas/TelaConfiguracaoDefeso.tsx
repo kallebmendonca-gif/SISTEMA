@@ -127,9 +127,10 @@ export default function TelaConfiguracaoDefeso() {
         b.id.localeCompare(a.id),
       )[0];
       const honorarios: HonorariosEditaveis = anterior
-        ? { ...anterior.honorarios }
+        ? { ...anterior.honorarios, metadeParcelas: [...anterior.honorarios.metadeParcelas] }
         : {
             metade: '',
+            metadeParcelas: [''],
             manutencao: '',
             metadeCobranca: 'dividir',
             manutencaoCobranca: 'primeira',
@@ -159,6 +160,19 @@ export default function TelaConfiguracaoDefeso() {
     );
   };
 
+  const mudarParcelaMetade = (i: number, k: number, valor: string | null) => {
+    edicao.atualizar((atual) => ({
+      ...atual,
+      ciclos: atual.ciclos.map((c: CicloEditavel, j) => {
+        if (j !== i) return c;
+        const lista = c.honorarios.metadeParcelas;
+        const nova = valor === null ? lista.filter((_, x) => x !== k) : k < lista.length ? lista.map((v, x) => (x === k ? valor : v)) : [...lista, valor];
+        return { ...c, honorarios: { ...c.honorarios, metadeParcelas: nova } };
+      }),
+    }));
+    edicao.limparErro(`ciclos.${i}.honorarios.metade_parcelas.${k}`);
+  };
+
   const mudarPortaria = (i: number, m: Partial<PortariaEditavel>) => {
     edicao.atualizar((atual) => ({
       ...atual,
@@ -182,6 +196,7 @@ export default function TelaConfiguracaoDefeso() {
       titulo: `Portaria ${p.numero || '—'} · ${ROTULO_AGUA[p.agua]}`,
       n: Math.floor(Number(p.parcelas)),
     }));
+  const maxParcelas = Math.max(0, ...portariasComParcelas.map((p) => p.n));
 
   /** uma situação por ciclo: em andamento, recebe os novos, aguardando ou fechado */
   function situacaoDoCiclo(c: CicloEditavel): { texto: string; tom: 'sucesso' | 'info' | 'neutro' } {
@@ -345,6 +360,7 @@ export default function TelaConfiguracaoDefeso() {
                   const valorMetade = c.honorarios.metade.trim()
                     ? parsearMoedaBrl(c.honorarios.metade)
                     : 0;
+                  const parcelasMetade = c.honorarios.metadeParcelas.map((v) => (v.trim() ? parsearMoedaBrl(v) : null));
                   const valorManutencao = c.honorarios.manutencao.trim()
                     ? parsearMoedaBrl(c.honorarios.manutencao)
                     : 0;
@@ -352,7 +368,9 @@ export default function TelaConfiguracaoDefeso() {
                     .map(({ titulo, n }) => ({
                       titulo,
                       n,
-                      metade: calcularParcelasHonorario('metade', valorMetade, c.honorarios.metadeCobranca, n),
+                      metade: c.honorarios.metadeCobranca === 'dividir'
+                        ? parcelasMetade.some((v) => v !== null) ? Array.from({ length: n }, (_, k) => parcelasMetade[k] ?? null) : []
+                        : calcularParcelasHonorario('metade', valorMetade, 'primeira', n),
                       aditivo: calcularParcelasHonorario('manutencao', valorManutencao, c.honorarios.manutencaoCobranca, n),
                     }))
                     .filter((x) => x.metade.length > 0 || x.aditivo.length > 0);
@@ -402,34 +420,86 @@ export default function TelaConfiguracaoDefeso() {
                         <td className="px-4 py-3">
                           {edicao.editando ? (
                             <div className="flex w-52 flex-col gap-2">
-                              <div className="flex items-center gap-2">
-                                <Campo
-                                  aria-label={`Valor Metade ciclo ${c.id}`}
-                                  tipo="moeda"
-                                  className="w-32"
-                                  disabled={edicao.salvando}
-                                  valor={c.honorarios.metade}
-                                  aoMudar={(v) => mudarHonorarios(i, { metade: v })}
-                                  erro={edicao.erros[`ciclos.${i}.honorarios.metade`]}
-                                />
-                                <span className="whitespace-nowrap text-xs text-texto-suave">por parcela</span>
-                              </div>
                               <Selecao
                                 aria-label={`Cobrança Metade ciclo ${c.id}`}
                                 disabled={edicao.salvando}
                                 valor={c.honorarios.metadeCobranca}
                                 aoMudar={(v) =>
-                                  mudarHonorarios(i, { metadeCobranca: v === 'primeira' ? 'primeira' : 'dividir' })
+                                  mudarHonorarios(i, {
+                                    metadeCobranca: v === 'primeira' ? 'primeira' : 'dividir',
+                                    metadeParcelas: c.honorarios.metadeParcelas.length ? c.honorarios.metadeParcelas : [''],
+                                  })
                                 }
                                 opcoes={OPCOES_COBRANCA_METADE}
                               />
+                              {c.honorarios.metadeCobranca === 'dividir' ? (
+                                <>
+                                  {c.honorarios.metadeParcelas.map((v, k) => (
+                                    <div key={k} className="flex items-center gap-2">
+                                      <span className="w-6 text-xs tabular-nums text-texto-suave">{k + 1}ª</span>
+                                      <Campo
+                                        aria-label={`Metade ${k + 1}ª parcela ciclo ${c.id}`}
+                                        tipo="moeda"
+                                        className="w-32"
+                                        disabled={edicao.salvando}
+                                        valor={v}
+                                        aoMudar={(x) => mudarParcelaMetade(i, k, x)}
+                                        erro={edicao.erros[`ciclos.${i}.honorarios.metade_parcelas.${k}`]}
+                                      />
+                                      {k > 0 && (
+                                        <Botao
+                                          variante="fantasma"
+                                          tamanho="sm"
+                                          icone="x"
+                                          apenasIcone
+                                          aria-label={`Remover ${k + 1}ª parcela ciclo ${c.id}`}
+                                          disabled={edicao.salvando}
+                                          onClick={() => mudarParcelaMetade(i, k, null)}
+                                        />
+                                      )}
+                                    </div>
+                                  ))}
+                                  {edicao.erros[`ciclos.${i}.honorarios.metade_parcelas`] && (
+                                    <p className="text-xs text-perigo">{edicao.erros[`ciclos.${i}.honorarios.metade_parcelas`]}</p>
+                                  )}
+                                  {c.honorarios.metadeParcelas.length < maxParcelas && (
+                                    <Botao
+                                      variante="secundaria"
+                                      tamanho="sm"
+                                      icone="plus"
+                                      apenasIcone
+                                      aria-label={`Adicionar parcela ciclo ${c.id}`}
+                                      disabled={edicao.salvando}
+                                      onClick={() => mudarParcelaMetade(i, c.honorarios.metadeParcelas.length, '')}
+                                      className="self-start"
+                                    />
+                                  )}
+                                </>
+                              ) : (
+                                <div className="flex items-center gap-2">
+                                  <Campo
+                                    aria-label={`Valor Metade ciclo ${c.id}`}
+                                    tipo="moeda"
+                                    className="w-32"
+                                    disabled={edicao.salvando}
+                                    valor={c.honorarios.metade}
+                                    aoMudar={(v) => mudarHonorarios(i, { metade: v })}
+                                    erro={edicao.erros[`ciclos.${i}.honorarios.metade`]}
+                                  />
+                                  <span className="whitespace-nowrap text-xs text-texto-suave">por parcela</span>
+                                </div>
+                              )}
                             </div>
                           ) : (
-                            <ValorHonorario
-                              valor={valorMetade}
-                              sufixo="por parcela"
-                              cobranca={ROTULO_COBRANCA_METADE[c.honorarios.metadeCobranca]}
-                            />
+                            c.honorarios.metadeCobranca === 'dividir' ? (
+                              <ValoresPorParcela valores={parcelasMetade} cobranca={ROTULO_COBRANCA_METADE.dividir} />
+                            ) : (
+                              <ValorHonorario
+                                valor={valorMetade}
+                                sufixo="por parcela"
+                                cobranca={ROTULO_COBRANCA_METADE.primeira}
+                              />
+                            )
                           )}
                         </td>
                         <td className="px-4 py-3">
@@ -905,6 +975,20 @@ function ValorHonorario({
   );
 }
 
+/** Metade em cada parcela: o valor de cada parcela, na ordem */
+function ValoresPorParcela({ valores, cobranca }: { valores: (number | null)[]; cobranca: string }) {
+  const preenchidos = valores.filter((v): v is number => v !== null && v > 0);
+  if (preenchidos.length === 0) return <span className="text-texto-suave">—</span>;
+  return (
+    <div className="space-y-0.5">
+      <p className="tabular-nums text-texto">
+        {valores.map((v) => (v === null ? '—' : formatarMoedaBrl(v))).join(' · ')}
+      </p>
+      <p className="text-xs text-texto-suave">{cobranca}</p>
+    </div>
+  );
+}
+
 const formatoValor = new Intl.NumberFormat('pt-BR', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
@@ -914,9 +998,9 @@ const formatoValor = new Intl.NumberFormat('pt-BR', {
 function PreviaParcelas({
   grupos,
 }: {
-  grupos: Array<{ titulo: string; n: number; metade: number[]; aditivo: number[] }>;
+  grupos: Array<{ titulo: string; n: number; metade: (number | null)[]; aditivo: number[] }>;
 }) {
-  const soma = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+  const soma = (xs: (number | null)[]) => xs.reduce<number>((a, b) => a + (b ?? 0), 0);
   const celula = 'min-w-16 px-3 py-1.5 text-right tabular-nums';
   return (
     <div className="flex flex-wrap items-start gap-3">
@@ -947,7 +1031,7 @@ function PreviaParcelas({
                     <td className="px-3 py-1.5 text-texto-suave">{l.rotulo}</td>
                     {Array.from({ length: g.n }, (_, c) => (
                       <td key={c} className={`${celula} text-texto`}>
-                        {formatoValor.format(l.valores[c] ?? 0)}
+                        {l.valores[c] === null || l.valores[c] === undefined ? '—' : formatoValor.format(l.valores[c] ?? 0)}
                       </td>
                     ))}
                     <td className={`${celula} font-semibold text-texto`}>{formatoValor.format(soma(l.valores))}</td>

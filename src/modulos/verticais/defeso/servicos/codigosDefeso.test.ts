@@ -8,12 +8,6 @@ import {
 } from './codigosDefeso';
 
 describe('calcularParcelasHonorario', () => {
-  it('Metade com cobrança dividida entre parcelas repete o valor em cada parcela', () => {
-    const parcelas = calcularParcelasHonorario('metade', 690, 'dividir', 4);
-    assert.deepEqual(parcelas, [690, 690, 690, 690]);
-    assert.equal(formatarLinhaPreviaHonorario(parcelas), '690 · 690 · 690 · 690');
-  });
-
   it('Metade com cobrança na 1ª parcela concentra o total na primeira e zera as demais', () => {
     const parcelas = calcularParcelasHonorario('metade', 690, 'primeira', 4);
     assert.deepEqual(parcelas, [2760, 0, 0, 0]);

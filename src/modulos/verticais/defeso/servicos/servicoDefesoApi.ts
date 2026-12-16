@@ -121,7 +121,7 @@ export function parametrosCiclo(f: FiltrosCicloDefeso): URLSearchParams {
 interface ConfiguracaoDto {
   ciclos?: Array<{
     id: string;
-    honorarios?: { metade?: number | null; manutencao?: number | null; metade_cobranca?: string; manutencao_cobranca?: string };
+    honorarios?: { metade?: number | null; metade_parcelas?: number[]; manutencao?: number | null; metade_cobranca?: string; manutencao_cobranca?: string };
     em_uso?: boolean;
     abertura?: string | null;
     fechamento?: string | null;
@@ -141,6 +141,7 @@ export function mapearConfiguracaoDefeso(r: ConfiguracaoDto): ConfiguracaoDefeso
       id: c.id,
       honorarios: {
         metade: c.honorarios?.metade ? formatarNumeroParaCampoMoeda(c.honorarios.metade) : '',
+        metadeParcelas: (c.honorarios?.metade_parcelas ?? []).map((v) => formatarNumeroParaCampoMoeda(v)),
         manutencao: c.honorarios?.manutencao ? formatarNumeroParaCampoMoeda(c.honorarios.manutencao) : '',
         metadeCobranca: c.honorarios?.metade_cobranca === 'primeira' ? 'primeira' : 'dividir',
         manutencaoCobranca: c.honorarios?.manutencao_cobranca === 'dividir' ? 'dividir' : 'primeira',
@@ -324,7 +325,10 @@ export const servicoDefesoApi = {
         ciclos: c.ciclos.map(({ id, honorarios: h }) => ({
           id: id.trim(),
           honorarios: {
-            metade: h.metade.trim() ? parsearMoedaBrl(h.metade) : null,
+            metade: h.metadeCobranca === 'primeira' && h.metade.trim() ? parsearMoedaBrl(h.metade) : null,
+            metade_parcelas: h.metadeCobranca === 'dividir'
+              ? h.metadeParcelas.map((v) => (v.trim() ? parsearMoedaBrl(v) : null))
+              : [],
             manutencao: h.manutencao.trim() ? parsearMoedaBrl(h.manutencao) : null,
             metade_cobranca: h.metadeCobranca,
             manutencao_cobranca: h.manutencaoCobranca,

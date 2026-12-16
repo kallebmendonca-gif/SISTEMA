@@ -74,7 +74,10 @@ export type CobrancaManutencao = 'primeira' | 'dividir';
 
 /** honorários do ciclo como a tela edita (valores no formato do campo de moeda) */
 export interface HonorariosEditaveis {
+  /** Tudo na 1ª parcela: valor por parcela, vezes as parcelas */
   metade: string;
+  /** Em cada parcela: o valor de cada parcela, na ordem */
+  metadeParcelas: string[];
   manutencao: string;
   metadeCobranca: CobrancaManutencao;
   manutencaoCobranca: CobrancaManutencao;
