@@ -5,7 +5,10 @@ export interface VersaoAplicativo {
   versaoMinima: number;
   versaoAtual: number;
   versaoNome: string;
+  /** APK de 64 bits (o principal) */
   apkUrl: string;
+  /** APK de 32 bits, para celulares mais antigos */
+  apkUrl32: string;
   novidades: string;
 }
 
@@ -38,6 +41,7 @@ interface VersaoDto {
   versao_atual?: number;
   versao_nome?: string;
   apk_url?: string;
+  apk_url_32?: string;
   novidades?: string;
 }
 
@@ -60,6 +64,7 @@ function mapearVersao(dto: VersaoDto | undefined): VersaoAplicativo {
     versaoAtual: Number(dto?.versao_atual ?? 0),
     versaoNome: dto?.versao_nome ?? '',
     apkUrl: dto?.apk_url ?? '',
+    apkUrl32: dto?.apk_url_32 ?? '',
     novidades: dto?.novidades ?? '',
   };
 }
@@ -109,6 +114,7 @@ export const aplicativoApi = {
           versao_atual: v.versaoAtual,
           versao_nome: v.versaoNome,
           apk_url: v.apkUrl,
+          apk_url_32: v.apkUrl32,
           novidades: v.novidades,
         },
       }),

@@ -124,6 +124,15 @@ function ConteudoDownload({ dados }: { dados: AplicativoPublicado }) {
         Baixar o aplicativo
       </a>
 
+      {dados.apkUrl32 && (
+        <p className="-mt-2 text-center text-sm text-texto-suave">
+          Celular mais antigo, ou apareceu "app não compatível"?{' '}
+          <a href={dados.apkUrl32} className="font-medium text-primaria underline">
+            Baixe a versão de 32 bits
+          </a>
+        </p>
+      )}
+
       {!android && !iphone && (
         <div className="flex flex-col items-center gap-2 rounded-padrao border border-borda p-4 text-center">
           <QrCodeLink link={linkBaixarApp()} />

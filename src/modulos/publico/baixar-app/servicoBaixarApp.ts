@@ -11,7 +11,10 @@ export interface AplicativoPublicado {
   escritorio: string;
   versaoNome: string;
   versaoAtual: number;
+  /** APK de 64 bits: o principal */
   apkUrl: string;
+  /** APK de 32 bits, para celulares mais antigos ('' se não publicado) */
+  apkUrl32: string;
   novidades: string;
 }
 
@@ -31,15 +34,16 @@ export async function consultarAplicativoPublicado(
     const corpo = (await resposta.json()) as Record<string, unknown> | null;
     const escritorio = corpo?.escritorio as Record<string, unknown> | undefined;
     const texto = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
-    const apkUrl = texto(corpo?.apk_url);
+    // só https: o link vem da configuração, mas a página é pública
+    const https = (v: unknown) => (/^https:\/\//i.test(texto(v)) ? texto(v) : '');
     return {
       tipo: 'sucesso',
       dados: {
         escritorio: texto(escritorio?.nome),
         versaoNome: texto(corpo?.versao_nome),
         versaoAtual: Number(corpo?.versao_atual) || 0,
-        // só https: o link vem da configuração, mas a página é pública
-        apkUrl: /^https:\/\//i.test(apkUrl) ? apkUrl : '',
+        apkUrl: https(corpo?.apk_url),
+        apkUrl32: https(corpo?.apk_url_32),
         novidades: texto(corpo?.novidades),
       },
     };

@@ -33,6 +33,7 @@ const VERSAO_VAZIA: VersaoAplicativo = {
   versaoAtual: 0,
   versaoNome: '',
   apkUrl: '',
+  apkUrl32: '',
   novidades: '',
 };
 
@@ -236,9 +237,16 @@ export function CartaoAplicativoCampo() {
                 <p className="text-sm text-texto-suave whitespace-pre-line">{versao.novidades}</p>
               )}
               {versao.apkUrl && (
-                <a className="text-sm text-primaria underline break-all" href={versao.apkUrl} target="_blank" rel="noreferrer">
-                  Baixar o APK publicado
-                </a>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                  <a className="text-primaria underline" href={versao.apkUrl} target="_blank" rel="noreferrer">
+                    Baixar o APK (64 bits)
+                  </a>
+                  {versao.apkUrl32 && (
+                    <a className="text-primaria underline" href={versao.apkUrl32} target="_blank" rel="noreferrer">
+                      Baixar o APK (32 bits)
+                    </a>
+                  )}
+                </div>
               )}
             </div>
           )
@@ -276,10 +284,18 @@ export function CartaoAplicativoCampo() {
               />
             </div>
             <Campo
-              rotulo="Link do APK"
+              rotulo="Link do APK (64 bits)"
               valor={edicao.rascunho.apkUrl}
               aoMudar={(v) => mudarVersao('apkUrl', v.trim(), 'apk_url')}
               erro={edicao.erros.apk_url}
+              placeholder="https://..."
+              disabled={edicao.salvando}
+            />
+            <Campo
+              rotulo="Link do APK (32 bits, celulares mais antigos)"
+              valor={edicao.rascunho.apkUrl32}
+              aoMudar={(v) => mudarVersao('apkUrl32', v.trim(), 'apk_url_32')}
+              erro={edicao.erros.apk_url_32}
               placeholder="https://..."
               disabled={edicao.salvando}
             />

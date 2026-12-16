@@ -894,7 +894,7 @@ function abrirServicoPedido(f: FichaDemo, pedido: Dados | null, rgp?: Dados | nu
 let reservaDias = 30;
 
 // aplicativo de campo: versão e avisos
-let versaoApp = { versao_minima: 1, versao_atual: 2, versao_nome: '1.0.1', apk_url: 'https://exemplo.local/defeso-1.0.1.apk', novidades: 'Busca de regiões e selo de cadastro enviado.' };
+let versaoApp = { versao_minima: 1, versao_atual: 2, versao_nome: '1.0.1', apk_url: 'https://exemplo.local/defeso-1.0.1.apk', apk_url_32: '', novidades: 'Busca de regiões e selo de cadastro enviado.' };
 interface AvisoAppDemo { id: string; titulo: string; texto: string; tom: string; ativo: boolean; ate: string | null; regiao_id: string | null; criado_em: string; atualizado_em: string; criado_por: string }
 const AVISOS_APP: AvisoAppDemo[] = [
   { id: novoId('aviso'), titulo: 'Reunião de equipe na sexta', texto: 'Às 9h no escritório de Bragança. Tragam os cadastros devolvidos.', tom: 'info', ativo: true, ate: null, regiao_id: null, criado_em: diasAtras(2), atualizado_em: diasAtras(2), criado_por: EU_ID },
@@ -1552,6 +1552,7 @@ export const rotasClientes = [
     }
     if (!erros.versao_minima && Number(v.versao_minima) > Number(v.versao_atual)) erros.versao_minima = 'A mínima não pode passar da versão mais recente.';
     if (v.apk_url && !/^https:\/\/\S+$/.test(v.apk_url)) erros.apk_url = 'Use um endereço https://.';
+    if (v.apk_url_32 && !/^https:\/\/\S+$/.test(v.apk_url_32)) erros.apk_url_32 = 'Use um endereço https://.';
     if (Number(v.versao_minima) > 0 && !v.apk_url && !erros.apk_url) erros.apk_url = 'Para exigir atualização, informe o link do APK.';
     if (Object.keys(erros).length) falhar(400, 'dados_invalidos', 'Confira os campos marcados.', erros);
     versaoApp = { ...v, versao_minima: Number(v.versao_minima), versao_atual: Number(v.versao_atual) };

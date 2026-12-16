@@ -18,6 +18,7 @@ test('versão publicada vem pronta para a página', async () => {
       versao_nome: '1.0.1',
       versao_atual: 2,
       apk_url: 'https://x.test/app.apk',
+      apk_url_32: 'https://x.test/app-32.apk',
       novidades: 'Avisos',
     }),
   );
@@ -28,6 +29,7 @@ test('versão publicada vem pronta para a página', async () => {
       versaoNome: '1.0.1',
       versaoAtual: 2,
       apkUrl: 'https://x.test/app.apk',
+      apkUrl32: 'https://x.test/app-32.apk',
       novidades: 'Avisos',
     },
   });
