@@ -405,6 +405,30 @@ export interface OpcaoClienteBusca {
 }
 
 /** comunicação do Diário de Justiça Eletrônico Nacional que não casou com nenhum processo */
+/** um processo das publicações das OABs que ainda não está cadastrado */
+export interface ProcessoEncontrado {
+  numero: string;
+  tribunal: string | null;
+  orgao: string | null;
+  classe: string | null;
+  oab: string;
+  publicacoes: number;
+  primeira: string;
+  ultima: string;
+  autores: string[];
+  reus: string[];
+  clientes: Array<{ id: string; nome: string; polo: 'A' | 'P' }>;
+}
+
+export interface PreenchimentoEncontrado extends ProcessoEncontrado {
+  vara: string | null;
+  distribuidoEm: string | null;
+  assuntos: string[];
+  cliente: { id: string; nome: string; polo: 'A' | 'P' } | null;
+  polo: PoloJudicial;
+  parteContraria: string | null;
+}
+
 export interface ComunicacaoDjen {
   id: string;
   data: string;

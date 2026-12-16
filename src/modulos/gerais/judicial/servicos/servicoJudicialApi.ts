@@ -18,6 +18,8 @@ import type {
   ProcessoJudicialDetalhe,
   RespostaListaJudicial,
   RespostaUrgencias,
+  PreenchimentoEncontrado,
+  ProcessoEncontrado,
 } from '../tipos';
 
 export interface ServicoJudicial {
@@ -77,6 +79,10 @@ export interface ServicoJudicial {
   listarComunicacoes(): Promise<{ comunicacoes: ComunicacaoDjen[]; podeTratar: boolean }>;
   vincularComunicacao(id: string, numero: string): Promise<void>;
   descartarComunicacao(id: string): Promise<void>;
+  listarEncontrados(): Promise<ProcessoEncontrado[]>;
+  contarEncontrados(): Promise<number>;
+  obterEncontrado(numero: string): Promise<PreenchimentoEncontrado>;
+  descartarEncontrado(numero: string): Promise<void>;
   /** o fim de um prazo em dias úteis, para a pessoa conferir */
   calcularFimPrazo(inicio: string, dias?: number): Promise<{ inicio: string; dias: number; fim: string }>;
   listarUrgencias(dias: number, advogadoId?: string): Promise<RespostaUrgencias>;
@@ -102,6 +108,22 @@ export interface ServicoJudicial {
  * Implementação HTTP pronta para ser ligada à API real do Judicial
  * (basta trocar a exportação `servicoJudicialApi` no fim do arquivo).
  */
+function converterEncontrado(r: Record<string, any>): ProcessoEncontrado {
+  return {
+    numero: r.numero,
+    tribunal: r.tribunal ?? null,
+    orgao: r.orgao ?? null,
+    classe: r.classe ?? null,
+    oab: r.oab,
+    publicacoes: r.publicacoes,
+    primeira: r.primeira,
+    ultima: r.ultima,
+    autores: r.autores ?? [],
+    reus: r.reus ?? [],
+    clientes: r.clientes ?? [],
+  };
+}
+
 export const servicoJudicialHttp: ServicoJudicial = {
   async listarProcessos(filtros) {
     const params = new URLSearchParams();
@@ -226,6 +248,28 @@ export const servicoJudicialHttp: ServicoJudicial = {
   },
   async descartarComunicacao(id) {
     await requisitarApi(`/judicial/comunicacoes/${id}/descartar`, { metodo: 'POST' });
+  },
+  async listarEncontrados() {
+    const r = await requisitarApi<{ encontrados: Record<string, any>[] }>('/judicial/encontrados');
+    return r.encontrados.map(converterEncontrado);
+  },
+  async contarEncontrados() {
+    return (await requisitarApi<{ total: number }>('/judicial/encontrados?contagem=1')).total;
+  },
+  async obterEncontrado(numero) {
+    const r = await requisitarApi<Record<string, any>>(`/judicial/encontrados/${numero}`);
+    return {
+      ...converterEncontrado(r),
+      vara: r.vara ?? null,
+      distribuidoEm: r.distribuido_em ?? null,
+      assuntos: r.assuntos ?? [],
+      cliente: r.cliente ?? null,
+      polo: r.polo === 'reu' ? 'reu' : 'autor',
+      parteContraria: r.parte_contraria ?? null,
+    };
+  },
+  async descartarEncontrado(numero) {
+    await requisitarApi(`/judicial/encontrados/${numero}/descartar`, { metodo: 'POST' });
   },
   calcularFimPrazo(inicio, dias) {
     const params = new URLSearchParams({ inicio });

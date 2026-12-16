@@ -10,7 +10,7 @@ export interface OabDjen {
 /** a config de cada integração, como o servidor guarda */
 export interface ConfigsIntegracao {
   datajud: { ativo: boolean; porRotina: number };
-  djen: { ativo: boolean; dias: number; oabs: OabDjen[] };
+  djen: { ativo: boolean; dias: number; oabs: OabDjen[]; historicoDesde: string };
   asaas: { ativo: boolean; ambiente: 'sandbox' | 'producao'; tipo: 'UNDEFINED' | 'PIX' | 'BOLETO' };
   whatsapp: { ativo: boolean; telefoneId: string; idioma: string };
   sms: { ativo: boolean; remetente: string };

@@ -34,7 +34,10 @@ import type {
 } from '../tipos';
 
 export default function TelaNovoProcessoJudicial() {
-  const { irPara } = useNavegacao();
+  const { irPara, buscaAtual } = useNavegacao();
+  // vindo de Processos encontrados: os dados das publicações e do DataJud
+  const encontrado = new URLSearchParams(buscaAtual).get('encontrado') ?? '';
+  const [clienteSugeridoId, definirClienteSugeridoId] = useState('');
   const { notificar } = useAviso();
 
   const [config, definirConfig] = useState<ConfiguracaoJudicial | null>(null);
@@ -78,8 +81,35 @@ export default function TelaNovoProcessoJudicial() {
   }, []);
 
   useEffect(() => {
-    void servicoJudicialApi.buscarClientes(buscaCliente).then(definirClientes);
-  }, [buscaCliente]);
+    if (!/^\d{20}$/.test(encontrado)) return;
+    void servicoJudicialApi
+      .obterEncontrado(encontrado)
+      .then((e) => {
+        definirNumero(mascararCnj(e.numero));
+        if (e.tribunal) definirTribunal(e.tribunal);
+        if (e.vara) definirVara(e.vara);
+        if (e.distribuidoEm) definirDistribuidoEm(e.distribuidoEm);
+        definirPolo(e.polo);
+        if (e.parteContraria) definirParteContraria(e.parteContraria);
+        if (e.cliente) {
+          definirClienteSugeridoId(e.cliente.id);
+          definirBuscaCliente(e.cliente.nome);
+        } else if (e.autores[0]) definirBuscaCliente(e.autores[0]);
+      })
+      .catch(() => undefined);
+  }, [encontrado]);
+
+  useEffect(() => {
+    void servicoJudicialApi.buscarClientes(buscaCliente).then((lista) => {
+      definirClientes(lista);
+      const sugerido = clienteSugeridoId ? lista.find((c) => c.id === clienteSugeridoId) : undefined;
+      if (sugerido) {
+        definirClienteSelecionado(sugerido);
+        definirComarca(sugerido.localidadeNome ?? '');
+        definirClienteSugeridoId('');
+      }
+    });
+  }, [buscaCliente, clienteSugeridoId]);
 
   if (!config) return <EstadoCarregando />;
 

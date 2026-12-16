@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Botao, Icone, Modal, useAviso } from '../../../../design-system';
 import {
-  formatarDataHoraCompletaBr,
+  montarTextoAcesso,
   montarUrlWhatsAppAcesso,
 } from '../servicos/regrasEquipe';
 
@@ -29,22 +29,24 @@ export function ModalSenhaProvisoria({
     definirCopiado(false);
   }, [dados]);
 
-  const urlWhatsApp = dados
-    ? montarUrlWhatsAppAcesso({
-        telefone: dados.telefone,
+  const acesso = dados
+    ? {
+        site: window.location.origin,
         cpf: dados.cpf,
         email: dados.email,
         senhaProvisoria: dados.senhaProvisoria,
         validaAte: dados.validaAte,
-      })
+      }
     : null;
+  const texto = acesso ? montarTextoAcesso(acesso) : '';
+  const urlWhatsApp = acesso && dados ? montarUrlWhatsAppAcesso({ ...acesso, telefone: dados.telefone }) : null;
 
   async function copiarSenha() {
     if (!dados) return;
     try {
-      await navigator.clipboard.writeText(dados.senhaProvisoria);
+      await navigator.clipboard.writeText(texto);
       definirCopiado(true);
-      notificar({ tom: 'sucesso', titulo: 'Senha copiada' });
+      notificar({ tom: 'sucesso', titulo: 'Acesso copiado' });
     } catch {
       notificar({ tom: 'perigo', titulo: 'Não foi possível copiar' });
     }
@@ -59,17 +61,28 @@ export function ModalSenhaProvisoria({
     >
       {dados && (
         <div className="space-y-4">
-          <div className="rounded-lg border border-borda-forte bg-superficie-elevada px-4 py-5 text-center">
-            <p
-              data-testid="senha-provisoria-valor"
-              className="font-mono text-2xl font-semibold tracking-wider text-texto select-all break-all"
-            >
-              {dados.senhaProvisoria}
-            </p>
-            <p className="mt-2 text-xs text-texto-suave tabular-nums">
-              Válida até {formatarDataHoraCompletaBr(dados.validaAte)}
-            </p>
-          </div>
+          <dl className="space-y-2 rounded-lg border border-borda-forte bg-superficie-elevada px-4 py-4 text-sm">
+            {texto.split('\n').map((linha) => {
+              const i = linha.indexOf(': ');
+              const rotulo = linha.slice(0, i);
+              const senha = rotulo === 'Senha provisória';
+              return (
+                <div key={rotulo} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+                  <dt className="text-texto-suave">{rotulo}</dt>
+                  <dd
+                    data-testid={senha ? 'senha-provisoria-valor' : undefined}
+                    className={
+                      senha
+                        ? 'font-mono text-lg font-semibold tracking-wider text-texto select-all break-all'
+                        : 'text-texto tabular-nums break-all'
+                    }
+                  >
+                    {linha.slice(i + 2)}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
 
           <div className="flex flex-col gap-2.5 sm:flex-row">
             <Botao

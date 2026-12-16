@@ -80,17 +80,6 @@ export function formatarDataHoraCompletaBr(valor?: string | null): string {
   return `${dia}/${mes}/${ano} ${hora}:${min}`;
 }
 
-export function formatarDataHoraCurtaBr(valor?: string | null): string {
-  if (!valor) return '—';
-  const dt = new Date(valor);
-  if (Number.isNaN(dt.getTime())) return valor;
-  const dia = String(dt.getDate()).padStart(2, '0');
-  const mes = String(dt.getMonth() + 1).padStart(2, '0');
-  const hora = String(dt.getHours()).padStart(2, '0');
-  const min = String(dt.getMinutes()).padStart(2, '0');
-  return `${dia}/${mes} ${hora}:${min}`;
-}
-
 export function parsearMoedaBrl(valor: string): number {
   const digitos = somenteDigitos(valor);
   if (!digitos) return 0;
@@ -172,13 +161,30 @@ export function pessoaTemCargoSuperior(pessoa: PessoaEquipe, cargos: CargoApi[])
   return cargos.find((c) => c.id === pessoa.cargoId)?.pode_dar === false;
 }
 
-export function montarUrlWhatsAppAcesso(opcoes: {
-  telefone?: string | null;
+export interface DadosAcesso {
+  site: string;
   cpf?: string | null;
   email?: string | null;
   senhaProvisoria: string;
   validaAte: string;
-}): string | null {
+}
+
+/** o que vai para a pessoa: site, login (e-mail; sem e-mail, o CPF), senha e validade, uma por linha */
+export function montarTextoAcesso(d: DadosAcesso): string {
+  const email = d.email?.trim();
+  const cpf = somenteDigitos(d.cpf ?? '');
+  const login = email ? `E-mail: ${email}` : cpf.length === 11 ? `CPF: ${mascararCpf(cpf)}` : null;
+  return [
+    `Site: ${d.site}`,
+    login,
+    `Senha provisória: ${d.senhaProvisoria}`,
+    `Validade: ${formatarDataHoraCompletaBr(d.validaAte)}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+export function montarUrlWhatsAppAcesso(opcoes: DadosAcesso & { telefone?: string | null }): string | null {
   const digitosTelefone = somenteDigitos(opcoes.telefone ?? '');
   if (digitosTelefone.length < 10) return null;
 
@@ -187,16 +193,7 @@ export function montarUrlWhatsAppAcesso(opcoes: {
       ? digitosTelefone
       : `55${digitosTelefone}`;
 
-  const digitosCpf = somenteDigitos(opcoes.cpf ?? '');
-  const loginExibicao =
-    digitosCpf.length === 11
-      ? mascararCpf(digitosCpf)
-      : opcoes.email?.trim() || '';
-
-  const validadeCurta = formatarDataHoraCurtaBr(opcoes.validaAte);
-  const texto = `Seu acesso: login ${loginExibicao} · senha provisória ${opcoes.senhaProvisoria} · válida até ${validadeCurta}`;
-
-  return `https://wa.me/${numeroComDdi}?text=${encodeURIComponent(texto)}`;
+  return `https://wa.me/${numeroComDdi}?text=${encodeURIComponent(montarTextoAcesso(opcoes))}`;
 }
 
 export interface FormularioDadosPessoais {

@@ -34,25 +34,6 @@ const ContextoConfiguracao = createContext<ValorContextoConfiguracao | null>(
   null,
 );
 
-const MODULOS_PADRAO = [
-  'regras',
-  'aplicativo',
-  'atendimento',
-  'clientes',
-  'controladoria',
-  'crm',
-  'rh',
-  'recursos',
-  'judicial',
-  'closer',
-  'equipe',
-  'cobranca',
-  'comissoes',
-  'gestor',
-  'defeso',
-  'previdenciario',
-];
-
 const SECOES_PADRAO: SecaoMenuConfig[] = [
   { id: 'clientes', rotulo: 'Clientes', ordem: 1 },
   { id: 'verticais', rotulo: 'Verticais', ordem: 2 },
@@ -116,7 +97,8 @@ function montarConfiguracaoDeApi(
           (bruto.escritorio as Record<string, unknown>)
             .modulosAtivos as unknown[]
         ).filter((m): m is string => typeof m === 'string')
-      : MODULOS_PADRAO;
+      : // o escritório não escolheu: todos ligados (a mesma regra do servidor)
+        [];
 
   const cascaBruta = bruto.casca as Record<string, unknown> | undefined;
   const secoesConfig = Array.isArray(cascaBruta?.secoes)
@@ -167,7 +149,7 @@ function montarConfiguracaoDeApi(
       id: escritorio?.id ?? temaBase.id,
       nome: nomeEscritorio,
       temaId: tema.id,
-      modulosAtivos: modulosConfig.length > 0 ? modulosConfig : MODULOS_PADRAO,
+      modulosAtivos: modulosConfig,
       rotulos: {
         unidade: rotulosBrutos?.unidade ?? 'Região',
         unidades: rotulosBrutos?.unidades ?? 'Regiões',

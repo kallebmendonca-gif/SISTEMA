@@ -1,5 +1,6 @@
 import { lazy } from 'react';
 import type { ManifestoModulo } from '../../../nucleo/tipos';
+import { ContadorEncontradosJudicial } from './componentes/ContadorEncontradosJudicial';
 
 const TelaListaJudicial = lazy(() => import('./telas/TelaListaJudicial'));
 const TelaNovoProcessoJudicial = lazy(
@@ -13,6 +14,7 @@ const TelaConfiguracaoJudicial = lazy(
 );
 const TelaProcessoJudicial = lazy(() => import('./telas/TelaProcessoJudicial'));
 const TelaUrgenciasJudicial = lazy(() => import('./telas/TelaUrgenciasJudicial'));
+const TelaEncontradosJudicial = lazy(() => import('./telas/TelaEncontradosJudicial'));
 
 export const manifestoJudicial: ManifestoModulo = {
   id: 'judicial',
@@ -59,6 +61,11 @@ export const manifestoJudicial: ManifestoModulo = {
       componente: TelaUrgenciasJudicial,
     },
     {
+      caminho: '/judicial/encontrados',
+      permissao: 'judicial:processo:criar',
+      componente: TelaEncontradosJudicial,
+    },
+    {
       caminho: '/judicial/configuracao',
       permissao: 'judicial:config:editar',
       componente: TelaConfiguracaoJudicial,
@@ -77,6 +84,16 @@ export const manifestoJudicial: ManifestoModulo = {
       icone: 'gavel',
       secao: 'operacao',
       permissao: 'judicial:processo:ver',
+      subitens: [
+        { id: 'processos', rotulo: 'Processos', caminho: '/judicial' },
+        {
+          id: 'encontrados',
+          rotulo: 'Encontrados',
+          caminho: '/judicial/encontrados',
+          permissao: 'judicial:processo:criar',
+          Contador: ContadorEncontradosJudicial,
+        },
+      ],
     },
   ],
 };

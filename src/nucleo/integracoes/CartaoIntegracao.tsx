@@ -83,6 +83,7 @@ function CartaoIntegracao({ integracao, ufs, podeEditar, aoSalvar }: Propriedade
         {integracao.chave !== null && <CampoLeitura rotulo="Chave" valor={integracao.chave ? 'Nos segredos' : 'Sem chave'} />}
         {id === 'datajud' && <CampoLeitura rotulo="Processos por execução" valor={String(c.porRotina)} tabular />}
         {id === 'djen' && <CampoLeitura rotulo="Dias consultados" valor={String(c.dias)} tabular />}
+        {id === 'djen' && <CampoLeitura rotulo="Histórico desde" valor={formatarDataBr(String(c.historicoDesde ?? ''))} tabular />}
         {id === 'djen' && (
           <CampoLeitura rotulo="OABs" valor={(c.oabs as { numero: string; uf: string }[]).map((o) => `${o.numero}/${o.uf}`).join(', ')} />
         )}
@@ -116,6 +117,7 @@ function CartaoIntegracao({ integracao, ufs, podeEditar, aoSalvar }: Propriedade
             maxCaracteres: 2,
             aoMudar: (v) => mudar('dias', Number(v.replace(/\D/g, '')) || 0),
           })}
+        {id === 'djen' && campo('Histórico desde', 'historicoDesde', { tipo: 'data' })}
         {id === 'asaas' && (
           <>
             <Selecao

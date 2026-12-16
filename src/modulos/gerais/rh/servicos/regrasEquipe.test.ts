@@ -3,7 +3,9 @@ import { describe, it } from 'node:test';
 import type { PessoaEquipe } from '../../../../nucleo/tipos';
 import {
   calcularAlteracoesPessoa,
+  formatarDataHoraCompletaBr,
   formatarEventoHistoricoEquipe,
+  montarTextoAcesso,
   montarUrlWhatsAppAcesso,
 } from './regrasEquipe';
 
@@ -23,8 +25,9 @@ const PESSOA_BASE: PessoaEquipe = {
 };
 
 describe('montarUrlWhatsAppAcesso', () => {
-  it('monta link wa.me/55<telefone> com CPF mascarado e mensagem exata', () => {
+  it('monta link wa.me/55<telefone> com site, e-mail, senha e validade, uma por linha', () => {
     const url = montarUrlWhatsAppAcesso({
+      site: 'https://km-bi.vercel.app',
       telefone: '(91) 98765-4321',
       cpf: '52998224725',
       email: 'joao@gkm.adv.br',
@@ -34,33 +37,24 @@ describe('montarUrlWhatsAppAcesso', () => {
 
     assert.ok(url);
     assert.ok(url.startsWith('https://wa.me/5591987654321?text='));
-    const texto = decodeURIComponent(url.split('?text=')[1]);
     assert.equal(
-      texto,
-      'Seu acesso: login 529.982.247-25 · senha provisória Gkm@9876 · válida até 15/06 14:30',
+      decodeURIComponent(url.split('?text=')[1]),
+      `Site: https://km-bi.vercel.app\nE-mail: joao@gkm.adv.br\nSenha provisória: Gkm@9876\nValidade: ${formatarDataHoraCompletaBr('2026-06-15T14:30:00')}`,
     );
   });
 
-  it('usa e-mail como login quando CPF não estiver completo', () => {
-    const url = montarUrlWhatsAppAcesso({
-      telefone: '91987654321',
-      cpf: '',
-      email: 'joao@gkm.adv.br',
-      senhaProvisoria: 'Temp1234',
-      validaAte: '2026-06-15T09:05:00',
-    });
-
-    assert.ok(url);
-    const texto = decodeURIComponent(url.split('?text=')[1]);
+  it('sem e-mail, o login é o CPF', () => {
     assert.equal(
-      texto,
-      'Seu acesso: login joao@gkm.adv.br · senha provisória Temp1234 · válida até 15/06 09:05',
+      montarTextoAcesso({ site: 'https://km-bi.vercel.app', cpf: '52998224725', email: '', senhaProvisoria: 'Temp1234', validaAte: '2026-06-15T09:05:00' })
+        .split('\n')[1],
+      'CPF: 529.982.247-25',
     );
   });
 
   it('retorna null quando não houver telefone válido', () => {
     assert.equal(
       montarUrlWhatsAppAcesso({
+        site: 'https://km-bi.vercel.app',
         telefone: '',
         cpf: '52998224725',
         senhaProvisoria: 'Temp1234',

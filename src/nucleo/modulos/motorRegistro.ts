@@ -18,6 +18,8 @@ export function obterModulosAtivos(
   manifestos: ManifestoModulo[],
   config: ConfigEscritorio,
 ): ManifestoModulo[] {
+  // lista vazia: o escritório não escolheu, todos ligados (a mesma regra do servidor)
+  if (!config.escritorio.modulosAtivos.length) return manifestos;
   const ativos = new Set(config.escritorio.modulosAtivos);
   return manifestos.filter((m) => ativos.has(m.id));
 }
