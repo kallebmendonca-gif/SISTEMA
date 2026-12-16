@@ -20,14 +20,28 @@ import {
   useModoEdicao,
 } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
+import { CartoesIntegracoes } from '../../../../nucleo/integracoes/CartaoIntegracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
+import {
+  feriadoDaTela,
+  feriadoParaTela,
+  mascararFeriado,
+} from '../servicos/codigosJudicial';
 import { servicoJudicialApi } from '../servicos/servicoJudicialApi';
 import type { ConfiguracaoJudicial } from '../tipos';
 
 const CONFIG_VAZIA: ConfiguracaoJudicial = {
   fases: [],
   tiposAcao: [],
+  feriados: [],
+  prazoDias: 15,
 };
+
+/** o rascunho guarda os feriados como aparecem na tela (DD/MM ou DD/MM/AAAA) */
+const paraTela = (c: ConfiguracaoJudicial): ConfiguracaoJudicial => ({
+  ...c,
+  feriados: c.feriados.map((f) => ({ ...f, data: feriadoParaTela(f.data) })),
+});
 
 export default function TelaConfiguracaoJudicial() {
   const { irPara } = useNavegacao();
@@ -49,7 +63,7 @@ export default function TelaConfiguracaoJudicial() {
     definirErroCarga(null);
     try {
       const dados = await servicoJudicialApi.obterConfiguracao();
-      definirOriginal(dados);
+      definirOriginal(paraTela(dados));
     } catch (e) {
       definirErroCarga(e instanceof Error ? e.message : 'Erro ao carregar');
     }
@@ -129,7 +143,16 @@ export default function TelaConfiguracaoJudicial() {
 
   async function salvar() {
     await edicao.executarSalvamento(async (rascunho) => {
-      const salvo = await servicoJudicialApi.salvarConfiguracao(rascunho);
+      const salvo = paraTela(
+        await servicoJudicialApi.salvarConfiguracao({
+          ...rascunho,
+          prazoDias: Number(rascunho.prazoDias),
+          feriados: rascunho.feriados.map((f) => ({
+            data: feriadoDaTela(f.data),
+            rotulo: f.rotulo.trim(),
+          })),
+        }),
+      );
       definirOriginal(salvo);
       notificar({ tom: 'sucesso', titulo: 'Configuração salva' });
       return salvo;
@@ -396,6 +419,130 @@ export default function TelaConfiguracaoJudicial() {
         }
       />
 
+      <Cartao className={classeCartao}>
+        <CabecalhoCartao
+          titulo="Prazos"
+          acoes={
+            edicao.editando ? (
+              <Botao
+                variante="secundaria"
+                tamanho="sm"
+                icone="plus"
+                disabled={edicao.salvando}
+                onClick={() =>
+                  edicao.atualizar((atual) => ({
+                    ...atual,
+                    feriados: [...atual.feriados, { data: '', rotulo: '' }],
+                  }))
+                }
+              >
+                Feriado
+              </Botao>
+            ) : undefined
+          }
+        />
+        <CorpoCartao className="space-y-3">
+          {edicao.editando ? (
+            <>
+              <Campo
+                rotulo="Dias úteis sugeridos"
+                tipo="numero"
+                className="max-w-48"
+                disabled={edicao.salvando}
+                valor={String(cfg.prazoDias)}
+                aoMudar={(v) => {
+                  edicao.atualizar((atual) => ({
+                    ...atual,
+                    prazoDias: v as unknown as number,
+                  }));
+                  edicao.limparErro('prazoDias');
+                }}
+                erro={edicao.erros.prazoDias}
+              />
+              {cfg.feriados.map((f, i) => (
+                <div key={i} className="flex flex-wrap items-start gap-3">
+                  <Campo
+                    aria-label={`Data do feriado ${i + 1}`}
+                    caixa="livre"
+                    placeholder="DD/MM"
+                    maxCaracteres={10}
+                    className="w-36"
+                    disabled={edicao.salvando}
+                    valor={f.data}
+                    aoMudar={(v) => {
+                      edicao.atualizar((atual) => ({
+                        ...atual,
+                        feriados: atual.feriados.map((x, idx) =>
+                          idx === i ? { ...x, data: mascararFeriado(v) } : x,
+                        ),
+                      }));
+                      edicao.limparErro(`feriados.${i}.data`);
+                    }}
+                    erro={edicao.erros[`feriados.${i}.data`]}
+                  />
+                  <Campo
+                    aria-label={`Nome do feriado ${i + 1}`}
+                    maxCaracteres={80}
+                    placeholder="Nome do feriado"
+                    className="min-w-48 flex-1"
+                    disabled={edicao.salvando}
+                    valor={f.rotulo}
+                    aoMudar={(v) => {
+                      edicao.atualizar((atual) => ({
+                        ...atual,
+                        feriados: atual.feriados.map((x, idx) =>
+                          idx === i ? { ...x, rotulo: v } : x,
+                        ),
+                      }));
+                      edicao.limparErro(`feriados.${i}.rotulo`);
+                    }}
+                    erro={edicao.erros[`feriados.${i}.rotulo`]}
+                  />
+                  <Botao
+                    variante="fantasma"
+                    tamanho="sm"
+                    icone="trash"
+                    apenasIcone
+                    aria-label={`Remover feriado ${f.rotulo || i + 1}`}
+                    disabled={edicao.salvando}
+                    onClick={() =>
+                      edicao.atualizar((atual) => ({
+                        ...atual,
+                        feriados: atual.feriados.filter((_, idx) => idx !== i),
+                      }))
+                    }
+                  />
+                </div>
+              ))}
+            </>
+          ) : (
+            <>
+              <p className="text-sm">
+                <span className="text-texto-suave">Dias úteis sugeridos: </span>
+                <span className="font-medium tabular-nums">{cfg.prazoDias}</span>
+              </p>
+              {cfg.feriados.length === 0 ? (
+                <p className="text-sm text-texto-suave">Nenhum feriado</p>
+              ) : (
+                <ul className="space-y-2">
+                  {cfg.feriados.map((f, i) => (
+                    <li
+                      key={i}
+                      className="flex items-center gap-3 rounded-lg border border-borda px-3 py-2 text-sm"
+                    >
+                      <span className="w-24 shrink-0 tabular-nums text-texto-suave">
+                        {f.data}
+                      </span>
+                      <span className="truncate font-medium">{f.rotulo}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </CorpoCartao>
+      </Cartao>
+
       <RodapeEdicaoPagina
         editando={edicao.editando}
         mudou={edicao.mudou}
@@ -404,6 +551,8 @@ export default function TelaConfiguracaoJudicial() {
         aoCancelar={edicao.cancelar}
         aoSalvar={salvar}
       />
+
+      {!edicao.editando && <CartoesIntegracoes ids={['datajud', 'djen']} podeEditar={podeEditar} />}
     </div>
   );
 }

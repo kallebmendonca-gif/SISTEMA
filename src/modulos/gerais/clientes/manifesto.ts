@@ -14,6 +14,7 @@ export const manifestoClientes: ManifestoModulo = {
   nome: 'Clientes',
   descricao: 'Cadastro único de clientes, Senha Gov e validação do APP.',
   icone: 'user-check',
+  essencial: true,
   dependeDe: [],
   permissoes: [
     { chave: 'clientes:cliente:ver', rotulo: 'Consultar clientes' },

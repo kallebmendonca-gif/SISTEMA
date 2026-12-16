@@ -10,10 +10,11 @@ import { AbaAuditoria } from '../componentes/AbaAuditoria';
 import { AbaCadastroClientes } from '../componentes/AbaCadastroClientes';
 import { AbaCargos } from '../componentes/AbaCargos';
 import { AbaListasValidacao } from '../componentes/AbaListasValidacao';
+import { AbaModulos } from '../componentes/AbaModulos';
 import { AbaRegimes } from '../componentes/AbaRegimes';
 import { AbaRegioes } from '../componentes/AbaRegioes';
 
-type AbaGestorId = 'cargos' | 'regioes' | 'regimes' | 'cadastro' | 'validacao' | 'auditoria';
+type AbaGestorId = 'cargos' | 'regioes' | 'regimes' | 'modulos' | 'cadastro' | 'validacao' | 'auditoria';
 
 export default function TelaGestor() {
   const podeVerAcessos = usePermissao('gestor:acessos:ver');
@@ -29,6 +30,7 @@ export default function TelaGestor() {
         { id: 'cargos', rotulo: 'Cargos', icone: 'user-cog' },
         { id: 'regioes', rotulo: 'Regiões', icone: 'building' },
         { id: 'regimes', rotulo: 'Regimes', icone: 'briefcase' },
+        { id: 'modulos', rotulo: 'Módulos', icone: 'layout-dashboard' },
       );
     }
     if (podeEditarValidacao) {
@@ -66,6 +68,9 @@ export default function TelaGestor() {
           )}
           {abaAtiva === 'regimes' && podeVerAcessos && (
             <AbaRegimes podeEditar={podeEditarConfig} />
+          )}
+          {abaAtiva === 'modulos' && podeVerAcessos && (
+            <AbaModulos podeEditar={podeEditarConfig} />
           )}
           {abaAtiva === 'cadastro' && podeEditarValidacao && (
             <AbaCadastroClientes podeEditar={podeEditarValidacao} />

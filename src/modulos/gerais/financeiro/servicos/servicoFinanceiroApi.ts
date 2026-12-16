@@ -1,0 +1,84 @@
+import { requisitarApi } from '../../../../nucleo/servicos/api/clienteApi';
+import type {
+  ConfiguracaoFinanceiro,
+  RespostaExtrato,
+  SituacaoExtrato,
+  FiltrosLancamentos,
+  Lancamento,
+  PayloadLancamento,
+  RespostaFluxo,
+  RespostaLancamentos,
+  RespostaResultado,
+} from '../tipos';
+
+export const servicoFinanceiroApi = {
+  listarLancamentos(filtros: FiltrosLancamentos, porPagina = 50) {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(filtros)) if (v) params.set(k, String(v));
+    params.set('por_pagina', String(porPagina));
+    return requisitarApi<RespostaLancamentos>(`/financeiro/lancamentos?${params}`);
+  },
+  criarLancamento(payload: PayloadLancamento) {
+    return requisitarApi<Lancamento>('/financeiro/lancamentos', { metodo: 'POST', corpo: payload });
+  },
+  atualizarLancamento(id: string, payload: PayloadLancamento) {
+    return requisitarApi<Lancamento>(`/financeiro/lancamentos/${id}`, { metodo: 'PATCH', corpo: payload });
+  },
+  async excluirLancamento(id: string) {
+    await requisitarApi(`/financeiro/lancamentos/${id}`, { metodo: 'DELETE' });
+  },
+  obterFluxo(de: string, ate: string) {
+    return requisitarApi<RespostaFluxo>(`/financeiro/fluxo?${new URLSearchParams({ de, ate })}`);
+  },
+  obterResultado(ano: number, centro?: string) {
+    const params = new URLSearchParams({ ano: String(ano) });
+    if (centro) params.set('centro', centro);
+    return requisitarApi<RespostaResultado>(`/financeiro/resultado?${params}`);
+  },
+  async listarExtrato(situacao: SituacaoExtrato, conta: string): Promise<RespostaExtrato> {
+    const params = new URLSearchParams({ situacao });
+    if (conta) params.set('conta', conta);
+    const r = await requisitarApi<{ itens: Record<string, any>[]; pendentes: number; pode_editar: boolean }>(`/financeiro/extrato?${params}`);
+    return {
+      itens: r.itens.map((x) => ({
+        id: x.id,
+        conta: x.conta,
+        data: x.data,
+        valor: x.valor,
+        descricao: x.descricao,
+        situacao: x.situacao,
+        lancamentoDescricao: x.lancamento_descricao ?? null,
+        sugestoes: (x.sugestoes ?? []).map((l: Record<string, any>) => ({
+          id: l.id,
+          tipo: l.tipo,
+          descricao: l.descricao,
+          favorecido: l.favorecido ?? null,
+          valor: l.valor,
+          vencimento: l.vencimento,
+          pagoEm: l.pago_em ?? null,
+        })),
+      })),
+      pendentes: r.pendentes,
+      podeEditar: r.pode_editar,
+    };
+  },
+  importarExtrato(conta: string, conteudo: string) {
+    return requisitarApi<{ importados: number; repetidos: number; conciliados: number }>('/financeiro/extrato', {
+      metodo: 'POST',
+      corpo: { conta, conteudo },
+    });
+  },
+  async tratarExtrato(
+    id: string,
+    acao: 'conciliar' | 'lancar' | 'ignorar' | 'desfazer',
+    corpo: Record<string, unknown> = {},
+  ) {
+    await requisitarApi(`/financeiro/extrato/${id}/${acao}`, { metodo: 'POST', corpo });
+  },
+  obterConfiguracao() {
+    return requisitarApi<ConfiguracaoFinanceiro>('/financeiro/configuracao');
+  },
+  salvarConfiguracao(cfg: ConfiguracaoFinanceiro) {
+    return requisitarApi<ConfiguracaoFinanceiro>('/financeiro/configuracao', { metodo: 'PUT', corpo: cfg });
+  },
+};

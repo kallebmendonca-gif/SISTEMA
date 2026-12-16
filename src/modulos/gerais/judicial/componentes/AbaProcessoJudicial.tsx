@@ -36,6 +36,7 @@ import type {
   ProcessoJudicialDetalhe,
 } from '../tipos';
 import { CartaoExitoJudicial } from './CartaoExitoJudicial';
+import { CartaoHonorariosJudicial } from './CartaoHonorariosJudicial';
 import { CartaoNotificacoesJudicial } from './CartaoNotificacoesJudicial';
 import { CartaoPrazosJudicial } from './CartaoPrazosJudicial';
 import {
@@ -582,6 +583,7 @@ export function AbaProcessoJudicial({
           <CartaoPrazosJudicial
             processoId={processo.id}
             prazos={processo.prazos}
+            prazoDias={configuracao.prazoDias}
             podeEditar={podeEditar}
             aoAtualizar={aoAtualizar}
           />
@@ -590,10 +592,20 @@ export function AbaProcessoJudicial({
             processoId={processo.id}
             monitorarSync={processo.monitorarSync}
             syncId={processo.syncId}
+            podeConsultarDataJud={processo.podeConsultarDataJud}
             notificacoes={processo.notificacoes}
             podeEditar={podeEditar}
             aoAtualizar={aoAtualizar}
           />
+
+          {(processo.honorarios.contrato || processo.podeEditarHonorarios) && (
+            <CartaoHonorariosJudicial
+              processoId={processo.id}
+              honorarios={processo.honorarios}
+              podeEditar={processo.podeEditarHonorarios}
+              aoAtualizar={aoAtualizar}
+            />
+          )}
 
           {processo.exito && (
             <CartaoExitoJudicial

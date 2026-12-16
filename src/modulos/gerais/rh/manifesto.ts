@@ -10,6 +10,7 @@ export const manifestoRh: ManifestoModulo = {
   nome: 'RH',
   descricao: 'Cadastro de equipe.',
   icone: 'users',
+  essencial: true,
   dependeDe: [],
   permissoes: [
     { chave: 'rh:equipe:ver', rotulo: 'Ver lista e ficha da equipe' },

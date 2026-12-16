@@ -8,10 +8,11 @@ import {
 } from './codigosJudicial';
 
 test('mascararCnj formata 20 dígitos no padrão CNJ e validarCnjOpcional valida', () => {
-  assert.equal(mascararCnj('10045123420254013902'), '1004512-34.2025.4.01.3902');
+  assert.equal(mascararCnj('10045129820254013902'), '1004512-98.2025.4.01.3902');
   assert.equal(validarCnjOpcional(''), null);
-  assert.equal(validarCnjOpcional('1004512-34.2025.4.01.3902'), null);
+  assert.equal(validarCnjOpcional('1004512-98.2025.4.01.3902'), null);
   assert.ok(validarCnjOpcional('12345'));
+  assert.equal(validarCnjOpcional('1004512-97.2025.4.01.3902'), 'Número CNJ inválido.');
 });
 
 test('calcularSituacaoPrazo classifica atrasado, hoje, em 7 dias, agendado e cumprido', () => {
@@ -29,7 +30,7 @@ test('gerarTextoPosicaoMensal inclui primeiro nome, número, fase, andamentos e 
     clienteId: 'c1',
     clienteNome: 'MARIA DA CONCEIÇÃO SILVA',
     clienteCpf: '12345678901',
-    numero: '1004512-34.2025.4.01.3902',
+    numero: '1004512-98.2025.4.01.3902',
     tipoAcaoRotulo: 'Aposentadoria por idade rural',
     faseRotulo: 'Audiência agendada',
     andamentosRecentes: [
@@ -42,8 +43,17 @@ test('gerarTextoPosicaoMensal inclui primeiro nome, número, fase, andamentos e 
   });
 
   assert.match(texto, /Olá, Maria!/);
-  assert.match(texto, /1004512-34\.2025\.4\.01\.3902/);
+  assert.match(texto, /1004512-98\.2025\.4\.01\.3902/);
   assert.match(texto, /Audiência agendada/);
   assert.match(texto, /Rol protocolado/);
   assert.match(texto, /Próximo passo: Audiência em 15\/05\/2026/);
+});
+
+test('feriado: DD/MM todo ano e DD/MM/AAAA uma vez, ida e volta', async () => {
+  const { feriadoDaTela, feriadoParaTela, mascararFeriado } = await import('./codigosJudicial');
+  assert.equal(feriadoDaTela('10/03'), '03-10');
+  assert.equal(feriadoDaTela('10/03/2027'), '2027-03-10');
+  assert.equal(feriadoParaTela('03-10'), '10/03');
+  assert.equal(feriadoParaTela('2027-03-10'), '10/03/2027');
+  assert.equal(mascararFeriado('10032027'), '10/03/2027');
 });

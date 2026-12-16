@@ -628,6 +628,13 @@ export default function TelaListaJudicial() {
           <>
             <Botao
               variante="secundaria"
+              icone="alert-triangle"
+              onClick={() => irPara('/judicial/urgencias')}
+            >
+              Urgências
+            </Botao>
+            <Botao
+              variante="secundaria"
               icone="send"
               onClick={() => irPara('/judicial/posicao-mensal')}
             >

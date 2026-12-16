@@ -1,0 +1,383 @@
+import { useEffect, useState } from 'react';
+import {
+  AreaTexto,
+  Botao,
+  Campo,
+  CampoLeitura,
+  converterMoedaBrl,
+  formatarDataBr,
+  formatarMoedaBrl,
+  ListaCamposLeitura,
+  Modal,
+  Selecao,
+  Selo,
+  useAviso,
+} from '../../../../design-system';
+import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
+import {
+  ORIGENS_LANCAMENTO,
+  SITUACOES_LANCAMENTO,
+  TIPOS_LANCAMENTO,
+} from '../servicos/codigosFinanceiro';
+import { servicoFinanceiroApi } from '../servicos/servicoFinanceiroApi';
+import type {
+  ConfiguracaoFinanceiro,
+  Lancamento,
+  PayloadLancamento,
+  TipoLancamento,
+} from '../tipos';
+
+type Modo = 'ver' | 'editar' | 'pagar' | 'excluir';
+
+interface Rascunho {
+  tipo: TipoLancamento;
+  descricao: string;
+  favorecido: string;
+  valor: string;
+  vencimento: string;
+  pagoEm: string;
+  contaId: string;
+  categoriaId: string;
+  centroId: string;
+  observacao: string;
+}
+
+const hojeIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+const paraRascunho = (l: Lancamento | null, tipo: TipoLancamento): Rascunho => ({
+  tipo: l?.tipo ?? tipo,
+  descricao: l?.descricao ?? '',
+  favorecido: l?.favorecido ?? '',
+  valor: l ? formatarMoedaBrl(l.valor) : '',
+  vencimento: l?.vencimento ?? hojeIso(),
+  pagoEm: l?.pagoEm ?? hojeIso(),
+  contaId: l?.contaId ?? '',
+  categoriaId: l?.categoriaId ?? '',
+  centroId: l?.centroId ?? '',
+  observacao: l?.observacao ?? '',
+});
+
+export interface PropriedadesModalLancamento {
+  aberto: boolean;
+  /** null: lançamento novo */
+  lancamento: Lancamento | null;
+  tipoNovo?: TipoLancamento;
+  configuracao: ConfiguracaoFinanceiro;
+  podeEditar: boolean;
+  aoFechar: () => void;
+  aoMudar: () => void;
+}
+
+export function ModalLancamento({
+  aberto,
+  lancamento,
+  tipoNovo = 'despesa',
+  configuracao: cfg,
+  podeEditar,
+  aoFechar,
+  aoMudar,
+}: PropriedadesModalLancamento) {
+  const { notificar } = useAviso();
+  const [modo, definirModo] = useState<Modo>('ver');
+  const [r, definirR] = useState<Rascunho>(() => paraRascunho(lancamento, tipoNovo));
+  const [erros, definirErros] = useState<Record<string, string>>({});
+  const [salvando, definirSalvando] = useState(false);
+
+  useEffect(() => {
+    if (!aberto) return;
+    definirModo(lancamento ? 'ver' : 'editar');
+    definirR(paraRascunho(lancamento, tipoNovo));
+    definirErros({});
+  }, [aberto, lancamento, tipoNovo]);
+
+  const origem = lancamento?.origem ?? 'manual';
+  const livre = origem === 'manual';
+  const mudar = (k: keyof Rascunho, v: string) => {
+    definirR((x) => ({ ...x, [k]: v }));
+    definirErros((e) => ({ ...e, [k]: '' }));
+  };
+
+  // a lista mostra as ativas e a que já está no lançamento
+  const opcoes = (lista: Array<{ id?: string; rotulo: string; ativo: boolean }>, atual: string | null | undefined) => [
+    { valor: '', rotulo: '—' },
+    ...lista
+      .filter((x) => x.id && (x.ativo || x.id === atual))
+      .map((x) => ({ valor: x.id!, rotulo: x.rotulo })),
+  ];
+  const categorias = cfg.categorias.filter((c) => c.tipo === r.tipo);
+
+  async function enviar(payload: PayloadLancamento, mensagem: string) {
+    definirSalvando(true);
+    definirErros({});
+    try {
+      if (lancamento) await servicoFinanceiroApi.atualizarLancamento(lancamento.id, payload);
+      else await servicoFinanceiroApi.criarLancamento(payload);
+      notificar({ tom: 'sucesso', titulo: mensagem });
+      aoMudar();
+      aoFechar();
+    } catch (err) {
+      if (err instanceof ErroApi && err.campos) definirErros(err.campos);
+      notificar({ tom: 'perigo', titulo: err instanceof Error ? err.message : 'Erro ao salvar' });
+    } finally {
+      definirSalvando(false);
+    }
+  }
+
+  function salvar() {
+    const comum = {
+      contaId: r.contaId || null,
+      categoriaId: r.categoriaId || null,
+      centroId: r.centroId || null,
+      observacao: r.observacao.trim(),
+    };
+    if (!livre) {
+      void enviar(origem === 'comissao' ? { ...comum, vencimento: r.vencimento } : comum, 'Lançamento salvo');
+      return;
+    }
+    void enviar(
+      {
+        ...comum,
+        tipo: r.tipo,
+        descricao: r.descricao.trim(),
+        favorecido: r.favorecido.trim() || null,
+        valor: converterMoedaBrl(r.valor),
+        vencimento: r.vencimento,
+      },
+      lancamento ? 'Lançamento salvo' : 'Lançamento criado',
+    );
+  }
+
+  async function excluir() {
+    if (!lancamento) return;
+    definirSalvando(true);
+    try {
+      await servicoFinanceiroApi.excluirLancamento(lancamento.id);
+      notificar({ tom: 'sucesso', titulo: 'Lançamento excluído' });
+      aoMudar();
+      aoFechar();
+    } catch (err) {
+      notificar({ tom: 'perigo', titulo: err instanceof Error ? err.message : 'Erro ao excluir' });
+    } finally {
+      definirSalvando(false);
+    }
+  }
+
+  const titulo = !lancamento
+    ? 'Novo lançamento'
+    : modo === 'pagar'
+      ? lancamento.tipo === 'receita' ? 'Registrar recebimento' : 'Registrar pagamento'
+      : modo === 'excluir'
+        ? 'Excluir lançamento'
+        : lancamento.descricao;
+
+  const cancelar = () => (lancamento ? definirModo('ver') : aoFechar());
+
+  const rodape =
+    modo === 'ver' && lancamento && podeEditar ? (
+      <>
+        {livre && (
+          <Botao variante="perigo" icone="trash" onClick={() => definirModo('excluir')}>
+            Excluir
+          </Botao>
+        )}
+        {lancamento.pagoEm && origem !== 'recebimento' && (
+          <Botao
+            variante="secundaria"
+            carregando={salvando}
+            onClick={() => void enviar({ pagoEm: null }, 'Pagamento desfeito')}
+          >
+            Desfazer pagamento
+          </Botao>
+        )}
+        <Botao variante="secundaria" icone="pencil" onClick={() => definirModo('editar')}>
+          Editar
+        </Botao>
+        {!lancamento.pagoEm && (
+          <Botao icone="check" onClick={() => definirModo('pagar')}>
+            {lancamento.tipo === 'receita' ? 'Receber' : 'Pagar'}
+          </Botao>
+        )}
+      </>
+    ) : modo === 'editar' ? (
+      <>
+        <Botao variante="secundaria" onClick={cancelar}>
+          Cancelar
+        </Botao>
+        <Botao carregando={salvando} onClick={salvar}>
+          Salvar
+        </Botao>
+      </>
+    ) : modo === 'pagar' ? (
+      <>
+        <Botao variante="secundaria" onClick={cancelar}>
+          Cancelar
+        </Botao>
+        <Botao
+          carregando={salvando}
+          onClick={() =>
+            void enviar(
+              { pagoEm: r.pagoEm, contaId: r.contaId || null },
+              lancamento?.tipo === 'receita' ? 'Recebimento registrado' : 'Pagamento registrado',
+            )
+          }
+        >
+          Confirmar
+        </Botao>
+      </>
+    ) : modo === 'excluir' ? (
+      <>
+        <Botao variante="secundaria" onClick={cancelar}>
+          Cancelar
+        </Botao>
+        <Botao variante="perigo" carregando={salvando} onClick={() => void excluir()}>
+          Excluir
+        </Botao>
+      </>
+    ) : undefined;
+
+  return (
+    <Modal aberto={aberto} aoFechar={aoFechar} titulo={titulo} tamanho="md" rodape={rodape}>
+      {modo === 'ver' && lancamento && (
+        <ListaCamposLeitura colunas={2}>
+          <CampoLeitura rotulo="Tipo" valor={TIPOS_LANCAMENTO[lancamento.tipo]} />
+          <CampoLeitura
+            rotulo="Situação"
+            valor={
+              <Selo tom={SITUACOES_LANCAMENTO[lancamento.situacao].tom} semIcone>
+                {SITUACOES_LANCAMENTO[lancamento.situacao].rotulo}
+              </Selo>
+            }
+          />
+          <CampoLeitura rotulo="Valor" valor={formatarMoedaBrl(lancamento.valor)} tabular />
+          <CampoLeitura rotulo="Favorecido" valor={lancamento.favorecido} />
+          <CampoLeitura rotulo="Vencimento" valor={formatarDataBr(lancamento.vencimento)} tabular />
+          <CampoLeitura rotulo="Pago em" valor={lancamento.pagoEm ? formatarDataBr(lancamento.pagoEm) : null} tabular />
+          <CampoLeitura rotulo="Conta" valor={lancamento.contaRotulo} />
+          <CampoLeitura rotulo="Categoria" valor={lancamento.categoriaRotulo} />
+          <CampoLeitura rotulo="Centro de custo" valor={lancamento.centroRotulo} />
+          <CampoLeitura rotulo="Origem" valor={ORIGENS_LANCAMENTO[lancamento.origem]} />
+          <CampoLeitura rotulo="Observação" valor={lancamento.observacao} preLinha className="sm:col-span-2" />
+        </ListaCamposLeitura>
+      )}
+
+      {modo === 'excluir' && lancamento && (
+        <p className="text-sm text-texto">
+          {lancamento.descricao} · {formatarMoedaBrl(lancamento.valor)}
+        </p>
+      )}
+
+      {modo === 'pagar' && lancamento && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Campo
+            rotulo={lancamento.tipo === 'receita' ? 'Recebido em' : 'Pago em'}
+            tipo="data"
+            obrigatorio
+            valor={r.pagoEm}
+            aoMudar={(v) => mudar('pagoEm', v)}
+            erro={erros.pagoEm}
+          />
+          <Selecao
+            rotulo="Conta"
+            obrigatorio
+            valor={r.contaId}
+            aoMudar={(v) => mudar('contaId', v)}
+            opcoes={opcoes(cfg.contas, lancamento.contaId)}
+            erro={erros.contaId}
+          />
+        </div>
+      )}
+
+      {modo === 'editar' && (
+        <div className="space-y-4">
+          {livre && (
+            <>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Selecao
+                  rotulo="Tipo"
+                  obrigatorio
+                  valor={r.tipo}
+                  aoMudar={(v) => {
+                    mudar('tipo', v);
+                    mudar('categoriaId', '');
+                  }}
+                  opcoes={Object.entries(TIPOS_LANCAMENTO).map(([valor, rotulo]) => ({ valor, rotulo }))}
+                />
+                <Campo
+                  rotulo="Valor"
+                  tipo="moeda"
+                  obrigatorio
+                  valor={r.valor}
+                  aoMudar={(v) => mudar('valor', v)}
+                  erro={erros.valor}
+                />
+              </div>
+              <Campo
+                rotulo="Descrição"
+                obrigatorio
+                caixa="livre"
+                maxCaracteres={200}
+                valor={r.descricao}
+                aoMudar={(v) => mudar('descricao', v)}
+                erro={erros.descricao}
+              />
+              <Campo
+                rotulo="Favorecido"
+                maxCaracteres={200}
+                valor={r.favorecido}
+                aoMudar={(v) => mudar('favorecido', v)}
+                erro={erros.favorecido}
+              />
+            </>
+          )}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {origem !== 'recebimento' && (
+              <Campo
+                rotulo="Vencimento"
+                tipo="data"
+                obrigatorio
+                valor={r.vencimento}
+                aoMudar={(v) => mudar('vencimento', v)}
+                erro={erros.vencimento}
+              />
+            )}
+            <Selecao
+              rotulo="Conta"
+              valor={r.contaId}
+              aoMudar={(v) => mudar('contaId', v)}
+              opcoes={opcoes(cfg.contas, lancamento?.contaId)}
+              erro={erros.contaId}
+            />
+            <Selecao
+              rotulo="Categoria"
+              valor={r.categoriaId}
+              aoMudar={(v) => mudar('categoriaId', v)}
+              opcoes={opcoes(categorias, lancamento?.categoriaId)}
+              erro={erros.categoriaId}
+            />
+            {cfg.centros.some((c) => c.ativo || c.id === lancamento?.centroId) && (
+              <Selecao
+                rotulo="Centro de custo"
+                valor={r.centroId}
+                aoMudar={(v) => mudar('centroId', v)}
+                opcoes={opcoes(cfg.centros, lancamento?.centroId)}
+                erro={erros.centroId}
+              />
+            )}
+          </div>
+          <AreaTexto
+            rotulo="Observação"
+            caixa="livre"
+            linhas={2}
+            maxCaracteres={1000}
+            valor={r.observacao}
+            aoMudar={(v) => mudar('observacao', v)}
+            erro={erros.observacao}
+          />
+        </div>
+      )}
+    </Modal>
+  );
+}

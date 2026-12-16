@@ -34,6 +34,7 @@ export interface PropriedadesCartaoNotificacoesJudicial {
   processoId: string;
   monitorarSync: boolean;
   syncId: string;
+  podeConsultarDataJud: boolean;
   notificacoes: NotificacaoJudicial[];
   podeEditar: boolean;
   aoAtualizar: (processo: ProcessoJudicialDetalhe) => void;
@@ -48,6 +49,7 @@ export function CartaoNotificacoesJudicial({
   processoId,
   monitorarSync,
   syncId,
+  podeConsultarDataJud,
   notificacoes,
   podeEditar,
   aoAtualizar,
@@ -87,6 +89,19 @@ export function CartaoNotificacoesJudicial({
   );
   const [salvandoTratar, definirSalvandoTratar] = useState(false);
   const [ocupadoId, definirOcupadoId] = useState<string | null>(null);
+  const [consultando, definirConsultando] = useState(false);
+
+  async function consultarDataJud() {
+    definirConsultando(true);
+    try {
+      aoAtualizar(await servicoJudicialApi.consultarDataJud(processoId));
+      notificar({ tom: 'sucesso', titulo: 'DataJud consultado' });
+    } catch (e) {
+      notificar({ tom: 'perigo', titulo: e instanceof Error ? e.message : 'Erro ao consultar' });
+    } finally {
+      definirConsultando(false);
+    }
+  }
 
   async function salvarMonitoramento() {
     await edicao.executarSalvamento(async (r) => {
@@ -232,14 +247,27 @@ export function CartaoNotificacoesJudicial({
         titulo="Notificações"
         acoesCabecalho={
           podeEditar ? (
-            <Botao
-              variante="secundaria"
-              tamanho="sm"
-              icone="plus"
-              onClick={abrirModalNova}
-            >
-              Notificação
-            </Botao>
+            <>
+              {podeConsultarDataJud && (
+                <Botao
+                  variante="secundaria"
+                  tamanho="sm"
+                  icone="refresh"
+                  carregando={consultando}
+                  onClick={() => void consultarDataJud()}
+                >
+                  DataJud
+                </Botao>
+              )}
+              <Botao
+                variante="secundaria"
+                tamanho="sm"
+                icone="plus"
+                onClick={abrirModalNova}
+              >
+                Notificação
+              </Botao>
+            </>
           ) : undefined
         }
         podeEditar={podeEditar}
@@ -254,7 +282,7 @@ export function CartaoNotificacoesJudicial({
         leitura={
           <ListaCamposLeitura colunas={2}>
             <CampoLeitura
-              rotulo="Monitorar"
+              rotulo="Monitorar no DataJud"
               valor={
                 <Selo tom={monitorarSync ? 'sucesso' : 'neutro'} semIcone>
                   {monitorarSync ? 'Ativo' : 'Desativado'}
@@ -267,7 +295,7 @@ export function CartaoNotificacoesJudicial({
         edicao={
           <div className="flex flex-wrap items-end gap-4">
             <Alternador
-              rotulo="Monitorar"
+              rotulo="Monitorar no DataJud"
               ligado={edicao.rascunho.monitorarSync}
               desabilitado={edicao.salvando}
               aoMudar={(v) => edicao.atualizarCampo('monitorarSync', v)}

@@ -49,3 +49,11 @@ export function formatarDataBr(iso: string): string {
   if (partes.length !== 3) return iso;
   return `${partes[2]}/${partes[1]}/${partes[0]}`;
 }
+
+/** "R$ 1.234,56" (ou "1234,56") → 1234.56; vazio → null */
+export function converterMoedaBrl(texto: string): number | null {
+  const limpo = texto.replace(/[^\d,.-]/g, '').trim();
+  if (!limpo) return null;
+  const n = Number(limpo.includes(',') ? limpo.replace(/\./g, '').replace(',', '.') : limpo);
+  return Number.isFinite(n) ? n : null;
+}

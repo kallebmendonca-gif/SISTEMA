@@ -1,6 +1,10 @@
 import { requisitarApi } from '../../../../nucleo/servicos/api/clienteApi';
 
 export type SituacaoCobranca = 'atrasada' | 'a_vencer' | 'devendo' | 'aguardando' | 'em_dia';
+export type SituacaoTitulo = 'aguardando' | 'a_vencer' | 'atrasada' | 'paga' | 'renegociada';
+export type MeioContato = 'whatsapp' | 'ligacao' | 'email' | 'sms' | 'presencial' | 'tarefa';
+export type CanalRegua = 'whatsapp' | 'email' | 'sms' | 'tarefa';
+export type FormaRecebimento = 'dinheiro' | 'pix' | 'boleto' | 'cartao';
 
 export const ROTULO_SITUACAO_COBRANCA: Record<SituacaoCobranca, string> = {
   atrasada: 'Atrasados',
@@ -10,12 +14,48 @@ export const ROTULO_SITUACAO_COBRANCA: Record<SituacaoCobranca, string> = {
   em_dia: 'Em dia',
 };
 
+export const ROTULO_MEIO: Record<MeioContato, string> = {
+  whatsapp: 'WhatsApp',
+  ligacao: 'Ligação',
+  email: 'E-mail',
+  sms: 'SMS',
+  presencial: 'Presencial',
+  tarefa: 'Tarefa',
+};
+
+export const ROTULO_CANAL: Record<CanalRegua, string> = {
+  whatsapp: 'WhatsApp',
+  email: 'E-mail',
+  sms: 'SMS',
+  tarefa: 'Tarefa',
+};
+
+export const ROTULO_FORMA: Record<FormaRecebimento, string> = {
+  dinheiro: 'Dinheiro',
+  pix: 'Pix',
+  boleto: 'Boleto',
+  cartao: 'Cartão',
+};
+
+/** "3 dias antes", "No dia", "10 dias depois" */
+export function rotuloDiasRegua(dias: number): string {
+  if (dias === 0) return 'No dia';
+  const n = Math.abs(dias);
+  return `${n} ${n === 1 ? 'dia' : 'dias'} ${dias < 0 ? 'antes' : 'depois'}`;
+}
+
+/** link do WhatsApp com a mensagem pronta (telefone só com dígitos, DDD incluso) */
+export function linkWhatsapp(telefone: string, mensagem: string): string {
+  return `https://wa.me/55${telefone.replace(/\D/g, '')}?text=${encodeURIComponent(mensagem)}`;
+}
+
 export interface ClienteCobranca {
   id: string;
   nome: string;
   cpf: string;
   regiaoCodigo: number | null;
   localidadeNome: string;
+  modulos: string[];
   parcelas: number;
   pagas: number;
   atrasadas: number;
@@ -24,6 +64,8 @@ export interface ClienteCobranca {
   semValor: boolean;
   deve: number;
   situacao: SituacaoCobranca;
+  ultimoContato: string | null;
+  promessaEm: string | null;
 }
 
 export interface ListaCobranca {
@@ -33,9 +75,11 @@ export interface ListaCobranca {
   porPagina: number;
   contagem: Partial<Record<SituacaoCobranca, number>>;
   indicadores: { atrasados: number; aReceber: number; encargos: number; aVencer: number };
+  modulos: Array<{ id: string; nome: string }>;
 }
 
 export interface FiltrosCobranca {
+  modulo: string;
   ciclo: string;
   situacao: SituacaoCobranca | '';
   regiaoId: string;
@@ -43,22 +87,170 @@ export interface FiltrosCobranca {
   pagina: number;
 }
 
+export interface Recebimento {
+  id: string;
+  valor: number;
+  pagoEm: string;
+  forma: FormaRecebimento;
+}
+
+export interface TituloCobranca {
+  id: string;
+  modulo: string;
+  moduloNome: string;
+  numero: number;
+  descricao: string;
+  valor: number | null;
+  vencimento: string | null;
+  situacao: SituacaoTitulo;
+  diasAtraso: number;
+  multa: number | null;
+  juros: number | null;
+  total: number | null;
+  pago: number;
+  saldo: number | null;
+  acordoId: string | null;
+  recebimentos: Recebimento[];
+  /** a cobrança em aberto no Asaas */
+  asaas: { id: string; valor: number; vencimento: string; link: string | null; pix: string | null } | null;
+}
+
+export interface AcordoCobranca {
+  id: string;
+  valor: number;
+  parcelas: number;
+  primeiroVencimento: string;
+  devido: number;
+  situacao: 'ativo' | 'cancelado';
+  observacao: string;
+  criadoEm: string;
+  criadoPor: string | null;
+  podeCancelar: boolean;
+}
+
+export interface ContatoCobranca {
+  id: string;
+  data: string;
+  meio: MeioContato;
+  resumo: string;
+  promessaEm: string | null;
+  promessaValor: number | null;
+  autor: string | null;
+}
+
+export interface FichaCobranca {
+  cliente: { id: string; nome: string; cpf: string; telefone: string | null };
+  titulos: TituloCobranca[];
+  acordos: AcordoCobranca[];
+  contatos: ContatoCobranca[];
+  saldoAnterior: number;
+  deve: number;
+  podeBaixar: boolean;
+  podeContato: boolean;
+  podeNegociar: boolean;
+  podeAsaas: boolean;
+}
+
+export interface Lembrete {
+  tituloId: string;
+  clienteId: string;
+  clienteNome: string;
+  telefone: string | null;
+  moduloNome: string;
+  descricao: string;
+  vencimento: string;
+  saldo: number;
+  diasAtraso: number;
+  etapa: string;
+  dias: number;
+  canal: CanalRegua;
+  data: string;
+  mensagem: string;
+}
+
+export interface EtapaReguaEditavel {
+  chave: string;
+  id?: string;
+  dias: string;
+  canal: CanalRegua;
+  modelo: string;
+  /** o nome do modelo aprovado na Meta: o envio automático pelo WhatsApp usa ele */
+  modeloWhatsapp: string;
+  ativo: boolean;
+}
+
 export interface RegraCobrancaEditavel {
   prazoHoras: string;
   multa: string;
   jurosMes: string;
+  /** módulos com multa e juros próprios */
+  porModulo: Record<string, { multa: string; jurosMes: string }>;
+  regua: EtapaReguaEditavel[];
+  modulos: Array<{ id: string; nome: string }>;
 }
 
 const numero = (v: string) => Number(v.replace(',', '.'));
 const texto = (v: number) => String(v).replace('.', ',');
 
+const paraFicha = (r: Record<string, any>): FichaCobranca => ({
+  cliente: r.cliente,
+  titulos: (r.titulos ?? []).map((t: Record<string, any>) => ({
+    id: t.id,
+    modulo: t.modulo,
+    moduloNome: t.modulo_nome,
+    numero: t.numero,
+    descricao: t.descricao,
+    valor: t.valor,
+    vencimento: t.vencimento,
+    situacao: t.situacao,
+    diasAtraso: t.dias_atraso ?? 0,
+    multa: t.multa,
+    juros: t.juros,
+    total: t.total,
+    pago: t.pago ?? 0,
+    saldo: t.saldo,
+    acordoId: t.acordo_id ?? null,
+    recebimentos: (t.recebimentos ?? []).map((g: Record<string, any>) => ({ id: g.id, valor: g.valor, pagoEm: g.pago_em, forma: g.forma })),
+    asaas: t.asaas ?? null,
+  })),
+  acordos: (r.acordos ?? []).map((a: Record<string, any>) => ({
+    id: a.id,
+    valor: a.valor,
+    parcelas: a.parcelas,
+    primeiroVencimento: a.primeiro_vencimento,
+    devido: a.devido,
+    situacao: a.situacao,
+    observacao: a.observacao ?? '',
+    criadoEm: a.criado_em,
+    criadoPor: a.criado_por ?? null,
+    podeCancelar: Boolean(a.pode_cancelar),
+  })),
+  contatos: (r.contatos ?? []).map((k: Record<string, any>) => ({
+    id: k.id,
+    data: k.data,
+    meio: k.meio,
+    resumo: k.resumo,
+    promessaEm: k.promessa_em ?? null,
+    promessaValor: k.promessa_valor ?? null,
+    autor: k.autor ?? null,
+  })),
+  saldoAnterior: r.saldo_anterior ?? 0,
+  deve: r.deve ?? 0,
+  podeBaixar: Boolean(r.pode_baixar),
+  podeContato: Boolean(r.pode_contato),
+  podeNegociar: Boolean(r.pode_negociar),
+  podeAsaas: Boolean(r.pode_asaas),
+});
+
 export const servicoCobrancaApi = {
   async listar(f: FiltrosCobranca): Promise<ListaCobranca> {
-    const q = new URLSearchParams({ ciclo: f.ciclo, pagina: String(f.pagina) });
+    const q = new URLSearchParams({ pagina: String(f.pagina) });
+    if (f.modulo) q.set('modulo', f.modulo);
+    if (f.modulo === 'defeso' && f.ciclo) q.set('ciclo', f.ciclo);
     if (f.situacao) q.set('situacao', f.situacao);
     if (f.regiaoId) q.set('regiao_id', f.regiaoId);
     if (f.busca.trim()) q.set('busca', f.busca.trim());
-    const r = await requisitarApi<Record<string, any>>(`/cobranca/defeso?${q}`);
+    const r = await requisitarApi<Record<string, any>>(`/cobranca/clientes?${q}`);
     return {
       clientes: (r.clientes ?? []).map((c: Record<string, any>) => ({
         id: c.id,
@@ -66,6 +258,7 @@ export const servicoCobrancaApi = {
         cpf: c.cpf,
         regiaoCodigo: c.regiao_codigo ?? null,
         localidadeNome: c.localidade_nome ?? '',
+        modulos: c.modulos ?? [],
         parcelas: c.parcelas,
         pagas: c.pagas,
         atrasadas: c.atrasadas,
@@ -74,6 +267,8 @@ export const servicoCobrancaApi = {
         semValor: Boolean(c.sem_valor),
         deve: Number(c.deve) || 0,
         situacao: c.situacao,
+        ultimoContato: c.ultimo_contato ?? null,
+        promessaEm: c.promessa_em ?? null,
       })),
       total: r.total ?? 0,
       pagina: r.pagina ?? 1,
@@ -85,18 +280,134 @@ export const servicoCobrancaApi = {
         encargos: r.indicadores?.encargos ?? 0,
         aVencer: r.indicadores?.a_vencer ?? 0,
       },
+      modulos: r.modulos ?? [],
     };
   },
 
+  async obterFicha(clienteId: string): Promise<FichaCobranca> {
+    return paraFicha(await requisitarApi(`/cobranca/clientes/${clienteId}`));
+  },
+
+  async registrarRecebimento(tituloId: string, dados: { valor: number | null; pagoEm: string; forma: string }) {
+    return paraFicha(
+      await requisitarApi(`/cobranca/titulos/${tituloId}/recebimentos`, {
+        metodo: 'POST',
+        corpo: { valor: dados.valor, pago_em: dados.pagoEm, forma: dados.forma },
+      }),
+    );
+  },
+
+  async emitirAsaas(tituloId: string) {
+    return paraFicha(await requisitarApi(`/cobranca/titulos/${tituloId}/asaas`, { metodo: 'POST' }));
+  },
+
+  async cancelarAsaas(id: string) {
+    return paraFicha(await requisitarApi(`/cobranca/asaas/${id}`, { metodo: 'DELETE' }));
+  },
+
+  async excluirRecebimento(id: string) {
+    return paraFicha(await requisitarApi(`/cobranca/recebimentos/${id}`, { metodo: 'DELETE' }));
+  },
+
+  async registrarContato(
+    clienteId: string,
+    dados: { data: string; meio: MeioContato; resumo: string; promessaEm: string | null; promessaValor: number | null },
+  ) {
+    return paraFicha(
+      await requisitarApi(`/cobranca/clientes/${clienteId}/contatos`, {
+        metodo: 'POST',
+        corpo: { data: dados.data, meio: dados.meio, resumo: dados.resumo, promessa_em: dados.promessaEm, promessa_valor: dados.promessaValor },
+      }),
+    );
+  },
+
+  async criarAcordo(
+    clienteId: string,
+    dados: { titulos: string[]; valor: number | null; parcelas: number; primeiroVencimento: string; observacao: string },
+  ) {
+    return paraFicha(
+      await requisitarApi(`/cobranca/clientes/${clienteId}/acordos`, {
+        metodo: 'POST',
+        corpo: { titulos: dados.titulos, valor: dados.valor, parcelas: dados.parcelas, primeiro_vencimento: dados.primeiroVencimento, observacao: dados.observacao },
+      }),
+    );
+  },
+
+  async cancelarAcordo(id: string) {
+    return paraFicha(await requisitarApi(`/cobranca/acordos/${id}/cancelar`, { metodo: 'POST' }));
+  },
+
+  async listarLembretes(): Promise<Lembrete[]> {
+    const r = await requisitarApi<{ itens: Record<string, any>[] }>('/cobranca/lembretes');
+    return r.itens.map((l) => ({
+      tituloId: l.titulo_id,
+      clienteId: l.cliente_id,
+      clienteNome: l.cliente_nome,
+      telefone: l.telefone ?? null,
+      moduloNome: l.modulo_nome,
+      descricao: l.descricao,
+      vencimento: l.vencimento,
+      saldo: l.saldo,
+      diasAtraso: l.dias_atraso ?? 0,
+      etapa: l.etapa,
+      dias: l.dias,
+      canal: l.canal,
+      data: l.data,
+      mensagem: l.mensagem,
+    }));
+  },
+
+  async marcarLembrete(l: Lembrete) {
+    await requisitarApi('/cobranca/lembretes', {
+      metodo: 'POST',
+      corpo: { titulo_id: l.tituloId, etapa: l.etapa, mensagem: l.mensagem },
+    });
+  },
+
   async obterRegra(): Promise<RegraCobrancaEditavel> {
-    const r = await requisitarApi<{ prazo_horas: number; multa: number; juros_mes: number }>('/cobranca/configuracao');
-    return { prazoHoras: String(r.prazo_horas), multa: texto(r.multa), jurosMes: texto(r.juros_mes) };
+    const r = await requisitarApi<Record<string, any>>('/cobranca/configuracao');
+    return {
+      prazoHoras: String(r.prazo_horas),
+      multa: texto(r.multa),
+      jurosMes: texto(r.juros_mes),
+      porModulo: Object.fromEntries(
+        Object.entries((r.por_modulo ?? {}) as Record<string, { multa: number; juros_mes: number }>).map(([m, x]) => [
+          m,
+          { multa: texto(x.multa), jurosMes: texto(x.juros_mes) },
+        ]),
+      ),
+      regua: (r.regua ?? []).map((e: Record<string, any>) => ({
+        chave: e.id,
+        id: e.id,
+        dias: String(e.dias),
+        canal: e.canal,
+        modelo: e.modelo,
+        modeloWhatsapp: e.modeloWhatsapp ?? '',
+        ativo: e.ativo !== false,
+      })),
+      modulos: r.modulos ?? [],
+    };
   },
 
   async salvarRegra(r: RegraCobrancaEditavel): Promise<void> {
     await requisitarApi('/cobranca/configuracao', {
       metodo: 'PUT',
-      corpo: { prazo_horas: numero(r.prazoHoras), multa: numero(r.multa), juros_mes: numero(r.jurosMes) },
+      corpo: {
+        prazo_horas: numero(r.prazoHoras),
+        multa: numero(r.multa),
+        juros_mes: numero(r.jurosMes),
+        por_modulo: Object.fromEntries(
+          Object.entries(r.porModulo).map(([m, x]) => [m, { multa: numero(x.multa), juros_mes: numero(x.jurosMes) }]),
+        ),
+        regua: r.regua.map((e) => ({
+          id: e.id,
+          dias: Number(e.dias),
+          canal: e.canal,
+          modelo: e.modelo,
+          modeloWhatsapp: e.modeloWhatsapp || undefined,
+          ativo: e.ativo,
+        })),
+      },
     });
   },
 };

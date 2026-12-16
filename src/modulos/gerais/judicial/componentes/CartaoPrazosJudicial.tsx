@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Botao,
   CabecalhoCartao,
@@ -27,6 +27,8 @@ import type {
 export interface PropriedadesCartaoPrazosJudicial {
   processoId: string;
   prazos: PrazoJudicial[];
+  /** dias úteis sugeridos (Configuração do Judicial) */
+  prazoDias: number;
   podeEditar: boolean;
   aoAtualizar: (processo: ProcessoJudicialDetalhe) => void;
 }
@@ -34,10 +36,13 @@ export interface PropriedadesCartaoPrazosJudicial {
 export function CartaoPrazosJudicial({
   processoId,
   prazos,
+  prazoDias,
   podeEditar,
   aoAtualizar,
 }: PropriedadesCartaoPrazosJudicial) {
   const { notificar } = useAviso();
+  const [intimadoEm, definirIntimadoEm] = useState('');
+  const [diasUteis, definirDiasUteis] = useState(String(prazoDias));
   const [modalAberto, definirModalAberto] = useState(false);
   const [tipo, definirTipo] = useState<TipoPrazoJudicial>('prazo');
   const [data, definirData] = useState(hojeIsoLocal());
@@ -54,8 +59,26 @@ export function CartaoPrazosJudicial({
     definirHora('');
     definirDescricao('');
     definirErros({});
+    definirIntimadoEm('');
+    definirDiasUteis(String(prazoDias));
     definirModalAberto(true);
   }
+
+  // o fim em dias úteis (sem fins de semana, feriados e recesso) vira a data sugerida; a pessoa confere antes de salvar
+  useEffect(() => {
+    const dias = Number(diasUteis);
+    if (!modalAberto || tipo !== 'prazo' || !intimadoEm || !Number.isInteger(dias) || dias < 1) return;
+    let ativo = true;
+    servicoJudicialApi
+      .calcularFimPrazo(intimadoEm, dias)
+      .then((r) => {
+        if (ativo) definirData(r.fim);
+      })
+      .catch(() => undefined);
+    return () => {
+      ativo = false;
+    };
+  }, [modalAberto, tipo, intimadoEm, diasUteis]);
 
   async function salvarPrazo() {
     const e: Record<string, string> = {};
@@ -252,6 +275,22 @@ export function CartaoPrazosJudicial({
               rotulo,
             }))}
           />
+          {tipo === 'prazo' && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Campo
+                rotulo="Intimado em"
+                tipo="data"
+                valor={intimadoEm}
+                aoMudar={definirIntimadoEm}
+              />
+              <Campo
+                rotulo="Dias úteis"
+                tipo="numero"
+                valor={diasUteis}
+                aoMudar={definirDiasUteis}
+              />
+            </div>
+          )}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Campo
               rotulo="Data"

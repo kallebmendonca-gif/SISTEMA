@@ -1,5 +1,6 @@
 import { requisitarApi } from '../../../../nucleo/servicos/api/clienteApi';
 import type {
+  ComunicacaoDjen,
   ConfiguracaoJudicial,
   FiltrosListaJudicial,
   ItemPosicaoMensal,
@@ -7,6 +8,7 @@ import type {
   OpcaoAdvogado,
   OpcaoClienteBusca,
   PayloadAtualizarExito,
+  PayloadHonorarios,
   PayloadAtualizarProcesso,
   PayloadNovaNotificacao,
   PayloadNovoContatoExito,
@@ -15,6 +17,7 @@ import type {
   PayloadTratarNotificacao,
   ProcessoJudicialDetalhe,
   RespostaListaJudicial,
+  RespostaUrgencias,
 } from '../tipos';
 
 export interface ServicoJudicial {
@@ -66,6 +69,17 @@ export interface ServicoJudicial {
     processoId: string,
     payload: PayloadNovoContatoExito,
   ): Promise<ProcessoJudicialDetalhe>;
+  salvarHonorarios(
+    processoId: string,
+    payload: PayloadHonorarios,
+  ): Promise<ProcessoJudicialDetalhe>;
+  consultarDataJud(processoId: string): Promise<ProcessoJudicialDetalhe>;
+  listarComunicacoes(): Promise<{ comunicacoes: ComunicacaoDjen[]; podeTratar: boolean }>;
+  vincularComunicacao(id: string, numero: string): Promise<void>;
+  descartarComunicacao(id: string): Promise<void>;
+  /** o fim de um prazo em dias úteis, para a pessoa conferir */
+  calcularFimPrazo(inicio: string, dias?: number): Promise<{ inicio: string; dias: number; fim: string }>;
+  listarUrgencias(dias: number, advogadoId?: string): Promise<RespostaUrgencias>;
   listarPosicaoMensal(
     mes: string,
     somentePendentes: boolean,
@@ -180,6 +194,48 @@ export const servicoJudicialHttp: ServicoJudicial = {
       `/judicial/processos/${processoId}/exito/contatos`,
       { metodo: 'POST', corpo: payload },
     );
+  },
+  salvarHonorarios(processoId, payload) {
+    return requisitarApi<ProcessoJudicialDetalhe>(
+      `/judicial/processos/${processoId}/honorarios`,
+      { metodo: 'PUT', corpo: payload },
+    );
+  },
+  consultarDataJud(processoId) {
+    return requisitarApi<ProcessoJudicialDetalhe>(`/judicial/processos/${processoId}/datajud`, { metodo: 'POST' });
+  },
+  async listarComunicacoes() {
+    const r = await requisitarApi<{ comunicacoes: Record<string, any>[]; pode_tratar: boolean }>('/judicial/comunicacoes');
+    return {
+      comunicacoes: r.comunicacoes.map((c) => ({
+        id: c.id,
+        data: c.data,
+        oab: c.oab,
+        tribunal: c.tribunal ?? null,
+        tipo: c.tipo ?? null,
+        orgao: c.orgao ?? null,
+        numero: c.numero ?? null,
+        texto: c.texto ?? '',
+        link: c.link ?? null,
+      })),
+      podeTratar: r.pode_tratar,
+    };
+  },
+  async vincularComunicacao(id, numero) {
+    await requisitarApi(`/judicial/comunicacoes/${id}/vincular`, { metodo: 'POST', corpo: { numero } });
+  },
+  async descartarComunicacao(id) {
+    await requisitarApi(`/judicial/comunicacoes/${id}/descartar`, { metodo: 'POST' });
+  },
+  calcularFimPrazo(inicio, dias) {
+    const params = new URLSearchParams({ inicio });
+    if (dias) params.set('dias', String(dias));
+    return requisitarApi(`/judicial/prazos/fim?${params}`);
+  },
+  listarUrgencias(dias, advogadoId) {
+    const params = new URLSearchParams({ dias: String(dias) });
+    if (advogadoId) params.set('advogado', advogadoId);
+    return requisitarApi<RespostaUrgencias>(`/judicial/urgencias?${params}`);
   },
   listarPosicaoMensal(mes, somentePendentes) {
     const params = new URLSearchParams({ mes });

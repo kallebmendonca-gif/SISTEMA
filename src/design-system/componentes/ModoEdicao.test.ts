@@ -133,6 +133,7 @@ describe('Cartão de registro em modo de leitura (CartaoNotificacoesJudicial)', 
     processoId: 'proc-1',
     monitorarSync: true,
     syncId: 'SYNC-999',
+    podeConsultarDataJud: false,
     notificacoes: [],
     aoAtualizar: () => {},
   };
@@ -217,7 +218,7 @@ describe('Telas de configuração em modo de leitura', () => {
   it('Cobrança em leitura não renderiza inputs e respeita permissão de Editar', () => {
     const htmlComPerm = renderizarComProvedores(
       createElement(VisaoConfiguracaoCobranca, {
-        regraInicial: { prazoHoras: '48', multa: '2,0', jurosMes: '1,0' },
+        regraInicial: { prazoHoras: '48', multa: '2,0', jurosMes: '1,0', porModulo: {}, regua: [], modulos: [] },
         podeEditar: true,
         aoVoltar: () => {},
         aoSalvar: async (r) => r,
@@ -229,7 +230,7 @@ describe('Telas de configuração em modo de leitura', () => {
 
     const htmlSemPerm = renderizarComProvedores(
       createElement(VisaoConfiguracaoCobranca, {
-        regraInicial: { prazoHoras: '48', multa: '2,0', jurosMes: '1,0' },
+        regraInicial: { prazoHoras: '48', multa: '2,0', jurosMes: '1,0', porModulo: {}, regua: [], modulos: [] },
         podeEditar: false,
         aoVoltar: () => {},
         aoSalvar: async (r) => r,

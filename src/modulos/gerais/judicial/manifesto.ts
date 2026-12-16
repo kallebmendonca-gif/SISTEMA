@@ -12,6 +12,7 @@ const TelaConfiguracaoJudicial = lazy(
   () => import('./telas/TelaConfiguracaoJudicial'),
 );
 const TelaProcessoJudicial = lazy(() => import('./telas/TelaProcessoJudicial'));
+const TelaUrgenciasJudicial = lazy(() => import('./telas/TelaUrgenciasJudicial'));
 
 export const manifestoJudicial: ManifestoModulo = {
   id: 'judicial',
@@ -26,6 +27,10 @@ export const manifestoJudicial: ManifestoModulo = {
     {
       chave: 'judicial:prazo:gerenciar',
       rotulo: 'Gerenciar prazos e controladoria',
+    },
+    {
+      chave: 'judicial:honorarios:editar',
+      rotulo: 'Definir os honorários do processo',
     },
     {
       chave: 'judicial:config:editar',
@@ -47,6 +52,11 @@ export const manifestoJudicial: ManifestoModulo = {
       caminho: '/judicial/posicao-mensal',
       permissao: 'judicial:processo:ver',
       componente: TelaPosicaoMensalJudicial,
+    },
+    {
+      caminho: '/judicial/urgencias',
+      permissao: 'judicial:processo:ver',
+      componente: TelaUrgenciasJudicial,
     },
     {
       caminho: '/judicial/configuracao',

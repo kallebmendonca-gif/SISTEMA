@@ -58,9 +58,84 @@ export interface TipoAcaoConfig {
   emUso: boolean;
 }
 
+export interface FeriadoJudicial {
+  /** AAAA-MM-DD (só naquele ano) ou MM-DD (todo ano) */
+  data: string;
+  rotulo: string;
+}
+
 export interface ConfiguracaoJudicial {
   fases: FaseJudicialConfig[];
   tiposAcao: TipoAcaoConfig[];
+  feriados: FeriadoJudicial[];
+  /** dias úteis sugeridos para um prazo novo */
+  prazoDias: number;
+}
+
+export type SituacaoTituloJudicial = 'aguardando' | 'a_vencer' | 'atrasada' | 'paga';
+
+export interface TituloHonorarios {
+  id: string;
+  descricao: string;
+  numero: number;
+  valor: number | null;
+  vencimento: string | null;
+  situacao: SituacaoTituloJudicial;
+  diasAtraso: number;
+  pago: number;
+  saldo: number | null;
+}
+
+export interface ContratoHonorarios {
+  valor: number | null;
+  parcelas: number;
+  primeiroVencimento: string | null;
+  percentualExito: number | null;
+  observacao: string;
+}
+
+export interface HonorariosProcesso {
+  contrato: ContratoHonorarios | null;
+  titulos: TituloHonorarios[];
+}
+
+export interface PayloadHonorarios {
+  valor: number | null;
+  parcelas: number;
+  primeiroVencimento: string | null;
+  percentualExito: number | null;
+  observacao: string;
+}
+
+export interface ItemUrgencia {
+  processoId: string;
+  numero: string | null;
+  clienteNome: string;
+  advogadoId: string | null;
+  advogadoNome: string | null;
+  tipoAcaoRotulo: string;
+  faseRotulo: string;
+  data: string;
+}
+
+export interface PrazoUrgente extends ItemUrgencia {
+  id: string;
+  tipo: TipoPrazoJudicial;
+  hora: string | null;
+  descricao: string;
+  atrasado: boolean;
+}
+
+export interface NotificacaoUrgente extends ItemUrgencia {
+  id: string;
+  tipo: TipoNotificacaoJudicial;
+  titulo: string;
+}
+
+export interface RespostaUrgencias {
+  ate: string;
+  prazos: PrazoUrgente[];
+  notificacoes: NotificacaoUrgente[];
 }
 
 export interface ProximoPrazoResumo {
@@ -211,12 +286,15 @@ export interface ProcessoJudicialDetalhe {
   observacoes: string;
   monitorarSync: boolean;
   syncId: string;
+  podeConsultarDataJud: boolean;
   andamentos: AndamentoJudicial[];
   prazos: PrazoJudicial[];
   notificacoes: NotificacaoJudicial[];
   exito: ExitoJudicial | null;
   encerradoEm: string | null;
   outrosProcessosCliente: ResumoProcessoIrmao[];
+  honorarios: HonorariosProcesso;
+  podeEditarHonorarios: boolean;
 }
 
 export interface PayloadNovoProcesso {
@@ -324,4 +402,17 @@ export interface OpcaoClienteBusca {
     origem: OrigemJudicial;
     rotulo: string;
   }>;
+}
+
+/** comunicação do Diário de Justiça Eletrônico Nacional que não casou com nenhum processo */
+export interface ComunicacaoDjen {
+  id: string;
+  data: string;
+  oab: string;
+  tribunal: string | null;
+  tipo: string | null;
+  orgao: string | null;
+  numero: string | null;
+  texto: string;
+  link: string | null;
 }

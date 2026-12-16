@@ -92,6 +92,8 @@ export interface ManifestoModulo {
   descricao: string;
   icone: string;
   dependeDe: string[];
+  /** não pode ser desligado no escritório */
+  essencial?: boolean;
   /** aparece para toda pessoa com acesso, sem depender do cargo (ex.: Regras) */
   paraTodos?: boolean;
   permissoes: DefinicaoPermissao[];

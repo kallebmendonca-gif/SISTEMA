@@ -131,6 +131,7 @@ export const ROTULO_FORMA_PAGAMENTO: Record<FormaPagamento, string> = {
   dinheiro: 'Dinheiro',
   pix: 'Pix',
   boleto: 'Boleto',
+  cartao: 'Cartão',
 };
 
 /** a etapa só mostra o que ela pede e o que veio antes */

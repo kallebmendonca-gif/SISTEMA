@@ -11,6 +11,7 @@ import type {
   SituacaoExito,
   SituacaoNotificacaoJudicial,
   SituacaoPrazoJudicial,
+  SituacaoTituloJudicial,
   TipoNotificacaoJudicial,
   TipoPrazoJudicial,
 } from '../tipos';
@@ -114,8 +115,21 @@ export function validarCnjOpcional(valor: string): string | null {
   if (limpo.length !== 20) {
     return 'Informe os 20 dígitos do número CNJ.';
   }
-  return null;
+  // dígitos verificadores (módulo 97): NNNNNNN DD AAAA J TR OOOO
+  const semDv = `${limpo.slice(0, 7)}${limpo.slice(9)}00`;
+  const resto = [...semDv].reduce((r, d) => (r * 10 + Number(d)) % 97, 0);
+  return 98 - resto === Number(limpo.slice(7, 9)) ? null : 'Número CNJ inválido.';
 }
+
+export const SITUACOES_TITULO: Record<
+  SituacaoTituloJudicial,
+  { rotulo: string; tom: TomSemantico }
+> = {
+  aguardando: { rotulo: 'Aguardando', tom: 'neutro' },
+  a_vencer: { rotulo: 'A vencer', tom: 'alerta' },
+  atrasada: { rotulo: 'Atrasada', tom: 'perigo' },
+  paga: { rotulo: 'Paga', tom: 'sucesso' },
+};
 
 export function diferencaDiasIso(dataInicioIso: string, dataFimIso: string): number {
   const [y1, m1, d1] = dataInicioIso.slice(0, 10).split('-').map(Number);
@@ -408,4 +422,24 @@ export function imprimirTabelaHtml(
   window.setTimeout(() => {
     if (iframe.parentNode) document.body.removeChild(iframe);
   }, 1500);
+}
+
+/** feriado na tela (DD/MM todo ano, DD/MM/AAAA uma vez) ↔ no servidor (MM-DD, AAAA-MM-DD) */
+export function feriadoParaTela(data: string): string {
+  const m = data.match(/^(?:(\d{4})-)?(\d{2})-(\d{2})$/);
+  if (!m) return data;
+  return m[1] ? `${m[3]}/${m[2]}/${m[1]}` : `${m[3]}/${m[2]}`;
+}
+
+export function feriadoDaTela(texto: string): string {
+  const d = texto.replace(/\D/g, '');
+  if (d.length === 4) return `${d.slice(2, 4)}-${d.slice(0, 2)}`;
+  if (d.length === 8) return `${d.slice(4)}-${d.slice(2, 4)}-${d.slice(0, 2)}`;
+  return texto.trim();
+}
+
+/** máscara DD/MM ou DD/MM/AAAA enquanto digita */
+export function mascararFeriado(texto: string): string {
+  const d = texto.replace(/\D/g, '').slice(0, 8);
+  return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join('/');
 }

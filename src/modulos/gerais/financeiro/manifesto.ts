@@ -1,0 +1,39 @@
+import { lazy } from 'react';
+import type { ManifestoModulo } from '../../../nucleo/tipos';
+
+const TelaFinanceiro = lazy(() => import('./telas/TelaFinanceiro'));
+const TelaConfiguracaoFinanceiro = lazy(() => import('./telas/TelaConfiguracaoFinanceiro'));
+
+export const manifestoFinanceiro: ManifestoModulo = {
+  id: 'financeiro',
+  tipo: 'geral',
+  nome: 'Financeiro',
+  descricao: 'Contas a pagar e a receber, fluxo de caixa e resultado.',
+  icone: 'wallet',
+  dependeDe: [],
+  permissoes: [
+    { chave: 'financeiro:lancamento:ver', rotulo: 'Consultar lançamentos, fluxo de caixa e resultado' },
+    { chave: 'financeiro:lancamento:editar', rotulo: 'Lançar, pagar e receber' },
+    { chave: 'financeiro:config:editar', rotulo: 'Configurar contas, categorias e centros de custo' },
+  ],
+  rotas: [
+    { caminho: '/financeiro', permissao: 'financeiro:lancamento:ver', componente: TelaFinanceiro },
+    { caminho: '/financeiro/configuracao', permissao: 'financeiro:config:editar', componente: TelaConfiguracaoFinanceiro },
+  ],
+  menu: () => [
+    {
+      id: 'financeiro',
+      rotulo: 'Financeiro',
+      caminho: '/financeiro',
+      icone: 'wallet',
+      secao: 'gestao',
+      permissao: 'financeiro:lancamento:ver',
+      subitens: [
+        { id: 'lancamentos', rotulo: 'Lançamentos', caminho: '/financeiro', permissao: 'financeiro:lancamento:ver' },
+        { id: 'fluxo', rotulo: 'Fluxo de caixa', caminho: '/financeiro?aba=fluxo', permissao: 'financeiro:lancamento:ver' },
+        { id: 'resultado', rotulo: 'Resultado', caminho: '/financeiro?aba=resultado', permissao: 'financeiro:lancamento:ver' },
+        { id: 'extrato', rotulo: 'Extrato', caminho: '/financeiro?aba=extrato', permissao: 'financeiro:lancamento:ver' },
+      ],
+    },
+  ],
+};

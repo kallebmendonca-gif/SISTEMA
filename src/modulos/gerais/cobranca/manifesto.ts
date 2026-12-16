@@ -3,20 +3,22 @@ import type { ManifestoModulo } from '../../../nucleo/tipos';
 
 const TelaCobranca = lazy(() => import('./telas/TelaCobranca'));
 const TelaConfiguracaoCobranca = lazy(() => import('./telas/TelaConfiguracaoCobranca'));
-// o cliente abre na tela do requerimento, no cartão de parcelas e pagamento
-const TelaRequerimentoDefeso = lazy(() => import('../../verticais/defeso/telas/TelaRequerimentoDefeso'));
+const TelaClienteCobranca = lazy(() => import('./telas/TelaClienteCobranca'));
+const TelaLembretesCobranca = lazy(() => import('./telas/TelaLembretesCobranca'));
 
 export const manifestoCobranca: ManifestoModulo = {
   id: 'cobranca',
   tipo: 'geral',
   nome: 'Cobrança',
-  descricao: 'Parcelas a receber, pagamentos, multa e juros.',
+  descricao: 'Títulos a receber de todos os módulos, pagamentos, acordos, contatos e lembretes.',
   icone: 'credit-card',
   dependeDe: ['clientes'],
   permissoes: [
     { chave: 'cobranca:parcela:ver', rotulo: 'Visualizar parcelas a receber' },
     { chave: 'cobranca:parcela:baixar', rotulo: 'Lançar pagamentos e valores das parcelas' },
-    { chave: 'cobranca:config:editar', rotulo: 'Editar prazo, multa e juros' },
+    { chave: 'cobranca:contato:registrar', rotulo: 'Registrar contatos e lembretes' },
+    { chave: 'cobranca:acordo:negociar', rotulo: 'Criar e cancelar acordos' },
+    { chave: 'cobranca:config:editar', rotulo: 'Editar prazo, multa, juros e régua de lembretes' },
   ],
   rotas: [
     {
@@ -30,9 +32,14 @@ export const manifestoCobranca: ManifestoModulo = {
       componente: TelaConfiguracaoCobranca,
     },
     {
-      caminho: '/cobranca/:servicoId',
+      caminho: '/cobranca/lembretes',
       permissao: 'cobranca:parcela:ver',
-      componente: TelaRequerimentoDefeso,
+      componente: TelaLembretesCobranca,
+    },
+    {
+      caminho: '/cobranca/clientes/:clienteId',
+      permissao: 'cobranca:parcela:ver',
+      componente: TelaClienteCobranca,
     },
   ],
   menu: () => [

@@ -236,7 +236,7 @@ export interface EtapaRequerimento {
 }
 
 export type SituacaoParcela = 'aguardando' | 'a_vencer' | 'atrasada' | 'paga';
-export type FormaPagamento = 'dinheiro' | 'pix' | 'boleto';
+export type FormaPagamento = 'dinheiro' | 'pix' | 'boleto' | 'cartao';
 
 /** valores em dinheiro vêm nulos para quem não vê pagamentos */
 export interface ParcelaCobranca {
