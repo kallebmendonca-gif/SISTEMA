@@ -36,6 +36,7 @@ const ContextoConfiguracao = createContext<ValorContextoConfiguracao | null>(
 
 const MODULOS_PADRAO = [
   'regras',
+  'aplicativo',
   'atendimento',
   'clientes',
   'controladoria',

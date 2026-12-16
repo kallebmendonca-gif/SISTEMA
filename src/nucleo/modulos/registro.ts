@@ -1,3 +1,4 @@
+import { manifestoAplicativo } from '../../modulos/gerais/aplicativo/manifesto';
 import { manifestoAtendimento } from '../../modulos/gerais/atendimento/manifesto';
 import { manifestoClientes } from '../../modulos/gerais/clientes/manifesto';
 import { manifestoCloser } from '../../modulos/gerais/closer/manifesto';
@@ -22,6 +23,7 @@ export const MANIFESTOS_MODULOS: ManifestoModulo[] = [
   manifestoDefeso,
   manifestoPrevidenciario,
   // Operacao (Gerais)
+  manifestoAplicativo,
   manifestoAtendimento,
   manifestoClientes,
   manifestoControladoria,

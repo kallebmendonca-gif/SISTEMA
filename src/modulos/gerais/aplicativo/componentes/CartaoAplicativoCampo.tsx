@@ -73,6 +73,8 @@ export function CartaoAplicativoCampo() {
   const [carregandoAvisos, definirCarregandoAvisos] = useState(true);
   const [erroAvisos, definirErroAvisos] = useState<string | null>(null);
   const [alterandoId, definirAlterandoId] = useState<string | null>(null);
+  const [excluindo, definirExcluindo] = useState<AvisoAplicativo | null>(null);
+  const [enviandoExclusao, definirEnviandoExclusao] = useState(false);
 
   // modal de aviso: null fechado; '' novo; id para editar
   const [avisoEmEdicao, definirAvisoEmEdicao] = useState<string | null>(null);
@@ -178,12 +180,27 @@ export function CartaoAplicativoCampo() {
     }
   }
 
+  async function excluir() {
+    if (!excluindo) return;
+    definirEnviandoExclusao(true);
+    try {
+      await aplicativoApi.excluirAviso(excluindo.id);
+      notificar({ tom: 'sucesso', titulo: 'Aviso excluído' });
+      definirExcluindo(null);
+      void carregarAvisos();
+    } catch (e) {
+      notificar({ tom: 'perigo', titulo: mensagemDe(e, 'Erro ao excluir o aviso') });
+    } finally {
+      definirEnviandoExclusao(false);
+    }
+  }
+
   const rotuloRegiao = config.escritorio.rotulos.unidade ?? 'Região';
 
   return (
     <>
       <CartaoEditavel
-        titulo="Aplicativo de campo: versão"
+        titulo="Versão"
         podeEditar={podeEditar && !carregandoVersao && !erroVersao}
         editando={edicao.editando}
         outroEmEdicao={edicao.outroEmEdicao}
@@ -210,7 +227,7 @@ export function CartaoAplicativoCampo() {
                   }
                 />
                 <CampoLeitura
-                  rotulo="Versão mínima (abaixo dela o app trava)"
+                  rotulo="Versão mínima"
                   valor={versao.versaoMinima ? `nº ${versao.versaoMinima}` : 'Sem bloqueio'}
                   tabular
                 />
@@ -279,7 +296,7 @@ export function CartaoAplicativoCampo() {
 
       <Cartao>
         <CabecalhoCartao
-          titulo="Aplicativo de campo: avisos"
+          titulo="Avisos"
           acoes={
             podeEditar ? (
               <Botao variante="primaria" tamanho="sm" icone="plus" onClick={abrirNovo}>
@@ -294,7 +311,7 @@ export function CartaoAplicativoCampo() {
           ) : erroAvisos ? (
             <EstadoErro mensagem={erroAvisos} aoTentarNovamente={carregarAvisos} />
           ) : avisos.length === 0 ? (
-            <EstadoVazio icone="bell" titulo="Nenhum aviso" descricao="Os avisos aparecem na tela inicial do aplicativo." />
+            <EstadoVazio icone="bell" titulo="Nenhum aviso" />
           ) : (
             <ul className="divide-y divide-borda rounded-padrao border border-borda">
               {avisos.map((a) => {
@@ -330,6 +347,9 @@ export function CartaoAplicativoCampo() {
                         >
                           {a.ativo ? 'Desativar' : 'Reativar'}
                         </Botao>
+                        <Botao variante="secundaria" tamanho="sm" icone="trash" onClick={() => definirExcluindo(a)}>
+                          Excluir
+                        </Botao>
                       </div>
                     )}
                   </li>
@@ -339,6 +359,20 @@ export function CartaoAplicativoCampo() {
           )}
         </CorpoCartao>
       </Cartao>
+
+      <Modal
+        aberto={excluindo !== null}
+        aoFechar={() => !enviandoExclusao && definirExcluindo(null)}
+        titulo="Excluir aviso"
+        tamanho="sm"
+        rodape={
+          <Botao variante="perigo" carregando={enviandoExclusao} onClick={() => void excluir()}>
+            Excluir
+          </Botao>
+        }
+      >
+        <p className="text-sm text-texto">{excluindo?.titulo}</p>
+      </Modal>
 
       <Modal
         aberto={avisoEmEdicao !== null}

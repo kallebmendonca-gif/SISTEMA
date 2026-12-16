@@ -1577,6 +1577,13 @@ export const rotasClientes = [
     return { aviso_id: a.id };
   }),
 
+  rota('DELETE', '/avisos-app/:id', ({ params }) => {
+    const i = AVISOS_APP.findIndex((x) => x.id === params.id);
+    if (i < 0) falhar(404, 'nao_encontrado', 'Aviso não encontrado.');
+    AVISOS_APP.splice(i, 1);
+    return { ok: true };
+  }),
+
   rota('GET', '/configuracao/validacao/:modulo', ({ params }) => {
     if (!(params.modulo in LISTAS_VALIDACAO)) falhar(404, 'nao_encontrado', 'Módulo sem lista de validação.');
     return { itens: LISTAS_VALIDACAO[params.modulo], documentos: DOCUMENTOS };

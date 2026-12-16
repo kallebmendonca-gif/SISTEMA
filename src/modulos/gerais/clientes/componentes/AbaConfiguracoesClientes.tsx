@@ -25,7 +25,6 @@ import {
   useLocalidadesRegiao,
 } from '../servicos/useClientes';
 import type { Localidade } from '../tipos';
-import { CartaoAplicativoCampo } from './CartaoAplicativoCampo';
 
 export function AbaConfiguracoesClientes() {
   const { config } = useConfiguracao();
@@ -211,7 +210,6 @@ export function AbaConfiguracoesClientes() {
             />
           }
         />
-        <CartaoAplicativoCampo />
       </div>
 
       <Cartao>

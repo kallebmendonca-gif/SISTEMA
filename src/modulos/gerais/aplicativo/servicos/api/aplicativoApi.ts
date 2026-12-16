@@ -127,4 +127,8 @@ export const aplicativoApi = {
   async atualizarAviso(id: string, p: PayloadAviso): Promise<void> {
     await requisitarApi(`/avisos-app/${id}`, { metodo: 'PATCH', corpo: corpoAviso(p) });
   },
+
+  async excluirAviso(id: string): Promise<void> {
+    await requisitarApi(`/avisos-app/${id}`, { metodo: 'DELETE' });
+  },
 };
