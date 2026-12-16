@@ -80,7 +80,6 @@ export function SeletorProvas({
           rotulo={rotulo}
           obrigatorio={obrigatorio}
           tipo="texto"
-          caixa="livre"
           validarAoSair={false}
           role="combobox"
           aria-expanded={aberto}

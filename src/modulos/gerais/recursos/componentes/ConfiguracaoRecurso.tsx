@@ -264,7 +264,6 @@ export function ConfiguracaoRecurso({
                   />
                   <Campo
                     aria-label={`Rótulo da notificação ${indice + 1}`}
-                    caixa="livre"
                     maxCaracteres={LIMITE_ROTULO_NOTIFICACAO}
                     placeholder="Rótulo da notificação"
                     disabled={edicao.salvando}

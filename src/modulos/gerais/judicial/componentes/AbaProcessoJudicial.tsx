@@ -411,7 +411,6 @@ export function AbaProcessoJudicial({
                   <Campo
                     rotulo="Parte contrária"
                     obrigatorio
-                    caixa="livre"
                     placeholder="INSS"
                     disabled={edicao.salvando}
                     valor={r.parteContraria}
@@ -421,7 +420,6 @@ export function AbaProcessoJudicial({
 
                   <Campo
                     rotulo="Vara"
-                    caixa="livre"
                     placeholder="Ex.: 2ª Vara Federal"
                     disabled={edicao.salvando}
                     valor={r.vara}
@@ -430,7 +428,6 @@ export function AbaProcessoJudicial({
 
                   <Campo
                     rotulo="Comarca / Subseção"
-                    caixa="livre"
                     placeholder="Comarca ou Subseção Judiciária"
                     disabled={edicao.salvando}
                     valor={r.comarca}
@@ -439,7 +436,6 @@ export function AbaProcessoJudicial({
 
                   <Campo
                     rotulo="Tribunal"
-                    caixa="livre"
                     placeholder="Ex.: TRF1"
                     disabled={edicao.salvando}
                     valor={r.tribunal}

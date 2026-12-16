@@ -220,7 +220,6 @@ export default function TelaConfiguracaoJudicial() {
 
                 <Campo
                   aria-label={`Nome da fase ${i + 1}`}
-                  caixa="livre"
                   maxCaracteres={80}
                   placeholder="Nome da fase"
                   className="min-w-48 flex-1"

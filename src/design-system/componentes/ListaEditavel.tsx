@@ -61,7 +61,6 @@ export function LinhaListaEditavel({
     >
       <Campo
         aria-label={rotuloItem}
-        caixa="livre"
         maxCaracteres={80}
         placeholder={placeholder}
         className="min-w-0 flex-1"

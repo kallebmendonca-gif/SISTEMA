@@ -218,7 +218,6 @@ export default function TelaProdutosCloser() {
                   <Campo
                     rotulo="Nome"
                     obrigatorio
-                    caixa="livre"
                     maxCaracteres={60}
                     disabled={edicao.salvando}
                     valor={p.nome}

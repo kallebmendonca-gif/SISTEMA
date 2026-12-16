@@ -48,7 +48,6 @@ export function SeletorTipoAcao({
         <Campo
           rotulo="Novo tipo de ação"
           obrigatorio
-          caixa="livre"
           maxCaracteres={80}
           placeholder="Informe o tipo de ação"
           disabled={desabilitado}

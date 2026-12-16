@@ -290,7 +290,6 @@ export default function TelaNovoProcessoJudicial() {
             <Campo
               rotulo="Parte contrária"
               obrigatorio
-              caixa="livre"
               placeholder="INSS"
               disabled={salvando}
               valor={parteContraria}
@@ -303,7 +302,6 @@ export default function TelaNovoProcessoJudicial() {
 
             <Campo
               rotulo="Vara"
-              caixa="livre"
               placeholder="Ex.: 2ª Vara Federal"
               disabled={salvando}
               valor={vara}
@@ -312,7 +310,6 @@ export default function TelaNovoProcessoJudicial() {
 
             <Campo
               rotulo="Comarca / Subseção"
-              caixa="livre"
               placeholder="Comarca ou Subseção Judiciária"
               disabled={salvando}
               valor={comarca}
@@ -321,7 +318,6 @@ export default function TelaNovoProcessoJudicial() {
 
             <Campo
               rotulo="Tribunal"
-              caixa="livre"
               placeholder="Ex.: TRF1"
               disabled={salvando}
               valor={tribunal}

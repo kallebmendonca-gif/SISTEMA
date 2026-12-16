@@ -256,7 +256,6 @@ export function AbaRegioes({ podeEditar }: PropriedadesAbaRegioes) {
 
           <Campo
             rotulo="Nome"
-            caixa="livre"
             obrigatorio
             disabled={salvando}
             valor={nome}

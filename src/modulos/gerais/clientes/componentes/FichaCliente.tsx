@@ -22,7 +22,6 @@ import { useNavegacao } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
   ESTILO_NIVEL_GOV,
-  ESTILO_PENDENCIA,
   ESTILO_SITUACAO_GOV,
   OPCOES_NIVEL_GOV,
   OPCOES_SITUACAO_GOV,
@@ -364,16 +363,6 @@ export function FichaCliente({
               Saldo {formatarMoedaSimples(cliente.saldoRemanescente)}
             </Selo>
           )}
-          {cliente.pendencias
-            .filter((p) => p !== 'saldo_devedor')
-            .map((p) => {
-              const cfg = ESTILO_PENDENCIA[p];
-              return (
-                <Selo key={p} tom={cfg.tom} icone={cfg.icone}>
-                  {cfg.rotulo}
-                </Selo>
-              );
-            })}
         </div>
       }
       acoes={
