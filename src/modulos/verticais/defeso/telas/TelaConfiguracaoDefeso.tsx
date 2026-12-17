@@ -37,10 +37,18 @@ import {
 import { servicoDefesoApi } from '../servicos/servicoDefesoApi';
 import type {
   CicloEditavel,
+  ClassificacaoTaxa,
   ConfiguracaoDefesoEditavel,
   HonorariosEditaveis,
   PortariaEditavel,
+  TaxaCicloEditavel,
 } from '../tipos';
+
+const ROTULO_CLASSIFICACAO_TAXA: Record<ClassificacaoTaxa, string> = {
+  metade: 'Metade',
+  manutencao: 'Aditivo/Manutenção',
+  todas: 'Todos',
+};
 import { rotuloCiclo } from '../servicos/codigosDefeso';
 
 const CONFIG_VAZIA: ConfiguracaoDefesoEditavel = {
@@ -127,13 +135,14 @@ export default function TelaConfiguracaoDefeso() {
         b.id.localeCompare(a.id),
       )[0];
       const honorarios: HonorariosEditaveis = anterior
-        ? { ...anterior.honorarios, metadeParcelas: [...anterior.honorarios.metadeParcelas] }
+        ? { ...anterior.honorarios, metadeParcelas: [...anterior.honorarios.metadeParcelas], taxas: anterior.honorarios.taxas.map((t) => ({ ...t })) }
         : {
             metade: '',
             metadeParcelas: [''],
             manutencao: '',
             metadeCobranca: 'dividir',
             manutencaoCobranca: 'primeira',
+            taxas: [],
           };
       return {
         ...atual,
@@ -158,6 +167,22 @@ export default function TelaConfiguracaoDefeso() {
           `ciclos.${i}.honorarios.${chave.replace(/[A-Z]/g, (l) => `_${l.toLowerCase()}`)}`,
       ),
     );
+  };
+
+  /** muda (ou, com null, remove; com k além da lista, inclui) uma taxa do ciclo */
+  const mudarTaxa = (i: number, k: number, m: Partial<TaxaCicloEditavel> | null) => {
+    edicao.atualizar((atual) => ({
+      ...atual,
+      ciclos: atual.ciclos.map((c: CicloEditavel, j) => {
+        if (j !== i) return c;
+        const lista = c.honorarios.taxas;
+        const nova = m === null ? lista.filter((_, x) => x !== k)
+          : k < lista.length ? lista.map((t, x) => (x === k ? { ...t, ...m } : t))
+          : [...lista, { descricao: '', valor: '', classificacao: 'todas' as const, parcela: '1', ...m }];
+        return { ...c, honorarios: { ...c.honorarios, taxas: nova } };
+      }),
+    }));
+    if (m) edicao.limparErro(...Object.keys(m).map((chave) => `ciclos.${i}.honorarios.taxas.${k}.${chave}`));
   };
 
   const mudarParcelaMetade = (i: number, k: number, valor: string | null) => {
@@ -558,6 +583,21 @@ export default function TelaConfiguracaoDefeso() {
                           </td>
                         )}
                       </tr>
+                      {(edicao.editando || c.honorarios.taxas.length > 0) && (
+                        <tr>
+                          <td colSpan={colunas} className="px-4 pb-3">
+                            <TaxasDoCiclo
+                              taxas={c.honorarios.taxas}
+                              ciclo={c.id}
+                              maxParcelas={Math.max(1, maxParcelas)}
+                              editando={edicao.editando}
+                              salvando={edicao.salvando}
+                              erro={(k, campo) => edicao.erros[`ciclos.${i}.honorarios.taxas.${k}.${campo}`]}
+                              aoMudar={(k, m) => mudarTaxa(i, k, m)}
+                            />
+                          </td>
+                        </tr>
+                      )}
                       {previa.length > 0 && (
                         <tr>
                           <td colSpan={colunas} className="px-4 pb-4">
@@ -1042,6 +1082,97 @@ function PreviaParcelas({
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** as taxas do ciclo: o escritório adianta e cobra na parcela escolhida, por fora dos honorários */
+function TaxasDoCiclo({
+  taxas,
+  ciclo,
+  maxParcelas,
+  editando,
+  salvando,
+  erro,
+  aoMudar,
+}: {
+  taxas: TaxaCicloEditavel[];
+  ciclo: string;
+  maxParcelas: number;
+  editando: boolean;
+  salvando: boolean;
+  erro: (k: number, campo: string) => string | undefined;
+  aoMudar: (k: number, m: Partial<TaxaCicloEditavel> | null) => void;
+}) {
+  const opcoesParcela = Array.from({ length: maxParcelas }, (_, k) => ({ valor: String(k + 1), rotulo: `${k + 1}ª parcela` }));
+  const opcoesClassificacao = Object.entries(ROTULO_CLASSIFICACAO_TAXA).map(([valor, rotulo]) => ({ valor, rotulo }));
+  if (!editando)
+    return (
+      <div className="rounded-lg border border-borda px-3 py-2 text-sm">
+        <p className="mb-1 text-xs font-medium text-texto-suave">Taxas</p>
+        <ul className="space-y-0.5">
+          {taxas.map((t, k) => (
+            <li key={k} className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-texto">{t.descricao}</span>
+              <span className="tabular-nums text-texto-suave">
+                {ROTULO_CLASSIFICACAO_TAXA[t.classificacao]} · {t.parcela}ª parcela ·{' '}
+                <span className="font-medium text-texto">{formatarMoedaBrl(parsearMoedaBrl(t.valor) ?? 0)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  return (
+    <div className="space-y-2 rounded-lg border border-borda p-3">
+      <p className="text-xs font-medium text-texto-suave">Taxas</p>
+      {taxas.map((t, k) => (
+        <div key={k} className="grid grid-cols-1 items-start gap-2 sm:grid-cols-[1fr_9rem_11rem_9rem_2rem]">
+          <Campo
+            aria-label={`Descrição da taxa ${k + 1} ciclo ${ciclo}`}
+            placeholder="Descrição"
+            disabled={salvando}
+            valor={t.descricao}
+            aoMudar={(v) => aoMudar(k, { descricao: v })}
+            erro={erro(k, 'descricao')}
+          />
+          <Campo
+            aria-label={`Valor da taxa ${k + 1} ciclo ${ciclo}`}
+            tipo="moeda"
+            disabled={salvando}
+            valor={t.valor}
+            aoMudar={(v) => aoMudar(k, { valor: v })}
+            erro={erro(k, 'valor')}
+          />
+          <Selecao
+            aria-label={`Classificação da taxa ${k + 1} ciclo ${ciclo}`}
+            disabled={salvando}
+            valor={t.classificacao}
+            aoMudar={(v) => aoMudar(k, { classificacao: v as ClassificacaoTaxa })}
+            opcoes={opcoesClassificacao}
+          />
+          <Selecao
+            aria-label={`Parcela da taxa ${k + 1} ciclo ${ciclo}`}
+            disabled={salvando}
+            valor={t.parcela}
+            aoMudar={(v) => aoMudar(k, { parcela: v })}
+            opcoes={opcoesParcela}
+            erro={erro(k, 'parcela')}
+          />
+          <Botao
+            variante="fantasma"
+            tamanho="sm"
+            icone="x"
+            apenasIcone
+            aria-label={`Remover taxa ${k + 1} ciclo ${ciclo}`}
+            disabled={salvando}
+            onClick={() => aoMudar(k, null)}
+          />
+        </div>
+      ))}
+      <Botao variante="secundaria" tamanho="sm" icone="plus" disabled={salvando || taxas.length >= 10} onClick={() => aoMudar(taxas.length, {})}>
+        Taxa
+      </Botao>
     </div>
   );
 }

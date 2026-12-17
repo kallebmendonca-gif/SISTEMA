@@ -24,6 +24,7 @@ import { CartoesIntegracoes } from '../../../../nucleo/integracoes/CartaoIntegra
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import {
   ROTULO_CANAL,
+  ROTULO_PARTE_TITULO,
   rotuloDiasRegua,
   servicoCobrancaApi,
   type CanalRegua,
@@ -38,6 +39,7 @@ const REGRA_VAZIA: RegraCobrancaEditavel = {
   porModulo: {},
   regua: [],
   modulos: [],
+  ordemAbatimento: ['encargos', 'taxa', 'adicional', 'honorarios'],
 };
 
 const VARIAVEIS_MODELO = '{nome} {descricao} {valor} {vencimento} {dias}';
@@ -79,6 +81,12 @@ export function VisaoConfiguracaoCobranca({
       r.regua.map((e) => (e.chave === chave ? { ...e, ...mudanca } : e)),
     );
   const reguaOrdenada = [...regraInicial.regua].sort((a, b) => Number(a.dias) - Number(b.dias));
+  const moverParte = (i: number, d: -1 | 1) => {
+    const ordem = [...r.ordemAbatimento];
+    [ordem[i], ordem[i + d]] = [ordem[i + d], ordem[i]];
+    edicao.atualizarCampo('ordemAbatimento', ordem);
+  };
+  const ordemVista = edicao.editando ? r.ordemAbatimento : regraInicial.ordemAbatimento;
 
   return (
     <div className="space-y-4">
@@ -168,6 +176,30 @@ export function VisaoConfiguracaoCobranca({
               />
             </ListaCamposLeitura>
           )}
+        </CorpoCartao>
+      </Cartao>
+
+      <Cartao className={edicao.editando ? 'border-primaria ring-1 ring-primaria/20' : undefined}>
+        <CabecalhoCartao titulo="Ordem de abatimento" />
+        <CorpoCartao>
+          <ol className="max-w-md divide-y divide-borda text-sm">
+            {ordemVista.map((parte, i) => (
+              <li key={parte} className="flex items-center justify-between gap-2 py-1.5">
+                <span className="text-texto">
+                  <span className="mr-2 tabular-nums text-texto-suave">{i + 1}º</span>
+                  {ROTULO_PARTE_TITULO[parte]}
+                </span>
+                {edicao.editando && (
+                  <span className="flex items-center gap-1">
+                    <Botao variante="fantasma" tamanho="sm" icone="arrow-up" apenasIcone aria-label={`Subir ${ROTULO_PARTE_TITULO[parte]}`}
+                      disabled={edicao.salvando || i === 0} onClick={() => moverParte(i, -1)} />
+                    <Botao variante="fantasma" tamanho="sm" icone="arrow-down" apenasIcone aria-label={`Descer ${ROTULO_PARTE_TITULO[parte]}`}
+                      disabled={edicao.salvando || i === ordemVista.length - 1} onClick={() => moverParte(i, 1)} />
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
         </CorpoCartao>
       </Cartao>
 

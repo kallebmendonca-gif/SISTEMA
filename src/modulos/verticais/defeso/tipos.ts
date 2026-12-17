@@ -81,6 +81,18 @@ export interface HonorariosEditaveis {
   manutencao: string;
   metadeCobranca: CobrancaManutencao;
   manutencaoCobranca: CobrancaManutencao;
+  /** taxas que o escritório adianta e cobra na parcela, por fora dos honorários */
+  taxas: TaxaCicloEditavel[];
+}
+
+export type ClassificacaoTaxa = 'metade' | 'manutencao' | 'todas';
+
+export interface TaxaCicloEditavel {
+  descricao: string;
+  valor: string;
+  classificacao: ClassificacaoTaxa;
+  /** em que parcela entra (1, 2, …) */
+  parcela: string;
 }
 
 export interface CicloEditavel {
@@ -254,6 +266,8 @@ export interface ParcelaCobranca {
   total: number | null;
   pago: number | null;
   saldo: number | null;
+  /** além dos honorários: taxas, adicionais, multa e juros trazidos, descontos (editados na Cobrança) */
+  itens: Array<{ tipo: 'taxa' | 'adicional' | 'encargos' | 'desconto'; descricao: string; valor: number }>;
 }
 
 export interface PagamentoCobranca {

@@ -121,7 +121,14 @@ export function parametrosCiclo(f: FiltrosCicloDefeso): URLSearchParams {
 interface ConfiguracaoDto {
   ciclos?: Array<{
     id: string;
-    honorarios?: { metade?: number | null; metade_parcelas?: number[]; manutencao?: number | null; metade_cobranca?: string; manutencao_cobranca?: string };
+    honorarios?: {
+      metade?: number | null;
+      metade_parcelas?: number[];
+      manutencao?: number | null;
+      metade_cobranca?: string;
+      manutencao_cobranca?: string;
+      taxas?: Array<{ descricao: string; valor: number; classificacao: 'metade' | 'manutencao' | 'todas'; parcela: number }>;
+    };
     em_uso?: boolean;
     abertura?: string | null;
     fechamento?: string | null;
@@ -145,6 +152,12 @@ export function mapearConfiguracaoDefeso(r: ConfiguracaoDto): ConfiguracaoDefeso
         manutencao: c.honorarios?.manutencao ? formatarNumeroParaCampoMoeda(c.honorarios.manutencao) : '',
         metadeCobranca: c.honorarios?.metade_cobranca === 'primeira' ? 'primeira' : 'dividir',
         manutencaoCobranca: c.honorarios?.manutencao_cobranca === 'dividir' ? 'dividir' : 'primeira',
+        taxas: (c.honorarios?.taxas ?? []).map((t) => ({
+          descricao: t.descricao,
+          valor: formatarNumeroParaCampoMoeda(t.valor),
+          classificacao: t.classificacao,
+          parcela: String(t.parcela),
+        })),
       },
       emUso: Boolean(c.em_uso),
       abertura: c.abertura ?? null,
@@ -298,6 +311,7 @@ export function mapearCobranca(c: Record<string, any> | undefined): CobrancaServ
       total: numeroOuNulo(p.total),
       pago: numeroOuNulo(p.pago),
       saldo: numeroOuNulo(p.saldo),
+      itens: Array.isArray(p.itens) ? p.itens : [],
     })),
     pagamentos: (Array.isArray(c?.pagamentos) ? c.pagamentos : []).map((g: Record<string, any>) => ({
       id: g.id,
@@ -332,6 +346,12 @@ export const servicoDefesoApi = {
             manutencao: h.manutencao.trim() ? parsearMoedaBrl(h.manutencao) : null,
             metade_cobranca: h.metadeCobranca,
             manutencao_cobranca: h.manutencaoCobranca,
+            taxas: h.taxas.map((t) => ({
+              descricao: t.descricao.trim(),
+              valor: t.valor.trim() ? parsearMoedaBrl(t.valor) : null,
+              classificacao: t.classificacao,
+              parcela: Number(t.parcela) || 1,
+            })),
           },
         })),
         ciclo_entrada: c.cicloEntrada || null,

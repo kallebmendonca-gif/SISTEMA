@@ -95,8 +95,11 @@ export interface ConfiguracaoFinanceiro {
   centros: CentroFinanceiro[];
   contaPorForma: Record<string, string>;
   categoriaPorModulo: Record<string, string>;
+  /** taxa, adicional, multa e juros recebidos: categoria própria (sem: a do módulo) */
+  categoriaPorParte: Record<string, string>;
   categoriaComissoes: string | null;
   modulosRecebimento: Array<{ id: string; nome: string }>;
+  partesRecebimento: Array<{ id: string; nome: string }>;
 }
 
 export interface DiaFluxo {

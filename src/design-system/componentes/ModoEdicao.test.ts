@@ -218,7 +218,7 @@ describe('Telas de configuração em modo de leitura', () => {
   it('Cobrança em leitura não renderiza inputs e respeita permissão de Editar', () => {
     const htmlComPerm = renderizarComProvedores(
       createElement(VisaoConfiguracaoCobranca, {
-        regraInicial: { prazoHoras: '48', multa: '2,0', jurosMes: '1,0', porModulo: {}, regua: [], modulos: [] },
+        regraInicial: { prazoHoras: '48', multa: '2,0', jurosMes: '1,0', porModulo: {}, regua: [], modulos: [], ordemAbatimento: ['encargos', 'taxa', 'adicional', 'honorarios'] },
         podeEditar: true,
         aoVoltar: () => {},
         aoSalvar: async (r) => r,
@@ -230,7 +230,7 @@ describe('Telas de configuração em modo de leitura', () => {
 
     const htmlSemPerm = renderizarComProvedores(
       createElement(VisaoConfiguracaoCobranca, {
-        regraInicial: { prazoHoras: '48', multa: '2,0', jurosMes: '1,0', porModulo: {}, regua: [], modulos: [] },
+        regraInicial: { prazoHoras: '48', multa: '2,0', jurosMes: '1,0', porModulo: {}, regua: [], modulos: [], ordemAbatimento: ['encargos', 'taxa', 'adicional', 'honorarios'] },
         podeEditar: false,
         aoVoltar: () => {},
         aoSalvar: async (r) => r,

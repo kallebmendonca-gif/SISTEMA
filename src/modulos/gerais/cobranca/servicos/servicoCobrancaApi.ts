@@ -94,6 +94,30 @@ export interface Recebimento {
   forma: FormaRecebimento;
 }
 
+export type TipoItemTitulo = 'taxa' | 'adicional' | 'encargos' | 'desconto';
+export type ParteTitulo = 'encargos' | 'taxa' | 'adicional' | 'honorarios';
+
+export const ROTULO_ITEM_TITULO: Record<TipoItemTitulo, string> = {
+  taxa: 'Taxa',
+  adicional: 'Adicional',
+  encargos: 'Multa e juros',
+  desconto: 'Desconto',
+};
+
+export const ROTULO_PARTE_TITULO: Record<ParteTitulo, string> = {
+  encargos: 'Multa e juros',
+  taxa: 'Taxas',
+  adicional: 'Adicional',
+  honorarios: 'Honorários',
+};
+
+export interface ItemTitulo {
+  id: string;
+  tipo: TipoItemTitulo;
+  descricao: string;
+  valor: number;
+}
+
 export interface TituloCobranca {
   id: string;
   modulo: string;
@@ -109,6 +133,12 @@ export interface TituloCobranca {
   total: number | null;
   pago: number;
   saldo: number | null;
+  /** além dos honorários (valor): taxas, adicionais, multa e juros trazidos, descontos */
+  itens: ItemTitulo[];
+  /** honorários − desconto + taxa + adicional + multa e juros trazidos */
+  principal: number | null;
+  /** quanto de cada parte ainda está em aberto */
+  partes: Record<ParteTitulo, { devido: number; pago: number; saldo: number }> | null;
   acordoId: string | null;
   recebimentos: Recebimento[];
   /** a cobrança em aberto no Asaas */
@@ -187,6 +217,8 @@ export interface RegraCobrancaEditavel {
   porModulo: Record<string, { multa: string; jurosMes: string }>;
   regua: EtapaReguaEditavel[];
   modulos: Array<{ id: string; nome: string }>;
+  /** em que ordem o pagamento abate as partes do título */
+  ordemAbatimento: ParteTitulo[];
 }
 
 const numero = (v: string) => Number(v.replace(',', '.'));
@@ -209,6 +241,9 @@ const paraFicha = (r: Record<string, any>): FichaCobranca => ({
     total: t.total,
     pago: t.pago ?? 0,
     saldo: t.saldo,
+    itens: t.itens ?? [],
+    principal: t.principal ?? null,
+    partes: t.partes ?? null,
     acordoId: t.acordo_id ?? null,
     recebimentos: (t.recebimentos ?? []).map((g: Record<string, any>) => ({ id: g.id, valor: g.valor, pagoEm: g.pago_em, forma: g.forma })),
     asaas: t.asaas ?? null,
@@ -305,6 +340,14 @@ export const servicoCobrancaApi = {
     return paraFicha(await requisitarApi(`/cobranca/asaas/${id}`, { metodo: 'DELETE' }));
   },
 
+  async incluirItem(tituloId: string, dados: { tipo: TipoItemTitulo; descricao: string; valor: number | null }) {
+    return paraFicha(await requisitarApi(`/cobranca/titulos/${tituloId}/itens`, { metodo: 'POST', corpo: dados }));
+  },
+
+  async excluirItem(tituloId: string, itemId: string) {
+    return paraFicha(await requisitarApi(`/cobranca/titulos/${tituloId}/itens/${itemId}`, { metodo: 'DELETE' }));
+  },
+
   async excluirRecebimento(id: string) {
     return paraFicha(await requisitarApi(`/cobranca/recebimentos/${id}`, { metodo: 'DELETE' }));
   },
@@ -386,6 +429,7 @@ export const servicoCobrancaApi = {
         ativo: e.ativo !== false,
       })),
       modulos: r.modulos ?? [],
+      ordemAbatimento: r.ordem_abatimento ?? ['encargos', 'taxa', 'adicional', 'honorarios'],
     };
   },
 
@@ -407,6 +451,7 @@ export const servicoCobrancaApi = {
           modeloWhatsapp: e.modeloWhatsapp || undefined,
           ativo: e.ativo,
         })),
+        ordem_abatimento: r.ordemAbatimento,
       },
     });
   },

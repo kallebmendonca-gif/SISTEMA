@@ -24,11 +24,15 @@ import { useNavegacao, useParametrosRota } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
   ROTULO_FORMA,
+  ROTULO_ITEM_TITULO,
   ROTULO_MEIO,
+  ROTULO_PARTE_TITULO,
   servicoCobrancaApi,
   type FichaCobranca,
   type MeioContato,
+  type ParteTitulo,
   type SituacaoTitulo,
+  type TipoItemTitulo,
   type TituloCobranca,
 } from '../servicos/servicoCobrancaApi';
 
@@ -52,6 +56,10 @@ const somarDias = (iso: string, n: number) => {
 const formatarCpf = (cpf: string) =>
   cpf.length === 11 ? `${cpf.slice(0, 3)}.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-${cpf.slice(9)}` : cpf;
 const moeda = (v: number | null) => (v === null ? '—' : formatarMoedaBrl(v));
+/** a parte do título em que cada item entra (o desconto sai dos honorários) */
+const PARTE_DO_ITEM: Record<TipoItemTitulo, ParteTitulo> = { taxa: 'taxa', adicional: 'adicional', encargos: 'encargos', desconto: 'honorarios' };
+const PARTES: ParteTitulo[] = ['honorarios', 'taxa', 'adicional', 'encargos'];
+const ITEM_VAZIO = { tipo: 'taxa' as TipoItemTitulo, descricao: '', valor: '' };
 
 /** O que o cliente deve em todos os módulos: receber, negociar e registrar o contato. */
 export default function TelaClienteCobranca() {
@@ -68,6 +76,7 @@ export default function TelaClienteCobranca() {
   const [erros, definirErros] = useState<Record<string, string>>({});
   // formulários
   const [receber, definirReceber] = useState({ valor: '', pagoEm: hojeIso(), forma: 'pix' });
+  const [item, definirItem] = useState<typeof ITEM_VAZIO | null>(null);
   const [acordo, definirAcordo] = useState({ valor: '', parcelas: '1', primeiroVencimento: somarDias(hojeIso(), 30), observacao: '' });
   const [contato, definirContato] = useState({ data: hojeIso(), meio: 'whatsapp' as MeioContato, resumo: '', promessaEm: '', promessaValor: '' });
 
@@ -125,7 +134,7 @@ export default function TelaClienteCobranca() {
         cabecalho: 'Vencimento',
         renderizar: (t) => <span className="tabular-nums">{t.vencimento ? formatarDataBr(t.vencimento) : '—'}</span>,
       },
-      { id: 'valor', cabecalho: 'Valor', alinhamento: 'direita', renderizar: (t) => <span className="tabular-nums">{moeda(t.valor)}</span> },
+      { id: 'valor', cabecalho: 'Valor', alinhamento: 'direita', renderizar: (t) => <span className="tabular-nums">{moeda(t.principal ?? t.valor)}</span> },
       {
         id: 'encargos',
         cabecalho: 'Multa e juros',
@@ -221,6 +230,7 @@ export default function TelaClienteCobranca() {
           aoClicarLinha={(t) => {
             definirReceber({ valor: t.saldo ? formatarMoedaBrl(t.saldo) : '', pagoEm: hojeIso(), forma: 'pix' });
             definirErros({});
+            definirItem(null);
             definirTituloAberto(t);
           }}
           vazioTitulo="Nenhum título"
@@ -336,14 +346,10 @@ export default function TelaClienteCobranca() {
       >
         {tituloAtual && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+            <div className="grid grid-cols-3 gap-3 text-sm">
               <div>
-                <p className="text-xs text-texto-suave">Valor</p>
-                <p className="tabular-nums">{moeda(tituloAtual.valor)}</p>
-              </div>
-              <div>
-                <p className="text-xs text-texto-suave">Multa e juros</p>
-                <p className="tabular-nums">{moeda((tituloAtual.multa ?? 0) + (tituloAtual.juros ?? 0))}</p>
+                <p className="text-xs text-texto-suave">Total</p>
+                <p className="tabular-nums">{moeda(tituloAtual.total)}</p>
               </div>
               <div>
                 <p className="text-xs text-texto-suave">Pago</p>
@@ -354,6 +360,56 @@ export default function TelaClienteCobranca() {
                 <p className="font-semibold tabular-nums">{tituloAtual.acordoId ? '—' : moeda(tituloAtual.saldo)}</p>
               </div>
             </div>
+            <ComposicaoTitulo
+              titulo={tituloAtual}
+              podeEditar={ficha.podeBaixar && !tituloAtual.acordoId}
+              salvando={salvando}
+              aoExcluir={(id) => void executar(() => servicoCobrancaApi.excluirItem(tituloAtual.id, id), 'Item excluído')}
+              aoNovo={() => {
+                definirErros({});
+                definirItem({ ...ITEM_VAZIO });
+              }}
+            />
+            {item && (
+              <div className="space-y-3 rounded-lg border border-borda p-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-[10rem_1fr_9rem]">
+                  <Selecao
+                    rotulo="Tipo"
+                    obrigatorio
+                    valor={item.tipo}
+                    aoMudar={(v) => definirItem((x) => x && { ...x, tipo: v as TipoItemTitulo })}
+                    opcoes={Object.entries(ROTULO_ITEM_TITULO).map(([valor, rotulo]) => ({ valor, rotulo }))}
+                    erro={erros.tipo}
+                  />
+                  <Campo rotulo="Descrição" obrigatorio valor={item.descricao} aoMudar={(v) => definirItem((x) => x && { ...x, descricao: v })} erro={erros.descricao} />
+                  <Campo rotulo="Valor" tipo="moeda" obrigatorio valor={item.valor} aoMudar={(v) => definirItem((x) => x && { ...x, valor: v })} erro={erros.valor} />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Botao variante="secundaria" tamanho="sm" onClick={() => definirItem(null)}>
+                    Cancelar
+                  </Botao>
+                  <Botao
+                    tamanho="sm"
+                    icone="check"
+                    carregando={salvando}
+                    onClick={() =>
+                      void executar(
+                        () =>
+                          servicoCobrancaApi.incluirItem(tituloAtual.id, {
+                            tipo: item.tipo,
+                            descricao: item.descricao.trim(),
+                            valor: converterMoedaBrl(item.valor),
+                          }),
+                        'Item incluído',
+                        () => definirItem(null),
+                      )
+                    }
+                  >
+                    Incluir
+                  </Botao>
+                </div>
+              </div>
+            )}
             {tituloAtual.asaas ? (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-borda px-3 py-2 text-sm">
                 <span className="tabular-nums">
@@ -428,7 +484,7 @@ export default function TelaClienteCobranca() {
                 ))}
               </ul>
             )}
-            {ficha.podeBaixar && !tituloAtual.acordoId && (tituloAtual.saldo ?? 0) > 0 && (
+            {ficha.podeBaixar && !tituloAtual.acordoId && !item && (tituloAtual.saldo ?? 0) > 0 && (
               <div className="grid grid-cols-1 gap-3 border-t border-borda pt-4 sm:grid-cols-3">
                 <Campo rotulo="Valor" tipo="moeda" valor={receber.valor} aoMudar={(v) => definirReceber((x) => ({ ...x, valor: v }))} erro={erros.valor} />
                 <Campo rotulo="Pago em" tipo="data" valor={receber.pagoEm} aoMudar={(v) => definirReceber((x) => ({ ...x, pagoEm: v }))} erro={erros.pago_em} />
@@ -608,6 +664,96 @@ export default function TelaClienteCobranca() {
       >
         <p className="text-sm text-texto">Os títulos voltam como estavam.</p>
       </Modal>
+    </div>
+  );
+}
+
+/** do que o título é feito: cada parte com o valor e o que falta pagar dela; os itens embaixo da parte em que entram */
+function ComposicaoTitulo({
+  titulo,
+  podeEditar,
+  salvando,
+  aoExcluir,
+  aoNovo,
+}: {
+  titulo: TituloCobranca;
+  podeEditar: boolean;
+  salvando: boolean;
+  aoExcluir: (id: string) => void;
+  aoNovo: () => void;
+}) {
+  const calculado = (titulo.multa ?? 0) + (titulo.juros ?? 0);
+  const linhas = PARTES.map((parte) => ({
+    parte,
+    devido: parte === 'honorarios' ? titulo.partes?.honorarios.devido ?? titulo.valor : titulo.partes?.[parte].devido ?? 0,
+    saldo: titulo.partes?.[parte].saldo ?? null,
+    itens: titulo.itens.filter((i) => PARTE_DO_ITEM[i.tipo] === parte),
+  })).filter((l) => l.parte === 'honorarios' || (l.devido ?? 0) > 0 || l.itens.length > 0);
+  const comSaldo = titulo.pago > 0 && titulo.partes !== null && !titulo.acordoId;
+  return (
+    <div className="rounded-lg border border-borda text-sm">
+      <div className="flex items-center justify-between gap-2 border-b border-borda px-3 py-1.5 text-xs text-texto-suave">
+        <span>Composição</span>
+        <div className="flex items-center gap-3">
+          {comSaldo && <span className="w-24 text-right">Em aberto</span>}
+          {podeEditar && (
+            <Botao variante="fantasma" tamanho="sm" icone="plus" disabled={salvando} onClick={aoNovo}>
+              Item
+            </Botao>
+          )}
+        </div>
+      </div>
+      <ul className="divide-y divide-borda">
+        {linhas.map((l) => (
+          <li key={l.parte} className="px-3 py-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium text-texto">{ROTULO_PARTE_TITULO[l.parte]}</span>
+              <span className="flex items-center gap-3 tabular-nums">
+                <span>{moeda(l.devido)}</span>
+                {comSaldo && <span className={`w-24 text-right ${(l.saldo ?? 0) > 0 ? 'font-semibold text-texto' : 'text-texto-suave'}`}>{moeda(l.saldo)}</span>}
+              </span>
+            </div>
+            {(l.itens.length > 0 || (l.parte === 'encargos' && calculado > 0) || (l.parte === 'honorarios' && l.itens.length > 0)) && (
+              <ul className="mt-1 space-y-0.5 text-xs text-texto-suave">
+                {l.parte === 'honorarios' && l.itens.length > 0 && (
+                  <li className="flex justify-between gap-2">
+                    <span>Contrato</span>
+                    <span className="tabular-nums">{moeda(titulo.valor)}</span>
+                  </li>
+                )}
+                {l.itens.map((i) => (
+                  <li key={i.id} className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate">
+                      {i.tipo === 'desconto' ? `${ROTULO_ITEM_TITULO.desconto} · ` : ''}
+                      {i.descricao}
+                    </span>
+                    <span className="flex items-center gap-1 tabular-nums">
+                      {i.tipo === 'desconto' ? `− ${formatarMoedaBrl(i.valor)}` : formatarMoedaBrl(i.valor)}
+                      {podeEditar && (
+                        <Botao
+                          variante="fantasma"
+                          tamanho="sm"
+                          icone="trash"
+                          apenasIcone
+                          aria-label={`Excluir ${i.descricao}`}
+                          disabled={salvando}
+                          onClick={() => aoExcluir(i.id)}
+                        />
+                      )}
+                    </span>
+                  </li>
+                ))}
+                {l.parte === 'encargos' && calculado > 0 && (
+                  <li className="flex justify-between gap-2">
+                    <span>{titulo.diasAtraso > 0 ? `${titulo.diasAtraso} ${titulo.diasAtraso === 1 ? 'dia' : 'dias'} de atraso` : 'Até o pagamento'}</span>
+                    <span className="tabular-nums">{formatarMoedaBrl(calculado)}</span>
+                  </li>
+                )}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

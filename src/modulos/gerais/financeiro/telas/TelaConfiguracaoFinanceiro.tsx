@@ -33,8 +33,10 @@ const VAZIA: ConfiguracaoFinanceiro = {
   centros: [],
   contaPorForma: {},
   categoriaPorModulo: {},
+  categoriaPorParte: {},
   categoriaComissoes: null,
   modulosRecebimento: [],
+  partesRecebimento: [],
 };
 
 export default function TelaConfiguracaoFinanceiro() {
@@ -328,6 +330,31 @@ export default function TelaConfiguracaoFinanceiro() {
                   <p key={m.id} className="text-sm">
                     <span className="text-texto-suave">{m.nome}: </span>
                     <span className="font-medium">{rotuloDe(receitas, cfg.categoriaPorModulo[m.id])}</span>
+                  </p>
+                ),
+              )}
+            </div>
+          </div>
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Recebimentos: categoria pela parte</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {cfg.partesRecebimento.map((m) =>
+                edicao.editando ? (
+                  <Selecao
+                    key={m.id}
+                    rotulo={m.nome}
+                    valor={cfg.categoriaPorParte[m.id] ?? ''}
+                    aoMudar={(v) => {
+                      edicao.atualizar((a) => ({ ...a, categoriaPorParte: { ...a.categoriaPorParte, [m.id]: v } }));
+                      edicao.limparErro(`categoriaPorParte.${m.id}`);
+                    }}
+                    opcoes={opcoes(receitas)}
+                    erro={e[`categoriaPorParte.${m.id}`]}
+                  />
+                ) : (
+                  <p key={m.id} className="text-sm">
+                    <span className="text-texto-suave">{m.nome}: </span>
+                    <span className="font-medium">{rotuloDe(receitas, cfg.categoriaPorParte[m.id])}</span>
                   </p>
                 ),
               )}

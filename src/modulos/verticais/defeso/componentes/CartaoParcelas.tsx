@@ -231,6 +231,11 @@ export function CartaoParcelas({
                         ) : (
                           <span className="tabular-nums">
                             {p.valor === null ? 'A definir' : moeda(p.valor)}
+                            {p.itens.map((x, k) => (
+                              <span key={k} className="block text-xs text-texto-suave">
+                                {x.tipo === 'desconto' ? '−' : '+'} {moeda(x.valor)} {x.descricao}
+                              </span>
+                            ))}
                           </span>
                         )}
                       </td>
