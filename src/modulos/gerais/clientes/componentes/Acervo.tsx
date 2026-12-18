@@ -13,6 +13,7 @@ import {
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import { formatarDataHoraBr } from '../servicos/codigosClientes';
 import { servicoClientes } from '../servicos/provedorClientes';
+import { ModalEnviarDocumentos } from './ModalEnviarDocumentos';
 import {
   TokenVencido,
   lerListaAcervo as lerLista,
@@ -58,12 +59,14 @@ export interface PropriedadesAcervo {
   focar?: { documentos: string[]; pedido: number } | null;
   /** só os arquivos destes documentos (a conferência de um item); sem nenhum, oferece a pasta toda */
   documentos?: string[] | null;
+  /** só na ficha do cliente: enviar documentos para a pasta, com as subpastas dos serviços dele */
+  envio?: { clienteId: string; subpastas: string[] };
   /** sem a barra da pasta: os arquivos em etiquetas e o visualizador alto */
   enxuto?: boolean;
 }
 
 /** Arquivos do cliente lidos direto do servidor de arquivos: lista à esquerda, visualizador à direita. */
-export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, enxuto }: PropriedadesAcervo) {
+export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, enxuto, envio }: PropriedadesAcervo) {
   const { notificar } = useAviso();
   const [acesso, definirAcesso] = useState<AcessoAcervo | null>(null);
   const [lista, definirLista] = useState<ListaAcervo | null>(null);
@@ -73,6 +76,7 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
   const [zoom, definirZoom] = useState(false);
   const [giro, definirGiro] = useState(0);
   const [verPasta, definirVerPasta] = useState(false);
+  const [enviando, definirEnviando] = useState(false);
   const chaveDocs = (documentos ?? []).join('|');
   useEffect(() => definirVerPasta(false), [chaveDocs]);
   const raiz = useRef<HTMLDivElement>(null);
@@ -309,8 +313,26 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
           <Botao variante="fantasma" tamanho="sm" icone="refresh" carregando={carregando} onClick={() => void carregar()}>
             Atualizar
           </Botao>
+          {envio && (
+            <Botao tamanho="sm" icone="upload" disabled={!lista || Boolean(falha)} onClick={() => definirEnviando(true)}>
+              Enviar documentos
+            </Botao>
+          )}
         </div>
       </div>
+
+      {envio && enviando && (
+        <ModalEnviarDocumentos
+          clienteId={envio.clienteId}
+          subpastas={lista?.subpastas ? [...envio.subpastas, ...lista.subpastas] : null}
+          subpastaInicial={subpasta ?? ''}
+          aoFechar={() => definirEnviando(false)}
+          aoEnviar={() => {
+            definirEnviando(false);
+            void carregar();
+          }}
+        />
+      )}
 
       {carregando && !lista ? (
         <div className="p-4">

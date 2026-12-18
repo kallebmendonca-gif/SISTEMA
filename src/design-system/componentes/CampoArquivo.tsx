@@ -17,7 +17,7 @@ export interface PropriedadesCampoArquivo {
   className?: string;
 }
 
-const tamanhoLegivel = (b: number) =>
+export const tamanhoLegivel = (b: number) =>
   b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
 
 /** Um arquivo do computador: escolher, ver nome e tamanho, trocar ou tirar. */

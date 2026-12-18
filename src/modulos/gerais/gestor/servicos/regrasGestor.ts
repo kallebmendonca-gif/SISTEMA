@@ -88,6 +88,8 @@ export const ROTULO_ACAO_AUDITORIA: Record<string, string> = {
   reativar_acesso: 'Acesso reativado',
   ver_senha_gov: 'Senha gov vista',
   revelar_senha: 'Senha gov vista',
+  enviar_documentos: 'Documentos enviados',
+  editar_tipos_documento: 'Tipos de documento alterados',
   incluir_folha: 'Incluído na folha',
   editar_folha: 'Folha corrigida',
   promocao: 'Promoção',

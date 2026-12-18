@@ -1,4 +1,4 @@
-import type { AcessoAcervo, ListaAcervo } from '../tipos';
+import type { AcessoAcervo, ListaAcervo, TipoDocumento } from '../tipos';
 
 /** o servidor de arquivos não respondeu, ou respondeu com uma mensagem para mostrar */
 export type FalhaAcervo = { tipo: 'indisponivel' } | { tipo: 'mensagem'; texto: string };
@@ -10,6 +10,25 @@ export class TokenVencido extends Error {}
 export function nomeSemExtensao(nome: string) {
   const i = nome.lastIndexOf('.');
   return (i > 0 ? nome.slice(0, i) : nome).toUpperCase();
+}
+
+/** "Foto.JPEG" → "jpg" */
+export const extensaoArquivo = (nome: string) => {
+  const i = nome.lastIndexOf('.');
+  return i < 0 ? '' : nome.slice(i + 1).toLowerCase().replace(/^jpeg$/, 'jpg');
+};
+
+const semAcento = (t: string) =>
+  t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+
+/** o tipo que o nome do arquivo já diz ("Procuração Maria.pdf" → PROCURAÇÃO); o nome mais longo vence */
+export function sugerirTipoDocumento(nomeArquivo: string, tipos: TipoDocumento[]): string {
+  const nome = ` ${semAcento(nomeSemExtensao(nomeArquivo))} `;
+  return (
+    tipos
+      .filter((t) => t.ativo && t.id && nome.includes(` ${semAcento(t.rotulo)} `))
+      .sort((a, b) => b.rotulo.length - a.rotulo.length)[0]?.id ?? ''
+  );
 }
 
 /** endereço de um arquivo da pasta, com a autorização */

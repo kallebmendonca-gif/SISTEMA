@@ -8,6 +8,7 @@ import type {
   CadastroExpressResumo,
   Cliente,
   ConfiguracaoClientesApi,
+  TipoDocumento,
   ContagemCadastrosApp,
   DadosFormularioCliente,
   EnderecoCliente,
@@ -46,6 +47,7 @@ import {
   formatarTelefone,
   limparCpf,
 } from '../regrasClientes';
+import { extensaoArquivo } from '../acervoRemoto';
 import type { ServicoClientes } from '../ServicoClientes';
 
 interface ServicoClienteDto {
@@ -1319,23 +1321,25 @@ export const servicoClientesApi: ServicoClientes = {
   },
 
   async obterConfiguracao(_escritorioId) {
-    const resposta = await requisitarApi<{ reserva_express_dias?: number }>('/configuracao/clientes');
+    const resposta = await requisitarApi<{ reserva_express_dias?: number; tipos_documento?: TipoDocumento[] }>('/configuracao/clientes');
     return {
       reservaExpressDias:
         typeof resposta?.reserva_express_dias === 'number' ? resposta.reserva_express_dias : 30,
+      tiposDocumento: resposta?.tipos_documento ?? [],
     };
   },
 
   async salvarConfiguracao(_escritorioId, payload) {
-    const resposta = await requisitarApi<{ reserva_express_dias?: number }>('/configuracao/clientes', {
+    const resposta = await requisitarApi<{ reserva_express_dias?: number; tipos_documento?: TipoDocumento[] }>('/configuracao/clientes', {
       metodo: 'PUT',
-      corpo: { reserva_express_dias: payload.reservaExpressDias },
+      corpo: { reserva_express_dias: payload.reservaExpressDias, tipos_documento: payload.tiposDocumento },
     });
     return {
       reservaExpressDias:
         typeof resposta?.reserva_express_dias === 'number'
           ? resposta.reserva_express_dias
           : (payload.reservaExpressDias ?? 30),
+      tiposDocumento: resposta?.tipos_documento ?? payload.tiposDocumento ?? [],
     };
   },
 
@@ -1389,25 +1393,43 @@ export const servicoClientesApi: ServicoClientes = {
     });
     const envio = r.envio;
     if (envio?.passe) {
-      // os arquivos vão direto para o servidor de arquivos, com a autorização que a API deu
-      const cabecalho = { Authorization: `Bearer ${envio.passe}` };
-      const base = `${envio.url}/lotes/${encodeURIComponent(envio.lote)}`;
-      for (const [i, a] of entrada.arquivos.entries()) {
-        aoProgredir?.(i, entrada.arquivos.length);
-        const resp = await fetch(`${base}/arquivos/${encodeURIComponent(arquivos[i].chave)}`, {
-          method: 'PUT',
-          headers: cabecalho,
-          body: a.arquivo,
-        });
-        if (!resp.ok) throw new ErroApi(resp.status, 'envio_arquivo', `Não foi possível enviar ${a.arquivo.name}.`);
-      }
-      aoProgredir?.(entrada.arquivos.length, entrada.arquivos.length);
-      const conf = await fetch(`${base}/confirmar`, { method: 'POST', headers: cabecalho });
-      if (!conf.ok) throw new ErroApi(conf.status, 'envio_arquivo', 'Não foi possível confirmar os arquivos.');
-      const { recibo } = (await conf.json()) as { recibo: string };
+      const recibo = await subirLote(
+        { url: envio.url, lote: envio.lote, passe: envio.passe },
+        entrada.arquivos.map((a, i) => ({ chave: arquivos[i].chave, arquivo: a.arquivo })),
+        aoProgredir,
+      );
       await requisitarApi(`/entradas/${encodeURIComponent(r.entrada_id)}/recibo`, { metodo: 'POST', corpo: { recibo } });
     }
     return { entradaId: r.entrada_id };
+  },
+
+  async enviarDocumentos(clienteId, documentos, aoProgredir) {
+    // um por vez: o hash lê o arquivo inteiro na memória
+    const arquivos = [];
+    for (const d of documentos) {
+      arquivos.push({
+        tipo: d.tipo,
+        ext: extensaoArquivo(d.arquivo.name),
+        sha256: await sha256Arquivo(d.arquivo),
+        tamanho: d.arquivo.size,
+        subpasta: d.subpasta || undefined,
+      });
+    }
+    const base = `/clientes/${encodeURIComponent(clienteId)}/documentos`;
+    const envio = await requisitarApi<{ lote: string; url: string; passe: string; chaves: string[] }>(base, {
+      metodo: 'POST',
+      corpo: { arquivos },
+    });
+    const recibo = await subirLote(
+      envio,
+      documentos.map((d, i) => ({ chave: envio.chaves[i], arquivo: d.arquivo })),
+      aoProgredir,
+    );
+    const r = await requisitarApi<{ documentos: string[] }>(`${base}/${encodeURIComponent(envio.lote)}/recibo`, {
+      metodo: 'POST',
+      corpo: { recibo },
+    });
+    return r.documentos;
   },
 
   async abrirServico(clienteId, dados) {
@@ -1444,6 +1466,28 @@ function artefatoDe(a: ArquivoEntrada): string {
   }
   if (a.documento === 'foto') return a.arquivo.name.toLowerCase().endsWith('.png') ? 'PHOTO_3X4_PNG' : 'PHOTO_3X4_JPG';
   return { video_aceite: 'ACCEPTANCE_VIDEO_MP4', contrato: 'SIGNED_CONTRACT_PDF' }[a.documento];
+}
+
+/** os arquivos vão direto para o servidor de arquivos, com a autorização que a API deu; devolve o recibo */
+async function subirLote(
+  envio: { url: string; lote: string; passe: string },
+  arquivos: Array<{ chave: string; arquivo: File }>,
+  aoProgredir?: (enviados: number, total: number) => void,
+): Promise<string> {
+  const cabecalho = { Authorization: `Bearer ${envio.passe}` };
+  const base = `${envio.url}/lotes/${encodeURIComponent(envio.lote)}`;
+  for (const [i, a] of arquivos.entries()) {
+    aoProgredir?.(i, arquivos.length);
+    const resp = await fetch(`${base}/arquivos/${encodeURIComponent(a.chave)}`, { method: 'PUT', headers: cabecalho, body: a.arquivo });
+    if (!resp.ok) throw new ErroApi(resp.status, 'envio_arquivo', `Não foi possível enviar ${a.arquivo.name}.`);
+  }
+  aoProgredir?.(arquivos.length, arquivos.length);
+  const conf = await fetch(`${base}/confirmar`, { method: 'POST', headers: cabecalho });
+  if (!conf.ok) {
+    const corpo = (await conf.json().catch(() => null)) as { erro?: { mensagem?: string } } | null;
+    throw new ErroApi(conf.status, 'envio_arquivo', corpo?.erro?.mensagem ?? 'Não foi possível confirmar os arquivos.');
+  }
+  return ((await conf.json()) as { recibo: string }).recibo;
 }
 
 async function sha256Arquivo(f: File): Promise<string> {

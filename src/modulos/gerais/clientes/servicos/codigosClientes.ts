@@ -555,6 +555,11 @@ export function formatarEventoHistorico(
     titulo = 'Reserva do Express concluída';
     icone = 'check-circle';
     tom = 'sucesso';
+  } else if (acao === 'enviar_documentos') {
+    titulo = 'Documentos enviados';
+    icone = 'upload';
+    tom = 'sucesso';
+    if (Array.isArray(dados?.documentos)) detalhe = dados.documentos.join('\n');
   } else if (acao === 'conferir_gov') {
     titulo = 'Conta gov.br conferida';
     icone = 'shield-check';

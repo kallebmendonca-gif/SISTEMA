@@ -18,6 +18,7 @@ import type {
   SituacaoGov,
   RgpServico,
   NovoServicoCliente,
+  TipoDocumento,
 } from '../tipos';
 import { servicoClientes } from './provedorClientes';
 
@@ -798,6 +799,7 @@ export function useConfiguracaoClientes() {
   const escritorioId = config.escritorio.id;
 
   const [reservaExpressDias, definirReservaExpressDias] = useState<number>(30);
+  const [tiposDocumento, definirTiposDocumento] = useState<TipoDocumento[]>([]);
   const [carregando, definirCarregando] = useState(true);
   const [erro, definirErro] = useState<string | null>(null);
 
@@ -807,6 +809,7 @@ export function useConfiguracaoClientes() {
     try {
       const res = await servicoClientes.obterConfiguracao(escritorioId);
       definirReservaExpressDias(res.reservaExpressDias);
+      definirTiposDocumento(res.tiposDocumento);
     } catch (e) {
       definirErro(
         e instanceof Error ? e.message : 'Erro ao carregar configurações',
@@ -831,6 +834,15 @@ export function useConfiguracaoClientes() {
     [escritorioId],
   );
 
+  const salvarTiposDocumento = useCallback(
+    async (tipos: TipoDocumento[]) => {
+      const res = await servicoClientes.salvarConfiguracao(escritorioId, { tiposDocumento: tipos });
+      definirTiposDocumento(res.tiposDocumento);
+      return res.tiposDocumento;
+    },
+    [escritorioId],
+  );
+
   const criarLocalidade = useCallback(
     (regiaoId: string, nome: string) =>
       servicoClientes.criarLocalidade(escritorioId, regiaoId, nome),
@@ -849,6 +861,8 @@ export function useConfiguracaoClientes() {
     erro,
     recarregar: carregar,
     salvarReservaExpressDias,
+    tiposDocumento,
+    salvarTiposDocumento,
     criarLocalidade,
     atualizarLocalidade,
   };

@@ -363,10 +363,12 @@ export interface ContagemCadastrosApp {
 
 export interface ConfiguracaoClientesApi {
   reservaExpressDias: number;
+  tiposDocumento: TipoDocumento[];
 }
 
 export interface PayloadSalvarConfiguracaoClientes {
   reservaExpressDias?: number;
+  tiposDocumento?: TipoDocumento[];
 }
 
 export interface FiltrosClientes {
@@ -424,7 +426,23 @@ export interface ListaAcervo {
   pasta: string;
   existe: boolean;
   arquivos: ArquivoAcervo[];
+  /** as subpastas, mesmo vazias; ausente no servidor de arquivos que ainda não grava em subpasta */
+  subpastas?: string[];
   cortado: boolean;
+}
+
+/** documento enviado pela ficha: o tipo (da configuração) dá o nome do arquivo na pasta */
+export interface DocumentoParaEnviar {
+  arquivo: File;
+  tipo: string;
+  subpasta: string;
+}
+
+export interface TipoDocumento {
+  /** ausente no item novo, até salvar */
+  id?: string;
+  rotulo: string;
+  ativo: boolean;
 }
 
 export interface RespostaCep {

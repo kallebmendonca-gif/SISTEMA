@@ -1,3 +1,4 @@
+import { extensaoArquivo, sugerirTipoDocumento } from '../acervoRemoto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -578,4 +579,18 @@ test('mapearRespostaExpressApi mapeia cadastro de análise do APP e herda gov.br
   assert.equal(semCadastro.govConferido, false);
 });
 
-
+test('tipo do documento sugerido pelo nome do arquivo', () => {
+  const tipos = [
+    { id: 'rg', rotulo: 'RG', ativo: true },
+    { id: 'contrato', rotulo: 'CONTRATO', ativo: true },
+    { id: 'contrato_assinado', rotulo: 'CONTRATO ASSINADO', ativo: true },
+    { id: 'procuracao', rotulo: 'PROCURAÇÃO', ativo: true },
+    { id: 'cnis', rotulo: 'CNIS', ativo: false },
+  ];
+  assert.equal(sugerirTipoDocumento('procuracao_maria.pdf', tipos), 'procuracao');
+  assert.equal(sugerirTipoDocumento('Contrato assinado (1).pdf', tipos), 'contrato_assinado');
+  assert.equal(sugerirTipoDocumento('ENERGIA.pdf', tipos), '', 'RG dentro de outra palavra não conta');
+  assert.equal(sugerirTipoDocumento('cnis.pdf', tipos), '', 'tipo inativo não é sugerido');
+  assert.equal(extensaoArquivo('Foto.JPEG'), 'jpg');
+  assert.equal(extensaoArquivo('semextensao'), '');
+});

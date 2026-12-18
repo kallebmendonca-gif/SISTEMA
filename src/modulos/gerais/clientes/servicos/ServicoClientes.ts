@@ -1,4 +1,5 @@
 import type {
+  DocumentoParaEnviar,
   AcessoAcervo,
   ItemChecklistApp,
   ListaValidacao,
@@ -108,6 +109,9 @@ export interface ServicoClientes {
 
   /** manda para a fila de validação: grava a entrada e sobe os documentos para a pasta do cliente */
   enviarEntrada(entrada: NovaEntrada, aoProgredir?: (enviados: number, total: number) => void): Promise<{ entradaId: string }>;
+
+  /** sobe documentos para a pasta de quem já é cliente; devolve os nomes com que ficaram */
+  enviarDocumentos(clienteId: string, documentos: DocumentoParaEnviar[], aoProgredir?: (enviados: number, total: number) => void): Promise<string[]>;
 
   aprovar(
     escritorioId: string,

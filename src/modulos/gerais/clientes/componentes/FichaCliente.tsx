@@ -428,6 +428,7 @@ export function FichaCliente({
           origem={{ tipo: 'cliente', id: cliente.id }}
           subpasta={subpastaAcervo}
           aoLimparSubpasta={() => definirSubpastaAcervo(null)}
+          envio={podeEditar ? { clienteId: cliente.id, subpastas: servicos.flatMap((s) => (s.subpasta ? [s.subpasta] : [])) } : undefined}
         />
       )}
 
