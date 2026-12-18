@@ -115,11 +115,7 @@ export default function TelaLembretesCobranca() {
       <CabecalhoPagina
         titulo="Lembretes"
         trilha={['Início', 'Cobrança', 'Lembretes']}
-        acoes={
-          <Botao variante="secundaria" icone="arrow-left" onClick={() => irPara('/cobranca')}>
-            Voltar
-          </Botao>
-        }
+        aoVoltar={() => irPara('/cobranca')}
       />
 
       <Filtros

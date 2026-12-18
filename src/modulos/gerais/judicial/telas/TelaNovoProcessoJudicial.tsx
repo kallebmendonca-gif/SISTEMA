@@ -170,15 +170,7 @@ export default function TelaNovoProcessoJudicial() {
       <CabecalhoPagina
         titulo="Novo processo"
         trilha={['Início', 'Judicial', 'Novo processo']}
-        acoes={
-          <Botao
-            variante="secundaria"
-            icone="arrow-left"
-            onClick={() => irPara('/judicial')}
-          >
-            Voltar
-          </Botao>
-        }
+        aoVoltar={() => irPara('/judicial')}
       />
 
       <Cartao>

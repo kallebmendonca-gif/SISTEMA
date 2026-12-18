@@ -304,6 +304,7 @@ export function mapearCobranca(c: Record<string, any> | undefined): CobrancaServ
       valor: numeroOuNulo(p.valor),
       recebidoEm: p.recebido_em ?? null,
       vencimento: p.vencimento ?? null,
+      previstoEm: p.previsto_em ?? null,
       situacao: ['aguardando', 'a_vencer', 'atrasada', 'paga'].includes(p.situacao) ? p.situacao : 'aguardando',
       diasAtraso: Number(p.dias_atraso) || 0,
       multa: numeroOuNulo(p.multa),

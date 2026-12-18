@@ -4,6 +4,7 @@ import type { ManifestoModulo } from '../../../nucleo/tipos';
 const TelaCobranca = lazy(() => import('./telas/TelaCobranca'));
 const TelaConfiguracaoCobranca = lazy(() => import('./telas/TelaConfiguracaoCobranca'));
 const TelaClienteCobranca = lazy(() => import('./telas/TelaClienteCobranca'));
+const TelaBoletos = lazy(() => import('./telas/TelaBoletos'));
 const TelaLembretesCobranca = lazy(() => import('./telas/TelaLembretesCobranca'));
 
 export const manifestoCobranca: ManifestoModulo = {
@@ -30,6 +31,11 @@ export const manifestoCobranca: ManifestoModulo = {
       caminho: '/cobranca/configuracao',
       permissao: 'cobranca:config:editar',
       componente: TelaConfiguracaoCobranca,
+    },
+    {
+      caminho: '/cobranca/boletos',
+      permissao: 'cobranca:parcela:ver',
+      componente: TelaBoletos,
     },
     {
       caminho: '/cobranca/lembretes',

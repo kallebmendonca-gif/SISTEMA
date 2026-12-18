@@ -629,22 +629,6 @@ export default function TelaFormularioCliente() {
               ]
             : ['Início', 'Clientes', 'Novo']
         }
-        acoes={
-          <div className="flex items-center gap-2">
-            <Botao variante="secundaria" tamanho="sm" onClick={voltar}>
-              Cancelar
-            </Botao>
-            <Botao
-              type="submit"
-              variante="primaria"
-              tamanho="sm"
-              carregando={salvando}
-              disabled={salvando || Boolean(cpfDuplicado)}
-            >
-              {rotuloEnviar}
-            </Botao>
-          </div>
-        }
       />
 
       {erroGeral && (

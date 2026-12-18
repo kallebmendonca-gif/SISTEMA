@@ -102,7 +102,7 @@ export default function TelaMetasCloser() {
       <CabecalhoPagina
         titulo="Metas"
         trilha={['Início', 'Canal Closer', 'Metas']}
-        acoes={
+        seletores={
           <div className="flex flex-wrap items-center gap-2">
             <Selecao
               aria-label="Mês"
@@ -117,17 +117,19 @@ export default function TelaMetasCloser() {
             {!edicao.editando && (
               <Selecao aria-label="Período" opcoes={opcoesSemana} valor={semana} aoMudar={definirSemana} />
             )}
-            <BotaoEditarPagina
-              podeEditar={painel.podeEditar}
-              editando={edicao.editando}
-              outroEmEdicao={edicao.outroEmEdicao}
-              aoEditar={() => {
-                // a meta é do mês: a edição sempre mostra o mês inteiro
-                definirSemana('');
-                edicao.editar();
-              }}
-            />
           </div>
+        }
+        acoes={
+          <BotaoEditarPagina
+            podeEditar={painel.podeEditar}
+            editando={edicao.editando}
+            outroEmEdicao={edicao.outroEmEdicao}
+            aoEditar={() => {
+              // a meta é do mês: a edição sempre mostra o mês inteiro
+              definirSemana('');
+              edicao.editar();
+            }}
+          />
         }
       />
 

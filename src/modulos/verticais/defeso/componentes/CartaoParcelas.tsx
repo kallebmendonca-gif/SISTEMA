@@ -193,7 +193,13 @@ export function CartaoParcelas({
                       />
                     ) : (
                       <span className="tabular-nums">
-                        {p.recebidoEm ? formatarDataIsoBr(p.recebidoEm) : '—'}
+                        {p.recebidoEm ? (
+                          formatarDataIsoBr(p.recebidoEm)
+                        ) : p.previstoEm ? (
+                          <span className="text-texto-suave">Previsto {formatarDataIsoBr(p.previstoEm)}</span>
+                        ) : (
+                          '—'
+                        )}
                       </span>
                     )}
                   </td>

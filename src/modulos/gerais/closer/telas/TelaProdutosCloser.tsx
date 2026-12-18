@@ -167,18 +167,14 @@ export default function TelaProdutosCloser() {
       <CabecalhoPagina
         titulo="Canal Closer · Configuração"
         trilha={['Início', 'Canal Closer', 'Configuração']}
+        aoVoltar={voltar}
         acoes={
-          <div className="flex items-center gap-2">
-            <Botao variante="secundaria" icone="arrow-left" onClick={voltar}>
-              Voltar
-            </Botao>
-            <BotaoEditarPagina
-              podeEditar={podeEditar}
-              editando={edicao.editando}
-              outroEmEdicao={edicao.outroEmEdicao}
-              aoEditar={edicao.editar}
-            />
-          </div>
+          <BotaoEditarPagina
+            podeEditar={podeEditar}
+            editando={edicao.editando}
+            outroEmEdicao={edicao.outroEmEdicao}
+            aoEditar={edicao.editar}
+          />
         }
       />
 

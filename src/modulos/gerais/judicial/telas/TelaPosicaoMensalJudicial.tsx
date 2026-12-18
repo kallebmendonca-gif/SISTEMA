@@ -225,15 +225,7 @@ export default function TelaPosicaoMensalJudicial() {
       <CabecalhoPagina
         titulo="Posição mensal"
         trilha={['Início', 'Judicial', 'Posição mensal']}
-        acoes={
-          <Botao
-            variante="secundaria"
-            icone="arrow-left"
-            onClick={() => irPara('/judicial')}
-          >
-            Voltar
-          </Botao>
-        }
+        aoVoltar={() => irPara('/judicial')}
       />
 
       <Filtros

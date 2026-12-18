@@ -152,7 +152,7 @@ export default function TelaCobranca() {
     },
   ];
 
-  const acoesCabecalho = podeConfigurar && (
+  const botaoConfiguracao = podeConfigurar && (
     <Botao
       variante="secundaria"
       icone="settings"
@@ -168,14 +168,6 @@ export default function TelaCobranca() {
     <div className="space-y-4">
       <CabecalhoPagina
         titulo="Cobrança"
-        acoes={
-          <div className="flex items-center gap-2">
-            <Botao variante="secundaria" icone="bell" onClick={() => irPara('/cobranca/lembretes')}>
-              Lembretes
-            </Botao>
-            {acoesCabecalho}
-          </div>
-        }
       />
 
       {/* quantos estão atrasados já aparece na aba Atrasados */}
@@ -191,6 +183,17 @@ export default function TelaCobranca() {
         busca={busca}
         aoMudarBusca={definirBusca}
         placeholderBusca="Nome ou CPF"
+        acoes={
+          <>
+            <Botao icone="credit-card" onClick={() => irPara('/cobranca/boletos')}>
+              Boletos
+            </Botao>
+            <Botao variante="secundaria" icone="bell" onClick={() => irPara('/cobranca/lembretes')}>
+              Lembretes
+            </Botao>
+            {botaoConfiguracao}
+          </>
+        }
         temFiltroAtivo={Boolean(regiaoId || busca || modulo)}
         aoLimpar={() => {
           definirRegiaoId('');

@@ -203,22 +203,14 @@ export function ConfiguracaoRecurso({
       <CabecalhoPagina
         titulo="Configuração"
         trilha={['Início', 'Recursos e acertos', rotuloVertical, 'Configuração']}
+        aoVoltar={() => irPara(`/recursos/${modulo}`)}
         acoes={
-          <div className="flex items-center gap-2">
-            <Botao
-              variante="secundaria"
-              icone="arrow-left"
-              onClick={() => irPara(`/recursos/${modulo}`)}
-            >
-              Voltar
-            </Botao>
-            <BotaoEditarPagina
-              podeEditar={podeEditar}
-              editando={edicao.editando}
-              outroEmEdicao={edicao.outroEmEdicao}
-              aoEditar={edicao.editar}
-            />
-          </div>
+          <BotaoEditarPagina
+            podeEditar={podeEditar}
+            editando={edicao.editando}
+            outroEmEdicao={edicao.outroEmEdicao}
+            aoEditar={edicao.editar}
+          />
         }
       />
 

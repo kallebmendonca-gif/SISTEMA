@@ -171,16 +171,7 @@ export default function TelaCloser() {
     <div className="space-y-4">
       <CabecalhoPagina
         titulo="Canal Closer"
-        acoes={
-          <div className="flex items-center gap-2">
-            <Selecao aria-label="Mês" opcoes={periodos} valor={mes} aoMudar={definirMes} />
-            {podeProdutos && (
-              <Botao variante="secundaria" icone="settings" onClick={() => irPara('/closer/configuracao')}>
-                Configuração
-              </Botao>
-            )}
-          </div>
-        }
+        seletores={<Selecao aria-label="Mês" opcoes={periodos} valor={mes} aoMudar={definirMes} />}
       />
 
       {/* as quantidades ficam nas abas; aqui só os valores */}
@@ -211,10 +202,19 @@ export default function TelaCloser() {
         aoMudarBusca={definirBusca}
         placeholderBusca="Nome ou CPF"
         acoes={
-          podeVender && (
-            <Botao variante="primaria" icone="plus" onClick={() => irPara('/clientes/novo')}>
-              Nova venda
-            </Botao>
+          (podeVender || podeProdutos) && (
+            <>
+              {podeProdutos && (
+                <Botao variante="secundaria" icone="settings" onClick={() => irPara('/closer/configuracao')}>
+                  Configuração
+                </Botao>
+              )}
+              {podeVender && (
+                <Botao variante="primaria" icone="plus" onClick={() => irPara('/clientes/novo')}>
+                  Nova venda
+                </Botao>
+              )}
+            </>
           )
         }
         temFiltroAtivo={Boolean(closerId || busca)}

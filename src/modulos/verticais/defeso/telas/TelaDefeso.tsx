@@ -213,7 +213,7 @@ export default function TelaDefeso() {
       <CabecalhoPagina
         titulo={naAbaTratar ? ROTULO_ABA_TRATAR : config.escritorio.rotulos.defeso ?? 'Defeso'}
         trilha={naAbaTratar ? [config.escritorio.rotulos.defeso ?? 'Defeso'] : []}
-        acoes={
+        seletores={
           <Selecao
             aria-label="Ciclo"
             opcoes={ciclos.map((c) => ({ valor: c.id, rotulo: rotuloCiclo(c.id) }))}

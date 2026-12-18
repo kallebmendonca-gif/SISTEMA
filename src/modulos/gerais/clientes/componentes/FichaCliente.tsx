@@ -366,7 +366,7 @@ export function FichaCliente({
         </div>
       }
       acoes={
-        podeEditar ? (
+        podeEditar && abaAtiva === 'dados' ? (
           <Botao
             variante="primaria"
             tamanho="sm"

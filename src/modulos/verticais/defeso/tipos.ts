@@ -259,6 +259,8 @@ export interface ParcelaCobranca {
   valor: number | null;
   recebidoEm: string | null;
   vencimento: string | null;
+  /** quando o benefício está programado para sair */
+  previstoEm: string | null;
   situacao: SituacaoParcela;
   diasAtraso: number;
   multa: number | null;

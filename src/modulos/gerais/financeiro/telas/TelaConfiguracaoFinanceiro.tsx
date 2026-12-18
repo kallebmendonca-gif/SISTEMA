@@ -133,18 +133,14 @@ export default function TelaConfiguracaoFinanceiro() {
       <CabecalhoPagina
         titulo="Configuração"
         trilha={['Início', 'Financeiro', 'Configuração']}
+        aoVoltar={() => irPara('/financeiro')}
         acoes={
-          <div className="flex items-center gap-2">
-            <Botao variante="secundaria" icone="arrow-left" onClick={() => irPara('/financeiro')}>
-              Voltar
-            </Botao>
-            <BotaoEditarPagina
-              podeEditar={podeEditar}
-              editando={edicao.editando}
-              outroEmEdicao={edicao.outroEmEdicao}
-              aoEditar={edicao.editar}
-            />
-          </div>
+          <BotaoEditarPagina
+            podeEditar={podeEditar}
+            editando={edicao.editando}
+            outroEmEdicao={edicao.outroEmEdicao}
+            aoEditar={edicao.editar}
+          />
         }
       />
 

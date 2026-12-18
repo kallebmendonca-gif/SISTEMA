@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { juntarClasses } from '../utilitarios/classes';
 import { Botao, type TamanhoBotao } from './Botao';
 import { Icone } from './Icone';
@@ -35,6 +36,22 @@ export function MenuAcoes({
   const menuId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const [posicao, definirPosicao] = useState<{ top: number; left: number } | null>(null);
+
+  // o menu abre por cima da página (a tabela rolável não o corta); sem espaço embaixo, abre para cima
+  useLayoutEffect(() => {
+    if (!aberto) return definirPosicao(null);
+    const botao = containerRef.current?.getBoundingClientRect();
+    const menu = menuRef.current?.getBoundingClientRect();
+    if (!botao || !menu) return;
+    const folga = 6;
+    const cabeEmbaixo = botao.bottom + folga + menu.height <= window.innerHeight;
+    const left = alinhamento === 'esquerda' ? botao.left : botao.right - menu.width;
+    definirPosicao({
+      top: cabeEmbaixo ? botao.bottom + folga : Math.max(folga, botao.top - folga - menu.height),
+      left: Math.max(folga, Math.min(left, window.innerWidth - menu.width - folga)),
+    });
+  }, [aberto, alinhamento]);
 
   useEffect(() => {
     if (!aberto) return;
@@ -42,7 +59,8 @@ export function MenuAcoes({
     function aoClicarFora(evento: MouseEvent) {
       if (
         containerRef.current &&
-        !containerRef.current.contains(evento.target as Node)
+        !containerRef.current.contains(evento.target as Node) &&
+        !menuRef.current?.contains(evento.target as Node)
       ) {
         definirAberto(false);
       }
@@ -58,21 +76,26 @@ export function MenuAcoes({
       }
     }
 
+    const fechar = () => definirAberto(false);
     document.addEventListener('mousedown', aoClicarFora);
+    window.addEventListener('scroll', fechar, true);
+    window.addEventListener('resize', fechar);
     document.addEventListener('keydown', aoPressionarTecla);
     return () => {
       document.removeEventListener('mousedown', aoClicarFora);
+      window.removeEventListener('scroll', fechar, true);
+      window.removeEventListener('resize', fechar);
       document.removeEventListener('keydown', aoPressionarTecla);
     };
   }, [aberto]);
 
   useEffect(() => {
-    if (!aberto) return;
+    if (!posicao) return;
     const primeiro = menuRef.current?.querySelector<HTMLButtonElement>(
       '[role="menuitem"]:not(:disabled)',
     );
-    primeiro?.focus();
-  }, [aberto]);
+    primeiro?.focus({ preventScroll: true });
+  }, [posicao]);
 
   if (itens.length === 0) return null;
 
@@ -121,7 +144,7 @@ export function MenuAcoes({
         onClick={() => definirAberto((v) => !v)}
       />
 
-      {aberto && (
+      {aberto && createPortal(
         <div
           ref={menuRef}
           id={menuId}
@@ -130,9 +153,9 @@ export function MenuAcoes({
           onKeyDown={navegarItens}
           className={juntarClasses(
             'fora-da-marca',
-            'absolute top-full mt-1.5 z-30 min-w-[180px] rounded-padrao border border-borda bg-superficie py-1 shadow-md',
-            alinhamento === 'esquerda' ? 'left-0' : 'right-0',
+            'fixed z-50 min-w-[180px] rounded-padrao border border-borda bg-superficie py-1 shadow-md',
           )}
+          style={posicao ?? { top: 0, left: 0, visibility: 'hidden' }}
         >
           {itens.map((item, indice) => {
             const perigo = item.tom === 'perigo';
@@ -170,7 +193,8 @@ export function MenuAcoes({
               </button>
             );
           })}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

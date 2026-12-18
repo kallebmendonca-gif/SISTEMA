@@ -197,18 +197,14 @@ export function VisaoConfiguracaoPrevidenciario({
       <CabecalhoPagina
         titulo="Configuração"
         trilha={['Início', tituloModulo, 'Configuração']}
+        aoVoltar={aoVoltar}
         acoes={
-          <div className="flex items-center gap-2">
-            <Botao variante="secundaria" icone="arrow-left" onClick={aoVoltar}>
-              Voltar
-            </Botao>
-            <BotaoEditarPagina
-              podeEditar={podeEditar}
-              editando={edicao.editando}
-              outroEmEdicao={edicao.outroEmEdicao}
-              aoEditar={edicao.editar}
-            />
-          </div>
+          <BotaoEditarPagina
+            podeEditar={podeEditar}
+            editando={edicao.editando}
+            outroEmEdicao={edicao.outroEmEdicao}
+            aoEditar={edicao.editar}
+          />
         }
       />
 

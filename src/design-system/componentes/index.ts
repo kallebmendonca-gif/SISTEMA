@@ -10,7 +10,7 @@ export { Botao } from './Botao';
 export type { PropriedadesBotao, TamanhoBotao, VarianteBotao } from './Botao';
 export { CabecalhoPagina, TrilhaTopo } from './CabecalhoPagina';
 export type { PropriedadesCabecalhoPagina, PropriedadesTrilhaTopo } from './CabecalhoPagina';
-export { NoTopo, ID_TOPO_TITULO, ID_TOPO_ACOES } from './NoTopo';
+export { NoTopo, ID_TOPO_TITULO, ID_TOPO_SELETORES } from './NoTopo';
 export { Caixa } from './Caixa';
 export type { PropriedadesCaixa } from './Caixa';
 export { Campo } from './Campo';

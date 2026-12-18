@@ -136,15 +136,13 @@ export default function TelaFechamentoComissoes() {
       <CabecalhoPagina
         titulo="Fechamento do mês"
         trilha={['Início', 'Comissões', 'Fechamento do mês']}
+        seletores={<Selecao aria-label="Mês" className="w-36" valor={mes} aoMudar={definirMes} opcoes={meses} />}
         acoes={
-          <div className="flex flex-wrap items-center gap-2">
-            <Selecao aria-label="Mês" className="w-36" valor={mes} aoMudar={definirMes} opcoes={meses} />
-            {dados?.situacao === 'pode_fechar' && (
-              <Botao icone="check" onClick={() => definirConfirmando(true)} disabled={!itens.length}>
-                Autorizar pagamento
-              </Botao>
-            )}
-          </div>
+          dados?.situacao === 'pode_fechar' && (
+            <Botao icone="check" onClick={() => definirConfirmando(true)} disabled={!itens.length}>
+              Autorizar pagamento
+            </Botao>
+          )
         }
       />
 

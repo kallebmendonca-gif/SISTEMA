@@ -20,6 +20,8 @@ import {
   useAviso,
 } from '../../../../design-system';
 import type { ColunaTabela, TomSemantico } from '../../../../design-system';
+import { ModalGerarBoletos, type TituloAGerar } from '../componentes/ModalGerarBoletos';
+import { ModalVencimentoBoleto } from '../componentes/ModalVencimentoBoleto';
 import { useNavegacao, useParametrosRota } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
@@ -71,6 +73,8 @@ export default function TelaClienteCobranca() {
   const [selecionados, definirSelecionados] = useState<string[]>([]);
   const [tituloAberto, definirTituloAberto] = useState<TituloCobranca | null>(null);
   const [modal, definirModal] = useState<'acordo' | 'contato' | null>(null);
+  const [gerar, definirGerar] = useState<TituloAGerar[] | null>(null);
+  const [vencimento, definirVencimento] = useState<{ id: string; vencimento: string } | null>(null);
   const [cancelarAcordo, definirCancelarAcordo] = useState<string | null>(null);
   const [salvando, definirSalvando] = useState(false);
   const [erros, definirErros] = useState<Record<string, string>>({});
@@ -132,7 +136,12 @@ export default function TelaClienteCobranca() {
       {
         id: 'vencimento',
         cabecalho: 'Vencimento',
-        renderizar: (t) => <span className="tabular-nums">{t.vencimento ? formatarDataBr(t.vencimento) : '—'}</span>,
+        renderizar: (t) =>
+          t.vencimento || !t.vencimentoEsperado ? (
+            <span className="tabular-nums">{t.vencimento ? formatarDataBr(t.vencimento) : '—'}</span>
+          ) : (
+            <span className="tabular-nums text-texto-suave">Previsto {formatarDataBr(t.vencimentoEsperado)}</span>
+          ),
       },
       { id: 'valor', cabecalho: 'Valor', alinhamento: 'direita', renderizar: (t) => <span className="tabular-nums">{moeda(t.principal ?? t.valor)}</span> },
       {
@@ -172,6 +181,19 @@ export default function TelaClienteCobranca() {
   if (!ficha) return <EstadoCarregando variante="ficha" />;
 
   const atrasado = ficha.titulos.filter((t) => t.situacao === 'atrasada').reduce((s, t) => s + (t.saldo ?? 0), 0);
+  const semBoleto = ficha.titulos.filter((t) => !t.acordoId && !t.asaas && t.aCobrar > 0);
+  // antes de vencer o título já pode virar boleto, mas ainda não entra em acordo
+  const negociaveis = ficha.podeNegociar ? titulosAbertos : [];
+  const selecionaveis = ficha.titulos.filter((t) => (ficha.podeAsaas && semBoleto.includes(t)) || negociaveis.includes(t));
+  const aGerar = semBoleto.filter((t) => selecionados.includes(t.id));
+  const negociados = negociaveis.filter((t) => selecionados.includes(t.id)).map((t) => t.id);
+  const paraGerar = (t: TituloCobranca): TituloAGerar => ({
+    tituloId: t.id,
+    clienteNome: ficha.cliente.nome,
+    descricao: t.descricao,
+    valor: t.aCobrar,
+    vencimento: t.vencimentoSugerido,
+  });
   const tituloAtual = tituloAberto ? ficha.titulos.find((t) => t.id === tituloAberto.id) ?? null : null;
 
   return (
@@ -179,15 +201,11 @@ export default function TelaClienteCobranca() {
       <CabecalhoPagina
         titulo={ficha.cliente.nome}
         trilha={['Início', 'Cobrança', ficha.cliente.nome]}
+        aoVoltar={() => irPara('/cobranca')}
         acoes={
-          <div className="flex items-center gap-2">
-            <Botao variante="secundaria" icone="arrow-left" onClick={() => irPara('/cobranca')}>
-              Voltar
-            </Botao>
-            <Botao variante="secundaria" icone="user" onClick={() => irPara(`/clientes/${ficha.cliente.id}`)}>
-              Ficha do cliente
-            </Botao>
-          </div>
+          <Botao variante="secundaria" icone="user" onClick={() => irPara(`/clientes/${ficha.cliente.id}`)}>
+            Ficha do cliente
+          </Botao>
         }
       />
 
@@ -201,21 +219,28 @@ export default function TelaClienteCobranca() {
         <CabecalhoCartao
           titulo="Títulos"
           acoes={
-            ficha.podeNegociar && titulosAbertos.length > 0 ? (
-              <Botao
-                variante="secundaria"
-                tamanho="sm"
-                icone="handshake"
-                disabled={!selecionados.length}
-                onClick={() => {
-                  definirAcordo({ valor: formatarMoedaBrl(devidoSelecionado), parcelas: '1', primeiroVencimento: somarDias(hojeIso(), 30), observacao: '' });
-                  definirErros({});
-                  definirModal('acordo');
-                }}
-              >
-                Acordo
-              </Botao>
-            ) : undefined
+            <div className="flex flex-wrap items-center gap-2">
+              {ficha.podeAsaas && semBoleto.length > 0 && (
+                <Botao tamanho="sm" icone="plus" disabled={!aGerar.length} onClick={() => definirGerar(aGerar.map(paraGerar))}>
+                  {aGerar.length > 1 ? `Gerar ${aGerar.length} boletos` : 'Gerar boleto'}
+                </Botao>
+              )}
+              {ficha.podeNegociar && titulosAbertos.length > 0 && (
+                <Botao
+                  variante="secundaria"
+                  tamanho="sm"
+                  icone="handshake"
+                  disabled={!negociados.length}
+                  onClick={() => {
+                    definirAcordo({ valor: formatarMoedaBrl(devidoSelecionado), parcelas: '1', primeiroVencimento: somarDias(hojeIso(), 30), observacao: '' });
+                    definirErros({});
+                    definirModal('acordo');
+                  }}
+                >
+                  Acordo
+                </Botao>
+              )}
+            </div>
           }
         />
         <Tabela
@@ -224,9 +249,9 @@ export default function TelaClienteCobranca() {
           dados={ficha.titulos}
           colunas={colunas}
           obterChave={(t) => t.id}
-          selecionavel={ficha.podeNegociar && titulosAbertos.length > 0}
+          selecionavel={selecionaveis.length > 0}
           selecionados={selecionados}
-          aoMudarSelecao={(ids) => definirSelecionados(ids.filter((id) => titulosAbertos.some((t) => t.id === id)))}
+          aoMudarSelecao={(ids) => definirSelecionados(ids.filter((id) => selecionaveis.some((t) => t.id === id)))}
           aoClicarLinha={(t) => {
             definirReceber({ valor: t.saldo ? formatarMoedaBrl(t.saldo) : '', pagoEm: hojeIso(), forma: 'pix' });
             definirErros({});
@@ -436,14 +461,19 @@ export default function TelaClienteCobranca() {
                       Pix copia e cola
                     </Botao>
                   )}
-                  {ficha.podeBaixar && (
+                  {ficha.podeAsaas && (
+                    <Botao variante="secundaria" tamanho="sm" icone="calendar" onClick={() => definirVencimento(tituloAtual.asaas)}>
+                      Vencimento
+                    </Botao>
+                  )}
+                  {ficha.podeAsaas && (
                     <Botao
                       variante="fantasma"
                       tamanho="sm"
                       disabled={salvando}
-                      onClick={() => void executar(() => servicoCobrancaApi.cancelarAsaas(tituloAtual.asaas!.id), 'Cobrança cancelada')}
+                      onClick={() => void executar(() => servicoCobrancaApi.cancelarAsaas(tituloAtual.asaas!.id), 'Boleto cancelado')}
                     >
-                      Cancelar cobrança
+                      Cancelar boleto
                     </Botao>
                   )}
                 </div>
@@ -451,14 +481,13 @@ export default function TelaClienteCobranca() {
             ) : (
               ficha.podeAsaas &&
               !tituloAtual.acordoId &&
-              (tituloAtual.saldo ?? 0) > 0 && (
+              tituloAtual.aCobrar > 0 && (
                 <Botao
                   variante="secundaria"
                   icone="link"
-                  carregando={salvando}
-                  onClick={() => void executar(() => servicoCobrancaApi.emitirAsaas(tituloAtual.id), 'Cobrança emitida')}
+                  onClick={() => definirGerar([paraGerar(tituloAtual)])}
                 >
-                  Cobrar pelo Asaas
+                  Gerar boleto
                 </Botao>
               )
             )}
@@ -501,6 +530,30 @@ export default function TelaClienteCobranca() {
         )}
       </Modal>
 
+      {gerar && (
+        <ModalGerarBoletos
+          titulos={gerar}
+          tipoPadrao={ficha.tipoBoleto ?? 'UNDEFINED'}
+          aoFechar={() => definirGerar(null)}
+          aoGerar={(quantos, nova, faltam) => {
+            if (nova) definirFicha(nova);
+            if (quantos) notificar({ tom: 'sucesso', titulo: quantos === 1 ? 'Boleto gerado' : `${quantos} boletos gerados` });
+            if (!faltam) definirGerar(null);
+            definirSelecionados([]);
+          }}
+        />
+      )}
+      {vencimento && (
+        <ModalVencimentoBoleto
+          boleto={vencimento}
+          aoFechar={() => definirVencimento(null)}
+          aoSalvar={(nova) => {
+            definirFicha(nova);
+            definirVencimento(null);
+          }}
+        />
+      )}
+
       <Modal
         aberto={modal === 'acordo'}
         aoFechar={() => definirModal(null)}
@@ -517,7 +570,7 @@ export default function TelaClienteCobranca() {
                 void executar(
                   () =>
                     servicoCobrancaApi.criarAcordo(ficha.cliente.id, {
-                      titulos: selecionados,
+                      titulos: negociados,
                       valor: converterMoedaBrl(acordo.valor),
                       parcelas: Number(acordo.parcelas) || 1,
                       primeiroVencimento: acordo.primeiroVencimento,
@@ -540,7 +593,7 @@ export default function TelaClienteCobranca() {
           <p className="text-sm">
             <span className="text-texto-suave">Devido: </span>
             <span className="font-semibold tabular-nums">{formatarMoedaBrl(devidoSelecionado)}</span>
-            <span className="text-texto-suave"> · {selecionados.length} {selecionados.length === 1 ? 'título' : 'títulos'}</span>
+            <span className="text-texto-suave"> · {negociados.length} {negociados.length === 1 ? 'título' : 'títulos'}</span>
           </p>
           {erros.titulos && <p className="text-sm text-perigo">{erros.titulos}</p>}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

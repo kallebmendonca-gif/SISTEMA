@@ -111,6 +111,47 @@ export const ROTULO_PARTE_TITULO: Record<ParteTitulo, string> = {
   honorarios: 'Honorários',
 };
 
+export type TipoBoleto = 'UNDEFINED' | 'PIX' | 'BOLETO';
+export const ROTULO_TIPO_BOLETO: Record<TipoBoleto, string> = { UNDEFINED: 'Pix, boleto ou cartão', BOLETO: 'Boleto', PIX: 'Pix' };
+
+export type SituacaoBoleto = 'a_gerar' | 'em_aberto' | 'vencido' | 'pago' | 'cancelado';
+export const ROTULO_SITUACAO_BOLETO: Record<SituacaoBoleto, string> = {
+  a_gerar: 'A gerar',
+  em_aberto: 'Em aberto',
+  vencido: 'Vencidos',
+  pago: 'Pagos',
+  cancelado: 'Cancelados',
+};
+
+export interface Boleto {
+  /** a cobrança no Asaas; no "a gerar", o próprio título */
+  id: string;
+  tituloId: string;
+  clienteId: string;
+  clienteNome: string;
+  descricao: string;
+  valor: number;
+  valorPago: number | null;
+  /** no "a gerar", o sugerido */
+  vencimento: string | null;
+  pagoEm: string | null;
+  link: string | null;
+  pix: string | null;
+  podeEditar: boolean;
+}
+
+export interface ListaBoletos {
+  boletos: Boleto[];
+  situacao: SituacaoBoleto;
+  total: number;
+  porPagina: number;
+  resumo: Record<SituacaoBoleto, { quantos: number; valor: number }>;
+  modulos: Array<{ id: string; nome: string }>;
+  ligado: boolean;
+  tipo: TipoBoleto | null;
+  podeGerar: boolean;
+}
+
 export interface ItemTitulo {
   id: string;
   tipo: TipoItemTitulo;
@@ -143,6 +184,11 @@ export interface TituloCobranca {
   recebimentos: Recebimento[];
   /** a cobrança em aberto no Asaas */
   asaas: { id: string; valor: number; vencimento: string; link: string | null; pix: string | null } | null;
+  /** quanto o boleto cobraria hoje (antes de vencer também) */
+  aCobrar: number;
+  /** quando se espera receber: o vencimento ou, sem ele, a data programada do benefício */
+  vencimentoEsperado: string | null;
+  vencimentoSugerido: string | null;
 }
 
 export interface AcordoCobranca {
@@ -179,6 +225,7 @@ export interface FichaCobranca {
   podeContato: boolean;
   podeNegociar: boolean;
   podeAsaas: boolean;
+  tipoBoleto: TipoBoleto | null;
 }
 
 export interface Lembrete {
@@ -247,6 +294,9 @@ const paraFicha = (r: Record<string, any>): FichaCobranca => ({
     acordoId: t.acordo_id ?? null,
     recebimentos: (t.recebimentos ?? []).map((g: Record<string, any>) => ({ id: g.id, valor: g.valor, pagoEm: g.pago_em, forma: g.forma })),
     asaas: t.asaas ?? null,
+    aCobrar: t.a_cobrar ?? 0,
+    vencimentoEsperado: t.vencimento_esperado ?? null,
+    vencimentoSugerido: t.vencimento_sugerido ?? null,
   })),
   acordos: (r.acordos ?? []).map((a: Record<string, any>) => ({
     id: a.id,
@@ -275,6 +325,7 @@ const paraFicha = (r: Record<string, any>): FichaCobranca => ({
   podeContato: Boolean(r.pode_contato),
   podeNegociar: Boolean(r.pode_negociar),
   podeAsaas: Boolean(r.pode_asaas),
+  tipoBoleto: r.tipo_boleto ?? null,
 });
 
 export const servicoCobrancaApi = {
@@ -332,8 +383,48 @@ export const servicoCobrancaApi = {
     );
   },
 
-  async emitirAsaas(tituloId: string) {
-    return paraFicha(await requisitarApi(`/cobranca/titulos/${tituloId}/asaas`, { metodo: 'POST' }));
+  async emitirAsaas(tituloId: string, dados: { vencimento: string; tipo: TipoBoleto }) {
+    return paraFicha(await requisitarApi(`/cobranca/titulos/${tituloId}/asaas`, { metodo: 'POST', corpo: dados }));
+  },
+
+  async alterarVencimentoAsaas(id: string, vencimento: string) {
+    return paraFicha(await requisitarApi(`/cobranca/asaas/${id}`, { metodo: 'PATCH', corpo: { vencimento } }));
+  },
+
+  async listarBoletos(f: { situacao: SituacaoBoleto; modulo: string; regiaoId: string; busca: string; pagina: number }): Promise<ListaBoletos> {
+    const q = new URLSearchParams({ situacao: f.situacao, pagina: String(f.pagina) });
+    if (f.modulo) q.set('modulo', f.modulo);
+    if (f.regiaoId) q.set('regiao_id', f.regiaoId);
+    if (f.busca.trim()) q.set('busca', f.busca.trim());
+    const r = await requisitarApi<Record<string, any>>(`/cobranca/boletos?${q}`);
+    return {
+      boletos: (r.boletos ?? []).map((b: Record<string, any>) => ({
+        id: b.id,
+        tituloId: b.titulo_id,
+        clienteId: b.cliente_id,
+        clienteNome: b.cliente_nome,
+        descricao: b.descricao,
+        valor: b.valor,
+        valorPago: b.valor_pago ?? null,
+        vencimento: b.vencimento ?? null,
+        pagoEm: b.pago_em ?? null,
+        link: b.link ?? null,
+        pix: b.pix ?? null,
+        podeEditar: Boolean(b.pode_editar),
+      })),
+      situacao: r.situacao,
+      total: r.total,
+      porPagina: r.por_pagina,
+      resumo: r.resumo,
+      modulos: r.modulos ?? [],
+      ligado: Boolean(r.ligado),
+      tipo: r.tipo ?? null,
+      podeGerar: Boolean(r.pode_gerar),
+    };
+  },
+
+  conferirBoletos() {
+    return requisitarApi<{ recebidas: number; alteradas: number; apagadas: number }>('/cobranca/boletos/conferir', { metodo: 'POST' });
   },
 
   async cancelarAsaas(id: string) {

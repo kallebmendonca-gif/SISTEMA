@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Botao, Campo, ID_TOPO_ACOES, ID_TOPO_TITULO, Icone, LogoEscritorio, juntarClasses } from '../../design-system';
+import { Botao, Campo, ID_TOPO_SELETORES, ID_TOPO_TITULO, Icone, LogoEscritorio, juntarClasses } from '../../design-system';
 import { useBuscaClientes } from '../../modulos/gerais/clientes/servicos/useClientes';
 import { useAcessos, usePermissao } from '../acessos';
 import { useConfiguracao } from '../configuracao';
@@ -152,8 +152,8 @@ export function BarraSuperior({ aoAbrirMenuMobile, menuRecolhido }: Propriedades
           )}
         </div>
 
-        {/* e aqui as ações da página */}
-        <div id={ID_TOPO_ACOES} className="flex shrink-0 items-center gap-2 empty:hidden" />
+        {/* e aqui os seletores da página (mês, ciclo) */}
+        <div id={ID_TOPO_SELETORES} className="flex shrink-0 items-center gap-2 empty:hidden" />
 
         <Botao
           variante="fantasma"

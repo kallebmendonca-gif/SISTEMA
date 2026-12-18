@@ -284,135 +284,137 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
   }
 
   return (
-    <div
-      ref={raiz}
-      tabIndex={0}
-      onKeyDown={aoTeclar}
-      className="@container rounded-padrao border border-borda bg-superficie outline-none focus-visible:ring-2 focus-visible:ring-primaria/40"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-borda px-3 py-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <Icone nome="folder" tamanho={16} className="text-texto-suave" />
-          <span className="truncate font-mono text-xs text-texto">{pasta ?? '—'}</span>
-          {subpasta && (
-            <Selo tom="info" semIcone>
-              {subpasta}
-            </Selo>
-          )}
-          {subpasta && aoLimparSubpasta && (
-            <Botao variante="fantasma" tamanho="sm" icone="x" onClick={aoLimparSubpasta}>
-              Todas
-            </Botao>
-          )}
-          {lista?.cortado && <Selo tom="alerta">Lista parcial</Selo>}
-        </div>
-        <div className="flex items-center gap-1">
-          <Botao variante="fantasma" tamanho="sm" icone="copy" disabled={!pasta} onClick={() => void copiarCaminho()}>
-            Copiar caminho
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Botao variante="secundaria" tamanho="sm" icone="copy" disabled={!pasta} onClick={() => void copiarCaminho()}>
+          Copiar caminho
+        </Botao>
+        <Botao variante="secundaria" tamanho="sm" icone="refresh" carregando={carregando} onClick={() => void carregar()}>
+          Atualizar
+        </Botao>
+        {envio && (
+          <Botao tamanho="sm" icone="upload" disabled={!lista || Boolean(falha)} onClick={() => definirEnviando(true)}>
+            Enviar documentos
           </Botao>
-          <Botao variante="fantasma" tamanho="sm" icone="refresh" carregando={carregando} onClick={() => void carregar()}>
-            Atualizar
-          </Botao>
-          {envio && (
-            <Botao tamanho="sm" icone="upload" disabled={!lista || Boolean(falha)} onClick={() => definirEnviando(true)}>
-              Enviar documentos
-            </Botao>
-          )}
-        </div>
+        )}
       </div>
-
-      {envio && enviando && (
-        <ModalEnviarDocumentos
-          clienteId={envio.clienteId}
-          subpastas={lista?.subpastas ? [...envio.subpastas, ...lista.subpastas] : null}
-          subpastaInicial={subpasta ?? ''}
-          aoFechar={() => definirEnviando(false)}
-          aoEnviar={() => {
-            definirEnviando(false);
-            void carregar();
-          }}
-        />
-      )}
-
-      {carregando && !lista ? (
-        <div className="p-4">
-          <EstadoCarregando variante="linhas" quantidade={4} />
-        </div>
-      ) : falha ? (
-        <div className="p-4">
-          {falha.tipo === 'indisponivel' ? (
-            <EstadoErro mensagem="Servidor de arquivos indisponível" aoTentarNovamente={() => void carregar()} />
-          ) : (
-            <p role="alert" className="rounded-padrao border border-perigo/30 bg-perigo-suave/50 px-3 py-2 text-sm text-perigo">
-              {falha.texto}
-            </p>
-          )}
-        </div>
-      ) : !lista?.existe ? (
-        <EstadoVazio icone="folder" titulo="Pasta não encontrada no servidor" />
-      ) : ordem.length === 0 ? (
-        <EstadoVazio icone="folder" titulo="Pasta vazia" />
-      ) : (
-        <div className="flex flex-col @2xl:h-[34rem] @2xl:flex-row">
-          <ul className="shrink-0 space-y-1 border-b border-borda p-2 @2xl:w-64 @2xl:space-y-0 @2xl:overflow-y-auto @2xl:border-b-0 @2xl:border-r @2xl:p-0">
-            {grupos.map(([grupo, itens]) => (
-              <li key={grupo || '__raiz'}>
-                <p className="px-1 py-0.5 text-[11px] font-medium text-texto-suave @2xl:sticky @2xl:top-0 @2xl:bg-superficie-elevada @2xl:px-3 @2xl:py-1 @2xl:text-xs">
-                  {grupo || 'Pasta do cliente'}
-                </p>
-                <ul className="flex flex-wrap gap-1.5 @2xl:block">
-                  {itens.map((a) => {
-                    const ativo = a.caminho === selecionado;
-                    return (
-                      <li key={a.caminho}>
-                        <button
-                          type="button"
-                          onClick={() => definirSelecionado(a.caminho)}
-                          className={`flex max-w-[14rem] items-center gap-1.5 rounded-full border px-2.5 py-1 text-left text-xs transition-colors @2xl:w-full @2xl:max-w-none @2xl:items-start @2xl:gap-2 @2xl:rounded-none @2xl:border-0 @2xl:px-3 @2xl:py-2 @2xl:text-sm ${
-                            ativo ? 'border-primaria bg-primaria/10 text-texto' : 'border-borda text-texto hover:bg-superficie-elevada'
-                          }`}
-                        >
-                          <Icone nome={ICONE_TIPO[tipoVisual(a.tipo)]} tamanho={15} className="mt-0.5 shrink-0 text-texto-suave" />
-                          <span className="min-w-0 flex-1">
-                            <span className={`block truncate ${ativo ? 'font-medium' : ''}`}>{a.nome}</span>
-                            <span className="hidden text-xs tabular-nums text-texto-suave @2xl:block">
-                              {formatarTamanho(a.tamanho)} · {formatarDataHoraBr(a.modificado)}
-                            </span>
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </li>
-            ))}
-          </ul>
-
-          <div className="flex min-h-[26rem] min-w-0 flex-1 flex-col">
-            {atual && (
-              <>
-                <div className="flex items-center justify-between gap-2 border-b border-borda px-3 py-1.5">
-                  <span className="truncate text-xs text-texto-suave">{atual.caminho}</span>
-                  <div className="flex items-center gap-1">
-                    <Botao variante="fantasma" tamanho="sm" icone="chevron-left" apenasIcone aria-label="Anterior" disabled={ordem.indexOf(atual) === 0} onClick={() => mover(-1)} />
-                    <Botao variante="fantasma" tamanho="sm" icone="chevron-right" apenasIcone aria-label="Seguinte" disabled={ordem.indexOf(atual) === ordem.length - 1} onClick={() => mover(1)} />
-                    <a
-                      href={urlDe(atual)}
-                      download={atual.nome}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded-padrao px-2 py-1 text-xs text-texto-suave hover:bg-superficie-elevada hover:text-texto"
-                    >
-                      <Icone nome="download" tamanho={14} /> Baixar
-                    </a>
-                  </div>
-                </div>
-                <Visualizador arquivo={atual} url={urlDe(atual)} zoom={zoom} aoAlternarZoom={() => definirZoom((z) => !z)} />
-              </>
+      <div
+        ref={raiz}
+        tabIndex={0}
+        onKeyDown={aoTeclar}
+        className="@container rounded-padrao border border-borda bg-superficie outline-none focus-visible:ring-2 focus-visible:ring-primaria/40"
+      >
+        <div className="border-b border-borda px-3 py-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <Icone nome="folder" tamanho={16} className="text-texto-suave" />
+            <span className="truncate font-mono text-xs text-texto">{pasta ?? '—'}</span>
+            {subpasta && (
+              <Selo tom="info" semIcone>
+                {subpasta}
+              </Selo>
             )}
+            {subpasta && aoLimparSubpasta && (
+              <Botao variante="fantasma" tamanho="sm" icone="x" onClick={aoLimparSubpasta}>
+                Todas
+              </Botao>
+            )}
+            {lista?.cortado && <Selo tom="alerta">Lista parcial</Selo>}
           </div>
         </div>
-      )}
+
+        {envio && enviando && (
+          <ModalEnviarDocumentos
+            clienteId={envio.clienteId}
+            subpastas={lista?.subpastas ? [...envio.subpastas, ...lista.subpastas] : null}
+            subpastaInicial={subpasta ?? ''}
+            aoFechar={() => definirEnviando(false)}
+            aoEnviar={() => {
+              definirEnviando(false);
+              void carregar();
+            }}
+          />
+        )}
+
+        {carregando && !lista ? (
+          <div className="p-4">
+            <EstadoCarregando variante="linhas" quantidade={4} />
+          </div>
+        ) : falha ? (
+          <div className="p-4">
+            {falha.tipo === 'indisponivel' ? (
+              <EstadoErro mensagem="Servidor de arquivos indisponível" aoTentarNovamente={() => void carregar()} />
+            ) : (
+              <p role="alert" className="rounded-padrao border border-perigo/30 bg-perigo-suave/50 px-3 py-2 text-sm text-perigo">
+                {falha.texto}
+              </p>
+            )}
+          </div>
+        ) : !lista?.existe ? (
+          <EstadoVazio icone="folder" titulo="Pasta não encontrada no servidor" />
+        ) : ordem.length === 0 ? (
+          <EstadoVazio icone="folder" titulo="Pasta vazia" />
+        ) : (
+          <div className="flex flex-col @2xl:h-[34rem] @2xl:flex-row">
+            <ul className="shrink-0 space-y-1 border-b border-borda p-2 @2xl:w-64 @2xl:space-y-0 @2xl:overflow-y-auto @2xl:border-b-0 @2xl:border-r @2xl:p-0">
+              {grupos.map(([grupo, itens]) => (
+                <li key={grupo || '__raiz'}>
+                  <p className="px-1 py-0.5 text-[11px] font-medium text-texto-suave @2xl:sticky @2xl:top-0 @2xl:bg-superficie-elevada @2xl:px-3 @2xl:py-1 @2xl:text-xs">
+                    {grupo || 'Pasta do cliente'}
+                  </p>
+                  <ul className="flex flex-wrap gap-1.5 @2xl:block">
+                    {itens.map((a) => {
+                      const ativo = a.caminho === selecionado;
+                      return (
+                        <li key={a.caminho}>
+                          <button
+                            type="button"
+                            onClick={() => definirSelecionado(a.caminho)}
+                            className={`flex max-w-[14rem] items-center gap-1.5 rounded-full border px-2.5 py-1 text-left text-xs transition-colors @2xl:w-full @2xl:max-w-none @2xl:items-start @2xl:gap-2 @2xl:rounded-none @2xl:border-0 @2xl:px-3 @2xl:py-2 @2xl:text-sm ${
+                              ativo ? 'border-primaria bg-primaria/10 text-texto' : 'border-borda text-texto hover:bg-superficie-elevada'
+                            }`}
+                          >
+                            <Icone nome={ICONE_TIPO[tipoVisual(a.tipo)]} tamanho={15} className="mt-0.5 shrink-0 text-texto-suave" />
+                            <span className="min-w-0 flex-1">
+                              <span className={`block truncate ${ativo ? 'font-medium' : ''}`}>{a.nome}</span>
+                              <span className="hidden text-xs tabular-nums text-texto-suave @2xl:block">
+                                {formatarTamanho(a.tamanho)} · {formatarDataHoraBr(a.modificado)}
+                              </span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+
+            <div className="flex min-h-[26rem] min-w-0 flex-1 flex-col">
+              {atual && (
+                <>
+                  <div className="flex items-center justify-between gap-2 border-b border-borda px-3 py-1.5">
+                    <span className="truncate text-xs text-texto-suave">{atual.caminho}</span>
+                    <div className="flex items-center gap-1">
+                      <Botao variante="fantasma" tamanho="sm" icone="chevron-left" apenasIcone aria-label="Anterior" disabled={ordem.indexOf(atual) === 0} onClick={() => mover(-1)} />
+                      <Botao variante="fantasma" tamanho="sm" icone="chevron-right" apenasIcone aria-label="Seguinte" disabled={ordem.indexOf(atual) === ordem.length - 1} onClick={() => mover(1)} />
+                      <a
+                        href={urlDe(atual)}
+                        download={atual.nome}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-padrao px-2 py-1 text-xs text-texto-suave hover:bg-superficie-elevada hover:text-texto"
+                      >
+                        <Icone nome="download" tamanho={14} /> Baixar
+                      </a>
+                    </div>
+                  </div>
+                  <Visualizador arquivo={atual} url={urlDe(atual)} zoom={zoom} aoAlternarZoom={() => definirZoom((z) => !z)} />
+                </>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

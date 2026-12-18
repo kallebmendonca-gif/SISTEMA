@@ -262,28 +262,7 @@ export default function TelaRequerimentoDefeso() {
           rotuloCiclo(req.ciclo),
           req.nome,
         ]}
-        acoes={
-          <div className="flex flex-wrap items-center gap-2">
-            <Botao variante="secundaria" icone="arrow-left" onClick={voltar}>
-              Voltar
-            </Botao>
-            <Botao
-              variante="secundaria"
-              icone="user"
-              onClick={() => irPara(`/clientes/${req.clienteId}`)}
-            >
-              Ficha
-            </Botao>
-            <BotaoRecursoServico
-              modulo="defeso"
-              servicoId={req.id}
-              situacao={req.situacao}
-              situacaoElegivel="notificado"
-              recursoId={req.recursoId}
-              podeEditarServico={req.podeEditar}
-            />
-          </div>
-        }
+        aoVoltar={voltar}
       />
       <div className="flex flex-wrap items-center gap-2 text-sm text-texto-suave">
         <span className="tabular-nums">{req.cpf}</span>
@@ -301,6 +280,23 @@ export default function TelaRequerimentoDefeso() {
           <Selo tom="neutro">{ROTULO_TIPO_CLIENTE[req.tipoCliente]}</Selo>
         )}
         {vencida && <Selo tom="perigo">Prazo vencido</Selo>}
+        <div className="ml-auto flex flex-wrap items-center gap-2 empty:hidden">
+          <Botao
+            variante="secundaria"
+            icone="user"
+            onClick={() => irPara(`/clientes/${req.clienteId}`)}
+          >
+            Ficha
+          </Botao>
+          <BotaoRecursoServico
+            modulo="defeso"
+            servicoId={req.id}
+            situacao={req.situacao}
+            situacaoElegivel="notificado"
+            recursoId={req.recursoId}
+            podeEditarServico={req.podeEditar}
+          />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">

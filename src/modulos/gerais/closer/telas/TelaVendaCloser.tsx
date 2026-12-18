@@ -175,64 +175,60 @@ export default function TelaVendaCloser() {
       <CabecalhoPagina
         titulo={venda.clienteNome}
         trilha={["Início", "Canal Closer", venda.clienteNome]}
-        acoes={
-          <div className="flex items-center gap-2">
-            <Botao variante="secundaria" icone="arrow-left" onClick={voltar}>
-              Voltar
-            </Botao>
-            {venda.clienteId && (
-              <Botao
-                variante="secundaria"
-                icone="user"
-                onClick={() => irPara(`/clientes/${venda.clienteId}`)}
-              >
-                Ficha
-              </Botao>
-            )}
-            {venda.podeDesqualificar && (
-              <Botao
-                variante="secundaria"
-                icone="x"
-                disabled={enviando}
-                onClick={() => definirDesqualificando(true)}
-              >
-                Desqualificar
-              </Botao>
-            )}
-            {venda.podeReprovar && (
-              <Botao
-                variante="secundaria"
-                icone="x"
-                disabled={enviando}
-                onClick={() => definirReprovando(true)}
-              >
-                Reprovar
-              </Botao>
-            )}
-            {venda.podeFechar && (
-              <Botao
-                icone="check"
-                carregando={enviando}
-                onClick={() => void agir(() => servicoVendasApi.fecharPasta(venda.id), "Pasta fechada", "Não foi possível fechar a pasta")}
-              >
-                Fechar pasta
-              </Botao>
-            )}
-            {venda.podeValidar && (
-              <Botao
-                icone="check"
-                carregando={enviando}
-                onClick={() => void agir(() => servicoVendasApi.validar(venda.id), "Venda validada", "Não foi possível validar")}
-              >
-                Validar
-              </Botao>
-            )}
-          </div>
-        }
+        aoVoltar={voltar}
       />
       <div className="flex flex-wrap items-center gap-2 text-sm text-texto-suave">
         <span className="tabular-nums">{formatarCpf(venda.clienteCpf)}</span>
         <Selo tom={sit.tom}>{sit.rotulo}</Selo>
+        <div className="ml-auto flex flex-wrap items-center gap-2 empty:hidden">
+          {venda.clienteId && (
+            <Botao
+              variante="secundaria"
+              icone="user"
+              onClick={() => irPara(`/clientes/${venda.clienteId}`)}
+            >
+              Ficha
+            </Botao>
+          )}
+          {venda.podeDesqualificar && (
+            <Botao
+              variante="secundaria"
+              icone="x"
+              disabled={enviando}
+              onClick={() => definirDesqualificando(true)}
+            >
+              Desqualificar
+            </Botao>
+          )}
+          {venda.podeReprovar && (
+            <Botao
+              variante="secundaria"
+              icone="x"
+              disabled={enviando}
+              onClick={() => definirReprovando(true)}
+            >
+              Reprovar
+            </Botao>
+          )}
+          {venda.podeFechar && (
+            <Botao
+              icone="check"
+              carregando={enviando}
+              onClick={() => void agir(() => servicoVendasApi.fecharPasta(venda.id), "Pasta fechada", "Não foi possível fechar a pasta")}
+            >
+              Fechar pasta
+            </Botao>
+          )}
+          {venda.podeValidar && (
+            <Botao
+              icone="check"
+              carregando={enviando}
+              onClick={() => void agir(() => servicoVendasApi.validar(venda.id), "Venda validada", "Não foi possível validar")}
+            >
+              Validar
+            </Botao>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">

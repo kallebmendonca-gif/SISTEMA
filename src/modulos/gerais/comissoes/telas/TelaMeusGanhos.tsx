@@ -99,7 +99,7 @@ export default function TelaMeusGanhos() {
       <CabecalhoPagina
         titulo={ganhos && ganhos.pessoas.length ? ganhos.pessoa.nome : 'Meus ganhos'}
         trilha={['Início', 'Comissões', 'Meus ganhos']}
-        acoes={
+        seletores={
           <div className="flex flex-wrap items-center gap-2">
             {ganhos && ganhos.pessoas.length > 0 && (
               <Selecao

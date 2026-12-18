@@ -453,7 +453,7 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
       <CabecalhoPagina
         titulo="Recursos e acertos"
         trilha={['Início', 'Recursos e acertos', rotuloVertical]}
-        acoes={
+        seletores={
           verticaisAtivos.length > 1 ? (
             <div className="w-44">
               <Selecao

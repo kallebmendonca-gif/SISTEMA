@@ -7,6 +7,11 @@ export interface PropriedadesCabecalhoPagina {
   titulo: string;
   descricao?: string;
   trilha?: string[];
+  /** seta ao lado do título, na barra superior */
+  aoVoltar?: () => void;
+  /** o que escolhe o que a página mostra (mês, ciclo): fica na barra superior */
+  seletores?: ReactNode;
+  /** botões de ação: nunca na barra superior; ficam numa linha no alto do conteúdo */
   acoes?: ReactNode;
   className?: string;
 }
@@ -51,7 +56,7 @@ export function TrilhaTopo({ trilha, titulo, comoTitulo = true, aoVoltar, rotulo
   );
 }
 
-export function CabecalhoPagina({ titulo, descricao, trilha, acoes, className }: PropriedadesCabecalhoPagina) {
+export function CabecalhoPagina({ titulo, descricao, trilha, aoVoltar, seletores, acoes, className }: PropriedadesCabecalhoPagina) {
   return (
     <>
       <NoTopo
@@ -62,17 +67,18 @@ export function CabecalhoPagina({ titulo, descricao, trilha, acoes, className }:
               <h1 className="font-titulo text-2xl font-semibold tracking-tight text-texto">{titulo}</h1>
               {descricao && <p className="mt-1 text-sm text-texto-suave">{descricao}</p>}
             </div>
-            {acoes && <div className="flex flex-wrap items-center gap-2 shrink-0">{acoes}</div>}
+            {seletores && <div className="flex flex-wrap items-center gap-2 shrink-0">{seletores}</div>}
           </div>
         }
       >
-        <TrilhaTopo trilha={trilha} titulo={titulo} />
+        <TrilhaTopo trilha={trilha} titulo={titulo} aoVoltar={aoVoltar} />
       </NoTopo>
-      {acoes && (
-        <NoTopo lugar="acoes">
-          <div className="flex items-center gap-2">{acoes}</div>
+      {seletores && (
+        <NoTopo lugar="seletores">
+          <div className="flex items-center gap-2">{seletores}</div>
         </NoTopo>
       )}
+      {acoes && <div className="flex flex-wrap items-center justify-end gap-2 empty:hidden">{acoes}</div>}
     </>
   );
 }

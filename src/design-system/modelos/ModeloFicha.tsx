@@ -69,21 +69,17 @@ export function ModeloFicha({
               </div>
             )}
           </div>
-
-          {acoes && (
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {acoes}
-            </div>
-          )}
         </div>
       </div>
 
-      {abas && abas.itens.length > 0 && (
-        <Abas
-          itens={abas.itens}
-          ativa={abas.ativa}
-          aoSelecionar={abas.aoSelecionar}
-        />
+      {/* as ações ficam na linha das abas, fora do cartão de quem é */}
+      {((abas && abas.itens.length > 0) || acoes) && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {abas && abas.itens.length > 0 && (
+            <Abas className="min-w-0 max-w-full" itens={abas.itens} ativa={abas.ativa} aoSelecionar={abas.aoSelecionar} />
+          )}
+          {acoes && <div className="ml-auto flex flex-wrap items-center gap-2">{acoes}</div>}
+        </div>
       )}
 
       <div className="space-y-5">{children}</div>

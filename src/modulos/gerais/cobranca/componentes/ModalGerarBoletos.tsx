@@ -1,0 +1,143 @@
+import { useEffect, useRef, useState } from 'react';
+import { Botao, Campo, formatarMoedaBrl, Modal, Selecao } from '../../../../design-system';
+import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
+import { ROTULO_TIPO_BOLETO, servicoCobrancaApi, type FichaCobranca, type TipoBoleto } from '../servicos/servicoCobrancaApi';
+
+export interface TituloAGerar {
+  tituloId: string;
+  clienteNome: string;
+  descricao: string;
+  valor: number;
+  /** o vencimento sugerido (nulo: quem gera escolhe) */
+  vencimento: string | null;
+}
+
+/** Os boletos que vão sair, cada um com o seu vencimento já preenchido e editável. */
+export function ModalGerarBoletos({
+  titulos,
+  tipoPadrao,
+  aoFechar,
+  aoGerar,
+}: {
+  titulos: TituloAGerar[];
+  tipoPadrao: TipoBoleto;
+  aoFechar: () => void;
+  /** quantos saíram, a última ficha devolvida e quantos ficaram com erro (esses continuam no diálogo) */
+  aoGerar: (quantos: number, ficha: FichaCobranca | null, faltam: number) => void;
+}) {
+  const [fila, definirFila] = useState(titulos);
+  const [datas, definirDatas] = useState<Record<string, string>>(() =>
+    Object.fromEntries(titulos.map((t) => [t.tituloId, t.vencimento ?? ''])),
+  );
+  const [tipo, definirTipo] = useState<TipoBoleto>(tipoPadrao);
+  const [erros, definirErros] = useState<Record<string, string>>({});
+  const [feitos, definirFeitos] = useState<number | null>(null);
+  const gerando = feitos !== null;
+  const ativo = useRef(true);
+  useEffect(() => {
+    ativo.current = true;
+    return () => {
+      ativo.current = false;
+    };
+  }, []);
+
+  async function gerar() {
+    const semData = Object.fromEntries(
+      fila.filter((t) => !datas[t.tituloId]).map((t) => [t.tituloId, 'Informe o vencimento.']),
+    );
+    definirErros(semData);
+    if (Object.keys(semData).length) return;
+    const falhas: Record<string, string> = {};
+    let ficha: FichaCobranca | null = null;
+    let saiu = 0;
+    // um por vez: cada boleto é uma cobrança de verdade, e o que falhar fica na lista
+    for (const [i, t] of fila.entries()) {
+      if (!ativo.current) return;
+      definirFeitos(i);
+      try {
+        ficha = await servicoCobrancaApi.emitirAsaas(t.tituloId, { vencimento: datas[t.tituloId], tipo });
+        saiu++;
+      } catch (e) {
+        falhas[t.tituloId] =
+          (e instanceof ErroApi && e.campos?.vencimento) || (e instanceof Error ? e.message : 'Erro ao gerar');
+      }
+    }
+    if (!ativo.current) return;
+    definirFila((x) => x.filter((t) => falhas[t.tituloId]));
+    definirErros(falhas);
+    definirFeitos(null);
+    aoGerar(saiu, ficha, Object.keys(falhas).length);
+  }
+
+  const total = fila.reduce((s, t) => s + t.valor, 0);
+  return (
+    <Modal
+      aberto
+      aoFechar={() => {
+        if (!gerando) aoFechar();
+      }}
+      titulo={fila.length === 1 ? 'Gerar boleto' : 'Gerar boletos'}
+      tamanho="lg"
+      rodape={
+        <>
+          <span className="mr-auto text-sm">
+            <span className="text-texto-suave">Total </span>
+            <span className="font-semibold tabular-nums text-texto">{formatarMoedaBrl(total)}</span>
+          </span>
+          <Botao icone="check" carregando={gerando} onClick={() => void gerar()}>
+            {feitos !== null
+              ? `${feitos + 1} de ${fila.length}`
+              : fila.length === 1
+                ? 'Gerar boleto'
+                : `Gerar ${fila.length} boletos`}
+          </Botao>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Selecao
+            rotulo="Forma"
+            valor={tipo}
+            aoMudar={(v) => definirTipo(v as TipoBoleto)}
+            disabled={gerando}
+            opcoes={Object.entries(ROTULO_TIPO_BOLETO).map(([valor, rotulo]) => ({ valor, rotulo }))}
+          />
+          {fila.length > 1 && (
+            <Campo
+              rotulo="Vencimento de todos"
+              tipo="data"
+              valor={fila.every((t) => datas[t.tituloId] === datas[fila[0].tituloId]) ? datas[fila[0].tituloId] : ''}
+              disabled={gerando}
+              aoMudar={(v) => v && definirDatas(Object.fromEntries(fila.map((t) => [t.tituloId, v])))}
+            />
+          )}
+        </div>
+        <ul className="divide-y divide-borda rounded-lg border border-borda">
+          {fila.map((t) => (
+            <li
+              key={t.tituloId}
+              className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-3 py-2.5 sm:grid-cols-[1fr_7rem_11rem]"
+            >
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-texto">{t.clienteNome}</p>
+                <p className="truncate text-xs text-texto-suave">{t.descricao}</p>
+              </div>
+              <span className="text-right text-sm font-semibold tabular-nums text-texto">{formatarMoedaBrl(t.valor)}</span>
+              <div className="col-span-2 sm:col-span-1">
+                <Campo
+                  aria-label={`Vencimento: ${t.clienteNome}, ${t.descricao}`}
+                  tipo="data"
+                  valor={datas[t.tituloId] ?? ''}
+                  disabled={gerando}
+                  aoMudar={(v) => definirDatas((x) => ({ ...x, [t.tituloId]: v }))}
+                  erro={erros[t.tituloId]}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Modal>
+  );
+}

@@ -218,28 +218,7 @@ export default function TelaBeneficioPrevidenciario() {
       <CabecalhoPagina
         titulo={ben.nome}
         trilha={['Início', rotuloModulo, ben.nome]}
-        acoes={
-          <div className="flex flex-wrap items-center gap-2">
-            <Botao variante="secundaria" icone="arrow-left" onClick={voltar}>
-              Voltar
-            </Botao>
-            <Botao
-              variante="secundaria"
-              icone="user"
-              onClick={() => irPara(`/clientes/${ben.clienteId}`)}
-            >
-              Ficha
-            </Botao>
-            <BotaoRecursoServico
-              modulo="previdenciario"
-              servicoId={ben.id}
-              situacao={ben.situacao}
-              situacaoElegivel="exigencia"
-              recursoId={ben.recursoId}
-              podeEditarServico={ben.podeEditar}
-            />
-          </div>
-        }
+        aoVoltar={voltar}
       />
       <div className="flex flex-wrap items-center gap-2 text-sm text-texto-suave">
         <span className="tabular-nums">{ben.cpf}</span>
@@ -254,6 +233,23 @@ export default function TelaBeneficioPrevidenciario() {
           {SITUACOES_PREV[ben.situacao].rotulo}
         </Selo>
         {ben.vencido && <Selo tom="perigo">Prazo vencido</Selo>}
+        <div className="ml-auto flex flex-wrap items-center gap-2 empty:hidden">
+          <Botao
+            variante="secundaria"
+            icone="user"
+            onClick={() => irPara(`/clientes/${ben.clienteId}`)}
+          >
+            Ficha
+          </Botao>
+          <BotaoRecursoServico
+            modulo="previdenciario"
+            servicoId={ben.id}
+            situacao={ben.situacao}
+            situacaoElegivel="exigencia"
+            recursoId={ben.recursoId}
+            podeEditarServico={ben.podeEditar}
+          />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">

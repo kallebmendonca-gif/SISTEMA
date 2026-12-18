@@ -100,23 +100,6 @@ export default function TelaRegras() {
         <CabecalhoPagina
           titulo="Regras"
           trilha={['Início', 'Regras', 'Editar']}
-          acoes={
-            <div className="flex items-center gap-2">
-              <Botao
-                variante="secundaria"
-                disabled={publicando}
-                onClick={() => {
-                  definirRascunho(null);
-                  definirErros({});
-                }}
-              >
-                Cancelar
-              </Botao>
-              <Botao icone="check" carregando={publicando} disabled={publicando || !rascunho.length} onClick={() => void publicar()}>
-                Publicar
-              </Botao>
-            </div>
-          }
         />
         <ol className="space-y-3">
           {rascunho.map((r, i) => (
@@ -164,14 +147,31 @@ export default function TelaRegras() {
             </li>
           ))}
         </ol>
-        <Botao
-          variante="secundaria"
-          icone="plus"
-          disabled={publicando}
-          onClick={() => definirRascunho([...rascunho, { chave: proximaChave++, titulo: '', texto: '' }])}
-        >
-          Adicionar regra
-        </Botao>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Botao
+            variante="secundaria"
+            icone="plus"
+            disabled={publicando}
+            onClick={() => definirRascunho([...rascunho, { chave: proximaChave++, titulo: '', texto: '' }])}
+          >
+            Adicionar regra
+          </Botao>
+          <div className="flex items-center gap-2">
+            <Botao
+              variante="secundaria"
+              disabled={publicando}
+              onClick={() => {
+                definirRascunho(null);
+                definirErros({});
+              }}
+            >
+              Cancelar
+            </Botao>
+            <Botao icone="check" carregando={publicando} disabled={publicando || !rascunho.length} onClick={() => void publicar()}>
+              Publicar
+            </Botao>
+          </div>
+        </div>
       </div>
     );
   }
@@ -182,25 +182,25 @@ export default function TelaRegras() {
     <div className="space-y-4">
       <CabecalhoPagina
         titulo="Regras"
+        seletores={
+          versoes.length > 1 && vista && (
+            <Selecao
+              aria-label="Versão"
+              valor={String(vista.numero)}
+              aoMudar={(v) => void verVersao(Number(v))}
+              opcoes={versoes.map((v) => ({
+                valor: String(v.numero),
+                rotulo: `Versão ${v.numero}${v.numero === atual?.numero ? ' · atual' : ''}`,
+              }))}
+            />
+          )
+        }
         acoes={
-          <div className="flex items-center gap-2">
-            {versoes.length > 1 && vista && (
-              <Selecao
-                aria-label="Versão"
-                valor={String(vista.numero)}
-                aoMudar={(v) => void verVersao(Number(v))}
-                opcoes={versoes.map((v) => ({
-                  valor: String(v.numero),
-                  rotulo: `Versão ${v.numero}${v.numero === atual?.numero ? ' · atual' : ''}`,
-                }))}
-              />
-            )}
-            {podeEditar && atual && (
-              <Botao icone="edit" onClick={() => definirRascunho(paraRascunho(atual.itens))}>
-                Editar
-              </Botao>
-            )}
-          </div>
+          podeEditar && atual && (
+            <Botao icone="edit" onClick={() => definirRascunho(paraRascunho(atual.itens))}>
+              Editar
+            </Botao>
+          )
         }
       />
 

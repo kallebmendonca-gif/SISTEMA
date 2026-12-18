@@ -176,11 +176,7 @@ export default function TelaUrgenciasJudicial() {
       <CabecalhoPagina
         titulo="Urgências"
         trilha={['Início', 'Judicial', 'Urgências']}
-        acoes={
-          <Botao variante="secundaria" icone="arrow-left" onClick={() => irPara('/judicial')}>
-            Voltar
-          </Botao>
-        }
+        aoVoltar={() => irPara('/judicial')}
       />
 
       <Filtros
