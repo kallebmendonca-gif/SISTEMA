@@ -11,11 +11,14 @@ import { AbaExtrato } from '../componentes/AbaExtrato';
 import { AbaFluxoCaixa } from '../componentes/AbaFluxoCaixa';
 import { AbaLancamentos } from '../componentes/AbaLancamentos';
 import { AbaResultado } from '../componentes/AbaResultado';
+import { AbaTesouraria } from '../componentes/AbaTesouraria';
 import { servicoFinanceiroApi } from '../servicos/servicoFinanceiroApi';
 import type { ConfiguracaoFinanceiro } from '../tipos';
 
 const ABAS = {
-  lancamentos: 'Lançamentos',
+  receber: 'A receber',
+  pagar: 'A pagar',
+  tesouraria: 'Tesouraria',
   fluxo: 'Fluxo de caixa',
   resultado: 'Resultado',
   extrato: 'Extrato',
@@ -31,7 +34,7 @@ export default function TelaFinanceiro() {
 
   // a seção vem do menu lateral (?aba=)
   const daUrl = new URLSearchParams(buscaAtual).get('aba');
-  const aba: AbaFinanceiro = daUrl && daUrl in ABAS ? (daUrl as AbaFinanceiro) : 'lancamentos';
+  const aba: AbaFinanceiro = daUrl && daUrl in ABAS ? (daUrl as AbaFinanceiro) : 'receber';
 
   const carregar = useCallback(async () => {
     definirErro(null);
@@ -68,8 +71,10 @@ export default function TelaFinanceiro() {
         <EstadoErro mensagem={erro} aoTentarNovamente={() => void carregar()} />
       ) : !cfg ? (
         <EstadoCarregando />
-      ) : aba === 'lancamentos' ? (
-        <AbaLancamentos configuracao={cfg} podeEditar={podeEditar} />
+      ) : aba === 'receber' || aba === 'pagar' ? (
+        <AbaLancamentos key={aba} tipo={aba === 'receber' ? 'receita' : 'despesa'} configuracao={cfg} podeEditar={podeEditar} />
+      ) : aba === 'tesouraria' ? (
+        <AbaTesouraria configuracao={cfg} podeEditar={podeEditar} />
       ) : aba === 'fluxo' ? (
         <AbaFluxoCaixa />
       ) : aba === 'extrato' ? (

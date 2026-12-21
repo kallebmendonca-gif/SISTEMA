@@ -23,6 +23,13 @@ export const FORMAS_RECEBIMENTO: Record<string, string> = {
   pix: 'Pix',
   boleto: 'Boleto',
   cartao: 'Cartão',
+  asaas: 'Asaas',
+};
+
+/** quem está do outro lado do lançamento */
+export const ROTULO_BENEFICIARIO: Record<TipoLancamento, string> = {
+  receita: 'Pagador',
+  despesa: 'Beneficiário',
 };
 
 export const NOMES_MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
@@ -47,3 +54,12 @@ export function opcoesMeses(hoje: Date = new Date()): Array<{ valor: string; rot
 
 export const mesAtual = (hoje: Date = new Date()) =>
   `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+
+/** AAAA-MM → MM/AAAA */
+export const formatarCompetencia = (mes: string) => (/^\d{4}-\d{2}$/.test(mes) ? `${mes.slice(5)}/${mes.slice(0, 4)}` : mes);
+
+/** o número do processo com pontos e traço (0000000-00.0000.0.00.0000) */
+export function formatarNumeroProcesso(numero: string): string {
+  const d = numero.replace(/\D/g, '');
+  return d.length === 20 ? `${d.slice(0, 7)}-${d.slice(7, 9)}.${d.slice(9, 13)}.${d.slice(13, 14)}.${d.slice(14, 16)}.${d.slice(16)}` : numero;
+}

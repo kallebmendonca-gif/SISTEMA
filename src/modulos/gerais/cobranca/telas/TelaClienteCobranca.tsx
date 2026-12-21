@@ -215,6 +215,8 @@ export default function TelaClienteCobranca() {
         {ficha.saldoAnterior > 0 && <Kpi rotulo="Saldo anterior" valor={formatarMoedaBrl(ficha.saldoAnterior)} />}
       </div>
 
+      <CartaoPagador ficha={ficha} aoMudar={definirFicha} />
+
       <Cartao>
         <CabecalhoCartao
           titulo="Títulos"
@@ -808,5 +810,112 @@ function ComposicaoTitulo({
         ))}
       </ul>
     </div>
+  );
+}
+
+/** quem paga pelo cliente (ex.: o responsável de um menor): o boleto do Asaas sai no nome dele */
+function CartaoPagador({ ficha, aoMudar }: { ficha: FichaCobranca; aoMudar: (f: FichaCobranca) => void }) {
+  const { notificar } = useAviso();
+  const [aberto, definirAberto] = useState(false);
+  const [r, definirR] = useState({ nome: '', cpf: '' });
+  const [erros, definirErros] = useState<Record<string, string>>({});
+  const [salvando, definirSalvando] = useState(false);
+
+  async function salvar(pagador: { nome: string; cpf: string } | null) {
+    definirSalvando(true);
+    definirErros({});
+    try {
+      aoMudar(await servicoCobrancaApi.salvarPagador(ficha.cliente.id, pagador));
+      notificar({ tom: 'sucesso', titulo: pagador ? 'Pagador salvo' : 'Pagador removido' });
+      definirAberto(false);
+    } catch (err) {
+      if (err instanceof ErroApi && err.campos) definirErros(err.campos);
+      notificar({ tom: 'perigo', titulo: err instanceof Error ? err.message : 'Erro ao salvar' });
+    } finally {
+      definirSalvando(false);
+    }
+  }
+
+  return (
+    <Cartao>
+      <CabecalhoCartao
+        titulo="Pagador"
+        acoes={
+          ficha.podeBaixar && (
+            <Botao
+              variante="secundaria"
+              tamanho="sm"
+              icone="pencil"
+              onClick={() => {
+                definirR({ nome: ficha.pagador?.nome ?? '', cpf: ficha.pagador ? formatarCpf(ficha.pagador.cpf) : '' });
+                definirErros({});
+                definirAberto(true);
+              }}
+            >
+              Editar
+            </Botao>
+          )
+        }
+      />
+      <CorpoCartao>
+        <p className="text-sm text-texto">
+          {ficha.pagador ? (
+            <>
+              <span className="font-medium">{ficha.pagador.nome}</span>
+              <span className="tabular-nums text-texto-suave"> · {formatarCpf(ficha.pagador.cpf)}</span>
+            </>
+          ) : (
+            'O próprio cliente'
+          )}
+        </p>
+      </CorpoCartao>
+
+      <Modal
+        aberto={aberto}
+        aoFechar={() => definirAberto(false)}
+        titulo="Pagador"
+        tamanho="md"
+        rodape={
+          <>
+            {ficha.pagador && (
+              <Botao variante="perigo" icone="trash" carregando={salvando} onClick={() => void salvar(null)}>
+                Remover
+              </Botao>
+            )}
+            <Botao variante="secundaria" onClick={() => definirAberto(false)}>
+              Cancelar
+            </Botao>
+            <Botao carregando={salvando} onClick={() => void salvar({ nome: r.nome.trim(), cpf: r.cpf })}>
+              Salvar
+            </Botao>
+          </>
+        }
+      >
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Campo
+            rotulo="Nome"
+            obrigatorio
+            maxCaracteres={200}
+            valor={r.nome}
+            aoMudar={(v) => {
+              definirR((x) => ({ ...x, nome: v }));
+              definirErros((e) => ({ ...e, nome: '' }));
+            }}
+            erro={erros.nome}
+          />
+          <Campo
+            rotulo="CPF"
+            tipo="cpf"
+            obrigatorio
+            valor={r.cpf}
+            aoMudar={(v) => {
+              definirR((x) => ({ ...x, cpf: v }));
+              definirErros((e) => ({ ...e, cpf: '' }));
+            }}
+            erro={erros.cpf}
+          />
+        </div>
+      </Modal>
+    </Cartao>
   );
 }

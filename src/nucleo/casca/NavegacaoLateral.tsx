@@ -76,9 +76,9 @@ export function NavegacaoLateral({
                 </p>
               )}
               {grupo.itens.map((item) => {
-                const ativo =
-                  caminhoAtual === item.caminho ||
-                  (item.caminho !== '/' && caminhoAtual.startsWith(`${item.caminho}/`));
+                const dentro = (c: string) => caminhoAtual === c || (c !== '/' && caminhoAtual.startsWith(`${c}/`));
+                // aberto também nas seções que vêm de outro módulo (ex.: Cobrança dentro do Financeiro)
+                const ativo = dentro(item.caminho) || Boolean(item.subitens?.some((s) => dentro(s.caminho.split('?')[0])));
                 const secoes = ativo && !compacto ? item.subitens : undefined;
                 const secaoAtiva = secoes ? secaoAtual(secoes, caminhoAtual, buscaAtual) : undefined;
                 return (

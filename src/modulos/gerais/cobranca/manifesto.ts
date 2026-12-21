@@ -6,6 +6,7 @@ const TelaConfiguracaoCobranca = lazy(() => import('./telas/TelaConfiguracaoCobr
 const TelaClienteCobranca = lazy(() => import('./telas/TelaClienteCobranca'));
 const TelaBoletos = lazy(() => import('./telas/TelaBoletos'));
 const TelaLembretesCobranca = lazy(() => import('./telas/TelaLembretesCobranca'));
+const TelaInadimplencia = lazy(() => import('./telas/TelaInadimplencia'));
 
 export const manifestoCobranca: ManifestoModulo = {
   id: 'cobranca',
@@ -43,6 +44,11 @@ export const manifestoCobranca: ManifestoModulo = {
       componente: TelaLembretesCobranca,
     },
     {
+      caminho: '/cobranca/inadimplencia',
+      permissao: 'cobranca:parcela:ver',
+      componente: TelaInadimplencia,
+    },
+    {
       caminho: '/cobranca/clientes/:clienteId',
       permissao: 'cobranca:parcela:ver',
       componente: TelaClienteCobranca,
@@ -56,6 +62,11 @@ export const manifestoCobranca: ManifestoModulo = {
       icone: 'credit-card',
       secao: 'operacao',
       permissao: 'cobranca:parcela:ver',
+      dentroDe: { item: 'financeiro', depois: 'pagar' },
+      subitens: [
+        { id: 'cobranca', rotulo: 'Cobrança', caminho: '/cobranca', permissao: 'cobranca:parcela:ver' },
+        { id: 'inadimplencia', rotulo: 'Inadimplência', caminho: '/cobranca/inadimplencia', permissao: 'cobranca:parcela:ver' },
+      ],
     },
   ],
 };

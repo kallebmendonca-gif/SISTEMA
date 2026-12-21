@@ -188,3 +188,57 @@ test('gerarMenuDefeso alterna entre um item por ciclo e item unico unificado', (
   assert.equal(com2029.length, 3);
   assert.equal(com2029[2].caminho, '/defeso/2029');
 });
+
+test('o item que vai dentro de outro vira seções dele, na posição indicada; sem o outro, aparece sozinho', () => {
+  const config = criarConfigBase();
+  config.escritorio.modulosAtivos = ['financeiro', 'cobranca'];
+  const financeiro: ManifestoModulo = {
+    ...MANIFESTOS_TESTE.find((m) => m.id === 'financeiro')!,
+    menu: () => [
+      {
+        id: 'financeiro',
+        rotulo: 'Financeiro',
+        caminho: '/financeiro',
+        icone: 'wallet',
+        secao: 'gestao',
+        subitens: [
+          { id: 'receber', rotulo: 'A receber', caminho: '/financeiro' },
+          { id: 'pagar', rotulo: 'A pagar', caminho: '/financeiro?aba=pagar' },
+          { id: 'fluxo', rotulo: 'Fluxo de caixa', caminho: '/financeiro?aba=fluxo' },
+        ],
+      },
+    ],
+  };
+  const cobranca: ManifestoModulo = {
+    id: 'cobranca',
+    tipo: 'geral',
+    nome: 'Cobrança',
+    descricao: 'Cobrança',
+    icone: 'credit-card',
+    dependeDe: [],
+    permissoes: [],
+    rotas: [],
+    menu: () => [
+      {
+        id: 'cobranca',
+        rotulo: 'Cobrança',
+        caminho: '/cobranca',
+        icone: 'credit-card',
+        secao: 'operacao',
+        dentroDe: { item: 'financeiro', depois: 'pagar' },
+        subitens: [
+          { id: 'cobranca', rotulo: 'Cobrança', caminho: '/cobranca' },
+          { id: 'inadimplencia', rotulo: 'Inadimplência', caminho: '/cobranca/inadimplencia', permissao: 'cobranca:parcela:ver' },
+        ],
+      },
+    ],
+  };
+  const menu = gerarMenuPorManifestos([financeiro, cobranca], config, USUARIO_GESTOR);
+  assert.deepEqual(menu.map((i) => i.id), ['financeiro']);
+  assert.deepEqual(menu[0].subitens?.map((s) => s.id), ['receber', 'pagar', 'cobranca', 'inadimplencia', 'fluxo']);
+
+  // sem o Financeiro, a Cobrança fica sozinha; a seção que o usuário não alcança some e, com uma só, não há seções
+  config.escritorio.modulosAtivos = ['cobranca'];
+  const sozinha = gerarMenuPorManifestos([financeiro, cobranca], config, { ...USUARIO_GESTOR, permissoes: [{ chave: 'cobranca:x:ver', escopo: 'todas' }] });
+  assert.deepEqual(sozinha.map((i) => [i.id, i.subitens]), [['cobranca', undefined]]);
+});

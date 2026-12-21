@@ -33,19 +33,31 @@ export function gerarMenuPorManifestos(
   for (const modulo of obterModulosAtivos(manifestos, config)) {
     if (!modulo.paraTodos && !usuarioTemAlgumaPermissaoNoModulo(usuario, modulo.id)) continue;
     for (const item of modulo.menu(config)) {
-      // seções que o usuário não alcança somem; com uma só, não há o que escolher
+      // seções que o usuário não alcança somem
       const subitens = item.subitens?.filter((s) => !s.permissao || usuarioTemPermissao(usuario, s.permissao));
       // sem a permissão do item, ele ainda aparece se alguma seção for alcançável, e leva à primeira delas
       const podeItem = !item.permissao || usuarioTemPermissao(usuario, item.permissao);
       if (!podeItem && !subitens?.length) continue;
-      itens.push({
-        ...item,
-        caminho: podeItem ? item.caminho : subitens![0].caminho,
-        subitens: subitens && subitens.length > 1 ? subitens : undefined,
-      });
+      itens.push({ ...item, caminho: podeItem ? item.caminho : subitens![0].caminho, subitens });
     }
   }
-  return itens;
+  // o item que vai dentro de outro vira as seções dele
+  const soltos = itens.filter((item) => {
+    const pai = item.dentroDe && itens.find((x) => x.id === item.dentroDe!.item && !x.dentroDe);
+    if (!pai) return true;
+    const secoes = item.subitens?.length
+      ? item.subitens
+      : [{ id: item.id, rotulo: item.rotulo, caminho: item.caminho, permissao: item.permissao }];
+    const lista = pai.subitens?.length
+      ? [...pai.subitens]
+      : [{ id: pai.id, rotulo: pai.rotulo, caminho: pai.caminho, permissao: pai.permissao }];
+    const depois = lista.findIndex((s) => s.id === item.dentroDe!.depois);
+    lista.splice(depois < 0 ? lista.length : depois + 1, 0, ...secoes);
+    pai.subitens = lista;
+    return false;
+  });
+  // com uma seção só, não há o que escolher
+  return soltos.map((item) => ({ ...item, subitens: item.subitens && item.subitens.length > 1 ? item.subitens : undefined }));
 }
 
 export function gerarRotasPorManifestos(

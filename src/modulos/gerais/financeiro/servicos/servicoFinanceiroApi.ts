@@ -6,6 +6,9 @@ import type {
   FiltrosLancamentos,
   Lancamento,
   PayloadLancamento,
+  PayloadTransferencia,
+  ProcessoFinanceiro,
+  RespostaTesouraria,
   RespostaFluxo,
   RespostaLancamentos,
   RespostaResultado,
@@ -26,6 +29,19 @@ export const servicoFinanceiroApi = {
   },
   async excluirLancamento(id: string) {
     await requisitarApi(`/financeiro/lancamentos/${id}`, { metodo: 'DELETE' });
+  },
+  obterTesouraria(de: string, ate: string) {
+    return requisitarApi<RespostaTesouraria>(`/financeiro/transferencias?${new URLSearchParams({ de, ate })}`);
+  },
+  criarTransferencia(payload: PayloadTransferencia) {
+    return requisitarApi<{ id: string }>('/financeiro/transferencias', { metodo: 'POST', corpo: payload });
+  },
+  async excluirTransferencia(id: string) {
+    await requisitarApi(`/financeiro/transferencias/${id}`, { metodo: 'DELETE' });
+  },
+  async buscarProcessos(busca: string) {
+    const r = await requisitarApi<{ itens: ProcessoFinanceiro[] }>(`/financeiro/processos?${new URLSearchParams({ busca })}`);
+    return r.itens;
   },
   obterFluxo(de: string, ate: string) {
     return requisitarApi<RespostaFluxo>(`/financeiro/fluxo?${new URLSearchParams({ de, ate })}`);
@@ -52,7 +68,7 @@ export const servicoFinanceiroApi = {
           id: l.id,
           tipo: l.tipo,
           descricao: l.descricao,
-          favorecido: l.favorecido ?? null,
+          beneficiario: l.beneficiario ?? null,
           valor: l.valor,
           vencimento: l.vencimento,
           pagoEm: l.pago_em ?? null,

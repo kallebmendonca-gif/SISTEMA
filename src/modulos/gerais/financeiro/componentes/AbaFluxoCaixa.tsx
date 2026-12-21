@@ -97,14 +97,11 @@ export function AbaFluxoCaixa() {
         <EstadoCarregando />
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {/* o saldo de cada conta fica na Tesouraria */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Kpi rotulo="Saldo no início" valor={formatarMoedaBrl(dados.saldoInicial)} lingueta="primaria" />
             <Kpi rotulo="Saldo no fim" valor={formatarMoedaBrl(ultimo?.saldo ?? dados.saldoInicial)} lingueta="sucesso" />
             <Kpi rotulo="Saldo previsto" valor={formatarMoedaBrl(ultimo?.saldoPrevisto ?? dados.saldoInicial)} lingueta="primaria" />
-            {dados.contas.map((c) => (
-              <Kpi key={c.id} rotulo={c.rotulo} valor={formatarMoedaBrl(c.saldo)} />
-            ))}
-            {dados.semConta !== 0 && <Kpi rotulo="Sem conta" valor={formatarMoedaBrl(dados.semConta)} lingueta="perigo" />}
           </div>
 
           <Tabela

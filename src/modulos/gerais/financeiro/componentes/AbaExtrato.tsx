@@ -284,7 +284,7 @@ export function AbaExtrato({ configuracao }: { configuracao: ConfiguracaoFinance
                   <div className="min-w-0">
                     <p className="truncate text-texto">{l.descricao}</p>
                     <p className="text-xs tabular-nums text-texto-suave">
-                      {l.favorecido ? `${l.favorecido} · ` : ''}
+                      {l.beneficiario ? `${l.beneficiario} · ` : ''}
                       {l.pagoEm ? `pago ${formatarDataBr(l.pagoEm)}` : `vence ${formatarDataBr(l.vencimento)}`}
                     </p>
                   </div>

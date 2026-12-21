@@ -17,6 +17,9 @@ export interface ItemMenu {
   permissao?: string;
   // seções do módulo, mostradas abaixo dele no menu quando ele está aberto
   subitens?: SubitemMenu[];
+  // o item entra como seções de outro item do menu (ex.: Cobrança dentro do Financeiro), logo depois da seção indicada;
+  // sem o outro item no menu, aparece sozinho
+  dentroDe?: { item: string; depois?: string };
 }
 
 export interface SubitemMenu {

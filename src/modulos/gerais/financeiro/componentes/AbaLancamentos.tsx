@@ -11,6 +11,7 @@ import {
 } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import {
+  formatarNumeroProcesso,
   limitesDoMes,
   opcoesMeses,
   SITUACOES_LANCAMENTO,
@@ -27,14 +28,15 @@ import { ModalLancamento } from './ModalLancamento';
 const POR_PAGINA = 50;
 
 export interface PropriedadesAbaLancamentos {
+  /** receita: a receber; despesa: a pagar */
+  tipo: TipoLancamento;
   configuracao: ConfiguracaoFinanceiro;
   podeEditar: boolean;
 }
 
-/** contas a pagar e a receber: o que está em aberto, atrasado e o que já foi pago */
-export function AbaLancamentos({ configuracao: cfg, podeEditar }: PropriedadesAbaLancamentos) {
+/** contas a receber ou a pagar: o que está em aberto, atrasado e o que já foi pago */
+export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: PropriedadesAbaLancamentos) {
   const [busca, definirBusca] = useState('');
-  const [tipo, definirTipo] = useState('');
   const [situacao, definirSituacao] = useState('em_aberto');
   const [conta, definirConta] = useState('');
   const [categoria, definirCategoria] = useState('');
@@ -70,6 +72,7 @@ export function AbaLancamentos({ configuracao: cfg, podeEditar }: PropriedadesAb
   }, [carregar, busca]);
 
   useEffect(() => definirPagina(1), [busca, tipo, situacao, conta, categoria, centro, mes]);
+  const categorias = cfg.categorias.filter((c) => c.tipo === tipo);
 
   const opcoesLista = (lista: Array<{ id?: string; rotulo: string }>, todos: string) => [
     { valor: '', rotulo: todos },
@@ -92,7 +95,11 @@ export function AbaLancamentos({ configuracao: cfg, podeEditar }: PropriedadesAb
         renderizar: (l) => (
           <div className="min-w-0 space-y-0.5">
             <p className="truncate font-medium text-texto">{l.descricao}</p>
-            {l.favorecido && <p className="truncate text-xs text-texto-suave">{l.favorecido}</p>}
+            {(l.beneficiario || l.processoNumero) && (
+              <p className="truncate text-xs text-texto-suave">
+                {[l.beneficiario, l.processoNumero && formatarNumeroProcesso(l.processoNumero)].filter(Boolean).join(' · ')}
+              </p>
+            )}
           </div>
         ),
       },
@@ -110,11 +117,7 @@ export function AbaLancamentos({ configuracao: cfg, podeEditar }: PropriedadesAb
         id: 'valor',
         cabecalho: 'Valor',
         alinhamento: 'direita',
-        renderizar: (l) => (
-          <span className={`tabular-nums font-medium ${l.tipo === 'receita' ? 'text-sucesso' : 'text-perigo'}`}>
-            {l.tipo === 'receita' ? '+' : '−'} {formatarMoedaBrl(l.valor)}
-          </span>
-        ),
+        renderizar: (l) => <span className="tabular-nums font-medium text-texto">{formatarMoedaBrl(l.valor)}</span>,
       },
       {
         id: 'situacao',
@@ -134,31 +137,29 @@ export function AbaLancamentos({ configuracao: cfg, podeEditar }: PropriedadesAb
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi
-          rotulo="A receber"
-          valor={formatarMoedaBrl(resumo?.aReceber ?? 0)}
-          descricao={resumo?.receberAtrasado ? `${formatarMoedaBrl(resumo.receberAtrasado)} atrasado` : undefined}
-          lingueta="sucesso"
-        />
-        <Kpi
-          rotulo="A pagar"
-          valor={formatarMoedaBrl(resumo?.aPagar ?? 0)}
-          descricao={resumo?.pagarAtrasado ? `${formatarMoedaBrl(resumo.pagarAtrasado)} atrasado` : undefined}
-          lingueta="perigo"
-        />
-        <Kpi rotulo="Recebido" valor={formatarMoedaBrl(resumo?.recebido ?? 0)} lingueta="sucesso" />
-        <Kpi rotulo="Pago" valor={formatarMoedaBrl(resumo?.pago ?? 0)} lingueta="perigo" />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {tipo === 'receita' ? (
+          <>
+            <Kpi rotulo="A receber" valor={formatarMoedaBrl(resumo?.aReceber ?? 0)} lingueta="sucesso" />
+            <Kpi rotulo="Atrasado" valor={formatarMoedaBrl(resumo?.receberAtrasado ?? 0)} lingueta="perigo" />
+            <Kpi rotulo="Recebido" valor={formatarMoedaBrl(resumo?.recebido ?? 0)} lingueta="sucesso" />
+          </>
+        ) : (
+          <>
+            <Kpi rotulo="A pagar" valor={formatarMoedaBrl(resumo?.aPagar ?? 0)} />
+            <Kpi rotulo="Atrasado" valor={formatarMoedaBrl(resumo?.pagarAtrasado ?? 0)} lingueta="perigo" />
+            <Kpi rotulo="Pago" valor={formatarMoedaBrl(resumo?.pago ?? 0)} lingueta="primaria" />
+          </>
+        )}
       </div>
 
       <Filtros
         busca={busca}
         aoMudarBusca={definirBusca}
-        placeholderBusca="Descrição ou favorecido"
-        temFiltroAtivo={Boolean(busca || tipo || situacao !== 'em_aberto' || conta || categoria || centro || mes)}
+        placeholderBusca={tipo === 'receita' ? 'Descrição, pagador ou processo' : 'Descrição, beneficiário ou processo'}
+        temFiltroAtivo={Boolean(busca || situacao !== 'em_aberto' || conta || categoria || centro || mes)}
         aoLimpar={() => {
           definirBusca('');
-          definirTipo('');
           definirSituacao('em_aberto');
           definirConta('');
           definirCategoria('');
@@ -166,18 +167,6 @@ export function AbaLancamentos({ configuracao: cfg, podeEditar }: PropriedadesAb
           definirMes('');
         }}
         selecoes={[
-          {
-            id: 'tipo',
-            rotulo: 'Receitas e despesas',
-            padrao: '',
-            valor: tipo,
-            aoMudar: definirTipo,
-            opcoes: [
-              { valor: '', rotulo: 'Receitas e despesas' },
-              { valor: 'receita', rotulo: 'Receitas' },
-              { valor: 'despesa', rotulo: 'Despesas' },
-            ],
-          },
           {
             id: 'situacao',
             rotulo: 'Em aberto',
@@ -187,7 +176,7 @@ export function AbaLancamentos({ configuracao: cfg, podeEditar }: PropriedadesAb
             opcoes: [
               { valor: 'em_aberto', rotulo: 'Em aberto' },
               { valor: 'atrasado', rotulo: 'Atrasados' },
-              { valor: 'pago', rotulo: 'Pagos' },
+              { valor: 'pago', rotulo: tipo === 'receita' ? 'Recebidos' : 'Pagos' },
               { valor: '', rotulo: 'Todas as situações' },
             ],
           },
@@ -198,7 +187,7 @@ export function AbaLancamentos({ configuracao: cfg, podeEditar }: PropriedadesAb
             padrao: '',
             valor: categoria,
             aoMudar: definirCategoria,
-            opcoes: opcoesLista(cfg.categorias, 'Todas as categorias'),
+            opcoes: opcoesLista(categorias, 'Todas as categorias'),
           },
           ...(cfg.centros.length
             ? [{ id: 'centro', rotulo: 'Todos os centros', padrao: '', valor: centro, aoMudar: definirCentro, opcoes: opcoesLista(cfg.centros, 'Todos os centros') }]
@@ -214,8 +203,8 @@ export function AbaLancamentos({ configuracao: cfg, podeEditar }: PropriedadesAb
               opcoes={[{ valor: '', rotulo: 'Todos os meses' }, ...opcoesMeses()]}
             />
             {podeEditar && (
-              <Botao icone="plus" onClick={() => definirNovo('despesa')}>
-                Lançamento
+              <Botao icone="plus" onClick={() => definirNovo(tipo)}>
+                {tipo === 'receita' ? 'Receita' : 'Despesa'}
               </Botao>
             )}
           </>
@@ -238,7 +227,7 @@ export function AbaLancamentos({ configuracao: cfg, podeEditar }: PropriedadesAb
       <ModalLancamento
         aberto={Boolean(aberto || novo)}
         lancamento={aberto}
-        tipoNovo={novo ?? 'despesa'}
+        tipoNovo={novo ?? tipo}
         configuracao={cfg}
         podeEditar={podeEditar}
         aoFechar={() => {

@@ -14,6 +14,8 @@ export { NoTopo, ID_TOPO_TITULO, ID_TOPO_SELETORES } from './NoTopo';
 export { Caixa } from './Caixa';
 export type { PropriedadesCaixa } from './Caixa';
 export { Campo } from './Campo';
+export { CampoBuscaRemota } from './CampoBuscaRemota';
+export type { OpcaoBuscaRemota, PropriedadesCampoBuscaRemota } from './CampoBuscaRemota';
 export { BotaoArquivos } from './BotaoArquivos';
 export type { PropriedadesBotaoArquivos } from './BotaoArquivos';
 export { CampoArquivo, tamanhoLegivel } from './CampoArquivo';

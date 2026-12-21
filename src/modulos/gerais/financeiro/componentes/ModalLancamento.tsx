@@ -3,6 +3,7 @@ import {
   AreaTexto,
   Botao,
   Campo,
+  CampoBuscaRemota,
   CampoLeitura,
   converterMoedaBrl,
   formatarDataBr,
@@ -15,7 +16,11 @@ import {
 } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
+  formatarCompetencia,
+  formatarNumeroProcesso,
+  opcoesMeses,
   ORIGENS_LANCAMENTO,
+  ROTULO_BENEFICIARIO,
   SITUACOES_LANCAMENTO,
   TIPOS_LANCAMENTO,
 } from '../servicos/codigosFinanceiro';
@@ -32,7 +37,7 @@ type Modo = 'ver' | 'editar' | 'pagar' | 'excluir';
 interface Rascunho {
   tipo: TipoLancamento;
   descricao: string;
-  favorecido: string;
+  beneficiario: string;
   valor: string;
   vencimento: string;
   pagoEm: string;
@@ -40,6 +45,9 @@ interface Rascunho {
   categoriaId: string;
   centroId: string;
   observacao: string;
+  competencia: string;
+  processoId: string;
+  processoRotulo: string;
 }
 
 const hojeIso = () => {
@@ -50,7 +58,7 @@ const hojeIso = () => {
 const paraRascunho = (l: Lancamento | null, tipo: TipoLancamento): Rascunho => ({
   tipo: l?.tipo ?? tipo,
   descricao: l?.descricao ?? '',
-  favorecido: l?.favorecido ?? '',
+  beneficiario: l?.beneficiario ?? '',
   valor: l ? formatarMoedaBrl(l.valor) : '',
   vencimento: l?.vencimento ?? hojeIso(),
   pagoEm: l?.pagoEm ?? hojeIso(),
@@ -58,7 +66,17 @@ const paraRascunho = (l: Lancamento | null, tipo: TipoLancamento): Rascunho => (
   categoriaId: l?.categoriaId ?? '',
   centroId: l?.centroId ?? '',
   observacao: l?.observacao ?? '',
+  competencia: l?.competencia ?? hojeIso().slice(0, 7),
+  processoId: l?.processoId ?? '',
+  processoRotulo: l?.processoNumero ? formatarNumeroProcesso(l.processoNumero) : '',
 });
+
+const buscarProcessos = async (termo: string) =>
+  (await servicoFinanceiroApi.buscarProcessos(termo)).map((p) => ({
+    valor: p.id,
+    rotulo: formatarNumeroProcesso(p.numero),
+    detalhe: p.cliente,
+  }));
 
 export interface PropriedadesModalLancamento {
   aberto: boolean;
@@ -132,6 +150,8 @@ export function ModalLancamento({
       categoriaId: r.categoriaId || null,
       centroId: r.centroId || null,
       observacao: r.observacao.trim(),
+      competencia: r.competencia,
+      processoId: r.processoId || null,
     };
     if (!livre) {
       void enviar(origem === 'comissao' ? { ...comum, vencimento: r.vencimento } : comum, 'Lançamento salvo');
@@ -142,7 +162,7 @@ export function ModalLancamento({
         ...comum,
         tipo: r.tipo,
         descricao: r.descricao.trim(),
-        favorecido: r.favorecido.trim() || null,
+        beneficiario: r.beneficiario.trim() || null,
         valor: converterMoedaBrl(r.valor),
         vencimento: r.vencimento,
       },
@@ -252,12 +272,18 @@ export function ModalLancamento({
             }
           />
           <CampoLeitura rotulo="Valor" valor={formatarMoedaBrl(lancamento.valor)} tabular />
-          <CampoLeitura rotulo="Favorecido" valor={lancamento.favorecido} />
+          <CampoLeitura rotulo={ROTULO_BENEFICIARIO[lancamento.tipo]} valor={lancamento.beneficiario} />
           <CampoLeitura rotulo="Vencimento" valor={formatarDataBr(lancamento.vencimento)} tabular />
           <CampoLeitura rotulo="Pago em" valor={lancamento.pagoEm ? formatarDataBr(lancamento.pagoEm) : null} tabular />
           <CampoLeitura rotulo="Conta" valor={lancamento.contaRotulo} />
           <CampoLeitura rotulo="Categoria" valor={lancamento.categoriaRotulo} />
           <CampoLeitura rotulo="Centro de custo" valor={lancamento.centroRotulo} />
+          <CampoLeitura rotulo="Competência" valor={formatarCompetencia(lancamento.competencia)} tabular />
+          <CampoLeitura
+            rotulo="Processo"
+            valor={lancamento.processoNumero ? formatarNumeroProcesso(lancamento.processoNumero) : null}
+            tabular
+          />
           <CampoLeitura rotulo="Origem" valor={ORIGENS_LANCAMENTO[lancamento.origem]} />
           <CampoLeitura rotulo="Observação" valor={lancamento.observacao} preLinha className="sm:col-span-2" />
         </ListaCamposLeitura>
@@ -324,11 +350,11 @@ export function ModalLancamento({
                 erro={erros.descricao}
               />
               <Campo
-                rotulo="Favorecido"
+                rotulo={ROTULO_BENEFICIARIO[r.tipo]}
                 maxCaracteres={200}
-                valor={r.favorecido}
-                aoMudar={(v) => mudar('favorecido', v)}
-                erro={erros.favorecido}
+                valor={r.beneficiario}
+                aoMudar={(v) => mudar('beneficiario', v)}
+                erro={erros.beneficiario}
               />
             </>
           )}
@@ -343,6 +369,19 @@ export function ModalLancamento({
                 erro={erros.vencimento}
               />
             )}
+            <Selecao
+              rotulo="Competência"
+              obrigatorio
+              valor={r.competencia}
+              aoMudar={(v) => mudar('competencia', v)}
+              opcoes={(() => {
+                const meses = opcoesMeses();
+                return meses.some((m) => m.valor === r.competencia)
+                  ? meses
+                  : [{ valor: r.competencia, rotulo: formatarCompetencia(r.competencia) }, ...meses];
+              })()}
+              erro={erros.competencia}
+            />
             <Selecao
               rotulo="Conta"
               valor={r.contaId}
@@ -367,6 +406,17 @@ export function ModalLancamento({
               />
             )}
           </div>
+          <CampoBuscaRemota
+            rotulo="Processo"
+            placeholder="Número ou cliente"
+            escolhido={r.processoRotulo}
+            buscar={buscarProcessos}
+            aoEscolher={(o) => {
+              definirR((x) => ({ ...x, processoId: o?.valor ?? '', processoRotulo: o?.rotulo ?? '' }));
+              definirErros((e) => ({ ...e, processoId: '' }));
+            }}
+            erro={erros.processoId}
+          />
           <AreaTexto
             rotulo="Observação"
             caixa="livre"

@@ -216,6 +216,8 @@ export interface ContatoCobranca {
 
 export interface FichaCobranca {
   cliente: { id: string; nome: string; cpf: string; telefone: string | null };
+  /** quem paga pelo cliente (ex.: o responsável de um menor): é quem o Asaas cobra */
+  pagador: { nome: string; cpf: string } | null;
   titulos: TituloCobranca[];
   acordos: AcordoCobranca[];
   contatos: ContatoCobranca[];
@@ -226,6 +228,21 @@ export interface FichaCobranca {
   podeNegociar: boolean;
   podeAsaas: boolean;
   tipoBoleto: TipoBoleto | null;
+}
+
+export interface GrupoInadimplencia {
+  /** valor em cada faixa de atraso */
+  valores: number[];
+  valor: number;
+  titulos: number;
+  clientes: number;
+}
+
+export interface Inadimplencia {
+  faixas: Array<GrupoInadimplencia & { de: number; ate: number | null }>;
+  total: GrupoInadimplencia;
+  modulos: Array<GrupoInadimplencia & { id: string; rotulo: string }>;
+  regioes: Array<GrupoInadimplencia & { id: string; rotulo: string }>;
 }
 
 export interface Lembrete {
@@ -266,6 +283,8 @@ export interface RegraCobrancaEditavel {
   modulos: Array<{ id: string; nome: string }>;
   /** em que ordem o pagamento abate as partes do título */
   ordemAbatimento: ParteTitulo[];
+  /** limites das faixas de atraso da inadimplência, em dias: "30, 60, 90" */
+  faixasAtraso: string;
 }
 
 const numero = (v: string) => Number(v.replace(',', '.'));
@@ -273,6 +292,7 @@ const texto = (v: number) => String(v).replace('.', ',');
 
 const paraFicha = (r: Record<string, any>): FichaCobranca => ({
   cliente: r.cliente,
+  pagador: r.pagador ?? null,
   titulos: (r.titulos ?? []).map((t: Record<string, any>) => ({
     id: t.id,
     modulo: t.modulo,
@@ -372,6 +392,15 @@ export const servicoCobrancaApi = {
 
   async obterFicha(clienteId: string): Promise<FichaCobranca> {
     return paraFicha(await requisitarApi(`/cobranca/clientes/${clienteId}`));
+  },
+
+  /** sem nome e CPF: o cliente volta a pagar por si */
+  async salvarPagador(clienteId: string, pagador: { nome: string; cpf: string } | null): Promise<FichaCobranca> {
+    return paraFicha(await requisitarApi(`/cobranca/clientes/${clienteId}/pagador`, { metodo: 'PUT', corpo: pagador ?? {} }));
+  },
+
+  obterInadimplencia() {
+    return requisitarApi<Inadimplencia>('/cobranca/inadimplencia');
   },
 
   async registrarRecebimento(tituloId: string, dados: { valor: number | null; pagoEm: string; forma: string }) {
@@ -521,6 +550,7 @@ export const servicoCobrancaApi = {
       })),
       modulos: r.modulos ?? [],
       ordemAbatimento: r.ordem_abatimento ?? ['encargos', 'taxa', 'adicional', 'honorarios'],
+      faixasAtraso: (r.faixas_atraso ?? []).join(', '),
     };
   },
 
@@ -543,6 +573,7 @@ export const servicoCobrancaApi = {
           ativo: e.ativo,
         })),
         ordem_abatimento: r.ordemAbatimento,
+        faixas_atraso: r.faixasAtraso.split(/[^\d]+/).filter(Boolean).map(Number),
       },
     });
   },

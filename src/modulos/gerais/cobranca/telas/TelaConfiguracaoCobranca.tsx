@@ -40,7 +40,15 @@ const REGRA_VAZIA: RegraCobrancaEditavel = {
   regua: [],
   modulos: [],
   ordemAbatimento: ['encargos', 'taxa', 'adicional', 'honorarios'],
+  faixasAtraso: '',
 };
+
+/** "30, 60, 90" → "1 a 30 · 31 a 60 · 61 a 90 · mais de 90" */
+function faixasLegiveis(texto: string): string {
+  const limites = texto.split(/[^\d]+/).filter(Boolean).map(Number);
+  if (!limites.length) return '';
+  return [...limites.map((l, i) => `${i ? limites[i - 1] + 1 : 1} a ${l}`), `mais de ${limites[limites.length - 1]}`].join(' · ');
+}
 
 const VARIAVEIS_MODELO = '{nome} {descricao} {valor} {vencimento} {dias}';
 let sequencia = 0;
@@ -196,6 +204,32 @@ export function VisaoConfiguracaoCobranca({
               </li>
             ))}
           </ol>
+        </CorpoCartao>
+      </Cartao>
+
+      <Cartao className={edicao.editando ? 'border-primaria ring-1 ring-primaria/20' : undefined}>
+        <CabecalhoCartao titulo="Faixas de atraso da inadimplência" />
+        <CorpoCartao>
+          {edicao.editando ? (
+            <div className="max-w-md">
+              <Campo
+                rotulo="Limites (dias)"
+                caixa="livre"
+                inputMode="numeric"
+                maxCaracteres={60}
+                placeholder="30, 60, 90"
+                disabled={edicao.salvando}
+                valor={r.faixasAtraso}
+                aoMudar={(v) => {
+                  edicao.atualizarCampo('faixasAtraso', v.replace(/[^\d,\s]/g, ''));
+                  edicao.limparErro('faixas_atraso');
+                }}
+                erro={edicao.erros.faixas_atraso}
+              />
+            </div>
+          ) : (
+            <p className="text-sm tabular-nums text-texto">{faixasLegiveis(regraInicial.faixasAtraso)}</p>
+          )}
         </CorpoCartao>
       </Cartao>
 

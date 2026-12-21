@@ -6,7 +6,7 @@ export interface Lancamento {
   id: string;
   tipo: TipoLancamento;
   descricao: string;
-  favorecido: string | null;
+  beneficiario: string | null;
   valor: number;
   vencimento: string;
   pagoEm: string | null;
@@ -18,6 +18,10 @@ export interface Lancamento {
   centroRotulo: string | null;
   origem: OrigemLancamento;
   observacao: string;
+  /** AAAA-MM */
+  competencia: string;
+  processoId: string | null;
+  processoNumero: string | null;
   situacao: SituacaoLancamento;
 }
 
@@ -53,7 +57,7 @@ export interface FiltrosLancamentos {
 export interface PayloadLancamento {
   tipo?: TipoLancamento;
   descricao?: string;
-  favorecido?: string | null;
+  beneficiario?: string | null;
   valor?: number | null;
   vencimento?: string;
   pagoEm?: string | null;
@@ -61,6 +65,42 @@ export interface PayloadLancamento {
   categoriaId?: string | null;
   centroId?: string | null;
   observacao?: string;
+  competencia?: string;
+  processoId?: string | null;
+}
+
+export interface Transferencia {
+  id: string;
+  deConta: string;
+  deRotulo: string;
+  paraConta: string;
+  paraRotulo: string;
+  valor: number;
+  data: string;
+  observacao: string;
+  autor: string | null;
+}
+
+export interface RespostaTesouraria {
+  de: string;
+  ate: string;
+  contas: Array<{ id: string; rotulo: string; saldo: number }>;
+  semConta: number;
+  itens: Transferencia[];
+}
+
+export interface PayloadTransferencia {
+  deConta: string;
+  paraConta: string;
+  valor: number | null;
+  data: string;
+  observacao: string;
+}
+
+export interface ProcessoFinanceiro {
+  id: string;
+  numero: string;
+  cliente: string;
 }
 
 export interface ContaFinanceiro {
@@ -146,7 +186,7 @@ export interface SugestaoExtrato {
   id: string;
   tipo: TipoLancamento;
   descricao: string;
-  favorecido: string | null;
+  beneficiario: string | null;
   valor: number;
   vencimento: string;
   pagoEm: string | null;

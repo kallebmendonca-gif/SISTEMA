@@ -29,7 +29,9 @@ export const manifestoFinanceiro: ManifestoModulo = {
       secao: 'gestao',
       permissao: 'financeiro:lancamento:ver',
       subitens: [
-        { id: 'lancamentos', rotulo: 'Lançamentos', caminho: '/financeiro', permissao: 'financeiro:lancamento:ver' },
+        { id: 'receber', rotulo: 'A receber', caminho: '/financeiro', permissao: 'financeiro:lancamento:ver' },
+        { id: 'pagar', rotulo: 'A pagar', caminho: '/financeiro?aba=pagar', permissao: 'financeiro:lancamento:ver' },
+        { id: 'tesouraria', rotulo: 'Tesouraria', caminho: '/financeiro?aba=tesouraria', permissao: 'financeiro:lancamento:ver' },
         { id: 'fluxo', rotulo: 'Fluxo de caixa', caminho: '/financeiro?aba=fluxo', permissao: 'financeiro:lancamento:ver' },
         { id: 'resultado', rotulo: 'Resultado', caminho: '/financeiro?aba=resultado', permissao: 'financeiro:lancamento:ver' },
         { id: 'extrato', rotulo: 'Extrato', caminho: '/financeiro?aba=extrato', permissao: 'financeiro:lancamento:ver' },
