@@ -19,9 +19,9 @@ import type {
 } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useNavegacao } from '../../../../nucleo/navegacao';
+import { baixarArquivoTexto, imprimirTabelaHtml } from '../../../../nucleo/servicos/exportarTabela';
 import { formatarDataIsoBr } from '../../clientes/servicos/codigosClientes';
 import {
-  baixarArquivoTexto,
   calcularSituacaoPrazo,
   diasDesde,
   formatarCpfBr,
@@ -29,7 +29,6 @@ import {
   formatarMoedaBr,
   gerarCsvJudicial,
   hojeIsoLocal,
-  imprimirTabelaHtml,
   ORIGENS_JUDICIAL,
   SITUACOES_EXITO,
   TIPOS_PRAZO,

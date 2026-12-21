@@ -197,3 +197,14 @@
 .destaque-marca {
   background: linear-gradient(135deg, var(--cor-lateral-destaque), var(--cor-lateral-destaque-fim));
 }
+
+/* Chamada em tela cheia na TV do Atendimento */
+.painel-chamada {
+  animation: painel-entra 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes painel-entra {
+  from { opacity: 0; transform: scale(1.04); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .painel-chamada { animation: none; }
+}

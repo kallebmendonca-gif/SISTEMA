@@ -9,6 +9,7 @@ import {
 import TelaCatalogoDesignSystem from '../design-system/TelaCatalogoDesignSystem';
 import { CAMINHO_BAIXAR_APP } from '../modulos/publico/baixar-app/servicoBaixarApp';
 import { TelaBaixarApp } from '../modulos/publico/baixar-app/TelaBaixarApp';
+import { TelaPainel } from '../modulos/publico/painel/TelaPainel';
 import { TelaCadastroExpress } from '../modulos/publico/cadastro-express/telas/TelaCadastroExpress';
 import { ProvedorAcessos, useAcessos } from '../nucleo/acessos';
 import { CascaAplicacao } from '../nucleo/casca/CascaAplicacao';
@@ -109,6 +110,7 @@ export function Aplicacao() {
       <Routes>
         <Route path="/express/:token" element={<TelaCadastroExpress />} />
         <Route path="/express/a/:token" element={<TelaCadastroExpress agregado />} />
+        <Route path="/painel/:token" element={<TelaPainel />} />
         <Route path={CAMINHO_BAIXAR_APP} element={<TelaBaixarApp />} />
         <Route path="/*" element={<AplicacaoPrivada />} />
       </Routes>
