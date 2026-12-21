@@ -12,6 +12,7 @@ import {
   juntarClasses,
   type ColunaTabela,
   type TomSemantico,
+  GradeKpis,
 } from '../../../../design-system';
 import { formatarMoedaBrl } from '../../../../design-system/utilitarios/mascaras';
 import { usePermissao } from '../../../../nucleo/acessos';
@@ -118,7 +119,7 @@ export default function TelaMeusGanhos() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <GradeKpis>
         <Kpi
           rotulo={ganhos?.pagamentoEm ? `${ganhos.autorizado ? 'Autorizado · sai' : 'Sai'} em ${diaMes(ganhos.pagamentoEm)}` : 'A receber'}
           valor={formatarMoedaBrl(t?.receber ?? 0)}
@@ -151,7 +152,7 @@ export default function TelaMeusGanhos() {
           }
           lingueta="primaria"
         />
-      </div>
+      </GradeKpis>
 
       {faixa && (
         <Cartao>

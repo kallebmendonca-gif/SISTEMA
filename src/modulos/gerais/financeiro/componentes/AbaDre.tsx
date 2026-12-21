@@ -7,6 +7,7 @@ import {
   formatarMoedaBrl,
   Kpi,
   Selecao,
+  GradeKpis,
 } from '../../../../design-system';
 import { GRUPOS_DRE, nomeConta, NOMES_MESES, REGIMES_DRE } from '../servicos/codigosFinanceiro';
 import { servicoFinanceiroApi } from '../servicos/servicoFinanceiroApi';
@@ -107,7 +108,7 @@ export function AbaDre({ configuracao: cfg }: { configuracao: ConfiguracaoFinanc
         <EstadoCarregando />
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <GradeKpis>
             {soGastos ? (
               <>
                 <Kpi rotulo="Custos" valor={formatarMoedaBrl(dados.resultado.custos.total)} />
@@ -126,7 +127,7 @@ export function AbaDre({ configuracao: cfg }: { configuracao: ConfiguracaoFinanc
                 />
               </>
             )}
-          </div>
+          </GradeKpis>
 
           <Cartao className="overflow-x-auto p-0">
             <table className="w-full min-w-[1100px] text-sm">

@@ -192,7 +192,7 @@ export function CartaoListaEditavel({
   className,
 }: PropriedadesCartaoListaEditavel) {
   const refDoItem = useFocoItemNovo(itens, editando);
-  const grade = duasColunas ? 'grid grid-cols-1 gap-2.5 md:grid-cols-2' : 'space-y-2.5';
+  const grade = duasColunas ? 'grid grid-cols-1 gap-2.5 md:grid-cols-2 md:[&>:last-child:nth-child(odd)]:col-span-2' : 'space-y-2.5';
 
   return (
     <Cartao

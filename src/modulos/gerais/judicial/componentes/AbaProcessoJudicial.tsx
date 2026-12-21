@@ -14,6 +14,8 @@ import {
   Selo,
   useAviso,
   useModoEdicao,
+  Coluna,
+  Colunas,
 } from '../../../../design-system';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
@@ -277,8 +279,8 @@ export function AbaProcessoJudicial({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="space-y-4">
+      <Colunas aPartirDe="xl">
+        <Coluna peso={3}>
           <CartaoEditavel
             titulo="Dados do processo"
             podeEditar={podeEditar}
@@ -577,9 +579,8 @@ export function AbaProcessoJudicial({
               )}
             </CorpoCartao>
           </Cartao>
-        </div>
-
-        <div className="space-y-4">
+        </Coluna>
+        <Coluna peso={2}>
           <CartaoPrazosJudicial
             processoId={processo.id}
             prazos={processo.prazos}
@@ -615,8 +616,8 @@ export function AbaProcessoJudicial({
               aoAtualizar={aoAtualizar}
             />
           )}
-        </div>
-      </div>
+        </Coluna>
+      </Colunas>
     </div>
   );
 }

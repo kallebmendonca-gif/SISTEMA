@@ -11,6 +11,7 @@ import {
   Modal,
   Tabela,
   useAviso,
+  GradeKpis,
 } from '../../../../design-system';
 import type { ColunaTabela, ItemMenuAcoes } from '../../../../design-system';
 import { useEscopoPermissao, usePermissao, useUsuarioAtual } from '../../../../nucleo/acessos';
@@ -165,12 +166,12 @@ export default function TelaBoletos() {
     <div className="space-y-4">
       <CabecalhoPagina titulo="Boletos" trilha={['Início', 'Cobrança', 'Boletos']} aoVoltar={() => irPara('/cobranca')} />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <GradeKpis>
         <Kpi rotulo="A gerar" valor={formatarMoedaBrl(resumo?.a_gerar.valor ?? 0)} />
         <Kpi rotulo="Em aberto" valor={formatarMoedaBrl(resumo?.em_aberto.valor ?? 0)} lingueta="primaria" />
         <Kpi rotulo="Vencido" valor={formatarMoedaBrl(resumo?.vencido.valor ?? 0)} lingueta="perigo" />
         <Kpi rotulo="Pago" valor={formatarMoedaBrl(resumo?.pago.valor ?? 0)} lingueta="sucesso" />
-      </div>
+      </GradeKpis>
 
       <Abas
         itens={ORDEM.map((s) => ({ id: s, rotulo: ROTULO_SITUACAO_BOLETO[s], contador: resumo?.[s].quantos ?? 0 }))}

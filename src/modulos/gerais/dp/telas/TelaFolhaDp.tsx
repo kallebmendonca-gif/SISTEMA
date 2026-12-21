@@ -14,6 +14,7 @@ import {
   Selo,
   Tabela,
   useAviso,
+  GradeKpis,
 } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
@@ -131,14 +132,14 @@ export default function TelaFolhaDp() {
         </span>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <GradeKpis>
         <Kpi rotulo="Líquido" valor={formatarMoedaBrl(folha.totais.liquido)} lingueta="primaria" descricao={`${folha.totais.pessoas} pessoas`} />
         <Kpi rotulo="Proventos" valor={formatarMoedaBrl(folha.totais.proventos)} />
         <Kpi rotulo="Descontos" valor={formatarMoedaBrl(folha.totais.descontos)} />
         <Kpi rotulo="INSS" valor={formatarMoedaBrl(folha.totais.inss)} />
         <Kpi rotulo="IRRF" valor={formatarMoedaBrl(folha.totais.irrf)} />
         <Kpi rotulo="FGTS" valor={formatarMoedaBrl(folha.totais.fgts)} />
-      </div>
+      </GradeKpis>
 
       <Tabela
         compacta

@@ -19,6 +19,8 @@ import {
   Selo,
   useAviso,
   useModoEdicao,
+  Coluna,
+  Colunas,
 } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
@@ -299,8 +301,8 @@ export default function TelaRequerimentoDefeso() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <div className="space-y-4">
+      <Colunas aPartirDe="xl">
+        <Coluna>
           <CartaoEditavel
             titulo="Requerimento e benefício"
             podeEditar={req.podeEditar}
@@ -588,9 +590,8 @@ export default function TelaRequerimentoDefeso() {
               </div>
             }
           />
-        </div>
-
-        <div className="space-y-4">
+        </Coluna>
+        <Coluna>
           {cobranca && cobranca.parcelas.length > 0 ? (
             <CartaoParcelas
               servicoId={req.id}
@@ -634,8 +635,8 @@ export default function TelaRequerimentoDefeso() {
               )}
             </CorpoCartao>
           </Cartao>
-        </div>
-      </div>
+        </Coluna>
+      </Colunas>
     </div>
   );
 }

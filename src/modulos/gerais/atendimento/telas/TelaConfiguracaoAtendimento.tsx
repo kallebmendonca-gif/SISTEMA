@@ -19,6 +19,8 @@ import {
   Selecao,
   useAviso,
   useModoEdicao,
+  Coluna,
+  Colunas,
 } from '../../../../design-system';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { usePermissao } from '../../../../nucleo/acessos';
@@ -212,138 +214,139 @@ export default function TelaConfiguracaoAtendimento() {
         acoes={<BotaoEditarPagina podeEditar={podeEditar} editando={ed} outroEmEdicao={edicao.outroEmEdicao} aoEditar={edicao.editar} />}
       />
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-        <CartaoListaEditavel
-          titulo="Setores"
-          rotuloItem="Setor"
-          itens={f.setores}
-          editando={ed}
-          salvando={edicao.salvando}
-          erroItem={(i) => e[`setores.${i}.rotulo`]}
-          erroLista={e.setores}
-          aoAdicionar={() => adicionar('setores')}
-          aoMudarRotulo={(i, v) => mudarItem('setores', i, 'rotulo', v)}
-          aoMudarAtivo={(i, v) => mudarItem('setores', i, 'ativo', v)}
-          aoRemover={(i) => remover('setores', i)}
-        />
-
-        <Cartao className={classeCartao}>
-          <CabecalhoCartao titulo="Guichês" acoes={adicionarNoCabecalho('Guichê', () => adicionar('guiches', { simultaneos: '1' }))} />
-          <CorpoCartao className="space-y-2.5">
-            {ed ? (
-              f.guiches.map((g, i) =>
-                linha(
-                  'guiches',
-                  g,
-                  i,
-                  'Guichê',
-                  <Campo
-                    aria-label={`Clientes ao mesmo tempo: ${g.rotulo || 'guichê'}`}
-                    title="Clientes ao mesmo tempo"
-                    tipo="numero"
-                    icone="users"
-                    className="-mt-1.5 w-20"
-                    valor={g.simultaneos}
-                    aoMudar={(v) => mudarItem('guiches', i, 'simultaneos', v)}
-                    erro={e[`guiches.${i}.simultaneos`]}
-                  />,
-                ),
-              )
-            ) : (
-              <ul className="space-y-2.5">
-                {f.guiches.map((g) => (
-                  <LinhaListaLeitura
-                    key={g.chave}
-                    item={g}
-                    extras={Number(g.simultaneos) > 1 && <span className="text-xs text-texto-suave">{g.simultaneos} clientes ao mesmo tempo</span>}
-                  />
-                ))}
-              </ul>
-            )}
-          </CorpoCartao>
-          {erroLista('guiches')}
-        </Cartao>
-
-        <Cartao className={classeCartao}>
-          <CabecalhoCartao titulo="Prioridades, na ordem da chamada" acoes={adicionarNoCabecalho('Prioridade', () => adicionar('prioridades', { letra: 'P' }))} />
-          <CorpoCartao className="space-y-2.5">
-            {ed ? (
-              f.prioridades.map((p, i) =>
-                linha(
-                  'prioridades',
-                  p,
-                  i,
-                  'Prioridade',
-                  <>
+      <Colunas>
+        <Coluna>
+          <CartaoListaEditavel
+            titulo="Setores"
+            rotuloItem="Setor"
+            itens={f.setores}
+            editando={ed}
+            salvando={edicao.salvando}
+            erroItem={(i) => e[`setores.${i}.rotulo`]}
+            erroLista={e.setores}
+            aoAdicionar={() => adicionar('setores')}
+            aoMudarRotulo={(i, v) => mudarItem('setores', i, 'rotulo', v)}
+            aoMudarAtivo={(i, v) => mudarItem('setores', i, 'ativo', v)}
+            aoRemover={(i) => remover('setores', i)}
+          />
+          <Cartao className={classeCartao}>
+            <CabecalhoCartao titulo="Agenda e espera" />
+            <CorpoCartao className={ed ? 'space-y-4' : 'space-y-2'}>
+              {ed ? (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <Campo rotulo="Duração (min)" tipo="numero" valor={f.duracao} aoMudar={(v) => mudar('duracao', v, 'agenda.duracao')} erro={e['agenda.duracao']} />
+                    <Campo rotulo="Por horário" tipo="numero" valor={f.porHorario} aoMudar={(v) => mudar('porHorario', v, 'agenda.porHorario')} erro={e['agenda.porHorario']} />
+                    <Campo rotulo="Alerta de espera (min)" tipo="numero" valor={f.alertaMin} aoMudar={(v) => mudar('alertaMin', v, 'alertaMin')} erro={e.alertaMin} />
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {ORDEM_DIAS.map((d) => (
+                      <Campo
+                        key={d}
+                        rotulo={DIAS_SEMANA[d]}
+                        placeholder="07:30-12:00, 14:00-17:30"
+                        valor={f.dias[d]}
+                        aoMudar={(v) => mudar('dias', { ...f.dias, [d]: v }, `agenda.dias.${d}`)}
+                        erro={e[`agenda.dias.${d}`]}
+                      />
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  {leitura('Duração', `${f.duracao} min`)}
+                  {leitura('Agendamentos por horário', f.porHorario)}
+                  {leitura('Alerta de espera', `${f.alertaMin} min`)}
+                  {ORDEM_DIAS.filter((d) => f.dias[d]).map((d) => (
+                    <div key={d}>{leitura(DIAS_SEMANA[d], f.dias[d])}</div>
+                  ))}
+                </>
+              )}
+            </CorpoCartao>
+          </Cartao>
+        </Coluna>
+        <Coluna>
+          <Cartao className={classeCartao}>
+            <CabecalhoCartao titulo="Guichês" acoes={adicionarNoCabecalho('Guichê', () => adicionar('guiches', { simultaneos: '1' }))} />
+            <CorpoCartao className="space-y-2.5">
+              {ed ? (
+                f.guiches.map((g, i) =>
+                  linha(
+                    'guiches',
+                    g,
+                    i,
+                    'Guichê',
                     <Campo
-                      aria-label={`Letra da senha: ${p.rotulo || 'prioridade'}`}
-                      title="Letra da senha"
-                      maxLength={1}
-                      className="-mt-1.5 w-14"
-                      valor={p.letra}
-                      aoMudar={(v) => mudarItem('prioridades', i, 'letra', v)}
-                      erro={e[`prioridades.${i}.letra`]}
-                    />
-                    <Botao variante="fantasma" tamanho="sm" icone="arrow-up" apenasIcone aria-label={`Subir ${p.rotulo}`} disabled={i === 0} onClick={() => mover(i, -1)} />
-                    <Botao
-                      variante="fantasma"
-                      tamanho="sm"
-                      icone="arrow-down"
-                      apenasIcone
-                      aria-label={`Descer ${p.rotulo}`}
-                      disabled={i === f.prioridades.length - 1}
-                      onClick={() => mover(i, 1)}
-                    />
-                  </>,
-                ),
-              )
-            ) : (
-              <ul className="space-y-2.5">
-                {f.prioridades.map((p) => (
-                  <LinhaListaLeitura key={p.chave} item={p} extras={<span className="text-xs tabular-nums text-texto-suave">{p.letra}001</span>} />
-                ))}
-              </ul>
-            )}
-          </CorpoCartao>
-          {erroLista('prioridades')}
-        </Cartao>
-
-        <Cartao className={classeCartao}>
-          <CabecalhoCartao titulo="Agenda e espera" />
-          <CorpoCartao className={ed ? 'space-y-4' : 'space-y-2'}>
-            {ed ? (
-              <>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  <Campo rotulo="Duração (min)" tipo="numero" valor={f.duracao} aoMudar={(v) => mudar('duracao', v, 'agenda.duracao')} erro={e['agenda.duracao']} />
-                  <Campo rotulo="Por horário" tipo="numero" valor={f.porHorario} aoMudar={(v) => mudar('porHorario', v, 'agenda.porHorario')} erro={e['agenda.porHorario']} />
-                  <Campo rotulo="Alerta de espera (min)" tipo="numero" valor={f.alertaMin} aoMudar={(v) => mudar('alertaMin', v, 'alertaMin')} erro={e.alertaMin} />
-                </div>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {ORDEM_DIAS.map((d) => (
-                    <Campo
-                      key={d}
-                      rotulo={DIAS_SEMANA[d]}
-                      placeholder="07:30-12:00, 14:00-17:30"
-                      valor={f.dias[d]}
-                      aoMudar={(v) => mudar('dias', { ...f.dias, [d]: v }, `agenda.dias.${d}`)}
-                      erro={e[`agenda.dias.${d}`]}
+                      aria-label={`Clientes ao mesmo tempo: ${g.rotulo || 'guichê'}`}
+                      title="Clientes ao mesmo tempo"
+                      tipo="numero"
+                      icone="users"
+                      className="-mt-1.5 w-20"
+                      valor={g.simultaneos}
+                      aoMudar={(v) => mudarItem('guiches', i, 'simultaneos', v)}
+                      erro={e[`guiches.${i}.simultaneos`]}
+                    />,
+                  ),
+                )
+              ) : (
+                <ul className="space-y-2.5">
+                  {f.guiches.map((g) => (
+                    <LinhaListaLeitura
+                      key={g.chave}
+                      item={g}
+                      extras={Number(g.simultaneos) > 1 && <span className="text-xs text-texto-suave">{g.simultaneos} clientes ao mesmo tempo</span>}
                     />
                   ))}
-                </div>
-              </>
-            ) : (
-              <>
-                {leitura('Duração', `${f.duracao} min`)}
-                {leitura('Agendamentos por horário', f.porHorario)}
-                {leitura('Alerta de espera', `${f.alertaMin} min`)}
-                {ORDEM_DIAS.filter((d) => f.dias[d]).map((d) => (
-                  <div key={d}>{leitura(DIAS_SEMANA[d], f.dias[d])}</div>
-                ))}
-              </>
-            )}
-          </CorpoCartao>
-        </Cartao>
-      </div>
+                </ul>
+              )}
+            </CorpoCartao>
+            {erroLista('guiches')}
+          </Cartao>
+          <Cartao className={classeCartao}>
+            <CabecalhoCartao titulo="Prioridades, na ordem da chamada" acoes={adicionarNoCabecalho('Prioridade', () => adicionar('prioridades', { letra: 'P' }))} />
+            <CorpoCartao className="space-y-2.5">
+              {ed ? (
+                f.prioridades.map((p, i) =>
+                  linha(
+                    'prioridades',
+                    p,
+                    i,
+                    'Prioridade',
+                    <>
+                      <Campo
+                        aria-label={`Letra da senha: ${p.rotulo || 'prioridade'}`}
+                        title="Letra da senha"
+                        maxLength={1}
+                        className="-mt-1.5 w-14"
+                        valor={p.letra}
+                        aoMudar={(v) => mudarItem('prioridades', i, 'letra', v)}
+                        erro={e[`prioridades.${i}.letra`]}
+                      />
+                      <Botao variante="fantasma" tamanho="sm" icone="arrow-up" apenasIcone aria-label={`Subir ${p.rotulo}`} disabled={i === 0} onClick={() => mover(i, -1)} />
+                      <Botao
+                        variante="fantasma"
+                        tamanho="sm"
+                        icone="arrow-down"
+                        apenasIcone
+                        aria-label={`Descer ${p.rotulo}`}
+                        disabled={i === f.prioridades.length - 1}
+                        onClick={() => mover(i, 1)}
+                      />
+                    </>,
+                  ),
+                )
+              ) : (
+                <ul className="space-y-2.5">
+                  {f.prioridades.map((p) => (
+                    <LinhaListaLeitura key={p.chave} item={p} extras={<span className="text-xs tabular-nums text-texto-suave">{p.letra}001</span>} />
+                  ))}
+                </ul>
+              )}
+            </CorpoCartao>
+            {erroLista('prioridades')}
+          </Cartao>
+        </Coluna>
+      </Colunas>
 
       <Cartao className={classeCartao}>
         <CabecalhoCartao titulo="Equipe" />

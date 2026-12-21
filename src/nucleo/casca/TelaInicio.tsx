@@ -64,7 +64,7 @@ export function TelaInicio() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="flex flex-wrap gap-4 *:min-w-0 *:flex-[1_1_13rem]">
         {podeVerClientes && <DestaqueClientes aoAbrir={() => irPara('/clientes')} />}
 
         {pendencias.map((p) => (
@@ -82,9 +82,9 @@ export function TelaInicio() {
           />
         ))}
 
-        {/* cartões que os módulos põem no Início ocupam duas colunas */}
+        {/* cartões que os módulos põem no Início ocupam o dobro da largura */}
         {cartoesInicio.map((c) => (
-          <div key={c.id} className="grid sm:col-span-2">
+          <div key={c.id} className="grid flex-[2_1_24rem]! empty:hidden">
             <Suspense fallback={null}>
               <c.componente />
             </Suspense>

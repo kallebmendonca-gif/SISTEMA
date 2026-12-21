@@ -17,6 +17,8 @@ import {
   Selo,
   useAviso,
   useModoEdicao,
+  Coluna,
+  Colunas,
 } from "../../../../design-system";
 import { useConfiguracao } from "../../../../nucleo/configuracao";
 import { useUsuarioAtual } from "../../../../nucleo/acessos";
@@ -231,8 +233,8 @@ export default function TelaVendaCloser() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <div className="space-y-4">
+      <Colunas aPartirDe="xl">
+        <Coluna>
           <Cartao>
             <CabecalhoCartao titulo="Venda" />
             <CorpoCartao>
@@ -389,26 +391,27 @@ export default function TelaVendaCloser() {
               </CorpoCartao>
             </Cartao>
           )}
-        </div>
-
-        <Cartao>
-          <CabecalhoCartao titulo="Histórico" />
-          <CorpoCartao>
-            {venda.historico.length === 0 ? (
-              <EstadoVazio icone="clock" titulo="Sem eventos registrados" />
-            ) : (
-              <LinhaDoTempo
-                eventos={venda.historico.map((h) => ({
-                  id: h.id,
-                  titulo: ROTULO_ACAO[h.acao] ?? h.acao,
-                  autor: h.autor ?? undefined,
-                  data: formatarDataHoraBr(h.em),
-                }))}
-              />
-            )}
-          </CorpoCartao>
-        </Cartao>
-      </div>
+        </Coluna>
+        <Coluna>
+          <Cartao>
+            <CabecalhoCartao titulo="Histórico" />
+            <CorpoCartao>
+              {venda.historico.length === 0 ? (
+                <EstadoVazio icone="clock" titulo="Sem eventos registrados" />
+              ) : (
+                <LinhaDoTempo
+                  eventos={venda.historico.map((h) => ({
+                    id: h.id,
+                    titulo: ROTULO_ACAO[h.acao] ?? h.acao,
+                    autor: h.autor ?? undefined,
+                    data: formatarDataHoraBr(h.em),
+                  }))}
+                />
+              )}
+            </CorpoCartao>
+          </Cartao>
+        </Coluna>
+      </Colunas>
       <Modal
         aberto={reprovando}
         aoFechar={() => !enviando && definirReprovando(false)}

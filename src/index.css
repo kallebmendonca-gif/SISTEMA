@@ -208,3 +208,40 @@
 @media (prefers-reduced-motion: reduce) {
   .painel-chamada { animation: none; }
 }
+
+/* Colunas de cartões: empilham independentes e terminam alinhadas (design-system/componentes/Colunas) */
+.colunas { display: flex; flex-direction: column; gap: 1.25rem; }
+.coluna { display: flex; min-width: 0; flex-direction: column; gap: 1.25rem; }
+.coluna:empty { display: none; }
+@media (min-width: 64rem) {
+  .colunas-lg { flex-direction: row; }
+  .colunas-lg > .coluna { flex: var(--coluna); }
+  .colunas-lg > .coluna > :last-child { flex-grow: 1; }
+}
+@media (min-width: 80rem) {
+  .colunas-xl { flex-direction: row; }
+  .colunas-xl > .coluna { flex: var(--coluna); }
+  .colunas-xl > .coluna > :last-child { flex-grow: 1; }
+}
+
+/* Indicadores: quantos por fileira depende de quantos são; o que sobra na última estica */
+.grade-kpis { --por-fileira: 1; display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.grade-kpis > * { min-width: 0; flex: 1 1 calc((100% - (var(--por-fileira) - 1) * 1rem) / var(--por-fileira) - 0.5px); }
+@container (min-width: 26rem) { .grade-kpis { --por-fileira: 2; } }
+@container (min-width: 42rem) {
+  .grade-kpis { --por-fileira: 3; }
+  .grade-kpis:has(> :nth-child(4)) { --por-fileira: 2; }
+  .grade-kpis:has(> :nth-child(5)) { --por-fileira: 3; }
+}
+@container (min-width: 54rem) {
+  .grade-kpis:has(> :nth-child(4)) { --por-fileira: 4; }
+  .grade-kpis:has(> :nth-child(5)) { --por-fileira: 3; }
+  .grade-kpis:has(> :nth-child(7)) { --por-fileira: 4; }
+  .grade-kpis:has(> :nth-child(9)) { --por-fileira: 5; }
+}
+@container (min-width: 78rem) {
+  .grade-kpis:has(> :nth-child(5)) { --por-fileira: 5; }
+  .grade-kpis:has(> :nth-child(6)) { --por-fileira: 6; }
+  .grade-kpis:has(> :nth-child(7)) { --por-fileira: 4; }
+  .grade-kpis:has(> :nth-child(9)) { --por-fileira: 5; }
+}

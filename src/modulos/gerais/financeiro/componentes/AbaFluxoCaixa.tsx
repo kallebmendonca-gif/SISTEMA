@@ -8,6 +8,7 @@ import {
   Kpi,
   Selecao,
   Tabela,
+  GradeKpis,
 } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import { limitesDoMes, mesAtual, opcoesMeses } from '../servicos/codigosFinanceiro';
@@ -98,11 +99,11 @@ export function AbaFluxoCaixa() {
       ) : (
         <>
           {/* o saldo de cada conta fica na Tesouraria */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <GradeKpis>
             <Kpi rotulo="Saldo no início" valor={formatarMoedaBrl(dados.saldoInicial)} lingueta="primaria" />
             <Kpi rotulo="Saldo no fim" valor={formatarMoedaBrl(ultimo?.saldo ?? dados.saldoInicial)} lingueta="sucesso" />
             <Kpi rotulo="Saldo previsto" valor={formatarMoedaBrl(ultimo?.saldoPrevisto ?? dados.saldoInicial)} lingueta="primaria" />
-          </div>
+          </GradeKpis>
 
           <Tabela
             contagem={false}

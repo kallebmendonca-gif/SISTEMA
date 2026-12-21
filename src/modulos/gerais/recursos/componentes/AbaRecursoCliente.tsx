@@ -15,6 +15,8 @@ import {
   Selo,
   useAviso,
   useModoEdicao,
+  Coluna,
+  Colunas,
 } from '../../../../design-system';
 import type { OpcaoSelecao } from '../../../../design-system';
 import { useNavegacao } from '../../../../nucleo/navegacao';
@@ -333,9 +335,8 @@ export function AbaRecursoCliente({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        {/* Coluna principal */}
-        <div className="space-y-4">
+      <Colunas aPartirDe="xl">
+        <Coluna peso={2}>
           {/* 1. Notificações */}
           <CartaoEditavel
             titulo="Notificações"
@@ -690,58 +691,8 @@ export function AbaRecursoCliente({
                 )}
             </Cartao>
           )}
-
-          {/* Ações do caso (rodapé da aba, fora do modo de edição) */}
-          {mostrarRodapeAcoes && (
-            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-              {recurso.situacao === 'andamento' &&
-                (recurso.podeDeferir ? (
-                  <Botao
-                    variante="primaria"
-                    icone="check-circle-2"
-                    disabled={ocupado !== null}
-                    onClick={() => definirModalDeferirAberto(true)}
-                  >
-                    Confirmar deferimento
-                  </Botao>
-                ) : (
-                  <>
-                    <Botao
-                      variante="secundaria"
-                      icone="archive"
-                      disabled={ocupado !== null}
-                      onClick={() => definirModalEncerrarAberto(true)}
-                    >
-                      Encerrar
-                    </Botao>
-                    <Botao
-                      variante={recurso.sugerirQuebra ? 'perigo' : 'secundaria'}
-                      icone="alert-triangle"
-                      disabled={ocupado !== null}
-                      onClick={() => definirModalQuebraAberto(true)}
-                    >
-                      Registrar quebra de contrato
-                    </Botao>
-                  </>
-                ))}
-
-              {(recurso.situacao === 'deferido' ||
-                recurso.situacao === 'encerrado') && (
-                <Botao
-                  variante="secundaria"
-                  icone="rotate-ccw"
-                  disabled={ocupado !== null}
-                  onClick={() => definirConfirmacao('reabrir')}
-                >
-                  Reabrir
-                </Botao>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Histórico */}
-        <div>
+        </Coluna>
+        <Coluna>
           <Cartao>
             <CabecalhoCartao titulo="Histórico" />
             <CorpoCartao>
@@ -759,8 +710,56 @@ export function AbaRecursoCliente({
               )}
             </CorpoCartao>
           </Cartao>
+        </Coluna>
+      </Colunas>
+
+      {/* Ações do caso (rodapé da aba, fora do modo de edição) */}
+      {mostrarRodapeAcoes && (
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+          {recurso.situacao === 'andamento' &&
+            (recurso.podeDeferir ? (
+              <Botao
+                variante="primaria"
+                icone="check-circle-2"
+                disabled={ocupado !== null}
+                onClick={() => definirModalDeferirAberto(true)}
+              >
+                Confirmar deferimento
+              </Botao>
+            ) : (
+              <>
+                <Botao
+                  variante="secundaria"
+                  icone="archive"
+                  disabled={ocupado !== null}
+                  onClick={() => definirModalEncerrarAberto(true)}
+                >
+                  Encerrar
+                </Botao>
+                <Botao
+                  variante={recurso.sugerirQuebra ? 'perigo' : 'secundaria'}
+                  icone="alert-triangle"
+                  disabled={ocupado !== null}
+                  onClick={() => definirModalQuebraAberto(true)}
+                >
+                  Registrar quebra de contrato
+                </Botao>
+              </>
+            ))}
+
+          {(recurso.situacao === 'deferido' ||
+            recurso.situacao === 'encerrado') && (
+            <Botao
+              variante="secundaria"
+              icone="rotate-ccw"
+              disabled={ocupado !== null}
+              onClick={() => definirConfirmacao('reabrir')}
+            >
+              Reabrir
+            </Botao>
+          )}
         </div>
-      </div>
+      )}
 
       <ModalDeferirRecurso
         aberto={modalDeferirAberto}

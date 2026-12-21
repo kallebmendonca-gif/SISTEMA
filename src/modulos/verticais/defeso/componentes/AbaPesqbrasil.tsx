@@ -13,6 +13,8 @@ import {
   Selo,
   useAviso,
   useModoEdicao,
+  Coluna,
+  Colunas,
 } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
@@ -163,140 +165,139 @@ export function AbaPesqbrasil({
       : null;
 
   return (
-    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-      <CartaoEditavel
-        titulo="RGP"
-        podeEditar={podeEditar}
-        editando={edicao.editando}
-        outroEmEdicao={edicao.outroEmEdicao}
-        mudou={edicao.mudou}
-        salvando={edicao.salvando}
-        erroGeral={edicao.erroGeral}
-        aoEditar={edicao.editar}
-        aoCancelar={edicao.cancelar}
-        aoSalvar={salvar}
-        leitura={
-          <ListaCamposLeitura colunas={2}>
-            <CampoLeitura
-              rotulo="Situação"
-              valor={
-                requerimento.rgpSituacao ? (
-                  <Selo tom={TOM_SITUACAO_RGP[requerimento.rgpSituacao]}>
-                    {ROTULO_SITUACAO_RGP[requerimento.rgpSituacao]}
-                  </Selo>
-                ) : null
-              }
-            />
-            <CampoLeitura rotulo="Tipo" valor={tipoRotulo} />
-            <CampoLeitura
-              rotulo="Data"
-              valor={
-                requerimento.rgpData
-                  ? formatarDataIsoBr(requerimento.rgpData)
-                  : null
-              }
-              tabular
-            />
-            <CampoLeitura
-              rotulo="Número do RGP"
-              valor={requerimento.rgpNumero}
-              tabular
-            />
-            <CampoLeitura
-              rotulo="Observação"
-              valor={requerimento.tratamento?.observacao}
-              preLinha
-              className="sm:col-span-2"
-            />
-          </ListaCamposLeitura>
-        }
-        edicao={
-          <div className="space-y-4">
-            <CamposRgp
-              valor={edicao.rascunho.rgp}
-              aoMudar={(prox) => edicao.atualizarCampo('rgp', prox)}
-              erros={edicao.erros}
-              aoLimparErro={(chave) => edicao.limparErro(chave)}
-              desabilitado={edicao.salvando}
-            />
-
-            <Campo
-              rotulo="Número do RGP"
-              tipo="texto"
-              disabled={edicao.salvando}
-              valor={edicao.rascunho.numero}
-              aoMudar={(v) => edicao.atualizarCampo('numero', v)}
-              erro={edicao.erros.numero}
-            />
-
-            <AreaTexto
-              rotulo="Observação"
-              linhas={4}
-              maxCaracteres={LIMITE_OBSERVACAO_RGP}
-              maxLength={LIMITE_OBSERVACAO_RGP}
-              disabled={edicao.salvando}
-              valor={edicao.rascunho.observacao}
-              aoMudar={(v) => edicao.atualizarCampo('observacao', v)}
-              erro={edicao.erros.observacao}
-            />
-          </div>
-        }
-      />
-
-      <Cartao>
-        <CabecalhoCartao titulo="Tratamento" />
-        <CorpoCartao className="space-y-4">
-          <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="text-xs text-texto-suave">Setor</dt>
-              <dd className="mt-1">
-                {rotuloSetor ? (
-                  <Selo tom={tomSetorTratamento(setorAtual)} semIcone>
-                    {rotuloSetor}
-                  </Selo>
-                ) : (
-                  <span className="text-texto-suave">—</span>
-                )}
-              </dd>
+    <Colunas aPartirDe="xl">
+      <Coluna>
+        <CartaoEditavel
+          titulo="RGP"
+          podeEditar={podeEditar}
+          editando={edicao.editando}
+          outroEmEdicao={edicao.outroEmEdicao}
+          mudou={edicao.mudou}
+          salvando={edicao.salvando}
+          erroGeral={edicao.erroGeral}
+          aoEditar={edicao.editar}
+          aoCancelar={edicao.cancelar}
+          aoSalvar={salvar}
+          leitura={
+            <ListaCamposLeitura colunas={2}>
+              <CampoLeitura
+                rotulo="Situação"
+                valor={
+                  requerimento.rgpSituacao ? (
+                    <Selo tom={TOM_SITUACAO_RGP[requerimento.rgpSituacao]}>
+                      {ROTULO_SITUACAO_RGP[requerimento.rgpSituacao]}
+                    </Selo>
+                  ) : null
+                }
+              />
+              <CampoLeitura rotulo="Tipo" valor={tipoRotulo} />
+              <CampoLeitura
+                rotulo="Data"
+                valor={
+                  requerimento.rgpData
+                    ? formatarDataIsoBr(requerimento.rgpData)
+                    : null
+                }
+                tabular
+              />
+              <CampoLeitura
+                rotulo="Número do RGP"
+                valor={requerimento.rgpNumero}
+                tabular
+              />
+              <CampoLeitura
+                rotulo="Observação"
+                valor={requerimento.tratamento?.observacao}
+                preLinha
+                className="sm:col-span-2"
+              />
+            </ListaCamposLeitura>
+          }
+          edicao={
+            <div className="space-y-4">
+              <CamposRgp
+                valor={edicao.rascunho.rgp}
+                aoMudar={(prox) => edicao.atualizarCampo('rgp', prox)}
+                erros={edicao.erros}
+                aoLimparErro={(chave) => edicao.limparErro(chave)}
+                desabilitado={edicao.salvando}
+              />
+              <Campo
+                rotulo="Número do RGP"
+                tipo="texto"
+                disabled={edicao.salvando}
+                valor={edicao.rascunho.numero}
+                aoMudar={(v) => edicao.atualizarCampo('numero', v)}
+                erro={edicao.erros.numero}
+              />
+              <AreaTexto
+                rotulo="Observação"
+                linhas={4}
+                maxCaracteres={LIMITE_OBSERVACAO_RGP}
+                maxLength={LIMITE_OBSERVACAO_RGP}
+                disabled={edicao.salvando}
+                valor={edicao.rascunho.observacao}
+                aoMudar={(v) => edicao.atualizarCampo('observacao', v)}
+                erro={edicao.erros.observacao}
+              />
             </div>
-
-            <div>
-              <dt className="text-xs text-texto-suave">Desde</dt>
-              <dd className="mt-1 flex flex-wrap items-center gap-2 tabular-nums">
-                <span className="text-texto">
-                  {desde ? formatarDataIsoBr(desde) : '—'}
-                </span>
-                {dias !== null &&
-                  (dias >= DIAS_ALERTA_TRATAMENTO ? (
-                    <Selo tom="alerta" semIcone>
-                      {formatarDiasTratamento(dias)}
+          }
+        />
+      </Coluna>
+      <Coluna>
+        <Cartao>
+          <CabecalhoCartao titulo="Tratamento" />
+          <CorpoCartao className="space-y-4">
+            <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-xs text-texto-suave">Setor</dt>
+                <dd className="mt-1">
+                  {rotuloSetor ? (
+                    <Selo tom={tomSetorTratamento(setorAtual)} semIcone>
+                      {rotuloSetor}
                     </Selo>
                   ) : (
-                    <span className="text-xs text-texto-suave">
-                      {formatarDiasTratamento(dias)}
-                    </span>
-                  ))}
-              </dd>
+                    <span className="text-texto-suave">—</span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-texto-suave">Desde</dt>
+                <dd className="mt-1 flex flex-wrap items-center gap-2 tabular-nums">
+                  <span className="text-texto">
+                    {desde ? formatarDataIsoBr(desde) : '—'}
+                  </span>
+                  {dias !== null &&
+                    (dias >= DIAS_ALERTA_TRATAMENTO ? (
+                      <Selo tom="alerta" semIcone>
+                        {formatarDiasTratamento(dias)}
+                      </Selo>
+                    ) : (
+                      <span className="text-xs text-texto-suave">
+                        {formatarDiasTratamento(dias)}
+                      </span>
+                    ))}
+                </dd>
+              </div>
+            </dl>
+            <div className="border-t border-borda pt-4 space-y-3">
+              <h3 className="text-sm font-medium text-texto">Histórico</h3>
+              {historicoFiltrado.length === 0 ? (
+                <EstadoVazio icone="clock" titulo="Sem eventos registrados" />
+              ) : (
+                <LinhaDoTempo
+                  eventos={historicoFiltrado.map((ev) => ({
+                    id: ev.id,
+                    ...descreverEventoTratamento(ev),
+                    autor: ev.autor ?? undefined,
+                    data: formatarDataHoraBr(ev.em),
+                  }))}
+                />
+              )}
             </div>
-          </dl>
-
-          <div className="border-t border-borda pt-4 space-y-3">
-            <h3 className="text-sm font-medium text-texto">Histórico</h3>
-            {historicoFiltrado.length === 0 ? (
-              <EstadoVazio icone="clock" titulo="Sem eventos registrados" />
-            ) : (
-              <LinhaDoTempo
-                eventos={historicoFiltrado.map((ev) => ({
-                  id: ev.id,
-                  ...descreverEventoTratamento(ev),
-                  autor: ev.autor ?? undefined,
-                  data: formatarDataHoraBr(ev.em),
-                }))}
-              />
-            )}
-          </div>
-        </CorpoCartao>
-      </Cartao>
-    </div>
+          </CorpoCartao>
+        </Cartao>
+      </Coluna>
+    </Colunas>
   );
 }

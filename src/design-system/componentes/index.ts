@@ -1,3 +1,4 @@
+export { Coluna, Colunas, GradeKpis } from './Colunas';
 export { Abas } from './Abas';
 export type { ItemAba, PropriedadesAbas } from './Abas';
 export { Alternador } from './Alternador';

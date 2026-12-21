@@ -14,6 +14,8 @@ import {
   ordenarInativosNoFim,
   useAviso,
   useModoEdicao,
+  Coluna,
+  Colunas,
 } from '../../../../design-system';
 import { useAcessos, usePermissao } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
@@ -240,10 +242,14 @@ export function VisaoConfiguracaoPrevidenciario({
         </CorpoCartao>
       </Cartao>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        {renderizarCartao(CARTAO_BENEFICIOS)}
-        {renderizarCartao(CARTAO_CATEGORIAS)}
-      </div>
+      <Colunas aPartirDe="xl">
+        <Coluna>
+          {renderizarCartao(CARTAO_BENEFICIOS)}
+        </Coluna>
+        <Coluna>
+          {renderizarCartao(CARTAO_CATEGORIAS)}
+        </Coluna>
+      </Colunas>
 
       {renderizarCartao(CARTAO_PROVAS)}
 

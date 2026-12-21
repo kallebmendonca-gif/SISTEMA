@@ -18,6 +18,7 @@ import {
   Selo,
   Tabela,
   useAviso,
+  GradeKpis,
 } from '../../../../design-system';
 import type { ColunaTabela, TomSemantico } from '../../../../design-system';
 import { ModalGerarBoletos, type TituloAGerar } from '../componentes/ModalGerarBoletos';
@@ -211,10 +212,10 @@ export default function TelaClienteCobranca() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <GradeKpis>
         <Kpi rotulo="Deve" valor={formatarMoedaBrl(ficha.deve)} descricao={formatarCpf(ficha.cliente.cpf)} lingueta="primaria" />
         <Kpi rotulo="Atrasado" valor={formatarMoedaBrl(atrasado)} lingueta="perigo" />
-      </div>
+      </GradeKpis>
 
       <CartaoPagador ficha={ficha} aoMudar={definirFicha} />
 

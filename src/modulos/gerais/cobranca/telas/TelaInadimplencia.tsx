@@ -7,6 +7,7 @@ import {
   formatarMoedaBrl,
   Kpi,
   Tabela,
+  GradeKpis,
 } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import { servicoCobrancaApi, type GrupoInadimplencia, type Inadimplencia } from '../servicos/servicoCobrancaApi';
@@ -76,12 +77,12 @@ export default function TelaInadimplencia() {
         <EstadoCarregando />
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <GradeKpis>
             <Kpi rotulo="Vencido" valor={formatarMoedaBrl(dados.total.valor)} descricao={contagem(dados.total)} lingueta="perigo" />
             {dados.faixas.map((f) => (
               <Kpi key={f.de} rotulo={rotuloFaixa(f)} valor={formatarMoedaBrl(f.valor)} descricao={contagem(f)} />
             ))}
-          </div>
+          </GradeKpis>
 
           <Abas
             itens={[

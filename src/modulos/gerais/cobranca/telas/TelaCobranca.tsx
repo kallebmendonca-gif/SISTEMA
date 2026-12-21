@@ -7,6 +7,7 @@ import {
   Filtros,
   Selo,
   Tabela,
+  GradeKpis,
 } from '../../../../design-system';
 import type { ColunaTabela, ItemAba } from '../../../../design-system';
 import { useEscopoPermissao, usePermissao, useUsuarioAtual } from '../../../../nucleo/acessos';
@@ -171,11 +172,11 @@ export default function TelaCobranca() {
       />
 
       {/* quantos estão atrasados já aparece na aba Atrasados */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <GradeKpis>
         <Kpi rotulo="A receber" valor={formatarMoedaSimples(indicadores.aReceber)} />
         <Kpi rotulo="Multa e juros" valor={formatarMoedaSimples(indicadores.encargos)} />
         <Kpi rotulo="Títulos a vencer" valor={String(indicadores.aVencer)} />
-      </div>
+      </GradeKpis>
 
       <Abas itens={abas} ativa={situacao} aoSelecionar={(id) => definirSituacao(id as SituacaoCobranca | '')} />
 

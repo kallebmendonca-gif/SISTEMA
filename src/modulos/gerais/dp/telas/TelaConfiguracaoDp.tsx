@@ -19,6 +19,8 @@ import {
   Selo,
   useAviso,
   useModoEdicao,
+  Coluna,
+  Colunas,
 } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useNavegacao } from '../../../../nucleo/navegacao';
@@ -271,90 +273,93 @@ export default function TelaConfiguracaoDp() {
         </CorpoCartao>
       </Cartao>
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-        <Cartao className={classeCartao}>
-          <CabecalhoCartao
-            titulo="Ponto"
-            acoes={
-              ed ? (
-                <Alternador ariaLabel="Ponto" ligado={f.pontoAtivo} desabilitado={edicao.salvando} aoMudar={(v) => mudar('pontoAtivo', v)} />
-              ) : (
-                <Selo tom={f.pontoAtivo ? 'sucesso' : 'neutro'} semIcone>
-                  {f.pontoAtivo ? 'Ligado' : 'Desligado'}
-                </Selo>
-              )
-            }
-          />
-          {f.pontoAtivo && (
-            <CorpoCartao>
-              {ed ? (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Campo rotulo="Horas por mês" tipo="numero" valor={f.horasMes} aoMudar={(v) => mudar('horasMes', v, 'ponto.horasMes')} erro={e['ponto.horasMes']} />
-                  <Campo
-                    rotulo="Horas extras (%)"
-                    placeholder="50, 100"
-                    valor={f.percentuais}
-                    aoMudar={(v) => mudar('percentuais', v, 'ponto.percentuais')}
-                    erro={e['ponto.percentuais']}
+      <Colunas>
+        <Coluna>
+          <Cartao className={classeCartao}>
+            <CabecalhoCartao
+              titulo="Ponto"
+              acoes={
+                ed ? (
+                  <Alternador ariaLabel="Ponto" ligado={f.pontoAtivo} desabilitado={edicao.salvando} aoMudar={(v) => mudar('pontoAtivo', v)} />
+                ) : (
+                  <Selo tom={f.pontoAtivo ? 'sucesso' : 'neutro'} semIcone>
+                    {f.pontoAtivo ? 'Ligado' : 'Desligado'}
+                  </Selo>
+                )
+              }
+            />
+            {f.pontoAtivo && (
+              <CorpoCartao>
+                {ed ? (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <Campo rotulo="Horas por mês" tipo="numero" valor={f.horasMes} aoMudar={(v) => mudar('horasMes', v, 'ponto.horasMes')} erro={e['ponto.horasMes']} />
+                    <Campo
+                      rotulo="Horas extras (%)"
+                      placeholder="50, 100"
+                      valor={f.percentuais}
+                      aoMudar={(v) => mudar('percentuais', v, 'ponto.percentuais')}
+                      erro={e['ponto.percentuais']}
+                    />
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    {leitura('Horas por mês', f.horasMes)}
+                    {leitura('Horas extras', f.percentuais.split(', ').map((p) => `${p}%`).join(' · '))}
+                  </div>
+                )}
+              </CorpoCartao>
+            )}
+          </Cartao>
+        </Coluna>
+        <Coluna>
+          <Cartao className={classeCartao}>
+            <CabecalhoCartao
+              titulo="Adiantamento"
+              acoes={
+                ed ? (
+                  <Alternador
+                    ariaLabel="Adiantamento"
+                    ligado={f.adiantamentoAtivo}
+                    desabilitado={edicao.salvando}
+                    aoMudar={(v) => mudar('adiantamentoAtivo', v)}
                   />
-                </div>
-              ) : (
-                <div className="space-y-1">
-                  {leitura('Horas por mês', f.horasMes)}
-                  {leitura('Horas extras', f.percentuais.split(', ').map((p) => `${p}%`).join(' · '))}
-                </div>
-              )}
-            </CorpoCartao>
-          )}
-        </Cartao>
-
-        <Cartao className={classeCartao}>
-          <CabecalhoCartao
-            titulo="Adiantamento"
-            acoes={
-              ed ? (
-                <Alternador
-                  ariaLabel="Adiantamento"
-                  ligado={f.adiantamentoAtivo}
-                  desabilitado={edicao.salvando}
-                  aoMudar={(v) => mudar('adiantamentoAtivo', v)}
-                />
-              ) : (
-                <Selo tom={f.adiantamentoAtivo ? 'sucesso' : 'neutro'} semIcone>
-                  {f.adiantamentoAtivo ? 'Ligado' : 'Desligado'}
-                </Selo>
-              )
-            }
-          />
-          {f.adiantamentoAtivo && (
-            <CorpoCartao>
-              {ed ? (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Campo
-                    rotulo="Dia"
-                    tipo="numero"
-                    valor={f.adiantamentoDia}
-                    aoMudar={(v) => mudar('adiantamentoDia', v, 'adiantamento.dia')}
-                    erro={e['adiantamento.dia']}
-                  />
-                  <Campo
-                    rotulo="Percentual do salário"
-                    tipo="numero"
-                    valor={f.adiantamentoPercentual}
-                    aoMudar={(v) => mudar('adiantamentoPercentual', v, 'adiantamento.percentual')}
-                    erro={e['adiantamento.percentual']}
-                  />
-                </div>
-              ) : (
-                <div className="space-y-1">
-                  {leitura('Dia', f.adiantamentoDia)}
-                  {leitura('Percentual do salário', `${f.adiantamentoPercentual}%`)}
-                </div>
-              )}
-            </CorpoCartao>
-          )}
-        </Cartao>
-      </div>
+                ) : (
+                  <Selo tom={f.adiantamentoAtivo ? 'sucesso' : 'neutro'} semIcone>
+                    {f.adiantamentoAtivo ? 'Ligado' : 'Desligado'}
+                  </Selo>
+                )
+              }
+            />
+            {f.adiantamentoAtivo && (
+              <CorpoCartao>
+                {ed ? (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <Campo
+                      rotulo="Dia"
+                      tipo="numero"
+                      valor={f.adiantamentoDia}
+                      aoMudar={(v) => mudar('adiantamentoDia', v, 'adiantamento.dia')}
+                      erro={e['adiantamento.dia']}
+                    />
+                    <Campo
+                      rotulo="Percentual do salário"
+                      tipo="numero"
+                      valor={f.adiantamentoPercentual}
+                      aoMudar={(v) => mudar('adiantamentoPercentual', v, 'adiantamento.percentual')}
+                      erro={e['adiantamento.percentual']}
+                    />
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    {leitura('Dia', f.adiantamentoDia)}
+                    {leitura('Percentual do salário', `${f.adiantamentoPercentual}%`)}
+                  </div>
+                )}
+              </CorpoCartao>
+            )}
+          </Cartao>
+        </Coluna>
+      </Colunas>
 
       <Cartao className={classeCartao}>
         <CabecalhoCartao
@@ -451,123 +456,126 @@ export default function TelaConfiguracaoDp() {
       </Cartao>
 
       {sistema && (
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-          <Cartao className={classeCartao}>
-            <CabecalhoCartao
-              titulo="Faixas do INSS"
-              acoes={botaoAdicionar('Faixa', () => mudar('inss', [...f.inss, { chave: chaveNova('inss'), ate: '', aliquota: '' }], 'inss'))}
-            />
-            <CorpoCartao className="space-y-2">
-              {f.inss.length === 0 ? (
-                <p className="text-sm text-texto-suave">Nenhuma faixa</p>
-              ) : (
-                f.inss.map((x, i) =>
-                  ed ? (
-                    <div key={x.chave} className="flex flex-wrap items-start gap-3">
-                      <Campo
-                        aria-label={`Até, faixa ${i + 1}`}
-                        tipo="moeda"
-                        placeholder="Sem teto"
-                        className="min-w-36 flex-1"
-                        valor={x.ate}
-                        aoMudar={(v) => mudarLinha('inss', i, 'ate', v)}
-                        erro={e[`inss.${i}.ate`]}
-                      />
-                      <Campo
-                        aria-label={`Alíquota, faixa ${i + 1}`}
-                        tipo="numero"
-                        placeholder="%"
-                        className="w-28"
-                        valor={x.aliquota}
-                        aoMudar={(v) => mudarLinha('inss', i, 'aliquota', v)}
-                        erro={e[`inss.${i}.aliquota`]}
-                      />
-                      <Botao
-                        variante="fantasma"
-                        tamanho="sm"
-                        icone="trash"
-                        apenasIcone
-                        aria-label={`Remover faixa ${i + 1}`}
-                        onClick={() => removerLinha('inss', i)}
-                      />
-                    </div>
-                  ) : (
-                    <p key={x.chave} className="flex justify-between gap-3 text-sm">
-                      <span>{x.ate ? `Até ${x.ate}` : 'Acima'}</span>
-                      <span className="tabular-nums font-medium">{x.aliquota}%</span>
-                    </p>
-                  ),
-                )
-              )}
-            </CorpoCartao>
-            {erroLista('inss')}
-          </Cartao>
-
-          <Cartao className={classeCartao}>
-            <CabecalhoCartao
-              titulo="Faixas do IRRF"
-              acoes={botaoAdicionar('Faixa', () =>
-                mudar('irrf', [...f.irrf, { chave: chaveNova('irrf'), ate: '', aliquota: '', deducao: '' }], 'irrf'),
-              )}
-            />
-            <CorpoCartao className="space-y-2">
-              {f.irrf.length === 0 ? (
-                <p className="text-sm text-texto-suave">Nenhuma faixa</p>
-              ) : (
-                f.irrf.map((x, i) =>
-                  ed ? (
-                    <div key={x.chave} className="flex flex-wrap items-start gap-3">
-                      <Campo
-                        aria-label={`Até, faixa ${i + 1}`}
-                        tipo="moeda"
-                        placeholder="Sem teto"
-                        className="min-w-32 flex-1"
-                        valor={x.ate}
-                        aoMudar={(v) => mudarLinha('irrf', i, 'ate', v)}
-                        erro={e[`irrf.${i}.ate`]}
-                      />
-                      <Campo
-                        aria-label={`Alíquota, faixa ${i + 1}`}
-                        tipo="numero"
-                        placeholder="%"
-                        className="w-24"
-                        valor={x.aliquota}
-                        aoMudar={(v) => mudarLinha('irrf', i, 'aliquota', v)}
-                        erro={e[`irrf.${i}.aliquota`]}
-                      />
-                      <Campo
-                        aria-label={`Dedução, faixa ${i + 1}`}
-                        tipo="moeda"
-                        placeholder="Dedução"
-                        className="w-32"
-                        valor={x.deducao}
-                        aoMudar={(v) => mudarLinha('irrf', i, 'deducao', v)}
-                        erro={e[`irrf.${i}.deducao`]}
-                      />
-                      <Botao
-                        variante="fantasma"
-                        tamanho="sm"
-                        icone="trash"
-                        apenasIcone
-                        aria-label={`Remover faixa ${i + 1}`}
-                        onClick={() => removerLinha('irrf', i)}
-                      />
-                    </div>
-                  ) : (
-                    <p key={x.chave} className="flex justify-between gap-3 text-sm">
-                      <span>{x.ate ? `Até ${x.ate}` : 'Acima'}</span>
-                      <span className="tabular-nums">
-                        <span className="font-medium">{x.aliquota}%</span>
-                        <span className="text-texto-suave"> · dedução {x.deducao}</span>
-                      </span>
-                    </p>
-                  ),
-                )
-              )}
-            </CorpoCartao>
-            {erroLista('irrf')}
-          </Cartao>
-        </div>
+        <Colunas>
+          <Coluna>
+            <Cartao className={classeCartao}>
+              <CabecalhoCartao
+                titulo="Faixas do INSS"
+                acoes={botaoAdicionar('Faixa', () => mudar('inss', [...f.inss, { chave: chaveNova('inss'), ate: '', aliquota: '' }], 'inss'))}
+              />
+              <CorpoCartao className="space-y-2">
+                {f.inss.length === 0 ? (
+                  <p className="text-sm text-texto-suave">Nenhuma faixa</p>
+                ) : (
+                  f.inss.map((x, i) =>
+                    ed ? (
+                      <div key={x.chave} className="flex flex-wrap items-start gap-3">
+                        <Campo
+                          aria-label={`Até, faixa ${i + 1}`}
+                          tipo="moeda"
+                          placeholder="Sem teto"
+                          className="min-w-36 flex-1"
+                          valor={x.ate}
+                          aoMudar={(v) => mudarLinha('inss', i, 'ate', v)}
+                          erro={e[`inss.${i}.ate`]}
+                        />
+                        <Campo
+                          aria-label={`Alíquota, faixa ${i + 1}`}
+                          tipo="numero"
+                          placeholder="%"
+                          className="w-28"
+                          valor={x.aliquota}
+                          aoMudar={(v) => mudarLinha('inss', i, 'aliquota', v)}
+                          erro={e[`inss.${i}.aliquota`]}
+                        />
+                        <Botao
+                          variante="fantasma"
+                          tamanho="sm"
+                          icone="trash"
+                          apenasIcone
+                          aria-label={`Remover faixa ${i + 1}`}
+                          onClick={() => removerLinha('inss', i)}
+                        />
+                      </div>
+                    ) : (
+                      <p key={x.chave} className="flex justify-between gap-3 text-sm">
+                        <span>{x.ate ? `Até ${x.ate}` : 'Acima'}</span>
+                        <span className="tabular-nums font-medium">{x.aliquota}%</span>
+                      </p>
+                    ),
+                  )
+                )}
+              </CorpoCartao>
+              {erroLista('inss')}
+            </Cartao>
+          </Coluna>
+          <Coluna>
+            <Cartao className={classeCartao}>
+              <CabecalhoCartao
+                titulo="Faixas do IRRF"
+                acoes={botaoAdicionar('Faixa', () =>
+                  mudar('irrf', [...f.irrf, { chave: chaveNova('irrf'), ate: '', aliquota: '', deducao: '' }], 'irrf'),
+                )}
+              />
+              <CorpoCartao className="space-y-2">
+                {f.irrf.length === 0 ? (
+                  <p className="text-sm text-texto-suave">Nenhuma faixa</p>
+                ) : (
+                  f.irrf.map((x, i) =>
+                    ed ? (
+                      <div key={x.chave} className="flex flex-wrap items-start gap-3">
+                        <Campo
+                          aria-label={`Até, faixa ${i + 1}`}
+                          tipo="moeda"
+                          placeholder="Sem teto"
+                          className="min-w-32 flex-1"
+                          valor={x.ate}
+                          aoMudar={(v) => mudarLinha('irrf', i, 'ate', v)}
+                          erro={e[`irrf.${i}.ate`]}
+                        />
+                        <Campo
+                          aria-label={`Alíquota, faixa ${i + 1}`}
+                          tipo="numero"
+                          placeholder="%"
+                          className="w-24"
+                          valor={x.aliquota}
+                          aoMudar={(v) => mudarLinha('irrf', i, 'aliquota', v)}
+                          erro={e[`irrf.${i}.aliquota`]}
+                        />
+                        <Campo
+                          aria-label={`Dedução, faixa ${i + 1}`}
+                          tipo="moeda"
+                          placeholder="Dedução"
+                          className="w-32"
+                          valor={x.deducao}
+                          aoMudar={(v) => mudarLinha('irrf', i, 'deducao', v)}
+                          erro={e[`irrf.${i}.deducao`]}
+                        />
+                        <Botao
+                          variante="fantasma"
+                          tamanho="sm"
+                          icone="trash"
+                          apenasIcone
+                          aria-label={`Remover faixa ${i + 1}`}
+                          onClick={() => removerLinha('irrf', i)}
+                        />
+                      </div>
+                    ) : (
+                      <p key={x.chave} className="flex justify-between gap-3 text-sm">
+                        <span>{x.ate ? `Até ${x.ate}` : 'Acima'}</span>
+                        <span className="tabular-nums">
+                          <span className="font-medium">{x.aliquota}%</span>
+                          <span className="text-texto-suave"> · dedução {x.deducao}</span>
+                        </span>
+                      </p>
+                    ),
+                  )
+                )}
+              </CorpoCartao>
+              {erroLista('irrf')}
+            </Cartao>
+          </Coluna>
+        </Colunas>
       )}
 
       <RodapeEdicaoPagina

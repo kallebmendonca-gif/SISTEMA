@@ -214,7 +214,7 @@ export function ConfiguracaoRecurso({
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <div className="space-y-5">
         {/* Notificações */}
         <Cartao className={classeCartao}>
           <CabecalhoCartao
@@ -289,7 +289,7 @@ export function ConfiguracaoRecurso({
                 </div>
               ))
             ) : (
-              <ul className="space-y-2">
+              <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 md:[&>:last-child:nth-child(odd)]:col-span-2">
                 {dados.notificacoes.map((notificacao) => (
                   <li
                     key={notificacao.id}
@@ -327,7 +327,6 @@ export function ConfiguracaoRecurso({
                 ))}
               </ul>
             )}
-
             {edicao.editando && edicao.erros.notificacoes && (
               <p className="text-xs font-medium text-perigo">
                 {edicao.erros.notificacoes}
@@ -339,6 +338,7 @@ export function ConfiguracaoRecurso({
         {/* Critérios da quebra */}
         <CartaoListaEditavel
           titulo="Critérios da quebra"
+          duasColunas
           rotuloItem="Critério"
           placeholder="Rótulo do critério"
           itens={dados.criterios.map((c) => ({ ...c, chave: c.id }))}

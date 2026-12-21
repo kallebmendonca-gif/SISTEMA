@@ -8,6 +8,7 @@ import {
   Selecao,
   Selo,
   Tabela,
+  GradeKpis,
 } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import {
@@ -147,7 +148,7 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <GradeKpis>
         {tipo === 'receita' ? (
           <>
             <Kpi rotulo="A receber" valor={formatarMoedaBrl(resumo?.aReceber ?? 0)} lingueta="sucesso" />
@@ -161,7 +162,7 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
             <Kpi rotulo="Pago" valor={formatarMoedaBrl(resumo?.pago ?? 0)} lingueta="primaria" />
           </>
         )}
-      </div>
+      </GradeKpis>
 
       <Filtros
         busca={busca}

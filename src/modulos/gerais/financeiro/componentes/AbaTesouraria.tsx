@@ -15,6 +15,7 @@ import {
   Selecao,
   Tabela,
   useAviso,
+  GradeKpis,
 } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
@@ -93,13 +94,13 @@ export function AbaTesouraria({ configuracao: cfg, podeEditar }: PropriedadesAba
         <EstadoCarregando />
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <GradeKpis>
             <Kpi rotulo="Saldo total" valor={formatarMoedaBrl(total)} lingueta="primaria" />
             {contas.map((c) => (
               <Kpi key={c.id} rotulo={c.rotulo} valor={formatarMoedaBrl(c.saldo)} />
             ))}
             {dados.semConta !== 0 && <Kpi rotulo="Sem conta" valor={formatarMoedaBrl(dados.semConta)} lingueta="perigo" />}
-          </div>
+          </GradeKpis>
 
           <Tabela
             compacta

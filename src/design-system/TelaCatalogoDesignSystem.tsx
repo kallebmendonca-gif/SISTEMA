@@ -17,6 +17,7 @@ import {
   EstadoVazio,
   Filtros,
   Gaveta,
+  GradeKpis,
   Grafico,
   Kpi,
   LinhaDoTempo,
@@ -407,12 +408,12 @@ export default function TelaCatalogoDesignSystem() {
       </Cartao>
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <GradeKpis>
         <Kpi rotulo="Clientes ativos" valor="1.284" variacao="+8,4%" tom="sucesso" icone="users" />
         <Kpi rotulo="Em validação" valor="42" variacao="SLA 24h" tom="alerta" icone="clock" />
         <Kpi rotulo="Recebimentos do mês" valor="R$ 184.200" variacao="+12,1%" tom="marca" icone="wallet" />
         <Kpi rotulo="Indeferidos" valor="19" variacao="-3,2%" tom="perigo" icone="alert" />
-      </div>
+      </GradeKpis>
 
       {/* Abas, Filtros e Tabela */}
       <div className="space-y-4">

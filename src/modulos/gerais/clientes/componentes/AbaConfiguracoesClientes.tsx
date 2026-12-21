@@ -177,108 +177,106 @@ export function AbaConfiguracoesClientes() {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      <div className="space-y-6">
-        <CartaoEditavel
-          titulo="Cadastro Express"
-          podeEditar={podeEditarConfig && !carregandoCfg && !erroCfg}
-          editando={edicaoExpress.editando}
-          outroEmEdicao={edicaoExpress.outroEmEdicao}
-          mudou={edicaoExpress.mudou}
-          salvando={edicaoExpress.salvando}
-          erroGeral={edicaoExpress.erroGeral}
-          aoEditar={edicaoExpress.editar}
-          aoCancelar={edicaoExpress.cancelar}
-          aoSalvar={handleSalvarReservaExpressDias}
-          leitura={
-            carregandoCfg ? (
-              <EstadoCarregando variante="linhas" quantidade={1} />
-            ) : erroCfg ? (
-              <EstadoErro
-                mensagem={erroCfg}
-                aoTentarNovamente={recarregarCfg}
-              />
-            ) : (
-              <ListaCamposLeitura colunas={1}>
-                <CampoLeitura
-                  rotulo="Reserva do Cadastro Express (dias)"
-                  valor={String(reservaExpressDias)}
-                  tabular
-                />
-              </ListaCamposLeitura>
-            )
-          }
-          edicao={
-            <Campo
-              rotulo="Reserva do Cadastro Express (dias)"
-              tipo="numero"
-              min={1}
-              max={365}
-              disabled={edicaoExpress.salvando}
-              valor={edicaoExpress.rascunho}
-              aoMudar={(v) => {
-                edicaoExpress.atualizar(v);
-                edicaoExpress.limparErro('reserva_express_dias');
-              }}
-              erro={edicaoExpress.erros.reserva_express_dias}
+    <div className="space-y-5">
+      <CartaoEditavel
+        titulo="Cadastro Express"
+        podeEditar={podeEditarConfig && !carregandoCfg && !erroCfg}
+        editando={edicaoExpress.editando}
+        outroEmEdicao={edicaoExpress.outroEmEdicao}
+        mudou={edicaoExpress.mudou}
+        salvando={edicaoExpress.salvando}
+        erroGeral={edicaoExpress.erroGeral}
+        aoEditar={edicaoExpress.editar}
+        aoCancelar={edicaoExpress.cancelar}
+        aoSalvar={handleSalvarReservaExpressDias}
+        leitura={
+          carregandoCfg ? (
+            <EstadoCarregando variante="linhas" quantidade={1} />
+          ) : erroCfg ? (
+            <EstadoErro
+              mensagem={erroCfg}
+              aoTentarNovamente={recarregarCfg}
             />
-          }
-        />
+          ) : (
+            <ListaCamposLeitura colunas={1}>
+              <CampoLeitura
+                rotulo="Reserva do Cadastro Express (dias)"
+                valor={String(reservaExpressDias)}
+                tabular
+              />
+            </ListaCamposLeitura>
+          )
+        }
+        edicao={
+          <Campo
+            rotulo="Reserva do Cadastro Express (dias)"
+            tipo="numero"
+            min={1}
+            max={365}
+            disabled={edicaoExpress.salvando}
+            valor={edicaoExpress.rascunho}
+            aoMudar={(v) => {
+              edicaoExpress.atualizar(v);
+              edicaoExpress.limparErro('reserva_express_dias');
+            }}
+            erro={edicaoExpress.erros.reserva_express_dias}
+          />
+        }
+      />
 
-        <CartaoEditavel
-          titulo="Tipos de documento"
-          podeEditar={podeEditarConfig && !carregandoCfg && !erroCfg}
-          editando={edicaoTipos.editando}
-          outroEmEdicao={edicaoTipos.outroEmEdicao}
-          mudou={edicaoTipos.mudou}
-          salvando={edicaoTipos.salvando}
-          erroGeral={edicaoTipos.erroGeral}
-          aoEditar={edicaoTipos.editar}
-          aoCancelar={edicaoTipos.cancelar}
-          aoSalvar={handleSalvarTipos}
-          leitura={
-            carregandoCfg ? (
-              <EstadoCarregando variante="linhas" quantidade={4} />
-            ) : erroCfg ? (
-              <EstadoErro mensagem={erroCfg} aoTentarNovamente={recarregarCfg} />
-            ) : (
-              <ul className="space-y-2">
-                {tiposDocumento.map((t) => (
-                  <LinhaListaLeitura key={t.id} item={{ chave: t.id!, rotulo: t.rotulo, ativo: t.ativo }} />
-                ))}
-              </ul>
-            )
-          }
-          edicao={
-            <div className="space-y-2.5">
-              {edicaoTipos.rascunho.map((t, i) => (
-                <LinhaListaEditavel
-                  key={t.id ?? `novo-${i}`}
-                  item={{ chave: t.id ?? `novo-${i}`, rotulo: t.rotulo, ativo: t.ativo }}
-                  rotuloItem="Tipo"
-                  salvando={edicaoTipos.salvando}
-                  erro={edicaoTipos.erros[`tipos_documento.${i}`]}
-                  aoMudarRotulo={(rotulo) => {
-                    edicaoTipos.atualizar((atual) => atual.map((x, k) => (k === i ? { ...x, rotulo } : x)));
-                    edicaoTipos.limparErro(`tipos_documento.${i}`);
-                  }}
-                  aoMudarAtivo={(ativo) => edicaoTipos.atualizar((atual) => atual.map((x, k) => (k === i ? { ...x, ativo } : x)))}
-                  aoRemover={() => edicaoTipos.atualizar((atual) => atual.filter((_, k) => k !== i))}
-                />
+      <CartaoEditavel
+        titulo="Tipos de documento"
+        podeEditar={podeEditarConfig && !carregandoCfg && !erroCfg}
+        editando={edicaoTipos.editando}
+        outroEmEdicao={edicaoTipos.outroEmEdicao}
+        mudou={edicaoTipos.mudou}
+        salvando={edicaoTipos.salvando}
+        erroGeral={edicaoTipos.erroGeral}
+        aoEditar={edicaoTipos.editar}
+        aoCancelar={edicaoTipos.cancelar}
+        aoSalvar={handleSalvarTipos}
+        leitura={
+          carregandoCfg ? (
+            <EstadoCarregando variante="linhas" quantidade={4} />
+          ) : erroCfg ? (
+            <EstadoErro mensagem={erroCfg} aoTentarNovamente={recarregarCfg} />
+          ) : (
+            <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 md:[&>:last-child:nth-child(odd)]:col-span-2">
+              {tiposDocumento.map((t) => (
+                <LinhaListaLeitura key={t.id} item={{ chave: t.id!, rotulo: t.rotulo, ativo: t.ativo }} />
               ))}
-              <Botao
-                variante="secundaria"
-                tamanho="sm"
-                icone="plus"
-                disabled={edicaoTipos.salvando}
-                onClick={() => edicaoTipos.atualizar((atual) => [...atual, { rotulo: '', ativo: true }])}
-              >
-                Tipo
-              </Botao>
-            </div>
-          }
-        />
-      </div>
+            </ul>
+          )
+        }
+        edicao={
+          <div className="space-y-2.5">
+            {edicaoTipos.rascunho.map((t, i) => (
+              <LinhaListaEditavel
+                key={t.id ?? `novo-${i}`}
+                item={{ chave: t.id ?? `novo-${i}`, rotulo: t.rotulo, ativo: t.ativo }}
+                rotuloItem="Tipo"
+                salvando={edicaoTipos.salvando}
+                erro={edicaoTipos.erros[`tipos_documento.${i}`]}
+                aoMudarRotulo={(rotulo) => {
+                  edicaoTipos.atualizar((atual) => atual.map((x, k) => (k === i ? { ...x, rotulo } : x)));
+                  edicaoTipos.limparErro(`tipos_documento.${i}`);
+                }}
+                aoMudarAtivo={(ativo) => edicaoTipos.atualizar((atual) => atual.map((x, k) => (k === i ? { ...x, ativo } : x)))}
+                aoRemover={() => edicaoTipos.atualizar((atual) => atual.filter((_, k) => k !== i))}
+              />
+            ))}
+            <Botao
+              variante="secundaria"
+              tamanho="sm"
+              icone="plus"
+              disabled={edicaoTipos.salvando}
+              onClick={() => edicaoTipos.atualizar((atual) => [...atual, { rotulo: '', ativo: true }])}
+            >
+              Tipo
+            </Botao>
+          </div>
+        }
+      />
 
       <Cartao>
         <CabecalhoCartao titulo="Localidades por região" />
@@ -297,7 +295,6 @@ export function AbaConfiguracoesClientes() {
                 rotulo: u.nome,
               }))}
             />
-
             {regiaoSelecionada && (
               <>
                 <div className="flex items-start gap-2">
@@ -334,7 +331,6 @@ export function AbaConfiguracoesClientes() {
                     </Botao>
                   </div>
                 </div>
-
                 {carregandoLocs ? (
                   <EstadoCarregando variante="linhas" quantidade={4} />
                 ) : erroLocs ? (
@@ -370,7 +366,6 @@ export function AbaConfiguracoesClientes() {
                             </p>
                           )}
                         </div>
-
                         <div className="flex items-center gap-1.5 shrink-0">
                           <Botao
                             variante="secundaria"
@@ -403,7 +398,6 @@ export function AbaConfiguracoesClientes() {
           </div>
         </CorpoCartao>
       </Cartao>
-
       <Modal
         aberto={localidadeRenomear !== null}
         aoFechar={() => definirLocalidadeRenomear(null)}

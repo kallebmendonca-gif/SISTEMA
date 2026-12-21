@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Abas, Botao, EstadoCarregando, EstadoErro, Tabela } from '../../../../design-system';
+import { Abas, Botao, EstadoCarregando, EstadoErro, Tabela, Coluna, Colunas } from '../../../../design-system';
 import { CabecalhoAtendimento } from '../componentes/CabecalhoAtendimento';
 import { FormularioSenha } from '../componentes/FormularioSenha';
 import { TabelaSenhas } from '../componentes/TabelaSenhas';
@@ -20,9 +20,11 @@ export default function TelaRecepcao() {
   return (
     <div className="space-y-5">
       <CabecalhoAtendimento titulo="Recepção" />
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[22rem_minmax(0,1fr)]">
-        <FormularioSenha dados={dados} agir={agir} />
-        <div className="min-w-0 space-y-4">
+      <Colunas>
+        <Coluna largura="22rem">
+          <FormularioSenha dados={dados} agir={agir} />
+        </Coluna>
+        <Coluna>
           <Abas
             itens={(Object.keys(ABAS) as Aba[]).map((id) => ({ id, rotulo: ABAS[id], contador: dados[id].length }))}
             ativa={aba}
@@ -61,8 +63,8 @@ export default function TelaRecepcao() {
           ) : (
             <TabelaSenhas key={aba} dados={dados} lista={aba} itens={dados[aba]} ocupado={ocupado} agir={agir} />
           )}
-        </div>
-      </div>
+        </Coluna>
+      </Colunas>
     </div>
   );
 }

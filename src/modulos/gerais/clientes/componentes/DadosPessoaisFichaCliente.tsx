@@ -4,6 +4,8 @@ import {
   Cartao,
   CorpoCartao,
   Selo,
+  Coluna,
+  Colunas,
 } from '../../../../design-system';
 import {
   ESTILO_NIVEL_GOV,
@@ -48,8 +50,8 @@ export function DadosPessoaisFichaCliente({
   const estSitGov = ESTILO_SITUACAO_GOV[situacaoGov];
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-      <div className="lg:col-span-2 space-y-4">
+    <Colunas>
+      <Coluna peso={2}>
         <Cartao>
           <CabecalhoCartao titulo="Identificação" />
           <CorpoCartao>
@@ -113,9 +115,8 @@ export function DadosPessoaisFichaCliente({
             </dl>
           </CorpoCartao>
         </Cartao>
-      </div>
-
-      <div className="space-y-4">
+      </Coluna>
+      <Coluna>
         <Cartao>
           <CabecalhoCartao titulo="Vínculo" />
           <CorpoCartao>
@@ -243,8 +244,8 @@ export function DadosPessoaisFichaCliente({
             </div>
           </CorpoCartao>
         </Cartao>
-      </div>
-    </div>
+      </Coluna>
+    </Colunas>
   );
 }
 

@@ -18,6 +18,8 @@ import {
   Selo,
   useAviso,
   useModoEdicao,
+  Coluna,
+  Colunas,
 } from '../../../../design-system';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao, useParametrosRota } from '../../../../nucleo/navegacao';
@@ -252,223 +254,222 @@ export default function TelaBeneficioPrevidenciario() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <CartaoEditavel
-          titulo="Benefício no INSS"
-          podeEditar={ben.podeEditar}
-          editando={edicao.editando}
-          outroEmEdicao={edicao.outroEmEdicao}
-          mudou={edicao.mudou}
-          salvando={edicao.salvando}
-          erroGeral={edicao.erroGeral}
-          aoEditar={edicao.editar}
-          aoCancelar={edicao.cancelar}
-          aoSalvar={salvar}
-          leitura={
-            <div className="space-y-4">
-              {dadosFixos}
-              <div className="border-t border-borda pt-4">
-                <ListaCamposLeitura colunas={2}>
-                  <CampoLeitura
-                    rotulo="Situação"
-                    valor={
-                      <Selo tom={SITUACOES_PREV[ben.situacao].tom}>
-                        {SITUACOES_PREV[ben.situacao].rotulo}
-                      </Selo>
-                    }
-                    className="sm:col-span-2"
-                  />
-                  {pedeLeitura.includes('requerimento') && (
-                    <>
+      <Colunas aPartirDe="xl">
+        <Coluna>
+          <CartaoEditavel
+            titulo="Benefício no INSS"
+            podeEditar={ben.podeEditar}
+            editando={edicao.editando}
+            outroEmEdicao={edicao.outroEmEdicao}
+            mudou={edicao.mudou}
+            salvando={edicao.salvando}
+            erroGeral={edicao.erroGeral}
+            aoEditar={edicao.editar}
+            aoCancelar={edicao.cancelar}
+            aoSalvar={salvar}
+            leitura={
+              <div className="space-y-4">
+                {dadosFixos}
+                <div className="border-t border-borda pt-4">
+                  <ListaCamposLeitura colunas={2}>
+                    <CampoLeitura
+                      rotulo="Situação"
+                      valor={
+                        <Selo tom={SITUACOES_PREV[ben.situacao].tom}>
+                          {SITUACOES_PREV[ben.situacao].rotulo}
+                        </Selo>
+                      }
+                      className="sm:col-span-2"
+                    />
+                    {pedeLeitura.includes('requerimento') && (
+                      <>
+                        <CampoLeitura
+                          rotulo="Requerimento"
+                          valor={
+                            etapaSalva.requerimentoData
+                              ? `${formatarDataIsoBr(etapaSalva.requerimentoData)}${
+                                  etapaSalva.requerimentoHora
+                                    ? ` ${etapaSalva.requerimentoHora}`
+                                    : ''
+                                }`
+                              : null
+                          }
+                          tabular
+                        />
+                        <CampoLeitura
+                          rotulo="Protocolo"
+                          valor={etapaSalva.protocolo}
+                          tabular
+                        />
+                      </>
+                    )}
+                    {pedeLeitura.includes('exigencia') && (
                       <CampoLeitura
-                        rotulo="Requerimento"
+                        rotulo={
+                          ben.situacao === 'pendente_cliente'
+                            ? 'O que falta do cliente'
+                            : 'Exigência'
+                        }
+                        valor={etapaSalva.exigencia}
+                        preLinha
+                        className="sm:col-span-2"
+                      />
+                    )}
+                    {pedeLeitura.includes('concessao') && (
+                      <CampoLeitura
+                        rotulo="Data da concessão"
                         valor={
-                          etapaSalva.requerimentoData
-                            ? `${formatarDataIsoBr(etapaSalva.requerimentoData)}${
-                                etapaSalva.requerimentoHora
-                                  ? ` ${etapaSalva.requerimentoHora}`
-                                  : ''
-                              }`
+                          etapaSalva.concedidoEm
+                            ? formatarDataIsoBr(etapaSalva.concedidoEm)
                             : null
                         }
                         tabular
                       />
+                    )}
+                    {pedeLeitura.includes('motivo') && (
                       <CampoLeitura
+                        rotulo="Motivo do indeferimento"
+                        valor={etapaSalva.motivo}
+                        preLinha
+                        className="sm:col-span-2"
+                      />
+                    )}
+                  </ListaCamposLeitura>
+                </div>
+              </div>
+            }
+            edicao={
+              <div className="space-y-4">
+                {dadosFixos}
+                <div className="grid grid-cols-1 gap-4 border-t border-borda pt-4 sm:grid-cols-2">
+                  <Selecao
+                    rotulo="Situação"
+                    disabled={edicao.salvando || ben.etapaTravada}
+                    valor={etapa.situacao}
+                    aoMudar={(v) =>
+                      mudar({ situacao: v as SituacaoPrev }, ['situacao'])
+                    }
+                    opcoes={ORDEM_SITUACOES_PREV.map((s) => ({
+                      valor: s,
+                      rotulo: SITUACOES_PREV[s].rotulo,
+                    }))}
+                    erro={edicao.erros.situacao}
+                  />
+                  <div className="hidden sm:block" />
+                  {pedeEdicao.includes('requerimento') && (
+                    <>
+                      <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
+                        <Campo
+                          rotulo="Requerimento"
+                          obrigatorio
+                          tipo="data"
+                          max={hojeIso()}
+                          disabled={edicao.salvando}
+                          valor={etapa.requerimentoData}
+                          aoMudar={(v) =>
+                            mudar({ requerimentoData: v }, ['requerimento_em'])
+                          }
+                          erro={edicao.erros.requerimento_em}
+                        />
+                        <Campo
+                          rotulo="Hora"
+                          obrigatorio
+                          caixa="livre"
+                          inputMode="numeric"
+                          placeholder="00:00"
+                          maxCaracteres={5}
+                          disabled={edicao.salvando}
+                          valor={etapa.requerimentoHora}
+                          aoMudar={(v) =>
+                            mudar({ requerimentoHora: horaDigitada(v) }, [
+                              'requerimento_em',
+                            ])
+                          }
+                        />
+                      </div>
+                      <Campo
                         rotulo="Protocolo"
-                        valor={etapaSalva.protocolo}
-                        tabular
+                        obrigatorio
+                        caixa="livre"
+                        maxCaracteres={60}
+                        disabled={edicao.salvando}
+                        valor={etapa.protocolo}
+                        aoMudar={(v) => mudar({ protocolo: v }, ['protocolo'])}
+                        erro={edicao.erros.protocolo}
                       />
                     </>
                   )}
-                  {pedeLeitura.includes('exigencia') && (
-                    <CampoLeitura
+                  {pedeEdicao.includes('exigencia') && (
+                    <AreaTexto
                       rotulo={
-                        ben.situacao === 'pendente_cliente'
+                        etapa.situacao === 'pendente_cliente'
                           ? 'O que falta do cliente'
                           : 'Exigência'
                       }
-                      valor={etapaSalva.exigencia}
-                      preLinha
-                      className="sm:col-span-2"
-                    />
-                  )}
-                  {pedeLeitura.includes('concessao') && (
-                    <CampoLeitura
-                      rotulo="Data da concessão"
-                      valor={
-                        etapaSalva.concedidoEm
-                          ? formatarDataIsoBr(etapaSalva.concedidoEm)
-                          : null
-                      }
-                      tabular
-                    />
-                  )}
-                  {pedeLeitura.includes('motivo') && (
-                    <CampoLeitura
-                      rotulo="Motivo do indeferimento"
-                      valor={etapaSalva.motivo}
-                      preLinha
-                      className="sm:col-span-2"
-                    />
-                  )}
-                </ListaCamposLeitura>
-              </div>
-            </div>
-          }
-          edicao={
-            <div className="space-y-4">
-              {dadosFixos}
-              <div className="grid grid-cols-1 gap-4 border-t border-borda pt-4 sm:grid-cols-2">
-                <Selecao
-                  rotulo="Situação"
-                  disabled={edicao.salvando || ben.etapaTravada}
-                  valor={etapa.situacao}
-                  aoMudar={(v) =>
-                    mudar({ situacao: v as SituacaoPrev }, ['situacao'])
-                  }
-                  opcoes={ORDEM_SITUACOES_PREV.map((s) => ({
-                    valor: s,
-                    rotulo: SITUACOES_PREV[s].rotulo,
-                  }))}
-                  erro={edicao.erros.situacao}
-                />
-                <div className="hidden sm:block" />
-
-                {pedeEdicao.includes('requerimento') && (
-                  <>
-                    <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
-                      <Campo
-                        rotulo="Requerimento"
-                        obrigatorio
-                        tipo="data"
-                        max={hojeIso()}
-                        disabled={edicao.salvando}
-                        valor={etapa.requerimentoData}
-                        aoMudar={(v) =>
-                          mudar({ requerimentoData: v }, ['requerimento_em'])
-                        }
-                        erro={edicao.erros.requerimento_em}
-                      />
-                      <Campo
-                        rotulo="Hora"
-                        obrigatorio
-                        caixa="livre"
-                        inputMode="numeric"
-                        placeholder="00:00"
-                        maxCaracteres={5}
-                        disabled={edicao.salvando}
-                        valor={etapa.requerimentoHora}
-                        aoMudar={(v) =>
-                          mudar({ requerimentoHora: horaDigitada(v) }, [
-                            'requerimento_em',
-                          ])
-                        }
-                      />
-                    </div>
-                    <Campo
-                      rotulo="Protocolo"
                       obrigatorio
                       caixa="livre"
-                      maxCaracteres={60}
+                      linhas={3}
+                      maxCaracteres={500}
                       disabled={edicao.salvando}
-                      valor={etapa.protocolo}
-                      aoMudar={(v) => mudar({ protocolo: v }, ['protocolo'])}
-                      erro={edicao.erros.protocolo}
+                      valor={etapa.exigencia}
+                      aoMudar={(v) => mudar({ exigencia: v }, ['exigencia'])}
+                      erro={edicao.erros.exigencia}
+                      className="sm:col-span-2"
                     />
-                  </>
-                )}
-
-                {pedeEdicao.includes('exigencia') && (
-                  <AreaTexto
-                    rotulo={
-                      etapa.situacao === 'pendente_cliente'
-                        ? 'O que falta do cliente'
-                        : 'Exigência'
-                    }
-                    obrigatorio
-                    caixa="livre"
-                    linhas={3}
-                    maxCaracteres={500}
-                    disabled={edicao.salvando}
-                    valor={etapa.exigencia}
-                    aoMudar={(v) => mudar({ exigencia: v }, ['exigencia'])}
-                    erro={edicao.erros.exigencia}
-                    className="sm:col-span-2"
-                  />
-                )}
-
-                {pedeEdicao.includes('concessao') && (
-                  <Campo
-                    rotulo="Data da concessão"
-                    obrigatorio
-                    tipo="data"
-                    max={hojeIso()}
-                    disabled={edicao.salvando}
-                    valor={etapa.concedidoEm}
-                    aoMudar={(v) =>
-                      mudar({ concedidoEm: v }, ['concedido_em'])
-                    }
-                    erro={edicao.erros.concedido_em}
-                  />
-                )}
-
-                {pedeEdicao.includes('motivo') && (
-                  <AreaTexto
-                    rotulo="Motivo do indeferimento"
-                    obrigatorio
-                    caixa="livre"
-                    linhas={3}
-                    maxCaracteres={500}
-                    disabled={edicao.salvando}
-                    valor={etapa.motivo}
-                    aoMudar={(v) => mudar({ motivo: v }, ['motivo'])}
-                    erro={edicao.erros.motivo}
-                    className="sm:col-span-2"
-                  />
-                )}
+                  )}
+                  {pedeEdicao.includes('concessao') && (
+                    <Campo
+                      rotulo="Data da concessão"
+                      obrigatorio
+                      tipo="data"
+                      max={hojeIso()}
+                      disabled={edicao.salvando}
+                      valor={etapa.concedidoEm}
+                      aoMudar={(v) =>
+                        mudar({ concedidoEm: v }, ['concedido_em'])
+                      }
+                      erro={edicao.erros.concedido_em}
+                    />
+                  )}
+                  {pedeEdicao.includes('motivo') && (
+                    <AreaTexto
+                      rotulo="Motivo do indeferimento"
+                      obrigatorio
+                      caixa="livre"
+                      linhas={3}
+                      maxCaracteres={500}
+                      disabled={edicao.salvando}
+                      valor={etapa.motivo}
+                      aoMudar={(v) => mudar({ motivo: v }, ['motivo'])}
+                      erro={edicao.erros.motivo}
+                      className="sm:col-span-2"
+                    />
+                  )}
+                </div>
               </div>
-            </div>
-          }
-        />
-
-        <Cartao>
-          <CabecalhoCartao titulo="Histórico" />
-          <CorpoCartao>
-            {historico.length === 0 ? (
-              <EstadoVazio icone="clock" titulo="Sem eventos registrados" />
-            ) : (
-              <LinhaDoTempo
-                eventos={historico.map((ev) => ({
-                  id: ev.id,
-                  ...descreverEvento(ev),
-                  autor: ev.autor ?? undefined,
-                  data: formatarDataHoraBr(ev.em),
-                }))}
-              />
-            )}
-          </CorpoCartao>
-        </Cartao>
-      </div>
+            }
+          />
+        </Coluna>
+        <Coluna>
+          <Cartao>
+            <CabecalhoCartao titulo="Histórico" />
+            <CorpoCartao>
+              {historico.length === 0 ? (
+                <EstadoVazio icone="clock" titulo="Sem eventos registrados" />
+              ) : (
+                <LinhaDoTempo
+                  eventos={historico.map((ev) => ({
+                    id: ev.id,
+                    ...descreverEvento(ev),
+                    autor: ev.autor ?? undefined,
+                    data: formatarDataHoraBr(ev.em),
+                  }))}
+                />
+              )}
+            </CorpoCartao>
+          </Cartao>
+        </Coluna>
+      </Colunas>
     </div>
   );
 }

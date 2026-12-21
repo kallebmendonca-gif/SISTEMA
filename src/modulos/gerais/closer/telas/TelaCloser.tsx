@@ -9,6 +9,7 @@ import {
   Selecao,
   Selo,
   Tabela,
+  GradeKpis,
 } from '../../../../design-system';
 import type { ColunaTabela, ItemAba } from '../../../../design-system';
 import { useAcessos, useEscopoPermissao, usePermissao } from '../../../../nucleo/acessos';
@@ -176,7 +177,7 @@ export default function TelaCloser() {
 
       {/* as quantidades ficam nas abas; aqui só os valores */}
       {(veValores || percentualMeta !== null) && (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <GradeKpis>
           {veValores && (
             <>
               <Kpi rotulo="Valor no setor" valor={formatarMoedaSimples(lista.totais.setor ?? 0)} lingueta="sucesso" />
@@ -192,7 +193,7 @@ export default function TelaCloser() {
               aoClicar={() => irPara('/closer/metas')}
             />
           )}
-        </div>
+        </GradeKpis>
       )}
 
       <Abas itens={abas} ativa={situacao} aoSelecionar={(id) => definirSituacao(id as SituacaoVenda | '')} />

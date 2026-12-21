@@ -15,6 +15,7 @@ import {
   juntarClasses,
   useAviso,
   type ColunaTabela,
+  GradeKpis,
 } from '../../../../design-system';
 import { formatarMoedaBrl } from '../../../../design-system/utilitarios/mascaras';
 import { ultimosMeses } from '../../closer/servicos/codigosCloser';
@@ -146,7 +147,7 @@ export default function TelaFechamentoComissoes() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <GradeKpis>
         <Kpi
           rotulo={dados?.pagamentoEm ? `Sai em ${diaMes(dados.pagamentoEm)}` : 'A pagar'}
           valor={formatarMoedaBrl(dados?.total ?? 0)}
@@ -170,7 +171,7 @@ export default function TelaFechamentoComissoes() {
           valor={formatarMoedaBrl(itens.reduce((t, i) => t + i.descontos + i.saldoAnterior, 0))}
           lingueta="perigo"
         />
-      </div>
+      </GradeKpis>
 
       <Cartao>
         <CabecalhoCartao titulo="Pessoas" />

@@ -9,6 +9,8 @@ import {
   EstadoVazio,
   LinhaDoTempo,
   Selo,
+  Coluna,
+  Colunas,
 } from '../../../../design-system';
 import {
   useAcessos,
@@ -155,12 +157,16 @@ export default function TelaFichaPessoa() {
         aoSalvar={editarPessoa}
       />
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-        {(['origem', 'documentos', 'bancarios'] as const).map((g) => (
-          <CartaoCadastroPessoa key={g} grupo={g} pessoa={pessoa} podeEditar={podeEditarEquipe && podeGerirPessoa} aoSalvar={editarPessoa} />
-        ))}
-        <CartaoDependentes pessoa={pessoa} podeEditar={podeEditarEquipe && podeGerirPessoa} aoSalvar={editarPessoa} />
-      </div>
+      <Colunas>
+        <Coluna>
+          <CartaoCadastroPessoa grupo="origem" pessoa={pessoa} podeEditar={podeEditarEquipe && podeGerirPessoa} aoSalvar={editarPessoa} />
+          <CartaoCadastroPessoa grupo="bancarios" pessoa={pessoa} podeEditar={podeEditarEquipe && podeGerirPessoa} aoSalvar={editarPessoa} />
+        </Coluna>
+        <Coluna>
+          <CartaoCadastroPessoa grupo="documentos" pessoa={pessoa} podeEditar={podeEditarEquipe && podeGerirPessoa} aoSalvar={editarPessoa} />
+          <CartaoDependentes pessoa={pessoa} podeEditar={podeEditarEquipe && podeGerirPessoa} aoSalvar={editarPessoa} />
+        </Coluna>
+      </Colunas>
 
       <CartaoAcessoSistema
         pessoa={pessoa}

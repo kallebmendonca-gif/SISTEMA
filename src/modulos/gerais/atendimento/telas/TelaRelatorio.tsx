@@ -13,6 +13,7 @@ import {
   Selecao,
   Tabela,
   type ColunaTabela,
+  GradeKpis,
 } from '../../../../design-system';
 import { baixarArquivoTexto, imprimirTabelaHtml } from '../../../../nucleo/servicos/exportarTabela';
 import { CabecalhoAtendimento } from '../componentes/CabecalhoAtendimento';
@@ -130,14 +131,14 @@ export default function TelaRelatorio() {
         <EstadoVazio icone="headset" titulo="Nenhum atendimento no período" />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+          <GradeKpis>
             <Kpi rotulo="Senhas" valor={dados.total} descricao={dados.abertos ? `${dados.abertos} em aberto` : undefined} lingueta="primaria" />
             <Kpi rotulo="Atendidos" valor={dados.concluidos} lingueta="sucesso" />
             <Kpi rotulo="Ausentes e cancelados" valor={dados.ausentes} />
             <Kpi rotulo="Espera média" valor={formatarMinutos(dados.esperaMedia)} descricao={`Maior: ${formatarMinutos(dados.esperaMaior)}`} />
             <Kpi rotulo="Atendimento médio" valor={formatarMinutos(dados.duracaoMedia)} />
             <Kpi rotulo="Hora de pico" valor={pico ? `${pico.hora}h` : '—'} descricao={pico ? `${pico.total} senhas` : undefined} />
-          </div>
+          </GradeKpis>
           <Grafico
             tipo="barras"
             titulo="Chegadas por hora"

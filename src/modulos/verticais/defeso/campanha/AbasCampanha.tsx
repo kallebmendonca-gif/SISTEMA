@@ -3,6 +3,9 @@ import {
   Grafico,
   Kpi,
   Selo,
+  Coluna,
+  Colunas,
+  GradeKpis,
 } from '../../../../design-system';
 import type { ItemAba } from '../../../../design-system';
 import type { CicloDefesoConfig } from '../../../../nucleo/tipos';
@@ -54,7 +57,7 @@ export function ConteudoAbaCampanha({
           </Selo>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <GradeKpis>
           <Kpi
             rotulo="Ritmo semanal"
             valor="134"
@@ -82,27 +85,31 @@ export function ConteudoAbaCampanha({
             tom="marca"
             icone="award"
           />
-        </div>
+        </GradeKpis>
 
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-          <Grafico
-            tipo="linhas"
-            titulo="Ritmo semanal"
-            dados={DADOS_RITMO}
-            series={[
-              { chave: 'validados', rotulo: 'Validados', indiceCor: 1 },
-              { chave: 'meta', rotulo: 'Meta', indiceCor: 2 },
-            ]}
-          />
-          <Grafico
-            tipo="barras"
-            titulo="Ranking por unidade"
-            dados={DADOS_UNIDADES}
-            series={[
-              { chave: 'total', rotulo: 'Validados', indiceCor: 1 },
-            ]}
-          />
-        </div>
+        <Colunas aPartirDe="xl">
+          <Coluna>
+            <Grafico
+              tipo="linhas"
+              titulo="Ritmo semanal"
+              dados={DADOS_RITMO}
+              series={[
+                { chave: 'validados', rotulo: 'Validados', indiceCor: 1 },
+                { chave: 'meta', rotulo: 'Meta', indiceCor: 2 },
+              ]}
+            />
+          </Coluna>
+          <Coluna>
+            <Grafico
+              tipo="barras"
+              titulo="Ranking por unidade"
+              dados={DADOS_UNIDADES}
+              series={[
+                { chave: 'total', rotulo: 'Validados', indiceCor: 1 },
+              ]}
+            />
+          </Coluna>
+        </Colunas>
       </div>
     );
   }
