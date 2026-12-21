@@ -42,9 +42,10 @@ const VAZIA: ConfiguracaoFinanceiro = {
   categoriaPorModulo: {},
   categoriaPorParte: {},
   categoriaComissoes: null,
-  categoriaFolha: null,
+  categoriaPorFolha: {},
   modulosRecebimento: [],
   partesRecebimento: [],
+  partesFolha: [],
 };
 
 export default function TelaConfiguracaoFinanceiro() {
@@ -345,21 +346,28 @@ export default function TelaConfiguracaoFinanceiro() {
           </div>
           <div className="space-y-2">
             <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Folha de pagamento</p>
-            {edicao.editando ? (
-              <Selecao
-                aria-label="Tipo de gasto da folha de pagamento"
-                className="max-w-xs"
-                valor={cfg.categoriaFolha ?? ''}
-                aoMudar={(v) => {
-                  edicao.atualizar((a) => ({ ...a, categoriaFolha: v || null }));
-                  edicao.limparErro('categoriaFolha');
-                }}
-                opcoes={opcoesTipo('despesa')}
-                erro={e.categoriaFolha}
-              />
-            ) : (
-              <p className="text-sm font-medium">{rotuloCategoria(cfg.categoriaFolha)}</p>
-            )}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {cfg.partesFolha.map((m) =>
+                edicao.editando ? (
+                  <Selecao
+                    key={m.id}
+                    rotulo={m.nome}
+                    valor={cfg.categoriaPorFolha[m.id] ?? ''}
+                    aoMudar={(v) => {
+                      edicao.atualizar((a) => ({ ...a, categoriaPorFolha: { ...a.categoriaPorFolha, [m.id]: v } }));
+                      edicao.limparErro(`categoriaPorFolha.${m.id}`);
+                    }}
+                    opcoes={opcoesTipo('despesa')}
+                    erro={e[`categoriaPorFolha.${m.id}`]}
+                  />
+                ) : (
+                  <p key={m.id} className="text-sm">
+                    <span className="text-texto-suave">{m.nome}: </span>
+                    <span className="font-medium">{rotuloCategoria(cfg.categoriaPorFolha[m.id])}</span>
+                  </p>
+                ),
+              )}
+            </div>
           </div>
           <div className="space-y-2">
             <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Gastos sem região: centro de custo</p>

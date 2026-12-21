@@ -22,14 +22,16 @@ import {
 } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useNavegacao } from '../../../../nucleo/navegacao';
+import { ENCARGOS, mesDoVencimento } from '../servicos/codigosDp';
 import { servicoDpApi } from '../servicos/servicoDpApi';
-import type { ConfiguracaoDp } from '../tipos';
+import type { ConfiguracaoDp, EncargoDp } from '../tipos';
 
 /** a configuração em texto, como os campos mostram */
 interface Formulario {
   calculo: string;
   diaPagamento: string;
   fgts: string;
+  encargos: Record<EncargoDp, { dia: string; meses: string }>;
   pontoAtivo: boolean;
   horasMes: string;
   percentuais: string;
@@ -41,6 +43,9 @@ interface Formulario {
   irrf: Array<{ chave: string; ate: string; aliquota: string; deducao: string }>;
 }
 
+const IDS_ENCARGOS = Object.keys(ENCARGOS) as EncargoDp[];
+const porEncargo = <T,>(f: (id: EncargoDp) => T) => Object.fromEntries(IDS_ENCARGOS.map((id) => [id, f(id)])) as Record<EncargoDp, T>;
+
 const decimal = (n: number) => String(n).replace('.', ',');
 const lerNumero = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/\./g, '').replace(',', '.')));
 const lerTeto = (s: string) => (s.trim() === '' ? null : (converterMoedaBrl(s) ?? NaN));
@@ -50,6 +55,7 @@ function paraFormulario(c: ConfiguracaoDp): Formulario {
     calculo: c.calculo,
     diaPagamento: String(c.diaPagamento),
     fgts: decimal(c.fgts),
+    encargos: porEncargo((id) => ({ dia: String(c.encargos[id].dia), meses: String(c.encargos[id].meses) })),
     pontoAtivo: c.ponto.ativo,
     horasMes: String(c.ponto.horasMes),
     percentuais: c.ponto.percentuais.join(', '),
@@ -80,6 +86,7 @@ function paraConfiguracao(f: Formulario): ConfiguracaoDp {
     calculo: f.calculo === 'sistema' ? 'sistema' : 'contabilidade',
     diaPagamento: lerNumero(f.diaPagamento),
     fgts: lerNumero(f.fgts),
+    encargos: porEncargo((id) => ({ dia: lerNumero(f.encargos[id].dia), meses: Number(f.encargos[id].meses) })),
     ponto: {
       ativo: f.pontoAtivo,
       horasMes: lerNumero(f.horasMes),
@@ -107,6 +114,7 @@ const VAZIO: Formulario = paraFormulario({
   calculo: 'contabilidade',
   diaPagamento: 5,
   fgts: 8,
+  encargos: porEncargo(() => ({ dia: 1, meses: 0 })),
   ponto: { ativo: false, horasMes: 220, percentuais: [50, 100] },
   adiantamento: { ativo: false, dia: 20, percentual: 40 },
   beneficios: [],
@@ -224,6 +232,42 @@ export default function TelaConfiguracaoDp() {
               {leitura('FGTS', `${f.fgts}%`)}
             </div>
           )}
+        </CorpoCartao>
+      </Cartao>
+
+      <Cartao className={classeCartao}>
+        <CabecalhoCartao titulo="Vencimento dos encargos" />
+        <CorpoCartao>
+          <div className={`grid grid-cols-1 sm:grid-cols-2 ${ed ? 'gap-4' : 'gap-2'}`}>
+            {IDS_ENCARGOS.map((id) => {
+              const x = f.encargos[id];
+              const mudarEncargo = (mudanca: Partial<typeof x>) =>
+                mudar('encargos', { ...f.encargos, [id]: { ...x, ...mudanca } }, `encargos.${id}.dia`);
+              const meses = [...new Set([0, 1, 2, Number(x.meses)])].sort((a, b) => a - b);
+              return ed ? (
+                <div key={id} className="flex items-start gap-3">
+                  <Campo
+                    rotulo={`${ENCARGOS[id].rotulo}: dia`}
+                    tipo="numero"
+                    className="w-36"
+                    valor={x.dia}
+                    aoMudar={(v) => mudarEncargo({ dia: v })}
+                    erro={e[`encargos.${id}.dia`]}
+                  />
+                  <Selecao
+                    rotulo="Mês"
+                    className="min-w-0 flex-1"
+                    valor={x.meses}
+                    aoMudar={(v) => mudarEncargo({ meses: v })}
+                    opcoes={meses.map((m) => ({ valor: String(m), rotulo: mesDoVencimento(id, m) }))}
+                    erro={e[`encargos.${id}.meses`]}
+                  />
+                </div>
+              ) : (
+                <div key={id}>{leitura(ENCARGOS[id].rotulo, `dia ${x.dia}, ${mesDoVencimento(id, Number(x.meses))}`)}</div>
+              );
+            })}
+          </div>
         </CorpoCartao>
       </Cartao>
 

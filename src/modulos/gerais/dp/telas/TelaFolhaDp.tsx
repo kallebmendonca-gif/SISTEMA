@@ -3,11 +3,13 @@ import {
   Botao,
   CabecalhoPagina,
   Campo,
+  CampoLeitura,
   EstadoCarregando,
   EstadoErro,
   formatarDataBr,
   formatarMoedaBrl,
   Kpi,
+  ListaCamposLeitura,
   Modal,
   Selo,
   Tabela,
@@ -129,10 +131,12 @@ export default function TelaFolhaDp() {
         </span>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <Kpi rotulo="Líquido" valor={formatarMoedaBrl(folha.totais.liquido)} lingueta="primaria" descricao={`${folha.totais.pessoas} pessoas`} />
         <Kpi rotulo="Proventos" valor={formatarMoedaBrl(folha.totais.proventos)} />
         <Kpi rotulo="Descontos" valor={formatarMoedaBrl(folha.totais.descontos)} />
+        <Kpi rotulo="INSS" valor={formatarMoedaBrl(folha.totais.inss)} />
+        <Kpi rotulo="IRRF" valor={formatarMoedaBrl(folha.totais.irrf)} />
         <Kpi rotulo="FGTS" valor={formatarMoedaBrl(folha.totais.fgts)} />
       </div>
 
@@ -227,11 +231,12 @@ function ModalAcaoFolha({
       {acao === 'fechar' ? (
         <div className="space-y-4">
           <Campo rotulo="Pagamento" tipo="data" obrigatorio valor={pagamento} aoMudar={definirPagamento} erro={erroData} />
-          <p className="text-sm">
-            <span className="text-texto-suave">A pagar no Financeiro: </span>
-            <span className="font-medium tabular-nums">{formatarMoedaBrl(folha.totais.liquido)}</span>
-            <span className="text-texto-suave"> · {folha.totais.pessoas} contas</span>
-          </p>
+          <ListaCamposLeitura colunas={2}>
+            <CampoLeitura rotulo="Líquido a pagar" valor={formatarMoedaBrl(folha.totais.liquido)} tabular />
+            <CampoLeitura rotulo="INSS" valor={formatarMoedaBrl(folha.totais.inss)} tabular />
+            <CampoLeitura rotulo="IRRF" valor={formatarMoedaBrl(folha.totais.irrf)} tabular />
+            <CampoLeitura rotulo="FGTS" valor={formatarMoedaBrl(folha.totais.fgts)} tabular />
+          </ListaCamposLeitura>
         </div>
       ) : (
         <p className="text-sm">{tituloFolha(folha.tipo, folha.mes)}</p>

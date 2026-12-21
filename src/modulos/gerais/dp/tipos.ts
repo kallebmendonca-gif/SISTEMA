@@ -22,6 +22,8 @@ export interface FaixaIrrf extends FaixaInss {
   deducao: number;
 }
 
+export type EncargoDp = 'inss' | 'inssDecimo' | 'irrf' | 'fgts';
+
 export interface ConfiguracaoDp {
   calculo: CalculoFolha;
   ponto: { ativo: boolean; percentuais: number[]; horasMes: number };
@@ -29,6 +31,8 @@ export interface ConfiguracaoDp {
   adiantamento: { ativo: boolean; dia: number; percentual: number };
   diaPagamento: number;
   fgts: number;
+  /** o dia e quantos meses depois do mês da folha (do IRRF, do mês do pagamento) */
+  encargos: Record<EncargoDp, { dia: number; meses: number }>;
   inss: FaixaInss[];
   irrf: FaixaIrrf[];
 }
@@ -42,6 +46,8 @@ export interface TotaisFolha {
   proventos: number;
   descontos: number;
   liquido: number;
+  inss: number;
+  irrf: number;
   fgts: number;
   pessoas: number;
 }

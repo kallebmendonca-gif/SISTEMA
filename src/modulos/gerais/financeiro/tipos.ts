@@ -189,9 +189,11 @@ export interface ConfiguracaoFinanceiro {
   /** taxa, adicional, multa e juros recebidos: categoria própria (sem: a do módulo) */
   categoriaPorParte: Record<string, string>;
   categoriaComissoes: string | null;
-  categoriaFolha: string | null;
+  /** cada parte da folha: categoria do gasto */
+  categoriaPorFolha: Record<string, string>;
   modulosRecebimento: Array<{ id: string; nome: string }>;
   partesRecebimento: Array<{ id: string; nome: string }>;
+  partesFolha: Array<{ id: string; nome: string }>;
 }
 
 export interface DiaFluxo {

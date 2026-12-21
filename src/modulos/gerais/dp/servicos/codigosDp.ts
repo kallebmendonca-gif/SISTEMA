@@ -1,11 +1,26 @@
 import type { TomSemantico } from '../../../../design-system';
-import type { SituacaoFerias, TipoFolha } from '../tipos';
+import type { EncargoDp, SituacaoFerias, TipoFolha } from '../tipos';
 
 export const TIPOS_FOLHA: Record<TipoFolha, string> = {
   mensal: 'Folha do mês',
   decimo_1: '13º · 1ª parcela',
   decimo_2: '13º · 2ª parcela',
 };
+
+/** as guias dos encargos e o mês de onde o vencimento conta */
+export const ENCARGOS: Record<EncargoDp, { rotulo: string; base: string }> = {
+  inss: { rotulo: 'INSS', base: 'da folha' },
+  inssDecimo: { rotulo: 'INSS do 13º', base: 'da folha' },
+  irrf: { rotulo: 'IRRF', base: 'do pagamento' },
+  fgts: { rotulo: 'FGTS', base: 'da folha' },
+};
+
+/** "mês da folha", "mês seguinte ao do pagamento", "2 meses após o da folha" */
+export function mesDoVencimento(encargo: EncargoDp, meses: number) {
+  const { base } = ENCARGOS[encargo];
+  if (meses === 0) return `mês ${base}`;
+  return meses === 1 ? `mês seguinte ao ${base}` : `${meses} meses após o ${base}`;
+}
 
 export const SITUACAO_FERIAS: Record<SituacaoFerias, { rotulo: string; tom: TomSemantico }> = {
   em_aquisicao: { rotulo: 'Em aquisição', tom: 'neutro' },
