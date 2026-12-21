@@ -14,7 +14,11 @@ export interface Lancamento {
   contaRotulo: string | null;
   categoriaId: string | null;
   categoriaRotulo: string | null;
-  /** o centro de custo: a região (vazio = Sede) */
+  /** só do gasto, pela categoria */
+  classificacao: string | null;
+  /** só do gasto */
+  centroId: string | null;
+  centroRotulo: string | null;
   regiaoId: string | null;
   regiaoNome: string | null;
   /** repartido entre regiões (a comissão pelas vendas) */
@@ -53,7 +57,9 @@ export interface FiltrosLancamentos {
   situacao?: string;
   conta?: string;
   categoria?: string;
-  /** a região, ou sede */
+  /** só dos gastos */
+  centro?: string;
+  /** só das receitas */
   regiao?: string;
   de?: string;
   ate?: string;
@@ -69,6 +75,7 @@ export interface PayloadLancamento {
   pagoEm?: string | null;
   contaId?: string | null;
   categoriaId?: string | null;
+  centroId?: string | null;
   regiaoId?: string | null;
   modulo?: string | null;
   observacao?: string;
@@ -119,25 +126,44 @@ export interface ContaFinanceiro {
   emUso: boolean;
 }
 
-export type GrupoFinanceiro = 'receita' | 'custo' | 'despesa';
-export type NaturezaFinanceiro = 'fixa' | 'variavel';
+/** especial: dinheiro de terceiros e participações societárias */
+export type GrupoFinanceiro = 'receita' | 'gasto' | 'especial';
+export type GrupoDre = 'receita' | 'custo' | 'despesa';
+export type ClassificacaoContabil = 'custo_direto' | 'custo_fixo' | 'custo_variavel' | 'despesa_fixa' | 'despesa_variavel';
 
+/** o grupo do plano de contas (1, 2, 3…) */
 export interface ClasseFinanceiro {
   chave: string;
   id?: string;
+  /** vazio: o servidor numera ao salvar */
+  codigo: string;
   rotulo: string;
   grupo: GrupoFinanceiro;
   ativo: boolean;
 }
 
-/** a conta do plano: fica numa classe (pela chave), que dá o grupo e o tipo */
+/** a conta do plano (1.1, 1.2…): fica numa classe, pela chave */
 export interface CategoriaFinanceiro {
   chave: string;
   id?: string;
+  codigo: string;
   rotulo: string;
   classe: string;
   tipo: TipoLancamento;
-  natureza: NaturezaFinanceiro;
+  /** só do gasto */
+  classificacao: ClassificacaoContabil | null;
+  /** entra no DRE (empréstimo, aporte e aplicação, não) */
+  resultado: boolean;
+  ativo: boolean;
+  emUso: boolean;
+}
+
+export interface CentroCusto {
+  chave: string;
+  id?: string;
+  rotulo: string;
+  /** recebe os gastos automáticos da região */
+  regiao: string | null;
   ativo: boolean;
   emUso: boolean;
 }
@@ -151,6 +177,9 @@ export interface ConfiguracaoFinanceiro {
   contas: ContaFinanceiro[];
   classes: ClasseFinanceiro[];
   categorias: CategoriaFinanceiro[];
+  centros: CentroCusto[];
+  /** o centro dos gastos automáticos sem região */
+  centroSede: string | null;
   regioes: OpcaoCorte[];
   modulos: OpcaoCorte[];
   produtos: OpcaoCorte[];
@@ -192,11 +221,11 @@ export interface ValoresDre {
 }
 
 export interface CortesDre {
+  centro?: string;
   regiao?: string;
   modulo?: string;
   produto?: string;
   ciclo?: string;
-  natureza?: string;
 }
 
 export interface RespostaDre {
@@ -205,16 +234,18 @@ export interface RespostaDre {
   meses: string[];
   grupos: Array<
     ValoresDre & {
-      grupo: GrupoFinanceiro;
+      grupo: GrupoDre;
       classes: Array<
         ValoresDre & {
           id: string | null;
           rotulo: string;
-          categorias: Array<ValoresDre & { id: string; rotulo: string; natureza: NaturezaFinanceiro }>;
+          categorias: Array<ValoresDre & { id: string; codigo: string; rotulo: string }>;
         }
       >;
     }
   >;
+  /** o que mexe no caixa sem ser resultado */
+  foraDoResultado: ValoresDre;
   resultado: Record<'receitas' | 'custos' | 'lucroBruto' | 'despesas' | 'resultado', ValoresDre>;
 }
 

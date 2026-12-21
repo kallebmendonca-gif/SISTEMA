@@ -14,8 +14,9 @@ import {
 } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
+import { opcoesCategorias, ROTULO_CATEGORIA } from '../servicos/codigosFinanceiro';
 import { servicoFinanceiroApi } from '../servicos/servicoFinanceiroApi';
-import type { ConfiguracaoFinanceiro, ItemExtrato, SituacaoExtrato } from '../tipos';
+import type { ConfiguracaoFinanceiro, ItemExtrato, SituacaoExtrato, TipoLancamento } from '../tipos';
 
 const ABAS: Record<SituacaoExtrato, string> = {
   pendente: 'Pendentes',
@@ -50,6 +51,7 @@ export function AbaExtrato({ configuracao }: { configuracao: ConfiguracaoFinance
   const [conciliar, definirConciliar] = useState<ItemExtrato | null>(null);
   const [lancar, definirLancar] = useState<ItemExtrato | null>(null);
   const [categoria, definirCategoria] = useState('');
+  const [centro, definirCentro] = useState('');
   const [descricao, definirDescricao] = useState('');
   const [erros, definirErros] = useState<Record<string, string>>({});
   const [salvando, definirSalvando] = useState(false);
@@ -120,8 +122,7 @@ export function AbaExtrato({ configuracao }: { configuracao: ConfiguracaoFinance
     [contas.length],
   );
 
-  const categoriasDoItem = (x: ItemExtrato | null) =>
-    configuracao.categorias.filter((c) => c.ativo && c.tipo === (x && x.valor > 0 ? 'receita' : 'despesa'));
+  const tipoLancar: TipoLancamento = lancar && lancar.valor > 0 ? 'receita' : 'despesa';
 
   return (
     <div className="space-y-4">
@@ -187,6 +188,7 @@ export function AbaExtrato({ configuracao }: { configuracao: ConfiguracaoFinance
                         icone="plus"
                         onClick={() => {
                           definirCategoria('');
+                          definirCentro('');
                           definirDescricao(x.descricao);
                           definirErros({});
                           definirLancar(x);
@@ -307,7 +309,7 @@ export function AbaExtrato({ configuracao }: { configuracao: ConfiguracaoFinance
       <Modal
         aberto={Boolean(lancar)}
         aoFechar={() => definirLancar(null)}
-        titulo={lancar && lancar.valor > 0 ? 'Lançar receita' : 'Lançar despesa'}
+        titulo={tipoLancar === 'receita' ? 'Lançar receita' : 'Lançar despesa'}
         tamanho="sm"
         rodape={
           <>
@@ -319,7 +321,7 @@ export function AbaExtrato({ configuracao }: { configuracao: ConfiguracaoFinance
               onClick={() =>
                 lancar &&
                 void executar(
-                  () => servicoFinanceiroApi.tratarExtrato(lancar.id, 'lancar', { categoria, descricao: descricao.trim() }),
+                  () => servicoFinanceiroApi.tratarExtrato(lancar.id, 'lancar', { categoria, ...(tipoLancar === 'despesa' ? { centro } : {}), descricao: descricao.trim() }),
                   'Lançamento criado',
                 )
               }
@@ -336,14 +338,25 @@ export function AbaExtrato({ configuracao }: { configuracao: ConfiguracaoFinance
             </p>
             <Campo rotulo="Descrição" caixa="livre" maxCaracteres={200} valor={descricao} aoMudar={definirDescricao} erro={erros.descricao} />
             <Selecao
-              rotulo="Categoria"
+              rotulo={ROTULO_CATEGORIA[tipoLancar]}
               obrigatorio
               valor={categoria}
               aoMudar={definirCategoria}
               placeholder="Escolha"
-              opcoes={categoriasDoItem(lancar).map((c) => ({ valor: c.id ?? c.chave, rotulo: c.rotulo }))}
+              opcoes={opcoesCategorias(configuracao, tipoLancar)}
               erro={erros.categoria}
             />
+            {tipoLancar === 'despesa' && (
+              <Selecao
+                rotulo="Centro de custo"
+                obrigatorio
+                valor={centro}
+                aoMudar={definirCentro}
+                placeholder="Escolha"
+                opcoes={configuracao.centros.filter((c) => c.ativo).map((c) => ({ valor: c.id ?? c.chave, rotulo: c.rotulo }))}
+                erro={erros.centro}
+              />
+            )}
           </div>
         )}
       </Modal>

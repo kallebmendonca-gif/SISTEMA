@@ -11,11 +11,12 @@ import {
 } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import {
-  centroDoLancamento,
   formatarNumeroProcesso,
   limitesDoMes,
+  ondeDoLancamento,
+  opcoesCategorias,
   opcoesMeses,
-  SEDE,
+  ROTULO_CATEGORIA,
   SITUACOES_LANCAMENTO,
 } from '../servicos/codigosFinanceiro';
 import { servicoFinanceiroApi } from '../servicos/servicoFinanceiroApi';
@@ -42,7 +43,8 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
   const [situacao, definirSituacao] = useState('em_aberto');
   const [conta, definirConta] = useState('');
   const [categoria, definirCategoria] = useState('');
-  const [regiao, definirRegiao] = useState('');
+  // o centro de custo do gasto ou a região da receita
+  const [onde, definirOnde] = useState('');
   const [mes, definirMes] = useState('');
   const [pagina, definirPagina] = useState(1);
   const [dados, definirDados] = useState<RespostaLancamentos | null>(null);
@@ -57,7 +59,7 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
     try {
       definirDados(
         await servicoFinanceiroApi.listarLancamentos(
-          { busca, tipo, situacao, conta, categoria, regiao, ...(mes ? limitesDoMes(mes) : {}), pagina },
+          { busca, tipo, situacao, conta, categoria, [tipo === 'receita' ? 'regiao' : 'centro']: onde, ...(mes ? limitesDoMes(mes) : {}), pagina },
           POR_PAGINA,
         ),
       );
@@ -66,15 +68,16 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
     } finally {
       definirCarregando(false);
     }
-  }, [busca, tipo, situacao, conta, categoria, regiao, mes, pagina]);
+  }, [busca, tipo, situacao, conta, categoria, onde, mes, pagina]);
 
   useEffect(() => {
     const t = setTimeout(() => void carregar(), busca ? 300 : 0);
     return () => clearTimeout(t);
   }, [carregar, busca]);
 
-  useEffect(() => definirPagina(1), [busca, tipo, situacao, conta, categoria, regiao, mes]);
-  const categorias = cfg.categorias.filter((c) => c.tipo === tipo);
+  useEffect(() => definirPagina(1), [busca, tipo, situacao, conta, categoria, onde, mes]);
+  const todasCategorias = tipo === 'receita' ? 'Todos os tipos de receita' : 'Todos os tipos de gasto';
+  const todosOnde = tipo === 'receita' ? 'Todas as regiões' : 'Todos os centros de custo';
 
   const opcoesLista = (lista: Array<{ id?: string; rotulo: string }>, todos: string) => [
     { valor: '', rotulo: todos },
@@ -107,11 +110,11 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
       },
       {
         id: 'categoria',
-        cabecalho: 'Categoria',
+        cabecalho: ROTULO_CATEGORIA[tipo],
         renderizar: (l) => (
           <div className="min-w-0 space-y-0.5">
             <p className="truncate text-sm text-texto">{l.categoriaRotulo ?? '—'}</p>
-            <p className="truncate text-xs text-texto-suave">{centroDoLancamento(l)}</p>
+            <p className="truncate text-xs text-texto-suave">{ondeDoLancamento(l)}</p>
           </div>
         ),
       },
@@ -137,7 +140,7 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
         ),
       },
     ],
-    [],
+    [tipo],
   );
 
   const resumo = dados?.resumo;
@@ -164,13 +167,13 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
         busca={busca}
         aoMudarBusca={definirBusca}
         placeholderBusca={tipo === 'receita' ? 'Descrição, pagador ou processo' : 'Descrição, beneficiário ou processo'}
-        temFiltroAtivo={Boolean(busca || situacao !== 'em_aberto' || conta || categoria || regiao || mes)}
+        temFiltroAtivo={Boolean(busca || situacao !== 'em_aberto' || conta || categoria || onde || mes)}
         aoLimpar={() => {
           definirBusca('');
           definirSituacao('em_aberto');
           definirConta('');
           definirCategoria('');
-          definirRegiao('');
+          definirOnde('');
           definirMes('');
         }}
         selecoes={[
@@ -190,23 +193,19 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
           { id: 'conta', rotulo: 'Todas as contas', padrao: '', valor: conta, aoMudar: definirConta, opcoes: opcoesLista(cfg.contas, 'Todas as contas') },
           {
             id: 'categoria',
-            rotulo: 'Todas as categorias',
+            rotulo: todasCategorias,
             padrao: '',
             valor: categoria,
             aoMudar: definirCategoria,
-            opcoes: opcoesLista(categorias, 'Todas as categorias'),
+            opcoes: [{ valor: '', rotulo: todasCategorias }, { valor: 'sem', rotulo: 'Sem' }, ...opcoesCategorias(cfg, tipo)],
           },
           {
-            id: 'regiao',
-            rotulo: 'Todos os centros de custo',
+            id: 'onde',
+            rotulo: todosOnde,
             padrao: '',
-            valor: regiao,
-            aoMudar: definirRegiao,
-            opcoes: [
-              { valor: '', rotulo: 'Todos os centros de custo' },
-              { valor: 'sede', rotulo: SEDE },
-              ...cfg.regioes.map((x) => ({ valor: x.id, rotulo: x.nome })),
-            ],
+            valor: onde,
+            aoMudar: definirOnde,
+            opcoes: opcoesLista(tipo === 'receita' ? cfg.regioes.map((x) => ({ id: x.id, rotulo: x.nome })) : cfg.centros, todosOnde),
           },
         ]}
         acoes={

@@ -16,13 +16,15 @@ import {
 } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
-  centroDoLancamento,
+  CLASSIFICACOES,
   formatarCompetencia,
   formatarNumeroProcesso,
+  ondeDoLancamento,
+  opcoesCategorias,
   opcoesMeses,
   ORIGENS_LANCAMENTO,
   ROTULO_BENEFICIARIO,
-  SEDE,
+  ROTULO_CATEGORIA,
   SITUACOES_LANCAMENTO,
   TIPOS_LANCAMENTO,
 } from '../servicos/codigosFinanceiro';
@@ -45,6 +47,7 @@ interface Rascunho {
   pagoEm: string;
   contaId: string;
   categoriaId: string;
+  centroId: string;
   regiaoId: string;
   modulo: string;
   observacao: string;
@@ -67,6 +70,7 @@ const paraRascunho = (l: Lancamento | null, tipo: TipoLancamento): Rascunho => (
   pagoEm: l?.pagoEm ?? hojeIso(),
   contaId: l?.contaId ?? '',
   categoriaId: l?.categoriaId ?? '',
+  centroId: l?.centroId ?? '',
   regiaoId: l?.regiaoId ?? '',
   modulo: l?.modulo ?? '',
   observacao: l?.observacao ?? '',
@@ -129,7 +133,8 @@ export function ModalLancamento({
       .filter((x) => x.id && (x.ativo || x.id === atual))
       .map((x) => ({ valor: x.id!, rotulo: x.rotulo })),
   ];
-  const categorias = cfg.categorias.filter((c) => c.tipo === r.tipo);
+  const temCentro = r.tipo === 'despesa' && !lancamento?.rateado;
+  const classificacao = cfg.categorias.find((c) => c.id && c.id === r.categoriaId)?.classificacao;
 
   async function enviar(payload: PayloadLancamento, mensagem: string) {
     definirSalvando(true);
@@ -155,6 +160,7 @@ export function ModalLancamento({
       observacao: r.observacao.trim(),
       competencia: r.competencia,
       processoId: r.processoId || null,
+      ...(temCentro ? { centroId: r.centroId || null } : {}),
     };
     if (!livre) {
       void enviar(origem === 'comissao' ? { ...comum, vencimento: r.vencimento } : comum, 'Lançamento salvo');
@@ -168,7 +174,7 @@ export function ModalLancamento({
         beneficiario: r.beneficiario.trim() || null,
         valor: converterMoedaBrl(r.valor),
         vencimento: r.vencimento,
-        regiaoId: r.regiaoId || null,
+        ...(r.tipo === 'receita' ? { regiaoId: r.regiaoId || null } : {}),
         modulo: r.modulo || null,
       },
       lancamento ? 'Lançamento salvo' : 'Lançamento criado',
@@ -281,8 +287,9 @@ export function ModalLancamento({
           <CampoLeitura rotulo="Vencimento" valor={formatarDataBr(lancamento.vencimento)} tabular />
           <CampoLeitura rotulo="Pago em" valor={lancamento.pagoEm ? formatarDataBr(lancamento.pagoEm) : null} tabular />
           <CampoLeitura rotulo="Conta" valor={lancamento.contaRotulo} />
-          <CampoLeitura rotulo="Categoria" valor={lancamento.categoriaRotulo} />
-          <CampoLeitura rotulo="Centro de custo" valor={centroDoLancamento(lancamento)} />
+          <CampoLeitura rotulo={ROTULO_CATEGORIA[lancamento.tipo]} valor={lancamento.categoriaRotulo} />
+          {lancamento.tipo === 'despesa' && <CampoLeitura rotulo="Classificação contábil" valor={lancamento.classificacao} />}
+          <CampoLeitura rotulo={lancamento.tipo === 'receita' ? 'Região' : 'Centro de custo'} valor={ondeDoLancamento(lancamento)} />
           <CampoLeitura rotulo="Módulo" valor={lancamento.moduloNome} />
           <CampoLeitura rotulo="Competência" valor={formatarCompetencia(lancamento.competencia)} tabular />
           <CampoLeitura
@@ -396,21 +403,34 @@ export function ModalLancamento({
               erro={erros.contaId}
             />
             <Selecao
-              rotulo="Categoria"
+              rotulo={ROTULO_CATEGORIA[r.tipo]}
               valor={r.categoriaId}
               aoMudar={(v) => mudar('categoriaId', v)}
-              opcoes={opcoes(categorias, lancamento?.categoriaId)}
+              opcoes={[{ valor: '', rotulo: '—' }, ...opcoesCategorias(cfg, r.tipo, lancamento?.categoriaId)]}
               erro={erros.categoriaId}
             />
+            {classificacao && <CampoLeitura rotulo="Classificação contábil" valor={CLASSIFICACOES[classificacao]} />}
+            {temCentro && (
+              <Selecao
+                rotulo="Centro de custo"
+                obrigatorio
+                valor={r.centroId}
+                aoMudar={(v) => mudar('centroId', v)}
+                opcoes={opcoes(cfg.centros, lancamento?.centroId)}
+                erro={erros.centroId}
+              />
+            )}
             {livre && (
               <>
-                <Selecao
-                  rotulo="Centro de custo"
-                  valor={r.regiaoId}
-                  aoMudar={(v) => mudar('regiaoId', v)}
-                  opcoes={[{ valor: '', rotulo: SEDE }, ...cfg.regioes.map((x) => ({ valor: x.id, rotulo: x.nome }))]}
-                  erro={erros.regiaoId}
-                />
+                {r.tipo === 'receita' && (
+                  <Selecao
+                    rotulo="Região"
+                    valor={r.regiaoId}
+                    aoMudar={(v) => mudar('regiaoId', v)}
+                    opcoes={[{ valor: '', rotulo: '—' }, ...cfg.regioes.map((x) => ({ valor: x.id, rotulo: x.nome }))]}
+                    erro={erros.regiaoId}
+                  />
+                )}
                 <Selecao
                   rotulo="Módulo"
                   valor={r.modulo}

@@ -1,5 +1,15 @@
 import type { TomSemantico } from '../../../../design-system';
-import type { GrupoFinanceiro, Lancamento, NaturezaFinanceiro, OrigemLancamento, RegimeDre, SituacaoLancamento, TipoLancamento } from '../tipos';
+import type {
+  ClassificacaoContabil,
+  ConfiguracaoFinanceiro,
+  GrupoDre,
+  GrupoFinanceiro,
+  Lancamento,
+  OrigemLancamento,
+  RegimeDre,
+  SituacaoLancamento,
+  TipoLancamento,
+} from '../tipos';
 
 export const TIPOS_LANCAMENTO: Record<TipoLancamento, string> = {
   receita: 'Receita',
@@ -19,16 +29,30 @@ export const ORIGENS_LANCAMENTO: Record<OrigemLancamento, string> = {
   folha: 'Departamento Pessoal',
 };
 
-/** os grupos do plano de contas, na ordem do DRE */
 export const GRUPOS_PLANO: Record<GrupoFinanceiro, string> = {
+  receita: 'Receitas',
+  gasto: 'Gastos',
+  especial: 'Operações especiais',
+};
+
+export const GRUPOS_DRE: Record<GrupoDre, string> = {
   receita: 'Receitas',
   custo: 'Custos',
   despesa: 'Despesas',
 };
 
-export const NATUREZAS: Record<NaturezaFinanceiro, string> = {
-  fixa: 'Fixa',
-  variavel: 'Variável',
+export const CLASSIFICACOES: Record<ClassificacaoContabil, string> = {
+  custo_direto: 'Custo direto',
+  custo_fixo: 'Custo fixo',
+  custo_variavel: 'Custo variável',
+  despesa_fixa: 'Despesa fixa',
+  despesa_variavel: 'Despesa variável',
+};
+
+/** a categoria do lançamento: tipo de receita ou tipo de gasto */
+export const ROTULO_CATEGORIA: Record<TipoLancamento, string> = {
+  receita: 'Tipo de receita',
+  despesa: 'Tipo de gasto',
 };
 
 export const REGIMES_DRE: Record<RegimeDre, string> = {
@@ -36,11 +60,20 @@ export const REGIMES_DRE: Record<RegimeDre, string> = {
   caixa: 'Caixa',
 };
 
-/** o centro de custo sem região */
-export const SEDE = 'Sede';
+/** onde o lançamento fica: o gasto no centro de custo (ou repartido entre eles), a receita na região */
+export const ondeDoLancamento = (l: Pick<Lancamento, 'tipo' | 'centroRotulo' | 'regiaoNome' | 'rateado'>) =>
+  l.tipo === 'receita' ? (l.regiaoNome ?? '') : l.rateado ? 'Rateado' : (l.centroRotulo ?? 'Sem centro de custo');
 
-/** o centro de custo do lançamento: a região, Sede ou repartido entre regiões */
-export const centroDoLancamento = (l: Pick<Lancamento, 'regiaoNome' | 'rateado'>) => (l.rateado ? 'Rateado' : (l.regiaoNome ?? SEDE));
+/** código e nome da conta do plano */
+export const nomeConta = (c: { codigo: string; rotulo: string }) => (c.codigo ? `${c.codigo} ${c.rotulo}` : c.rotulo);
+
+/** as contas salvas de um tipo, por grupo do plano: as ativas e a que já está escolhida */
+export const opcoesCategorias = (cfg: ConfiguracaoFinanceiro, tipo: TipoLancamento, atual?: string | null) =>
+  cfg.classes.flatMap((k) =>
+    cfg.categorias
+      .filter((c) => c.id && c.classe === k.chave && c.tipo === tipo && ((c.ativo && k.ativo) || c.id === atual))
+      .map((c) => ({ valor: c.id!, rotulo: nomeConta(c), grupo: nomeConta(k) })),
+  );
 
 export const FORMAS_RECEBIMENTO: Record<string, string> = {
   dinheiro: 'Dinheiro',

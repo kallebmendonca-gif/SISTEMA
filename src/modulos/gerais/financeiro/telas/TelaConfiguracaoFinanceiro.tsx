@@ -22,8 +22,9 @@ import {
 } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useNavegacao } from '../../../../nucleo/navegacao';
+import { CentrosDeCusto } from '../componentes/CentrosDeCusto';
 import { PlanoDeContas } from '../componentes/PlanoDeContas';
-import { FORMAS_RECEBIMENTO } from '../servicos/codigosFinanceiro';
+import { FORMAS_RECEBIMENTO, nomeConta, opcoesCategorias } from '../servicos/codigosFinanceiro';
 import { servicoFinanceiroApi } from '../servicos/servicoFinanceiroApi';
 import type { ConfiguracaoFinanceiro } from '../tipos';
 
@@ -31,6 +32,8 @@ const VAZIA: ConfiguracaoFinanceiro = {
   contas: [],
   classes: [],
   categorias: [],
+  centros: [],
+  centroSede: null,
   regioes: [],
   modulos: [],
   produtos: [],
@@ -92,8 +95,11 @@ export default function TelaConfiguracaoFinanceiro() {
   ];
   const rotuloDe = (lista: Array<{ id?: string; rotulo: string }>, id: string | null | undefined) =>
     (id && lista.find((x) => x.id === id)?.rotulo) || '—';
-  const receitas = cfg.categorias.filter((c) => c.tipo === 'receita');
-  const despesas = cfg.categorias.filter((c) => c.tipo === 'despesa');
+  const rotuloCategoria = (id: string | null | undefined) => {
+    const c = id ? cfg.categorias.find((x) => x.id === id) : undefined;
+    return c ? nomeConta(c) : '—';
+  };
+  const opcoesTipo = (tipo: 'receita' | 'despesa') => [{ valor: '', rotulo: '—' }, ...opcoesCategorias(cfg, tipo)];
 
   return (
     <div className="space-y-5">
@@ -230,6 +236,17 @@ export default function TelaConfiguracaoFinanceiro() {
         chaveNova={chaveNova}
       />
 
+      <CentrosDeCusto
+        cfg={cfg}
+        editando={edicao.editando}
+        salvando={edicao.salvando}
+        erros={e}
+        classeCartao={classeCartao}
+        atualizar={edicao.atualizar}
+        limparErro={edicao.limparErro}
+        chaveNova={chaveNova}
+      />
+
       <Cartao className={classeCartao}>
         <CabecalhoCartao titulo="Lançamentos automáticos" />
         <CorpoCartao className="space-y-5">
@@ -259,7 +276,7 @@ export default function TelaConfiguracaoFinanceiro() {
             </div>
           </div>
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Recebimentos: categoria pelo módulo</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Recebimentos: tipo de receita pela origem</p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {cfg.modulosRecebimento.map((m) =>
                 edicao.editando ? (
@@ -271,20 +288,20 @@ export default function TelaConfiguracaoFinanceiro() {
                       edicao.atualizar((a) => ({ ...a, categoriaPorModulo: { ...a.categoriaPorModulo, [m.id]: v } }));
                       edicao.limparErro(`categoriaPorModulo.${m.id}`);
                     }}
-                    opcoes={opcoes(receitas)}
+                    opcoes={opcoesTipo('receita')}
                     erro={e[`categoriaPorModulo.${m.id}`]}
                   />
                 ) : (
                   <p key={m.id} className="text-sm">
                     <span className="text-texto-suave">{m.nome}: </span>
-                    <span className="font-medium">{rotuloDe(receitas, cfg.categoriaPorModulo[m.id])}</span>
+                    <span className="font-medium">{rotuloCategoria(cfg.categoriaPorModulo[m.id])}</span>
                   </p>
                 ),
               )}
             </div>
           </div>
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Recebimentos: categoria pela parte</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Recebimentos: tipo de receita pela parte</p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {cfg.partesRecebimento.map((m) =>
                 edicao.editando ? (
@@ -296,13 +313,13 @@ export default function TelaConfiguracaoFinanceiro() {
                       edicao.atualizar((a) => ({ ...a, categoriaPorParte: { ...a.categoriaPorParte, [m.id]: v } }));
                       edicao.limparErro(`categoriaPorParte.${m.id}`);
                     }}
-                    opcoes={opcoes(receitas)}
+                    opcoes={opcoesTipo('receita')}
                     erro={e[`categoriaPorParte.${m.id}`]}
                   />
                 ) : (
                   <p key={m.id} className="text-sm">
                     <span className="text-texto-suave">{m.nome}: </span>
-                    <span className="font-medium">{rotuloDe(receitas, cfg.categoriaPorParte[m.id])}</span>
+                    <span className="font-medium">{rotuloCategoria(cfg.categoriaPorParte[m.id])}</span>
                   </p>
                 ),
               )}
@@ -312,36 +329,54 @@ export default function TelaConfiguracaoFinanceiro() {
             <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Comissões fechadas</p>
             {edicao.editando ? (
               <Selecao
-                aria-label="Categoria das comissões"
+                aria-label="Tipo de gasto das comissões"
                 className="max-w-xs"
                 valor={cfg.categoriaComissoes ?? ''}
                 aoMudar={(v) => {
                   edicao.atualizar((a) => ({ ...a, categoriaComissoes: v || null }));
                   edicao.limparErro('categoriaComissoes');
                 }}
-                opcoes={opcoes(despesas)}
+                opcoes={opcoesTipo('despesa')}
                 erro={e.categoriaComissoes}
               />
             ) : (
-              <p className="text-sm font-medium">{rotuloDe(despesas, cfg.categoriaComissoes)}</p>
+              <p className="text-sm font-medium">{rotuloCategoria(cfg.categoriaComissoes)}</p>
             )}
           </div>
           <div className="space-y-2">
             <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Folha de pagamento</p>
             {edicao.editando ? (
               <Selecao
-                aria-label="Categoria da folha de pagamento"
+                aria-label="Tipo de gasto da folha de pagamento"
                 className="max-w-xs"
                 valor={cfg.categoriaFolha ?? ''}
                 aoMudar={(v) => {
                   edicao.atualizar((a) => ({ ...a, categoriaFolha: v || null }));
                   edicao.limparErro('categoriaFolha');
                 }}
-                opcoes={opcoes(despesas)}
+                opcoes={opcoesTipo('despesa')}
                 erro={e.categoriaFolha}
               />
             ) : (
-              <p className="text-sm font-medium">{rotuloDe(despesas, cfg.categoriaFolha)}</p>
+              <p className="text-sm font-medium">{rotuloCategoria(cfg.categoriaFolha)}</p>
+            )}
+          </div>
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Gastos sem região: centro de custo</p>
+            {edicao.editando ? (
+              <Selecao
+                aria-label="Centro de custo dos gastos sem região"
+                className="max-w-xs"
+                valor={cfg.centroSede ?? ''}
+                aoMudar={(v) => {
+                  edicao.atualizar((a) => ({ ...a, centroSede: v || null }));
+                  edicao.limparErro('centroSede');
+                }}
+                opcoes={opcoes(cfg.centros)}
+                erro={e.centroSede}
+              />
+            ) : (
+              <p className="text-sm font-medium">{rotuloDe(cfg.centros, cfg.centroSede)}</p>
             )}
           </div>
         </CorpoCartao>
