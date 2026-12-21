@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AreaTexto, Botao, Caixa, Modal } from '../../../../design-system';
+import { AreaTexto, Botao, Caixa, Campo, Modal } from '../../../../design-system';
+import { converterMoedaBrl } from '../../../../design-system/utilitarios/mascaras';
+import { formatarNumeroParaCampoMoeda } from '../../rh/servicos/regrasEquipe';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
   LIMITE_OBSERVACAO_RECURSO,
@@ -13,7 +15,7 @@ export interface PropriedadesModalQuebraContrato {
   aoFechar: () => void;
   criteriosConfig: CriterioQuebraConfig[];
   quebraAtual: QuebraRecurso | null;
-  aoSalvar: (dados: { criterios: string[]; observacao: string }) => Promise<void>;
+  aoSalvar: (dados: { criterios: string[]; observacao: string; valor: number | null }) => Promise<void>;
 }
 
 export function ModalQuebraContrato({
@@ -25,6 +27,7 @@ export function ModalQuebraContrato({
 }: PropriedadesModalQuebraContrato) {
   const [criterios, definirCriterios] = useState<string[]>([]);
   const [observacao, definirObservacao] = useState('');
+  const [valor, definirValor] = useState('');
   const [erros, definirErros] = useState<Record<string, string>>({});
   const [erroGeral, definirErroGeral] = useState<string | null>(null);
   const [salvando, definirSalvando] = useState(false);
@@ -33,6 +36,7 @@ export function ModalQuebraContrato({
     if (!aberto) return;
     definirCriterios(quebraAtual ? [...quebraAtual.criterios] : []);
     definirObservacao(quebraAtual?.observacao ?? '');
+    definirValor(quebraAtual?.valor ? formatarNumeroParaCampoMoeda(quebraAtual.valor) : '');
     definirErros({});
     definirErroGeral(null);
   }, [aberto, quebraAtual]);
@@ -63,7 +67,7 @@ export function ModalQuebraContrato({
     definirSalvando(true);
     definirErroGeral(null);
     try {
-      await aoSalvar({ criterios, observacao: observacao.trim() });
+      await aoSalvar({ criterios, observacao: observacao.trim(), valor: valor.trim() ? converterMoedaBrl(valor) : null });
       aoFechar();
     } catch (e) {
       if (e instanceof ErroApi && e.campos) {
@@ -142,6 +146,19 @@ export function ModalQuebraContrato({
             });
           }}
           erro={erros.observacao ?? erros['quebra.observacao']}
+        />
+
+        <Campo
+          rotulo="Valor da quebra"
+          tipo="moeda"
+          className="sm:w-48"
+          disabled={salvando}
+          valor={valor}
+          aoMudar={(v) => {
+            definirValor(v);
+            definirErros(({ valor: _v, ...resto }) => resto);
+          }}
+          erro={erros.valor}
         />
 
         {erroGeral && (

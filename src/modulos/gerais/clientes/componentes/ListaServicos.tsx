@@ -3,10 +3,7 @@ import { Botao, EstadoVazio, Selo, Tabela } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import { useModulos } from '../../../../nucleo/modulos/pontos-extensao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
-import {
-  formatarDataIsoBr,
-  formatarMoedaSimples,
-} from '../servicos/codigosClientes';
+import { formatarDataIsoBr } from '../servicos/codigosClientes';
 import type { ServicoClienteApiItem } from '../tipos';
 
 /** Código da situação → texto: "aguardando_requerimento" vira "Aguardando requerimento". */
@@ -91,19 +88,6 @@ export function ListaServicos({
               : ''}
           </span>
         ),
-      },
-      {
-        id: 'saldo',
-        cabecalho: 'Saldo',
-        alinhamento: 'direita',
-        renderizar: (s) =>
-          s.saldoRemanescente && s.saldoRemanescente > 0 ? (
-            <span className="tabular-nums font-medium text-alerta">
-              {formatarMoedaSimples(s.saldoRemanescente)}
-            </span>
-          ) : (
-            <span className="text-texto-suave">—</span>
-          ),
       },
     ],
     [nomeModulo, rotulosSituacao],

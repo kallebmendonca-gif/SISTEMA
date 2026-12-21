@@ -16,13 +16,10 @@ test('mapeia o cliente do ciclo e esconde o que não veio', () => {
     notificado_em: '2026-08-01',
     prazo_notificacao: '2026-11-29',
     exigencia: 'CNIS',
-    deve: true,
-    saldo: '450.00',
   });
   assert.equal(s.situacao, 'notificado');
   assert.equal(s.tipoCliente, 'metade');
-  assert.equal(s.saldo, 450);
-  assert.equal(mapearServicoDefeso({ id: 'x', cliente_id: 'c', nome: 'A', cpf: '1', situacao: 'outra', saldo: null }).situacao, 'em_preparacao');
+  assert.equal(mapearServicoDefeso({ id: 'x', cliente_id: 'c', nome: 'A', cpf: '1', situacao: 'outra' }).situacao, 'em_preparacao');
 });
 
 test('filtros viram parâmetros só quando têm valor', () => {

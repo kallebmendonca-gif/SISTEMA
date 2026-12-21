@@ -82,7 +82,6 @@ export interface ServicoClienteApiItem {
   tom: TomServico;
   setor?: string | null;
   subpasta?: string | null;
-  saldoRemanescente?: number;
   abertoEm?: string;
   atualizadoEm?: string;
   encerradoEm?: string | null;
@@ -127,7 +126,6 @@ export interface Cliente {
   situacao: SituacaoCliente;
   senhaGov?: DadosSenhaGov;
   pendencias: TipoPendenciaCliente[];
-  saldoRemanescente?: number;
   servicos?: ServicoClienteApiItem[];
   historico?: EventoHistoricoCliente[];
   podeEditar?: boolean;

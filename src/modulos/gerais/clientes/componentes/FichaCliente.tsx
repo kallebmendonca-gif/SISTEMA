@@ -24,7 +24,6 @@ import {
   OPCOES_NIVEL_GOV,
   OPCOES_SITUACAO_GOV,
   formatarDataHoraBr,
-  formatarMoedaSimples,
 } from '../servicos/codigosClientes';
 import { useFichaCliente } from '../servicos/useClientes';
 import { Acervo } from './Acervo';
@@ -344,11 +343,6 @@ export function FichaCliente({
           <Selo tom={cliente.situacao === 'ativo' ? 'sucesso' : 'neutro'}>
             {cliente.situacao === 'ativo' ? 'Ativo' : 'Inativo'}
           </Selo>
-          {(cliente.saldoRemanescente ?? 0) > 0 && (
-            <Selo tom="alerta" icone="wallet">
-              Saldo {formatarMoedaSimples(cliente.saldoRemanescente)}
-            </Selo>
-          )}
         </div>
       }
       acoes={

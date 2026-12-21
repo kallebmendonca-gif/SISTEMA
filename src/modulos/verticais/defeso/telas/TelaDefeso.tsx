@@ -11,13 +11,10 @@ import {
   Tabela,
 } from '../../../../design-system';
 import type { ColunaTabela, ItemAba } from '../../../../design-system';
-import { useEscopoPermissao, usePermissao, useUsuarioAtual } from '../../../../nucleo/acessos';
+import { useEscopoPermissao, useUsuarioAtual } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao, useParametrosRota } from '../../../../nucleo/navegacao';
-import {
-  formatarDataIsoBr,
-  formatarMoedaSimples,
-} from '../../../gerais/clientes/servicos/codigosClientes';
+import { formatarDataIsoBr } from '../../../gerais/clientes/servicos/codigosClientes';
 import {
   ID_ABA_TRATAR,
   notificacaoVencida,
@@ -47,7 +44,6 @@ export default function TelaDefeso() {
   const parametros = useParametrosRota<{ ciclo: string }>();
   const usuario = useUsuarioAtual();
   const escopo = useEscopoPermissao('defeso:cliente:ver');
-  const veDinheiro = usePermissao('defeso:pagamento:ver');
 
   // o mais novo primeiro
   const ciclos = useMemo(
@@ -73,7 +69,7 @@ export default function TelaDefeso() {
   const [regiaoId, definirRegiaoId] = useState('');
   const [tipo, definirTipo] = useState<TipoClienteDefeso | ''>('');
   const [pendencia, definirPendencia] = useState<'reap' | 'gps' | ''>('');
-  const [aviso, definirAviso] = useState<'' | 'saldo' | 'vencidos'>('');
+  const [aviso, definirAviso] = useState<'' | 'vencidos'>('');
   const [busca, definirBusca] = useState('');
   const [pagina, definirPagina] = useState(1);
 
@@ -96,7 +92,6 @@ export default function TelaDefeso() {
     regiaoId,
     tipo,
     pendencia,
-    saldo: aviso === 'saldo',
     vencidos: aviso === 'vencidos',
     busca,
     pagina,
@@ -135,7 +130,7 @@ export default function TelaDefeso() {
       {
         id: 'cliente',
         cabecalho: 'Cliente',
-        renderizar: (s) => <CelulaCliente s={s} veDinheiro={veDinheiro} />,
+        renderizar: (s) => <CelulaCliente s={s} />,
       },
       {
         id: 'situacao',
@@ -180,21 +175,8 @@ export default function TelaDefeso() {
         renderizar: (s) => <Detalhe s={s} />,
       },
     ];
-    if (veDinheiro) {
-      base.push({
-        id: 'saldo',
-        cabecalho: 'Saldo',
-        alinhamento: 'direita',
-        renderizar: (s) =>
-          s.saldo && s.saldo > 0 ? (
-            <span className="tabular-nums font-medium text-perigo">{formatarMoedaSimples(s.saldo)}</span>
-          ) : (
-            <span className="text-texto-suave">—</span>
-          ),
-      });
-    }
     return base;
-  }, [veDinheiro]);
+  }, []);
 
   if (!ciclo) {
     return (
@@ -223,20 +205,10 @@ export default function TelaDefeso() {
         }
       />
 
-      {!naAbaTratar && (avisos.vencidos > 0 || avisos.devem > 0) && (
-        <div className="space-y-2">
-          {avisos.vencidos > 0 && (
-            <Aviso tom="perigo" ativo={aviso === 'vencidos'} aoAlternar={() => definirAviso(aviso === 'vencidos' ? '' : 'vencidos')}>
-              {avisos.vencidos} {avisos.vencidos === 1 ? 'notificação vencida' : 'notificações vencidas'}
-            </Aviso>
-          )}
-          {avisos.devem > 0 && (
-            <Aviso tom="perigo" ativo={aviso === 'saldo'} aoAlternar={() => definirAviso(aviso === 'saldo' ? '' : 'saldo')}>
-              {avisos.devem} {avisos.devem === 1 ? 'cliente deve' : 'clientes devem'} saldo remanescente
-              {avisos.saldo !== null && `: ${formatarMoedaSimples(avisos.saldo)}`}
-            </Aviso>
-          )}
-        </div>
+      {!naAbaTratar && avisos.vencidos > 0 && (
+        <Aviso tom="perigo" ativo={aviso === 'vencidos'} aoAlternar={() => definirAviso(aviso === 'vencidos' ? '' : 'vencidos')}>
+          {avisos.vencidos} {avisos.vencidos === 1 ? 'notificação vencida' : 'notificações vencidas'}
+        </Aviso>
       )}
 
       {!naAbaTratar && (
@@ -338,18 +310,18 @@ export default function TelaDefeso() {
   );
 }
 
-function CelulaCliente({ s, veDinheiro }: { s: ServicoDefeso; veDinheiro: boolean }) {
+function CelulaCliente({ s }: { s: ServicoDefeso }) {
   const pend = pendenciasPreparacao(s);
   const semSenha = s.govSituacao !== 'aprovado' || !['prata', 'ouro'].includes(s.govNivel);
   return (
     <div className="min-w-0 space-y-0.5">
-      <p className={`truncate font-medium ${s.deve ? 'text-perigo' : 'text-texto'}`}>{s.nome}</p>
+      <p className="truncate font-medium text-texto">{s.nome}</p>
       <p className="truncate text-xs text-texto-suave tabular-nums">
         {formatarCpf(s.cpf)} · {s.localidadeNome}
         {s.regiaoCodigo !== null ? ` · Região ${s.regiaoCodigo}` : ''}
         {s.tipoCliente ? ` · ${ROTULO_TIPO_CLIENTE[s.tipoCliente]}` : ''}
       </p>
-      {(pend.length > 0 || semSenha || (s.deve && !veDinheiro)) && (
+      {(pend.length > 0 || semSenha) && (
         <div className="flex flex-wrap gap-1 pt-0.5">
           {pend.map((p) => (
             <Selo key={p} tom="alerta" semIcone>
@@ -359,11 +331,6 @@ function CelulaCliente({ s, veDinheiro }: { s: ServicoDefeso; veDinheiro: boolea
           {semSenha && (
             <Selo tom="alerta" semIcone>
               Senha Gov
-            </Selo>
-          )}
-          {s.deve && !veDinheiro && (
-            <Selo tom="perigo" semIcone>
-              Deve saldo
             </Selo>
           )}
         </div>

@@ -18,23 +18,6 @@ export interface CicloDefesoConfig {
   campanha: ConfiguracaoCampanhaDefeso | null;
   campos: string[];
   itemDeMenuProprio: boolean;
-  /** Metade = valor por parcela (só honorários: as taxas vão à parte), cobrado em cada parcela ou o total na 1ª; Aditivo/Manutenção = valor na 1ª parcela ou dividido */
-  honorarios?: HonorariosCiclo;
-}
-
-export interface HonorariosCiclo {
-  metade: number | null;
-  metadeParcelas: number[];
-  manutencao: number | null;
-  metadeCobranca: 'primeira' | 'dividir';
-  manutencaoCobranca: 'primeira' | 'dividir';
-}
-
-/** atraso das parcelas: prazo depois do recebimento, multa e juros ao mês (do gestor) */
-export interface ConfiguracaoCobranca {
-  prazoHoras: number;
-  multa: number;
-  jurosMes: number;
 }
 
 export interface ConfiguracaoDefeso {
@@ -99,7 +82,6 @@ export interface ConfigEscritorio {
   defeso: ConfiguracaoDefeso;
   previdenciario: ConfiguracaoPrevidenciario;
   closer: ConfiguracaoCloser;
-  cobranca: ConfiguracaoCobranca;
   clientes: ConfiguracaoClientes;
 }
 

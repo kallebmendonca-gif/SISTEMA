@@ -8,7 +8,7 @@ const VAZIA: ListaCicloDefeso = {
   pagina: 1,
   porPagina: 50,
   contagem: {},
-  avisos: { notificados: 0, vencidos: 0, devem: 0, saldo: null },
+  avisos: { notificados: 0, vencidos: 0 },
 };
 
 /** clientes de um ciclo, com contagem por situação e avisos; a busca espera o usuário parar de digitar */
@@ -23,7 +23,7 @@ export function useCicloDefeso(filtros: FiltrosCicloDefeso) {
     return () => window.clearTimeout(t);
   }, [filtros.busca]);
 
-  const { ciclo, situacao, regiaoId, tipo, pendencia, saldo, vencidos, pagina } = filtros;
+  const { ciclo, situacao, regiaoId, tipo, pendencia, vencidos, pagina } = filtros;
 
   const carregar = useCallback(
     async (sinal?: { cancelado: boolean }) => {
@@ -31,7 +31,7 @@ export function useCicloDefeso(filtros: FiltrosCicloDefeso) {
       definirCarregando(true);
       definirErro(null);
       try {
-        const r = await servicoDefesoApi.listarCiclo({ ciclo, situacao, regiaoId, tipo, pendencia, saldo, vencidos, busca, pagina });
+        const r = await servicoDefesoApi.listarCiclo({ ciclo, situacao, regiaoId, tipo, pendencia, vencidos, busca, pagina });
         if (!sinal?.cancelado) definirLista(r);
       } catch (e) {
         if (!sinal?.cancelado) definirErro(e instanceof Error ? e.message : 'Erro ao carregar');
@@ -39,7 +39,7 @@ export function useCicloDefeso(filtros: FiltrosCicloDefeso) {
         if (!sinal?.cancelado) definirCarregando(false);
       }
     },
-    [ciclo, situacao, regiaoId, tipo, pendencia, saldo, vencidos, busca, pagina],
+    [ciclo, situacao, regiaoId, tipo, pendencia, vencidos, busca, pagina],
   );
 
   useEffect(() => {

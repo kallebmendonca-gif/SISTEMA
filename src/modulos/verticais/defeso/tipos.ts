@@ -37,16 +37,11 @@ export interface ServicoDefeso {
   motivo: string | null;
   govNivel: string;
   govSituacao: string;
-  deve: boolean;
-  /** só para quem vê pagamentos */
-  saldo: number | null;
 }
 
 export interface AvisosCicloDefeso {
   notificados: number;
   vencidos: number;
-  devem: number;
-  saldo: number | null;
 }
 
 export interface ListaCicloDefeso {
@@ -64,7 +59,6 @@ export interface FiltrosCicloDefeso {
   regiaoId?: string;
   tipo?: TipoClienteDefeso | '';
   pendencia?: 'reap' | 'gps' | '';
-  saldo?: boolean;
   vencidos?: boolean;
   busca?: string;
   pagina?: number;
@@ -74,10 +68,10 @@ export type CobrancaManutencao = 'primeira' | 'dividir';
 
 /** honorários do ciclo como a tela edita (valores no formato do campo de moeda) */
 export interface HonorariosEditaveis {
-  /** Tudo na 1ª parcela: valor por parcela, vezes as parcelas */
-  metade: string;
-  /** Em cada parcela: o valor de cada parcela, na ordem */
-  metadeParcelas: string[];
+  /** valor da parcela do benefício no ciclo (moeda) */
+  parcelaBeneficio: string;
+  /** Metade: percentual da parcela do benefício */
+  metadePercentual: string;
   manutencao: string;
   metadeCobranca: CobrancaManutencao;
   manutencaoCobranca: CobrancaManutencao;
@@ -128,6 +122,8 @@ export interface ConfiguracaoDefesoEditavel {
   abrirDias: string;
   /** dias depois do início do defeso em que o ciclo fecha (deixa de receber clientes) */
   fecharDias: string;
+  /** dias para responder a notificação, contados dela */
+  prazoNotificacaoDias: string;
   portarias: PortariaEditavel[];
 }
 
@@ -160,14 +156,11 @@ export interface RequerimentoDefeso {
   exigencia: string | null;
   deferidoEm: string | null;
   motivo: string | null;
-  saldo: number | null;
   podeEditar: boolean;
   /** se a API enviou explicitamente pode_editar */
   podeEditarServidor?: boolean;
-  /** informar o dia em que o cliente recebeu a parcela (Financeiro ou Defeso) */
-  podeReceber: boolean;
-  /** valor da parcela e pagamentos (Financeiro) */
-  podeBaixar: boolean;
+  /** abre a ficha de cobrança do cliente, onde ficam o recebimento, o valor e os pagamentos */
+  podeCobranca: boolean;
   /** quando true, a situação do requerimento fica travada */
   etapaTravada: boolean;
   /** recurso vinculado ao serviço, quando já aberto */
@@ -250,7 +243,7 @@ export interface EtapaRequerimento {
   motivo: string;
 }
 
-export type SituacaoParcela = 'aguardando' | 'a_vencer' | 'atrasada' | 'paga';
+export type SituacaoParcela = 'aguardando' | 'a_vencer' | 'atrasada' | 'paga' | 'renegociada';
 export type FormaPagamento = 'dinheiro' | 'pix' | 'boleto' | 'cartao';
 
 /** valores em dinheiro vêm nulos para quem não vê pagamentos */
@@ -289,9 +282,3 @@ export interface CobrancaServico {
   veValores: boolean;
 }
 
-export interface NovoPagamento {
-  parcela: string;
-  valor: string;
-  pagoEm: string;
-  forma: FormaPagamento | '';
-}

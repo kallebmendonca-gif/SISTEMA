@@ -28,7 +28,6 @@ interface ValorContextoConfiguracao {
   definirModo: (modo: ModoTema) => void;
 }
 
-const numeroPositivo = (v: unknown, padrao: number) => (typeof v === 'number' && v >= 0 ? v : padrao);
 
 const ContextoConfiguracao = createContext<ValorContextoConfiguracao | null>(
   null,
@@ -112,7 +111,6 @@ function montarConfiguracaoDeApi(
 
   const defesoBruto = bruto.defeso as Partial<ConfigEscritorio['defeso']> | undefined;
   const prevBruto = bruto.previdenciario as Partial<ConfigEscritorio['previdenciario']> | undefined;
-  const cobrancaBruto = bruto.cobranca as Record<string, unknown> | undefined;
   const closerBruto = bruto.closer as
     | { produtos?: Array<Record<string, unknown>>; motivos_desqualificacao?: Array<Record<string, unknown>>; marcos?: unknown; prazo_pos_venda?: unknown }
     | undefined;
@@ -164,22 +162,7 @@ function montarConfiguracaoDeApi(
     unidades,
     defeso: {
       menuUnificado: Boolean(defesoBruto?.menuUnificado),
-      ciclos: Array.isArray(defesoBruto?.ciclos)
-        ? defesoBruto.ciclos.map((c) => {
-            const h = (c as { honorarios?: Record<string, unknown> }).honorarios ?? {};
-            const num = (v: unknown) => (typeof v === 'number' && v > 0 ? v : null);
-            return {
-              ...c,
-              honorarios: {
-                metade: num(h.metade),
-                metadeParcelas: Array.isArray(h.metade_parcelas) ? h.metade_parcelas.filter((v): v is number => typeof v === 'number') : [],
-                manutencao: num(h.manutencao),
-                metadeCobranca: h.metade_cobranca === 'primeira' ? ('primeira' as const) : ('dividir' as const),
-                manutencaoCobranca: h.manutencao_cobranca === 'dividir' ? ('dividir' as const) : ('primeira' as const),
-              },
-            };
-          })
-        : [],
+      ciclos: Array.isArray(defesoBruto?.ciclos) ? defesoBruto.ciclos : [],
       cicloEntrada: typeof defesoBruto?.cicloEntrada === 'string' ? defesoBruto.cicloEntrada : null,
       portarias: Array.isArray(defesoBruto?.portarias)
         ? defesoBruto.portarias
@@ -200,11 +183,6 @@ function montarConfiguracaoDeApi(
       beneficios: opcoes(prevBruto?.beneficios),
       categorias: opcoes(prevBruto?.categorias),
       provas: opcoes(prevBruto?.provas),
-    },
-    cobranca: {
-      prazoHoras: numeroPositivo(cobrancaBruto?.prazoHoras, 48),
-      multa: numeroPositivo(cobrancaBruto?.multa, 2),
-      jurosMes: numeroPositivo(cobrancaBruto?.jurosMes, 1),
     },
     closer: {
       produtos: (Array.isArray(closerBruto?.produtos) ? closerBruto.produtos : [])

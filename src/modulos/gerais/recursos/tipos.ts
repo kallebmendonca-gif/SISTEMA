@@ -10,7 +10,7 @@ export type SituacaoNotificacao = 'pendente' | 'em_analise' | 'liberada' | 'inde
 
 export type TipoOrigemRecurso = 'requerimento' | 'closer';
 
-export type DestinoEncaminhamentoRecurso = 'judicial' | 'closer' | 'financeiro';
+export type DestinoEncaminhamentoRecurso = 'judicial' | 'closer';
 
 export interface NotificacaoConfig {
   id: string;
@@ -130,6 +130,8 @@ export interface QuebraRecurso {
   criterios: string[];
   observacao: string;
   em: string;
+  /** valor cobrado pela quebra: vira título na Cobrança */
+  valor: number | null;
 }
 
 export interface EncerramentoRecurso {

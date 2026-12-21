@@ -30,7 +30,6 @@ function criarConfigBase(): ConfigEscritorio {
     },
     unidades: [],
     previdenciario: { beneficios: [], categorias: [], provas: [] },
-    cobranca: { prazoHoras: 48, multa: 2, jurosMes: 1 },
   closer: { produtos: [], motivosDesqualificacao: [], marcos: [70, 80, 90, 100], prazoPosVenda: 30 },
   clientes: { cadastroManual: ['defeso', 'bpc_loas', 'salario_maternidade'] },
     defeso: {

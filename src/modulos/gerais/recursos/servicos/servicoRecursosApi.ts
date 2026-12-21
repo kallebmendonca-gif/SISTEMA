@@ -115,7 +115,7 @@ interface DetalheRecursoDto {
       observacao?: string | null;
       atualizado_em?: string | null;
     }>;
-    quebra?: { criterios?: string[]; observacao?: string | null; em?: string } | null;
+    quebra?: { criterios?: string[]; observacao?: string | null; em?: string; valor?: number | null } | null;
     encerramento?: { observacao?: string | null; em?: string } | null;
     encaminhamento?: {
       id?: string;
@@ -255,6 +255,7 @@ export function mapearDetalheRecurso(dto: DetalheRecursoDto): RespostaDetalheRec
           criterios: Array.isArray(r.quebra.criterios) ? r.quebra.criterios : [],
           observacao: r.quebra.observacao ?? '',
           em: r.quebra.em ?? '',
+          valor: typeof r.quebra.valor === 'number' ? r.quebra.valor : null,
         }
       : null,
     encerramento: r.encerramento
@@ -382,13 +383,14 @@ export const servicoRecursosApi: ServicoRecursos = {
 
   async salvarQuebra(
     id: string,
-    dados: { criterios: string[]; observacao: string },
+    dados: { criterios: string[]; observacao: string; valor: number | null },
   ): Promise<void> {
     await requisitarApi(`/recursos/${encodeURIComponent(id)}/quebra`, {
       metodo: 'PUT',
       corpo: {
         criterios: dados.criterios,
         observacao: dados.observacao.trim(),
+        valor: dados.valor,
       },
     });
   },

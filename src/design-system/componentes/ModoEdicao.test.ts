@@ -169,6 +169,7 @@ describe('Cartão de registro em modo de leitura (CartaoNotificacoesJudicial)', 
 
 describe('Telas de configuração em modo de leitura', () => {
   const dadosPrev = {
+    prazoRequerimentoHoras: '24',
     beneficios: [
       { chave: 'b1', rotulo: 'Aposentadoria Rural', ativo: true, emUso: true },
     ],

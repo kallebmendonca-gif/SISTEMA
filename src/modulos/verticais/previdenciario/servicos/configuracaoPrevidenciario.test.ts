@@ -47,6 +47,7 @@ test('mapearConfiguracaoPrev mapeia em_uso para emUso e ordena inativos no fim',
 
 test('montarPayloadConfiguracaoPrev omite em_uso e omite id em itens novos', () => {
   const cfg: ConfiguracaoPrevEditavel = {
+    prazoRequerimentoHoras: '24',
     beneficios: [
       { chave: 'b1', id: 'aposentadoria', rotulo: ' Aposentadoria ', ativo: true, emUso: true },
       { chave: 'n1', rotulo: ' Novo Benefício ', ativo: true, emUso: false },
@@ -73,6 +74,7 @@ test('montarPayloadConfiguracaoPrev omite em_uso e omite id em itens novos', () 
 
 test('validarConfiguracaoPrev detecta vazio, limite de 80 caracteres e duplicados', () => {
   const cfg: ConfiguracaoPrevEditavel = {
+    prazoRequerimentoHoras: '24',
     beneficios: [
       { chave: '1', rotulo: '', ativo: true, emUso: false },
       { chave: '2', rotulo: 'A'.repeat(81), ativo: true, emUso: false },
@@ -93,16 +95,19 @@ test('validarConfiguracaoPrev detecta vazio, limite de 80 caracteres e duplicado
 
 test('configuracaoPrevAlterada compara payloads reais ignorando chaves locais', () => {
   const base: ConfiguracaoPrevEditavel = {
+    prazoRequerimentoHoras: '24',
     beneficios: [{ chave: 'a', id: 'b1', rotulo: 'B1', ativo: true, emUso: false }],
     categorias: [],
     provas: [],
   };
   const igual: ConfiguracaoPrevEditavel = {
+    prazoRequerimentoHoras: '24',
     beneficios: [{ chave: 'outra', id: 'b1', rotulo: 'B1', ativo: true, emUso: false }],
     categorias: [],
     provas: [],
   };
   const alterado: ConfiguracaoPrevEditavel = {
+    prazoRequerimentoHoras: '24',
     beneficios: [{ chave: 'a', id: 'b1', rotulo: 'B1 editado', ativo: true, emUso: false }],
     categorias: [],
     provas: [],

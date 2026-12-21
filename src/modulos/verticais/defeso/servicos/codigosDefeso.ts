@@ -118,6 +118,7 @@ export const ROTULO_SITUACAO_PARCELA: Record<SituacaoParcela, string> = {
   a_vencer: 'A vencer',
   atrasada: 'Atrasada',
   paga: 'Paga',
+  renegociada: 'Em acordo',
 };
 
 export const TOM_SITUACAO_PARCELA: Record<SituacaoParcela, TomSemantico> = {
@@ -125,6 +126,7 @@ export const TOM_SITUACAO_PARCELA: Record<SituacaoParcela, TomSemantico> = {
   a_vencer: 'alerta',
   atrasada: 'perigo',
   paga: 'sucesso',
+  renegociada: 'info',
 };
 
 export const ROTULO_FORMA_PAGAMENTO: Record<FormaPagamento, string> = {

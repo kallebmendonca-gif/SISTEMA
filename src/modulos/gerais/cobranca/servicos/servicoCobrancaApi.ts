@@ -167,6 +167,9 @@ export interface TituloCobranca {
   descricao: string;
   valor: number | null;
   vencimento: string | null;
+  /** parcela do Defeso: o dia em que o cliente recebeu o benefício e a data prevista do MTE */
+  recebidoEm: string | null;
+  previstoEm: string | null;
   situacao: SituacaoTitulo;
   diasAtraso: number;
   multa: number | null;
@@ -221,7 +224,6 @@ export interface FichaCobranca {
   titulos: TituloCobranca[];
   acordos: AcordoCobranca[];
   contatos: ContatoCobranca[];
-  saldoAnterior: number;
   deve: number;
   podeBaixar: boolean;
   podeContato: boolean;
@@ -298,6 +300,8 @@ const paraFicha = (r: Record<string, any>): FichaCobranca => ({
     modulo: t.modulo,
     moduloNome: t.modulo_nome,
     numero: t.numero,
+    recebidoEm: t.recebido_em ?? null,
+    previstoEm: t.previsto_em ?? null,
     descricao: t.descricao,
     valor: t.valor,
     vencimento: t.vencimento,
@@ -339,7 +343,6 @@ const paraFicha = (r: Record<string, any>): FichaCobranca => ({
     promessaValor: k.promessa_valor ?? null,
     autor: k.autor ?? null,
   })),
-  saldoAnterior: r.saldo_anterior ?? 0,
   deve: r.deve ?? 0,
   podeBaixar: Boolean(r.pode_baixar),
   podeContato: Boolean(r.pode_contato),
@@ -401,6 +404,16 @@ export const servicoCobrancaApi = {
 
   obterInadimplencia() {
     return requisitarApi<Inadimplencia>('/cobranca/inadimplencia');
+  },
+
+  async criarTitulo(clienteId: string, dados: { descricao: string; valor: number; vencimento: string }) {
+    return paraFicha(await requisitarApi(`/cobranca/clientes/${clienteId}/titulos`, { metodo: 'POST', corpo: dados }));
+  },
+
+  async salvarTitulo(tituloId: string, dados: { recebidoEm?: string | null; valor: number | null }) {
+    const corpo: Record<string, unknown> = { valor: dados.valor };
+    if ('recebidoEm' in dados) corpo.recebido_em = dados.recebidoEm || null;
+    return paraFicha(await requisitarApi(`/cobranca/titulos/${tituloId}`, { metodo: 'PATCH', corpo }));
   },
 
   async registrarRecebimento(tituloId: string, dados: { valor: number | null; pagoEm: string; forma: string }) {

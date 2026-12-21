@@ -12,6 +12,7 @@ export interface ConfiguracaoPrevApi {
   beneficios: ItemConfigPrevApi[];
   categorias: ItemConfigPrevApi[];
   provas: ItemConfigPrevApi[];
+  prazo_requerimento_horas?: number | null;
 }
 
 export interface ItemConfigPrev {
@@ -27,6 +28,8 @@ export interface ConfiguracaoPrevEditavel {
   beneficios: ItemConfigPrev[];
   categorias: ItemConfigPrev[];
   provas: ItemConfigPrev[];
+  /** horas, da aprovação na validação, para abrir o requerimento no INSS */
+  prazoRequerimentoHoras: string;
 }
 
 export interface ItemConfigPrevPayload {
@@ -39,6 +42,7 @@ export interface ConfiguracaoPrevPayload {
   beneficios: ItemConfigPrevPayload[];
   categorias: ItemConfigPrevPayload[];
   provas: ItemConfigPrevPayload[];
+  prazo_requerimento_horas: number | null;
 }
 
 export type ChaveListaPrev = 'beneficios' | 'categorias' | 'provas';
@@ -61,6 +65,7 @@ export function mapearConfiguracaoPrev(
     beneficios: mapLista(api.beneficios, 'beneficio'),
     categorias: mapLista(api.categorias, 'categoria'),
     provas: mapLista(api.provas, 'prova'),
+    prazoRequerimentoHoras: typeof api.prazo_requerimento_horas === 'number' ? String(api.prazo_requerimento_horas) : '',
   };
 }
 
@@ -85,6 +90,7 @@ export function montarPayloadConfiguracaoPrev(
     beneficios: limpar(cfg.beneficios),
     categorias: limpar(cfg.categorias),
     provas: limpar(cfg.provas),
+    prazo_requerimento_horas: cfg.prazoRequerimentoHoras.trim() ? Number(cfg.prazoRequerimentoHoras) : null,
   };
 }
 
@@ -147,13 +153,9 @@ export async function obterConfiguracaoPrev(): Promise<ConfiguracaoPrevEditavel>
 export async function salvarConfiguracaoPrev(
   cfg: ConfiguracaoPrevEditavel,
 ): Promise<ConfiguracaoPrevEditavel> {
-  const payload = montarPayloadConfiguracaoPrev(cfg);
-  const resposta = await requisitarApi<ConfiguracaoPrevApi>(
-    '/previdenciario/configuracao',
-    {
-      metodo: 'PUT',
-      corpo: payload,
-    },
-  );
-  return mapearConfiguracaoPrev(resposta);
+  await requisitarApi('/previdenciario/configuracao', {
+    metodo: 'PUT',
+    corpo: montarPayloadConfiguracaoPrev(cfg),
+  });
+  return obterConfiguracaoPrev();
 }

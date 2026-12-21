@@ -87,7 +87,7 @@ function mapear(r: Record<string, any>): Omit<ConfiguracaoComissoes, 'cargos' | 
     })),
     config: {
       diaFechamento: Number(c.dia_fechamento ?? 0),
-      diaPagamento: Number(c.dia_pagamento ?? 10),
+      diaPagamento: Number(c.dia_pagamento ?? 0),
       cancelamentoDesconta: c.cancelamento_desconta !== false,
       cancelamentoMeta: c.cancelamento_meta !== false,
     },

@@ -595,20 +595,20 @@ export default function TelaRequerimentoDefeso() {
             <CartaoParcelas
               servicoId={req.id}
               cobranca={cobranca}
-              podeReceber={req.podeReceber}
-              podeBaixar={req.podeBaixar}
+              podeEditar={req.podeEditar}
+              aoAbrirCobranca={req.podeCobranca ? () => irPara(`/cobranca/clientes/${req.clienteId}`) : undefined}
               aoMudar={carregar}
             />
           ) : (
             veDinheiro &&
-            Boolean(req.saldo) && (
+            Boolean(cobranca?.saldoAnterior) && (
               <Cartao>
                 <CabecalhoCartao titulo="Pagamento" />
                 <CorpoCartao>
                   <dl className="divide-y divide-borda rounded-padrao border border-borda text-sm">
                     <LinhaValor
                       rotulo="Saldo de ciclos anteriores"
-                      valor={formatarMoedaSimples(req.saldo ?? 0)}
+                      valor={formatarMoedaSimples(cobranca?.saldoAnterior ?? 0)}
                       tom="perigo"
                     />
                   </dl>

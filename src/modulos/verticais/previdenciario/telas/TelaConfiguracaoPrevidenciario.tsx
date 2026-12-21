@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Botao,
   BotaoEditarPagina,
+  CabecalhoCartao,
   CabecalhoPagina,
+  Campo,
+  CampoLeitura,
+  Cartao,
   CartaoListaEditavel,
+  CorpoCartao,
   EstadoCarregando,
   EstadoErro,
   RodapeEdicaoPagina,
@@ -207,6 +211,34 @@ export function VisaoConfiguracaoPrevidenciario({
           />
         }
       />
+
+      <Cartao className={edicao.editando ? 'border-primaria ring-1 ring-primaria/20' : undefined}>
+        <CabecalhoCartao titulo="Prazos" />
+        <CorpoCartao>
+          {edicao.editando ? (
+            <div className="flex items-start gap-2">
+              <Campo
+                rotulo="Requerimento"
+                tipo="numero"
+                className="w-24"
+                disabled={edicao.salvando}
+                valor={cfg.prazoRequerimentoHoras}
+                aoMudar={(v) => {
+                  edicao.atualizar((atual) => ({ ...atual, prazoRequerimentoHoras: v.replace(/\D/g, '').slice(0, 3) }));
+                  edicao.limparErro('prazo_requerimento_horas');
+                }}
+                erro={edicao.erros.prazo_requerimento_horas}
+              />
+              <span className="whitespace-nowrap pt-8 text-sm text-texto-suave">horas da aprovação</span>
+            </div>
+          ) : (
+            <CampoLeitura
+              rotulo="Requerimento"
+              valor={cfg.prazoRequerimentoHoras ? `${cfg.prazoRequerimentoHoras} horas da aprovação` : null}
+            />
+          )}
+        </CorpoCartao>
+      </Cartao>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {renderizarCartao(CARTAO_BENEFICIOS)}

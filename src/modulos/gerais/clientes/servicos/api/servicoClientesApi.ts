@@ -60,7 +60,6 @@ interface ServicoClienteDto {
   tom?: string | null;
   setor?: string | null;
   subpasta?: string | null;
-  saldo_remanescente?: number | string | null;
   aberto_em?: string | null;
   atualizado_em?: string | null;
   encerrado_em?: string | null;
@@ -85,7 +84,6 @@ interface ClienteListaApiDto {
   gov_situacao?: string | null;
   tem_senha_gov?: boolean;
   pendencias?: string[] | null;
-  saldo_remanescente?: number | string | null;
   servicos?: ServicoClienteDto[];
   origem?: string | null;
   canal?: string | null;
@@ -510,7 +508,6 @@ function normalizarEnderecoDeCampos(
 function mapearServicos(lista?: ServicoClienteDto[]): ServicoClienteApiItem[] {
   if (!Array.isArray(lista)) return [];
   return lista.map((s) => {
-    const saldo = s.saldo_remanescente == null ? NaN : Number(s.saldo_remanescente);
     return {
       id: s.id,
       modulo: s.modulo,
@@ -523,7 +520,6 @@ function mapearServicos(lista?: ServicoClienteDto[]): ServicoClienteApiItem[] {
         : 'neutro',
       setor: s.setor ?? null,
       subpasta: s.subpasta ?? null,
-      saldoRemanescente: Number.isFinite(saldo) ? saldo : undefined,
       abertoEm: s.aberto_em ?? undefined,
       atualizadoEm: s.atualizado_em ?? undefined,
       encerradoEm: s.encerrado_em ?? null,
@@ -571,10 +567,6 @@ export function mapearClienteListaApi(
       situacao: situacaoGov,
     },
     pendencias: normalizarPendencias(dto.pendencias),
-    saldoRemanescente:
-      dto.saldo_remanescente == null || !Number.isFinite(Number(dto.saldo_remanescente))
-        ? undefined
-        : Number(dto.saldo_remanescente),
     servicos: mapearServicos(dto.servicos),
     origem: normalizarOrigem(dto.origem),
     canal: normalizarCanal(dto.canal),
@@ -1324,7 +1316,7 @@ export const servicoClientesApi: ServicoClientes = {
     const resposta = await requisitarApi<{ reserva_express_dias?: number; tipos_documento?: TipoDocumento[] }>('/configuracao/clientes');
     return {
       reservaExpressDias:
-        typeof resposta?.reserva_express_dias === 'number' ? resposta.reserva_express_dias : 30,
+        typeof resposta?.reserva_express_dias === 'number' ? resposta.reserva_express_dias : 0,
       tiposDocumento: resposta?.tipos_documento ?? [],
     };
   },
@@ -1338,7 +1330,7 @@ export const servicoClientesApi: ServicoClientes = {
       reservaExpressDias:
         typeof resposta?.reserva_express_dias === 'number'
           ? resposta.reserva_express_dias
-          : (payload.reservaExpressDias ?? 30),
+          : (payload.reservaExpressDias ?? 0),
       tiposDocumento: resposta?.tipos_documento ?? payload.tiposDocumento ?? [],
     };
   },

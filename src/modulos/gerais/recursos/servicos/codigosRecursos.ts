@@ -86,13 +86,11 @@ export const SITUACAO_NOTIFICACAO_META: Record<
 export const ORDEM_DESTINOS_ENCAMINHAMENTO: DestinoEncaminhamentoRecurso[] = [
   'judicial',
   'closer',
-  'financeiro',
 ];
 
 export const ROTULO_DESTINO_ENCAMINHAMENTO: Record<DestinoEncaminhamentoRecurso, string> = {
   judicial: 'Judicial',
   closer: 'Closer',
-  financeiro: 'Financeiro e Cobrança',
 };
 
 export const ROTULO_VERTICAL_RECURSO: Record<ModuloRecurso, string> = {
@@ -135,7 +133,7 @@ export function ehTipoOrigemRecurso(valor: unknown): valor is TipoOrigemRecurso 
 }
 
 export function ehDestinoEncaminhamento(valor: unknown): valor is DestinoEncaminhamentoRecurso {
-  return valor === 'judicial' || valor === 'closer' || valor === 'financeiro';
+  return valor === 'judicial' || valor === 'closer';
 }
 
 /** Verticais com suporte a Recursos e acertos ativos para o escritório. */

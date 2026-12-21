@@ -20,6 +20,7 @@ import type { OpcaoSelecao } from '../../../../design-system';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import { formatarDataHoraBr } from '../../clientes/servicos/codigosClientes';
+import { formatarMoedaBrl } from '../../../../design-system/utilitarios/mascaras';
 import {
   DIAS_ALERTA_RECURSO,
   GRUPO_NOTIFICACAO_META,
@@ -539,6 +540,12 @@ export function AbaRecursoCliente({
                     {recurso.quebra.observacao}
                   </p>
                 </div>
+                {recurso.quebra.valor !== null && (
+                  <div className="space-y-1">
+                    <p className="text-xs font-medium text-texto-suave">Valor</p>
+                    <p className="text-sm font-semibold tabular-nums text-texto">{formatarMoedaBrl(recurso.quebra.valor)}</p>
+                  </div>
+                )}
               </CorpoCartao>
               {podeEditar && recurso.encaminhamento === null && (
                 <RodapeCartao className="flex-wrap justify-end">

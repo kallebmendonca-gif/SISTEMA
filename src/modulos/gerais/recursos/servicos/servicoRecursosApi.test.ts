@@ -225,7 +225,7 @@ test('mapeadores HTTP convertem lista, pagamentos, detalhe e configuração corr
         situacao: 'liberada',
       },
     ],
-    encaminhamento: { destino: 'financeiro', recebido: true },
+    encaminhamento: { destino: 'closer', recebido: true },
     aberto_em: '2026-01-01T00:00:00Z',
     dias: 45,
   });
@@ -233,7 +233,7 @@ test('mapeadores HTTP convertem lista, pagamentos, detalhe e configuração corr
   assert.equal(item.regiao?.codigo, '01');
   assert.equal(item.origem.tipo, 'requerimento');
   assert.equal(item.notificacoes[0].situacao, 'liberada');
-  assert.equal(item.encaminhamento?.destino, 'financeiro');
+  assert.equal(item.encaminhamento?.destino, 'closer');
   assert.equal(item.encaminhamento?.recebido, true);
 
   const pag = mapearPagamentoRecurso({

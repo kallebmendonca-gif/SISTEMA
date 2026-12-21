@@ -4,7 +4,6 @@ import type { TomSemantico } from '../../../../design-system';
 import type {
   CobrancaServico,
   ConfiguracaoDefesoEditavel,
-  NovoPagamento,
   EtapaRequerimento,
   EventoRequerimento,
   RequerimentoDefeso,
@@ -53,8 +52,6 @@ interface ServicoDefesoDto {
   motivo?: string | null;
   gov_nivel?: string | null;
   gov_situacao?: string | null;
-  deve?: boolean | null;
-  saldo?: number | string | null;
 }
 
 interface ListaDto {
@@ -63,7 +60,7 @@ interface ListaDto {
   pagina?: number;
   por_pagina?: number;
   contagem?: Record<string, number> | null;
-  avisos?: { notificados?: number; vencidos?: number; devem?: number; saldo?: number | string | null } | null;
+  avisos?: { notificados?: number; vencidos?: number } | null;
 }
 
 const TONS = ['neutro', 'info', 'sucesso', 'alerta', 'perigo'];
@@ -100,8 +97,6 @@ export function mapearServicoDefeso(d: ServicoDefesoDto): ServicoDefeso {
     motivo: d.motivo ?? null,
     govNivel: d.gov_nivel ?? 'nao_identificado',
     govSituacao: d.gov_situacao ?? 'aguardando',
-    deve: Boolean(d.deve),
-    saldo: numeroOuNulo(d.saldo),
   };
 }
 
@@ -111,7 +106,6 @@ export function parametrosCiclo(f: FiltrosCicloDefeso): URLSearchParams {
   if (f.regiaoId) p.set('regiao_id', f.regiaoId);
   if (f.tipo) p.set('tipo', f.tipo);
   if (f.pendencia) p.set('pendencia', f.pendencia);
-  if (f.saldo) p.set('saldo', '1');
   if (f.vencidos) p.set('vencidos', '1');
   if (f.busca?.trim()) p.set('busca', f.busca.trim());
   if (f.pagina && f.pagina > 1) p.set('pagina', String(f.pagina));
@@ -122,8 +116,8 @@ interface ConfiguracaoDto {
   ciclos?: Array<{
     id: string;
     honorarios?: {
-      metade?: number | null;
-      metade_parcelas?: number[];
+      parcela_beneficio?: number | null;
+      metade_percentual?: number | null;
       manutencao?: number | null;
       metade_cobranca?: string;
       manutencao_cobranca?: string;
@@ -139,6 +133,7 @@ interface ConfiguracaoDto {
   ciclo_atual?: string | null;
   abrir_dias?: number | null;
   fechar_dias?: number | null;
+  prazo_notificacao_dias?: number | null;
   portarias?: Array<{ id: string; numero: string; agua: string; inicio: string | null; fim: string | null; ativa?: boolean; periodos?: string[]; parcelas?: number | null; em_uso?: boolean }>;
 }
 
@@ -147,8 +142,8 @@ export function mapearConfiguracaoDefeso(r: ConfiguracaoDto): ConfiguracaoDefeso
     ciclos: (r.ciclos ?? []).map((c) => ({
       id: c.id,
       honorarios: {
-        metade: c.honorarios?.metade ? formatarNumeroParaCampoMoeda(c.honorarios.metade) : '',
-        metadeParcelas: (c.honorarios?.metade_parcelas ?? []).map((v) => formatarNumeroParaCampoMoeda(v)),
+        parcelaBeneficio: c.honorarios?.parcela_beneficio ? formatarNumeroParaCampoMoeda(c.honorarios.parcela_beneficio) : '',
+        metadePercentual: typeof c.honorarios?.metade_percentual === 'number' ? String(c.honorarios.metade_percentual).replace('.', ',') : '',
         manutencao: c.honorarios?.manutencao ? formatarNumeroParaCampoMoeda(c.honorarios.manutencao) : '',
         metadeCobranca: c.honorarios?.metade_cobranca === 'primeira' ? 'primeira' : 'dividir',
         manutencaoCobranca: c.honorarios?.manutencao_cobranca === 'dividir' ? 'dividir' : 'primeira',
@@ -169,6 +164,7 @@ export function mapearConfiguracaoDefeso(r: ConfiguracaoDto): ConfiguracaoDefeso
     cicloAtual: r.ciclo_atual ?? '',
     abrirDias: typeof r.abrir_dias === 'number' ? String(r.abrir_dias) : '',
     fecharDias: typeof r.fechar_dias === 'number' ? String(r.fechar_dias) : '',
+    prazoNotificacaoDias: typeof r.prazo_notificacao_dias === 'number' ? String(r.prazo_notificacao_dias) : '',
     portarias: (r.portarias ?? []).map((p) => ({
       id: p.id,
       numero: p.numero,
@@ -220,11 +216,9 @@ export function mapearRequerimento(d: Record<string, any>): RequerimentoDefeso {
     exigencia: d.exigencia ?? null,
     deferidoEm: d.deferido_em ?? null,
     motivo: d.motivo ?? null,
-    saldo: numeroOuNulo(d.saldo),
     podeEditar: Boolean(d.pode_editar),
     podeEditarServidor: typeof d.pode_editar === 'boolean' ? d.pode_editar : undefined,
-    podeReceber: Boolean(d.pode_receber),
-    podeBaixar: Boolean(d.pode_baixar),
+    podeCobranca: Boolean(d.pode_cobranca),
     etapaTravada: Boolean(d.etapa_travada),
     recursoId: typeof d.recurso_id === 'string' && d.recurso_id ? d.recurso_id : null,
   };
@@ -340,10 +334,8 @@ export const servicoDefesoApi = {
         ciclos: c.ciclos.map(({ id, honorarios: h }) => ({
           id: id.trim(),
           honorarios: {
-            metade: h.metadeCobranca === 'primeira' && h.metade.trim() ? parsearMoedaBrl(h.metade) : null,
-            metade_parcelas: h.metadeCobranca === 'dividir'
-              ? h.metadeParcelas.map((v) => (v.trim() ? parsearMoedaBrl(v) : null))
-              : [],
+            parcela_beneficio: h.parcelaBeneficio.trim() ? parsearMoedaBrl(h.parcelaBeneficio) : null,
+            metade_percentual: h.metadePercentual.trim() ? Number(h.metadePercentual.replace(',', '.')) : null,
             manutencao: h.manutencao.trim() ? parsearMoedaBrl(h.manutencao) : null,
             metade_cobranca: h.metadeCobranca,
             manutencao_cobranca: h.manutencaoCobranca,
@@ -359,6 +351,7 @@ export const servicoDefesoApi = {
         ciclo_atual: c.cicloAtual || null,
         abrir_dias: c.abrirDias.trim() === '' ? null : Number(c.abrirDias),
         fechar_dias: c.fecharDias.trim() === '' ? null : Number(c.fecharDias),
+        prazo_notificacao_dias: c.prazoNotificacaoDias.trim() === '' ? null : Number(c.prazoNotificacaoDias),
         portarias: c.portarias.map(({ id, numero, agua, inicio, fim, ativa, periodos, parcelas }) => ({
           id, numero: numero.trim(), agua, inicio, fim, ativa, periodos, parcelas: Number(parcelas) || null,
         })),
@@ -381,25 +374,12 @@ export const servicoDefesoApi = {
     };
   },
 
-  async salvarParcela(id: string, numero: number, dados: { recebidoEm?: string | null; valor?: number | null }): Promise<void> {
-    const corpo: Record<string, unknown> = {};
-    if ('recebidoEm' in dados) corpo.recebido_em = dados.recebidoEm || null;
-    if ('valor' in dados) corpo.valor = dados.valor;
-    await requisitarApi(`/defeso/servicos/${encodeURIComponent(id)}/parcelas/${numero}`, { metodo: 'PATCH', corpo });
-  },
-
-  async registrarPagamento(id: string, p: NovoPagamento): Promise<void> {
-    await requisitarApi(`/defeso/servicos/${encodeURIComponent(id)}/pagamentos`, {
-      metodo: 'POST',
-      corpo: { parcela: Number(p.parcela), valor: parsearMoedaBrl(p.valor), pago_em: p.pagoEm, forma: p.forma },
+  /** a data prevista da parcela (a do MTE); o resto da parcela é da Cobrança */
+  async salvarPrevisto(id: string, numero: number, previstoEm: string): Promise<void> {
+    await requisitarApi(`/defeso/servicos/${encodeURIComponent(id)}/parcelas/${numero}`, {
+      metodo: 'PATCH',
+      corpo: { previsto_em: previstoEm || null },
     });
-  },
-
-  async excluirPagamento(id: string, pagamentoId: string): Promise<void> {
-    await requisitarApi(
-      `/defeso/servicos/${encodeURIComponent(id)}/pagamentos/${encodeURIComponent(pagamentoId)}`,
-      { metodo: 'DELETE' },
-    );
   },
 
   async salvarEtapa(id: string, e: EtapaRequerimento): Promise<void> {
@@ -434,8 +414,6 @@ export const servicoDefesoApi = {
       avisos: {
         notificados: r?.avisos?.notificados ?? 0,
         vencidos: r?.avisos?.vencidos ?? 0,
-        devem: r?.avisos?.devem ?? 0,
-        saldo: numeroOuNulo(r?.avisos?.saldo),
       },
     };
   },
