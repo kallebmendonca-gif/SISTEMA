@@ -85,6 +85,8 @@ export interface FolhaEquipe {
   salario: number;
   bonificacao: number;
   gratificacao: number;
+  /** horas por semana */
+  cargaHoraria: number | null;
   historico: EventoFolhaEquipe[];
 }
 
@@ -118,6 +120,20 @@ export interface VinculosPessoa {
 
 export type TipoVinculoChave = keyof VinculosPessoa;
 
+/** campos do cadastro guardados como a API devolve (documentos, família, banco, outro telefone) */
+export const CHAVES_CADASTRO_PESSOA = [
+  'telefone2', 'naturalidade', 'escolaridade', 'nome_pai', 'nome_mae', 'conjuge',
+  'titulo_eleitor', 'ctps', 'pis', 'reservista',
+  'banco', 'agencia', 'conta', 'tipo_conta', 'chave_pix',
+] as const;
+export type ChaveCadastroPessoa = (typeof CHAVES_CADASTRO_PESSOA)[number];
+
+export interface DependenteEquipe {
+  nome: string;
+  /** AAAA-MM-DD ou vazio */
+  nascimento: string;
+}
+
 export interface PessoaEquipe {
   id: string;
   escritorioId: string;
@@ -137,6 +153,8 @@ export interface PessoaEquipe {
   uf?: string;
   chavePix?: string;
   observacoes?: string;
+  cadastro: Partial<Record<ChaveCadastroPessoa, string>>;
+  dependentes: DependenteEquipe[];
   /** o cargo diz o que a pessoa pode; fora da folha = parceiro ou gestor */
   cargoId?: string | null;
   cargo?: string;
@@ -179,6 +197,8 @@ export interface PayloadCriarPessoaEquipe {
   uf?: string;
   chave_pix?: string;
   observacoes?: string;
+  cadastro?: Partial<Record<ChaveCadastroPessoa, string | null>>;
+  dependentes?: DependenteEquipe[];
 }
 
 export interface PayloadEditarPessoaEquipe {
@@ -197,6 +217,8 @@ export interface PayloadEditarPessoaEquipe {
   uf?: string | null;
   chave_pix?: string | null;
   observacoes?: string | null;
+  cadastro?: Partial<Record<ChaveCadastroPessoa, string | null>>;
+  dependentes?: DependenteEquipe[];
 }
 
 export interface PayloadSalvarAcessoEquipe {
@@ -228,6 +250,7 @@ export interface PayloadSalvarFolhaEquipe {
   salario: number;
   bonificacao: number;
   gratificacao: number;
+  carga_horaria?: number | null;
   desligamento?: string | null;
 }
 

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode, Ref } from 'react';
-import { AreaTexto, Botao, CartaoAlto, Icone, Selo, juntarClasses } from '../../../../design-system';
-import type { TomLingueta } from '../../../../design-system';
+import { AreaTexto, Botao, Icone, ItemConferencia, Selo, juntarClasses } from '../../../../design-system';
 import {
   camposDoItem,
   conferirNoTexto,
@@ -10,12 +9,13 @@ import {
   rotuloCampo,
   valorCampo,
 } from '../servicos/camposConferencia';
+import { ESTILO_NIVEL_GOV } from '../servicos/codigosClientes';
+import { MOTIVO_MINIMO } from '../servicos/marcacoesChecklist';
 import { useTextoDocumentos } from '../servicos/useTextoDocumentos';
 import type { CadastroApp, ItemChecklistApp, OrigemAcervo, SituacaoItemValidacao, VersaoAnteriorCadastroApp } from '../tipos';
 import { Acervo } from './Acervo';
 import { SenhaGovCadastro } from './SenhaGovCadastro';
 
-const MOTIVO_MINIMO = 3;
 const FINAL = '__final';
 
 /** campos que o motivo gerado cita ("Nascimento e Mãe divergem do documento" → nascimento, nomeMae) */
@@ -31,7 +31,7 @@ type ItemDaTrilha = Pick<ItemChecklistApp, 'id' | 'situacao' | 'rotulo' | 'docum
 
 /** a ordem da trilha: os passos na ordem do checklist e, por último, o que é decidido no Cadastro */
 function ordemDaTrilha<T extends ItemDaTrilha>(itens: T[]): T[] {
-  return [...itens.filter((i) => !vaiParaCadastro(i)), ...itens.filter(vaiParaCadastro)];
+  return [...passosDaTrilha(itens).flatMap((p) => p.itens), ...itens.filter(vaiParaCadastro)];
 }
 
 /** o próximo item pendente depois do atual, na ordem da trilha (dá a volta); sem nenhum, a etapa final */
@@ -59,16 +59,21 @@ export interface PassoConferencia<T> {
   itens: T[];
 }
 
-/** os passos da trilha: consultas seguidas viram um passo só; as que vão para o cadastro saem da trilha */
+/** os passos da trilha: o que se confere sem documento (conta gov.br e consultas) vira um passo só, no lugar
+ *  do primeiro deles; os que vão para o cadastro saem da trilha */
 export function passosDaTrilha<T extends Pick<ItemChecklistApp, 'id' | 'rotulo' | 'documentos' | 'campos'>>(itens: T[]): PassoConferencia<T>[] {
   const passos: PassoConferencia<T>[] = [];
+  let semDocumento: PassoConferencia<T> | null = null;
   for (const item of itens) {
     if (vaiParaCadastro(item)) continue;
-    const ultimo = passos[passos.length - 1];
-    if (consulta(item) && ultimo && ultimo.itens.every(consulta)) {
-      ultimo.itens.push(item);
-      ultimo.rotulo = 'Consultas';
-    } else passos.push({ rotulo: item.rotulo, itens: [item] });
+    if (item.documentos.length > 0) passos.push({ rotulo: item.rotulo, itens: [item] });
+    else if (semDocumento) {
+      semDocumento.itens.push(item);
+      semDocumento.rotulo = 'Consultas';
+    } else {
+      semDocumento = { rotulo: item.rotulo, itens: [item] };
+      passos.push(semDocumento);
+    }
   }
   return passos;
 }
@@ -91,6 +96,8 @@ export interface PropriedadesConferenciaGuiada {
   final: ReactNode;
   /** os dados do cadastro que nenhuma etapa mostra: vão no cartão da etapa que confere o cadastro */
   dadosDoCadastro?: string[];
+  /** a barra de ações do cadastro inteiro, embaixo */
+  barra?: ReactNode;
 }
 
 /** Conferência um item por vez: o documento ao lado dos campos que ele prova. */
@@ -104,6 +111,7 @@ export function ConferenciaGuiada({
   rotuloFinal,
   final,
   dadosDoCadastro = [],
+  barra,
 }: PropriedadesConferenciaGuiada) {
   const etapaInicial = () =>
     ordemDaTrilha(itens).find((i) => i.situacao === 'pendente')?.id ?? (desabilitado ? (itens[0]?.id ?? FINAL) : FINAL);
@@ -190,10 +198,12 @@ export function ConferenciaGuiada({
     return () => window.removeEventListener('keydown', aoTeclar);
   });
 
-  const cartao = (alvo: ItemChecklistApp) => (
+  const cartao = (alvo: ItemChecklistApp, extra: { corpo?: ReactNode; className?: string } = {}) => (
     <CartaoEtapa
       key={alvo.id}
       item={alvo}
+      corpo={extra.corpo}
+      className={extra.className}
       // a primeira etapa que vai para o cadastro leva também o resto dos dados dele
       campos={
         alvo.id === noCadastro[0]?.id
@@ -249,46 +259,17 @@ export function ConferenciaGuiada({
       {!item ? (
         <div className="space-y-4">
           {final}
-          {noCadastro.length > 0 && <div className="space-y-3">{noCadastro.map(cartao)}</div>}
+          {noCadastro.length > 0 && <div className="space-y-2">{noCadastro.map((i) => cartao(i))}</div>}
         </div>
-      ) : grupo.length > 1 ? (
-        // consultas seguidas: uma tela só, os cartões lado a lado
-        <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-3">
-          {grupo.map(cartao)}
-        </div>
+      ) : item.documentos.length === 0 ? (
+        // sem documento (conta gov.br e consultas): uma lista de itens
+        <div className="space-y-2">{grupo.map((i) => cartao(i))}</div>
       ) : (
-        <div
-          className={juntarClasses(
-            'grid grid-cols-1 items-start gap-4',
-            item.documentos.length > 0 && '@3xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]',
-          )}
-        >
-          {item.documentos.length > 0 && (
-            <Acervo origem={origemAcervo} documentos={item.documentos} enxuto />
-          )}
-
-          <section className="flex min-w-0 flex-col gap-4 rounded-2xl border border-borda p-4 @3xl:sticky @3xl:top-[calc(var(--spacing-topo)+1rem)]">
-            <h3 className="text-base font-semibold leading-snug">{item.rotulo}</h3>
-            <ReprovadoAntes anteriores={cadastro.anteriores} id={item.id} />
-
-            {/* sem documento não há o que comparar campo a campo: os dados, lado a lado; a decisão é do item */}
-            {campos.length > 0 && item.documentos.length === 0 && (
-              <dl className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-x-6 gap-y-3 rounded-xl border border-borda px-4 py-3">
-                {campos.map((campo) => {
-                  const valor = valorCampo(cadastro, campo);
-                  return (
-                    <div key={campo} className="min-w-0">
-                      <dt className="text-xs text-texto-suave">{rotuloCampo(campo)}</dt>
-                      <dd className={juntarClasses('mt-0.5 break-words text-sm font-medium', !valor && 'text-texto-suave')}>
-                        {campo === 'govSenha' ? <SenhaGovCadastro cadastro={cadastro} /> : valor?.trim() ? valor : '—'}
-                      </dd>
-                    </div>
-                  );
-                })}
-              </dl>
-            )}
-
-            {campos.length > 0 && item.documentos.length > 0 && (
+        <div className="grid grid-cols-1 items-start gap-4 @3xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <Acervo origem={origemAcervo} documentos={item.documentos} enxuto />
+          {cartao(item, {
+            className: '@3xl:sticky @3xl:top-[calc(var(--spacing-topo)+1rem)]',
+            corpo: campos.length > 0 && (
               <dl className="divide-y divide-borda rounded-xl border border-borda">
                 {campos.map((campo) => {
                   const diverge = (divergentes[item.id] ?? []).includes(campo);
@@ -317,44 +298,23 @@ export function ConferenciaGuiada({
                   );
                 })}
               </dl>
-            )}
-
-            {item.situacao === 'reprovado' &&
-              (desabilitado ? (
-                item.motivo && <p className="rounded-xl bg-perigo-suave/50 px-3 py-2 text-sm text-perigo">{item.motivo}</p>
-              ) : (
-                <div
-                  onBlur={() => {
-                    if ((item.motivo ?? '').trim().length < MOTIVO_MINIMO) definirErros((e) => ({ ...e, [item.id]: 'Escreva o motivo.' }));
-                  }}
-                >
-                  <AreaTexto
-                    id={`motivo-${item.id}`}
-                    rotulo="Motivo"
-                    obrigatorio
-                    linhas={2}
-                    textareaRef={motivoRef}
-                    valor={item.motivo ?? ''}
-                    erro={erros[item.id]}
-                    aoMudar={(motivo) => trocar(item.id, { motivo })}
-                  />
-                </div>
-              ))}
-            {item.situacao !== 'reprovado' && erros[item.id] && <p className="text-xs text-perigo">{erros[item.id]}</p>}
-
-            {!desabilitado && (
-              <DecisaoEtapa
-                item={item}
-                atalhos
-                aoMarcar={(situacao) => marcar(item, situacao)}
-                aoSeguir={() => definirEtapa(proximaEtapa(itens, item.id))}
-              />
-            )}
-          </section>
+            ),
+          })}
         </div>
       )}
+
+      {barra}
     </div>
   );
+}
+
+/** o valor de um campo do cadastro: a senha escondida, o nível gov.br com a cor dele */
+function ValorDoCadastro({ cadastro, campo }: { cadastro: CadastroApp; campo: string }) {
+  if (campo === 'govSenha') return <SenhaGovCadastro cadastro={cadastro} />;
+  const nivel = campo === 'govNivel' ? ESTILO_NIVEL_GOV[cadastro.govNivel as keyof typeof ESTILO_NIVEL_GOV] : undefined;
+  if (nivel) return <Selo tom={nivel.tom}>{nivel.rotulo}</Selo>;
+  const valor = valorCampo(cadastro, campo);
+  return valor?.trim() ? <>{valor}</> : <span className="text-texto-suave">—</span>;
 }
 
 /** as reprovações deste item nas versões anteriores: ficam na etapa que originou a devolução */
@@ -377,13 +337,19 @@ function ReprovadoAntes({ anteriores, id }: { anteriores?: VersaoAnteriorCadastr
   );
 }
 
-const LINGUETA: Record<SituacaoItemValidacao, TomLingueta> = { pendente: 'primaria', aprovado: 'sucesso', reprovado: 'perigo' };
+const MARCA: Record<SituacaoItemValidacao, { icone: string; classe: string; rotulo: string }> = {
+  aprovado: { icone: 'check', classe: 'bg-sucesso text-white', rotulo: 'Aprovado' },
+  reprovado: { icone: 'x', classe: 'bg-perigo text-white', rotulo: 'Reprovado' },
+  pendente: { icone: '', classe: 'border border-dashed border-borda-forte text-texto-suave', rotulo: 'Pendente' },
+};
 
-/** uma etapa sem documento no cartão do sistema: título e dados no alto, a decisão embaixo; a lingueta diz a situação */
+/** um item da conferência, igual em todas as etapas: poucos dados na linha do nome, muitos embaixo; a decisão à direita */
 function CartaoEtapa({
   item,
   campos,
   cadastro,
+  corpo,
+  className,
   erro,
   desabilitado,
   motivoRef,
@@ -396,6 +362,9 @@ function CartaoEtapa({
   item: ItemChecklistApp;
   campos: string[];
   cadastro: CadastroApp;
+  /** no lugar dos dados (o painel ao lado do documento: campo a campo) */
+  corpo?: ReactNode;
+  className?: string;
   erro?: string;
   desabilitado?: boolean;
   motivoRef?: Ref<HTMLTextAreaElement>;
@@ -405,47 +374,65 @@ function CartaoEtapa({
   aoMudarMotivo: (motivo: string) => void;
   aoSairDoMotivo: () => void;
 }) {
+  const naLinha = corpo === undefined && campos.length <= 2;
   return (
-    <CartaoAlto lingueta={LINGUETA[item.situacao]}>
-      <div className="space-y-4">
-        <h3 className="text-base font-semibold leading-snug">{item.rotulo}</h3>
-            <ReprovadoAntes anteriores={cadastro.anteriores} id={item.id} />
-        {campos.length > 0 && (
-          <dl className={juntarClasses('grid grid-cols-1 gap-x-6 gap-y-3', campos.length > 3 && 'sm:grid-cols-2 @5xl:grid-cols-3')}>
-            {campos.map((campo) => {
-              const valor = valorCampo(cadastro, campo);
-              return (
-                <div key={campo} className={juntarClasses('min-w-0', campo === 'endereco' && campos.length > 3 && 'sm:col-span-2')}>
-                  <dt className="text-xs text-texto-suave">{rotuloCampo(campo)}</dt>
-                  <dd className={juntarClasses('mt-0.5 break-words text-sm font-medium', !valor && 'text-texto-suave')}>
-                    {campo === 'govSenha' ? <SenhaGovCadastro cadastro={cadastro} /> : valor?.trim() ? valor : '—'}
-                  </dd>
-                </div>
-              );
-            })}
+    <ItemConferencia
+      titulo={item.rotulo}
+      situacao={item.situacao}
+      className={className}
+      dados={
+        naLinha && campos.length > 0 && (
+          <dl className="flex flex-wrap items-center gap-x-6 gap-y-1 whitespace-nowrap [&_.break-all]:break-normal">
+            {campos.map((campo) => (
+              <div key={campo} className="flex shrink-0 items-center gap-2">
+                {/* o nível já é o nome da linha: só o selo; a senha, com o rótulo curto */}
+                {campo !== 'govNivel' && (
+                  <dt className="text-xs text-texto-suave">{campo === 'govSenha' ? 'Senha' : rotuloCampo(campo)}</dt>
+                )}
+                <dd className="text-sm font-medium" aria-label={campo === 'govNivel' ? rotuloCampo(campo) : undefined}>
+                  <ValorDoCadastro cadastro={cadastro} campo={campo} />
+                </dd>
+              </div>
+            ))}
           </dl>
-        )}
-        {item.situacao === 'reprovado' &&
-          (desabilitado ? (
-            item.motivo && <p className="rounded-xl bg-perigo-suave/50 px-3 py-2 text-sm text-perigo">{item.motivo}</p>
-          ) : (
-            <div onBlur={aoSairDoMotivo}>
-              <AreaTexto
-                id={`motivo-${item.id}`}
-                rotulo="Motivo"
-                obrigatorio
-                linhas={2}
-                textareaRef={motivoRef}
-                valor={item.motivo ?? ''}
-                erro={erro}
-                aoMudar={aoMudarMotivo}
-              />
+        )
+      }
+      acoes={!desabilitado && <DecisaoEtapa item={item} atalhos={atalhos} aoMarcar={aoMarcar} aoSeguir={aoSeguir} />}
+    >
+      <ReprovadoAntes anteriores={cadastro.anteriores} id={item.id} />
+      {corpo}
+      {!naLinha && corpo === undefined && (
+        <dl className={juntarClasses('grid grid-cols-1 gap-x-6 gap-y-3', campos.length > 3 && 'sm:grid-cols-2 @5xl:grid-cols-3')}>
+          {campos.map((campo) => (
+            <div key={campo} className={juntarClasses('min-w-0', campo === 'endereco' && campos.length > 3 && 'sm:col-span-2')}>
+              <dt className="text-xs text-texto-suave">{rotuloCampo(campo)}</dt>
+              <dd className="mt-0.5 break-words text-sm font-medium">
+                <ValorDoCadastro cadastro={cadastro} campo={campo} />
+              </dd>
             </div>
           ))}
-        {item.situacao !== 'reprovado' && erro && <p className="text-xs text-perigo">{erro}</p>}
-      </div>
-      {!desabilitado && <DecisaoEtapa item={item} atalhos={atalhos} aoMarcar={aoMarcar} aoSeguir={aoSeguir} />}
-    </CartaoAlto>
+        </dl>
+      )}
+      {item.situacao === 'reprovado' &&
+        (desabilitado ? (
+          item.motivo && <p className="rounded-xl bg-perigo-suave/50 px-3 py-2 text-sm text-perigo">{item.motivo}</p>
+        ) : (
+          <div onBlur={aoSairDoMotivo}>
+            <AreaTexto
+              id={`motivo-${item.id}`}
+              aria-label={`Motivo: ${item.rotulo}`}
+              placeholder="Motivo"
+              obrigatorio
+              linhas={2}
+              textareaRef={motivoRef}
+              valor={item.motivo ?? ''}
+              erro={erro}
+              aoMudar={aoMudarMotivo}
+            />
+          </div>
+        ))}
+      {item.situacao !== 'reprovado' && erro && <p className="text-xs text-perigo">{erro}</p>}
+    </ItemConferencia>
   );
 }
 
@@ -464,7 +451,7 @@ function DecisaoEtapa({
 }) {
   const tecla = (t: string) => atalhos && <Tecla>{t}</Tecla>;
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
+    <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
       {item.situacao === 'reprovado' ? (
         <>
           <Botao variante={aoSeguir ? 'secundaria' : 'primaria'} icone="check" onClick={() => aoMarcar('aprovado')}>
@@ -498,11 +485,6 @@ function Tecla({ children }: { children: ReactNode }) {
   );
 }
 
-const MARCA: Record<SituacaoItemValidacao, { icone: string; classe: string; rotulo: string }> = {
-  aprovado: { icone: 'check', classe: 'bg-sucesso text-white', rotulo: 'Aprovado' },
-  reprovado: { icone: 'x', classe: 'bg-perigo text-white', rotulo: 'Reprovado' },
-  pendente: { icone: '', classe: 'border border-dashed border-borda-forte text-texto-suave', rotulo: 'Pendente' },
-};
 
 function PassoTrilha({
   numero,

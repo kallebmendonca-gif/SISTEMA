@@ -23,6 +23,7 @@ import type {
   RespostaLoginApi,
   SituacaoAcessoEquipe,
 } from '../../tipos';
+import { CHAVES_CADASTRO_PESSOA } from '../../tipos';
 import type { ServicoEquipe, ServicoGestor } from '../interfaces';
 import {
   ErroApi,
@@ -63,6 +64,7 @@ interface FolhaApiDto {
   salario: number | string;
   bonificacao?: number | string | null;
   gratificacao?: number | string | null;
+  carga_horaria?: number | null;
   historico?: EventoFolhaApiDto[] | null;
 }
 
@@ -96,6 +98,21 @@ interface PessoaEquipeApiDto {
   uf?: string | null;
   chave_pix?: string | null;
   observacoes?: string | null;
+  telefone2?: string | null;
+  naturalidade?: string | null;
+  escolaridade?: string | null;
+  nome_pai?: string | null;
+  nome_mae?: string | null;
+  conjuge?: string | null;
+  titulo_eleitor?: string | null;
+  ctps?: string | null;
+  pis?: string | null;
+  reservista?: string | null;
+  banco?: string | null;
+  agencia?: string | null;
+  conta?: string | null;
+  tipo_conta?: string | null;
+  dependentes?: Array<{ nome: string; nascimento?: string | null }> | null;
   cargo_id?: string | null;
   cargo?: string | null;
   cargo_na_folha?: boolean | null;
@@ -204,6 +221,7 @@ function mapearFolhaApi(dto: FolhaApiDto): FolhaEquipe {
     salario: paraNumeroSeguro(dto.salario),
     bonificacao: paraNumeroSeguro(dto.bonificacao),
     gratificacao: paraNumeroSeguro(dto.gratificacao),
+    cargaHoraria: dto.carga_horaria ?? null,
     historico,
   };
 }
@@ -284,6 +302,12 @@ export function mapearPessoaEquipeApi(
     uf: dto.uf?.trim().toUpperCase() || undefined,
     chavePix: dto.chave_pix?.trim() || undefined,
     observacoes: dto.observacoes?.trim() || undefined,
+    cadastro: Object.fromEntries(
+      CHAVES_CADASTRO_PESSOA.map((k) => [k, dto[k]?.trim() || undefined]).filter(([, v]) => v),
+    ),
+    dependentes: Array.isArray(dto.dependentes)
+      ? dto.dependentes.map((d) => ({ nome: d.nome, nascimento: d.nascimento ?? '' }))
+      : [],
     cargoId: dto.cargo_id ?? null,
     cargo: dto.cargo?.trim() || folha?.cargo || undefined,
     cargoNaFolha: dto.cargo_na_folha ?? null,
@@ -425,6 +449,8 @@ export const servicoEquipeApi: ServicoEquipe = {
     if (dados.uf?.trim()) corpo.uf = dados.uf.trim().toUpperCase();
     if (dados.chave_pix?.trim()) corpo.chave_pix = dados.chave_pix.trim();
     if (dados.observacoes?.trim()) corpo.observacoes = dados.observacoes.trim();
+    for (const [k, v] of Object.entries(dados.cadastro ?? {})) if (v) corpo[k] = v;
+    if (dados.dependentes?.length) corpo.dependentes = dados.dependentes;
 
     const resposta = await requisitarApi<{ pessoa_id: string }>('/equipe', {
       metodo: 'POST',
@@ -482,6 +508,8 @@ export const servicoEquipeApi: ServicoEquipe = {
     if (dados.observacoes !== undefined) {
       corpo.observacoes = dados.observacoes ? dados.observacoes.trim() : null;
     }
+    for (const [k, v] of Object.entries(dados.cadastro ?? {})) corpo[k] = v || null;
+    if (dados.dependentes !== undefined) corpo.dependentes = dados.dependentes;
 
     const resposta = await requisitarApi<{ pessoa: PessoaEquipeApiDto }>(
       `/equipe/${encodeURIComponent(pessoaId)}`,
@@ -570,6 +598,7 @@ export const servicoEquipeApi: ServicoEquipe = {
       salario: dados.salario,
       bonificacao: dados.bonificacao,
       gratificacao: dados.gratificacao,
+      carga_horaria: dados.carga_horaria,
     };
     if (dados.desligamento !== undefined) {
       corpo.desligamento = dados.desligamento || null;

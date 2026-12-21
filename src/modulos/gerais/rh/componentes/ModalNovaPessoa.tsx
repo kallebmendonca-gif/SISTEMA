@@ -8,8 +8,8 @@ import {
   ENDERECO_VAZIO,
   Modal,
   Selecao,
+  TituloSecao,
   normalizarEmail,
-  normalizarPix,
   normalizarRg,
   normalizarTexto,
   useAviso,
@@ -23,9 +23,17 @@ import {
 } from '../../../../design-system';
 import type { ValorEndereco } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
-import type { EstadoCivilEquipe } from '../../../../nucleo/tipos';
+import type { DependenteEquipe, EstadoCivilEquipe } from '../../../../nucleo/tipos';
 import { OPCOES_ESTADO_CIVIL } from '../servicos/regrasEquipe';
 import { useCriarPessoaEquipe } from '../servicos/useEquipe';
+import {
+  CamposCadastroGrupo,
+  EditorDependentes,
+  TITULO_GRUPO,
+  cadastroParaEnvio,
+  dependentesParaEnvio,
+} from './CamposCadastroPessoa';
+import type { ValoresCadastro } from './CamposCadastroPessoa';
 
 interface PropriedadesModalNovaPessoa {
   aberto: boolean;
@@ -51,7 +59,8 @@ export function ModalNovaPessoa({
     '',
   );
   const [endereco, definirEndereco] = useState<ValorEndereco>(ENDERECO_VAZIO);
-  const [chavePix, definirChavePix] = useState('');
+  const [cadastro, definirCadastro] = useState<ValoresCadastro>({});
+  const [dependentes, definirDependentes] = useState<DependenteEquipe[]>([]);
   const [observacoes, definirObservacoes] = useState('');
   const [erros, definirErros] = useState<Record<string, string>>({});
   const [erroGeral, definirErroGeral] = useState<string | null>(null);
@@ -67,7 +76,8 @@ export function ModalNovaPessoa({
       definirNascimento('');
       definirEstadoCivil('');
       definirEndereco(ENDERECO_VAZIO);
-      definirChavePix('');
+      definirCadastro({});
+      definirDependentes([]);
       definirObservacoes('');
       definirErros({});
       definirErroGeral(null);
@@ -79,6 +89,11 @@ export function ModalNovaPessoa({
       definirErros((atual) => ({ ...atual, [campo]: '' }));
     }
     if (erroGeral) definirErroGeral(null);
+  }
+
+  function mudarCadastro(chave: keyof ValoresCadastro, valor: string) {
+    definirCadastro((atual) => ({ ...atual, [chave]: valor }));
+    limparErroCampo(chave);
   }
 
   function atualizarEndereco(proximo: ValorEndereco) {
@@ -106,7 +121,6 @@ export function ModalNovaPessoa({
     const nomeLimpo = normalizarTexto(nome);
     const emailLimpo = normalizarEmail(email);
     const rgLimpo = normalizarRg(rg);
-    const pixLimpo = normalizarPix(chavePix);
     const obsLimpa = normalizarTexto(observacoes);
 
     const novosErros: Record<string, string> = {};
@@ -139,6 +153,20 @@ export function ModalNovaPessoa({
     const erroCep = validarCep(endereco.cep);
     if (erroCep) novosErros.cep = erroCep;
 
+    if (cadastro.telefone2) {
+      const erroTel2 = validarTelefone(cadastro.telefone2);
+      if (erroTel2) novosErros.telefone2 = erroTel2;
+    }
+    const tamanhos: Array<[keyof ValoresCadastro, number, string]> = [
+      ['titulo_eleitor', 12, 'O título tem 12 dígitos.'],
+      ['pis', 11, 'O PIS tem 11 dígitos.'],
+    ];
+    for (const [k, n, msg] of tamanhos) if (cadastro[k] && cadastro[k]!.length !== n) novosErros[k] = msg;
+    dependentes.forEach((d, i) => {
+      if (d.nascimento && d.nome.trim().length < 3)
+        novosErros[`dependentes.${i}.nome`] = 'Informe o nome.';
+    });
+
     if (Object.keys(novosErros).length > 0) {
       definirErros(novosErros);
       return;
@@ -162,8 +190,9 @@ export function ModalNovaPessoa({
         bairro: normalizarTexto(endereco.bairro) || undefined,
         cidade: normalizarTexto(endereco.cidade) || undefined,
         uf: endereco.uf || undefined,
-        chave_pix: pixLimpo || undefined,
         observacoes: obsLimpa || undefined,
+        cadastro: cadastroParaEnvio(cadastro),
+        dependentes: dependentesParaEnvio(dependentes),
       });
       notificar({ tom: 'sucesso', titulo: 'Pessoa cadastrada' });
       aoCriar(pessoaId);
@@ -215,6 +244,7 @@ export function ModalNovaPessoa({
         noValidate
         className="max-h-[65vh] space-y-4 overflow-y-auto pr-1"
       >
+        <TituloSecao>Dados pessoais</TituloSecao>
         <Campo
           rotulo="Nome completo"
           tipo="nome"
@@ -225,9 +255,7 @@ export function ModalNovaPessoa({
             limparErroCampo('nome');
           }}
           erro={erros.nome}
-          placeholder="Nome completo"
         />
-
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Campo
             rotulo="CPF"
@@ -240,7 +268,6 @@ export function ModalNovaPessoa({
             }}
             erro={erros.cpf}
           />
-
           <Campo
             rotulo="RG"
             tipo="rg"
@@ -251,30 +278,6 @@ export function ModalNovaPessoa({
             }}
             erro={erros.rg}
           />
-
-          <Campo
-            rotulo="Telefone"
-            tipo="telefone"
-            valor={telefone}
-            aoMudar={(v) => {
-              definirTelefone(v);
-              limparErroCampo('telefone');
-            }}
-            erro={erros.telefone}
-          />
-
-          <Campo
-            rotulo="E-mail"
-            tipo="email"
-            valor={email}
-            aoMudar={(v) => {
-              definirEmail(v);
-              limparErroCampo('email');
-            }}
-            erro={erros.email}
-            placeholder="nome@escritorio.com.br"
-          />
-
           <Campo
             rotulo="Data de nascimento"
             tipo="data"
@@ -285,7 +288,6 @@ export function ModalNovaPessoa({
             }}
             erro={erros.nascimento}
           />
-
           <Selecao
             rotulo="Estado civil"
             valor={estadoCivil}
@@ -303,18 +305,24 @@ export function ModalNovaPessoa({
             ]}
           />
         </div>
-
-        <Campo
-          rotulo="Chave Pix"
-          tipo="pix"
-          valor={chavePix}
-          aoMudar={(v) => {
-            definirChavePix(v);
-            limparErroCampo('chave_pix');
-          }}
-          erro={erros.chave_pix}
+        <CamposCadastroGrupo
+          grupo="origem"
+          valores={cadastro}
+          erros={erros}
+          desabilitado={salvando}
+          aoMudar={mudarCadastro}
         />
 
+        <TituloSecao className="pt-2">{TITULO_GRUPO.documentos}</TituloSecao>
+        <CamposCadastroGrupo
+          grupo="documentos"
+          valores={cadastro}
+          erros={erros}
+          desabilitado={salvando}
+          aoMudar={mudarCadastro}
+        />
+
+        <TituloSecao className="pt-2">Endereço e contato</TituloSecao>
         <CampoEndereco
           valor={endereco}
           aoMudar={atualizarEndereco}
@@ -329,9 +337,63 @@ export function ModalNovaPessoa({
           }}
           desabilitado={salvando}
         />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Campo
+            rotulo="Telefone"
+            tipo="telefone"
+            valor={telefone}
+            aoMudar={(v) => {
+              definirTelefone(v);
+              limparErroCampo('telefone');
+            }}
+            erro={erros.telefone}
+          />
+          <Campo
+            rotulo="Outro telefone"
+            tipo="telefone"
+            valor={cadastro.telefone2 ?? ''}
+            aoMudar={(v) => mudarCadastro('telefone2', v)}
+            erro={erros.telefone2}
+          />
+          <div className="sm:col-span-2">
+            <Campo
+              rotulo="E-mail"
+              tipo="email"
+              valor={email}
+              aoMudar={(v) => {
+                definirEmail(v);
+                limparErroCampo('email');
+              }}
+              erro={erros.email}
+            />
+          </div>
+        </div>
 
+        <TituloSecao className="pt-2">{TITULO_GRUPO.bancarios}</TituloSecao>
+        <CamposCadastroGrupo
+          grupo="bancarios"
+          valores={cadastro}
+          erros={erros}
+          desabilitado={salvando}
+          aoMudar={mudarCadastro}
+        />
+
+        <TituloSecao className="pt-2">Dependentes</TituloSecao>
+        <EditorDependentes
+          lista={dependentes}
+          erros={erros}
+          desabilitado={salvando}
+          aoMudar={(l) => {
+            definirDependentes(l);
+            definirErros((atual) =>
+              Object.fromEntries(Object.entries(atual).filter(([k]) => !k.startsWith('dependentes'))),
+            );
+          }}
+        />
+
+        <TituloSecao className="pt-2">Observações</TituloSecao>
         <AreaTexto
-          rotulo="Observações"
+          aria-label="Observações"
           linhas={2}
           valor={observacoes}
           aoMudar={(v) => {

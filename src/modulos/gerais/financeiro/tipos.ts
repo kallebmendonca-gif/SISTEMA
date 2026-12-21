@@ -138,6 +138,7 @@ export interface ConfiguracaoFinanceiro {
   /** taxa, adicional, multa e juros recebidos: categoria própria (sem: a do módulo) */
   categoriaPorParte: Record<string, string>;
   categoriaComissoes: string | null;
+  categoriaFolha: string | null;
   modulosRecebimento: Array<{ id: string; nome: string }>;
   partesRecebimento: Array<{ id: string; nome: string }>;
 }

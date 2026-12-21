@@ -9,7 +9,6 @@ import {
   Selecao,
   formatarEnderecoResumo,
   normalizarEmail,
-  normalizarPix,
   normalizarRg,
   normalizarTexto,
   useAviso,
@@ -22,7 +21,7 @@ import {
   validarTelefone,
 } from '../../../../design-system';
 import type { ValorEndereco } from '../../../../design-system';
-import { formatarDataBr } from '../../../../design-system/utilitarios/mascaras';
+import { formatarDataBr, mascararTelefone, somenteDigitos } from '../../../../design-system/utilitarios/mascaras';
 import type {
   EstadoCivilEquipe,
   PayloadEditarPessoaEquipe,
@@ -48,7 +47,7 @@ interface RascunhoDadosPessoa {
   rg: string;
   nascimento: string;
   estadoCivil: EstadoCivilEquipe | '';
-  chavePix: string;
+  telefone2: string;
   endereco: ValorEndereco;
   observacoes: string;
 }
@@ -73,7 +72,7 @@ function extrairRascunhoPessoa(alvo: PessoaEquipe): RascunhoDadosPessoa {
     rg: alvo.rg ?? '',
     nascimento: (alvo.nascimento ?? '').slice(0, 10),
     estadoCivil: alvo.estadoCivil ?? '',
-    chavePix: alvo.chavePix ?? '',
+    telefone2: alvo.cadastro.telefone2 ? mascararTelefone(alvo.cadastro.telefone2) : '',
     endereco: extrairEnderecoPessoa(alvo),
     observacoes: alvo.observacoes ?? '',
   };
@@ -111,7 +110,6 @@ export function CartaoDadosPessoa({
     const nomeLimpo = normalizarTexto(r.nome);
     const emailLimpo = normalizarEmail(r.email);
     const rgLimpo = normalizarRg(r.rg);
-    const pixLimpo = normalizarPix(r.chavePix);
     const obsLimpa = normalizarTexto(r.observacoes);
 
     const novosErros: Record<string, string> = {};
@@ -124,6 +122,11 @@ export function CartaoDadosPessoa({
 
     const erroTel = validarTelefone(r.telefone);
     if (erroTel) novosErros.telefone = erroTel;
+
+    if (r.telefone2.trim()) {
+      const erroTel2 = validarTelefone(r.telefone2);
+      if (erroTel2) novosErros.telefone2 = erroTel2;
+    }
 
     const erroEmail = validarEmail(emailLimpo);
     if (erroEmail) novosErros.email = erroEmail;
@@ -157,11 +160,12 @@ export function CartaoDadosPessoa({
         bairro: normalizarTexto(r.endereco.bairro),
         cidade: normalizarTexto(r.endereco.cidade),
         uf: r.endereco.uf,
-        chave_pix: pixLimpo,
         observacoes: obsLimpa,
       },
       pessoa,
     );
+    const tel2 = somenteDigitos(r.telefone2);
+    if (tel2 !== (pessoa.cadastro.telefone2 ?? '')) alteracoes.cadastro = { telefone2: tel2 || null };
     if (Object.keys(alteracoes).length === 0) {
       edicao.concluir();
       return;
@@ -195,6 +199,11 @@ export function CartaoDadosPessoa({
           <CampoLeitura rotulo="RG" valor={pessoa.rg} tabular />
           <CampoLeitura rotulo="Telefone" valor={pessoa.telefone} tabular />
           <CampoLeitura
+            rotulo="Outro telefone"
+            valor={pessoa.cadastro.telefone2 ? mascararTelefone(pessoa.cadastro.telefone2) : null}
+            tabular
+          />
+          <CampoLeitura
             rotulo="E-mail"
             valor={pessoa.email}
             className="break-all"
@@ -212,11 +221,6 @@ export function CartaoDadosPessoa({
                   pessoa.estadoCivil)
                 : null
             }
-          />
-          <CampoLeitura
-            rotulo="Chave Pix"
-            valor={pessoa.chavePix}
-            className="break-all"
           />
           <CampoLeitura
             rotulo="Endereço"
@@ -263,6 +267,17 @@ export function CartaoDadosPessoa({
           />
 
           <Campo
+            rotulo="Outro telefone"
+            tipo="telefone"
+            valor={edicao.rascunho.telefone2}
+            aoMudar={(v) => {
+              edicao.atualizarCampo('telefone2', v);
+              edicao.limparErro('telefone2');
+            }}
+            erro={edicao.erros.telefone2}
+          />
+
+          <Campo
             rotulo="E-mail"
             tipo="email"
             valor={edicao.rascunho.email}
@@ -297,19 +312,6 @@ export function CartaoDadosPessoa({
               rotulo: o.rotulo,
             }))}
           />
-
-          <div className="sm:col-span-2">
-            <Campo
-              rotulo="Chave Pix"
-              tipo="pix"
-              valor={edicao.rascunho.chavePix}
-              aoMudar={(v) => {
-                edicao.atualizarCampo('chavePix', v);
-                edicao.limparErro('chave_pix');
-              }}
-              erro={edicao.erros.chave_pix}
-            />
-          </div>
 
           <div className="sm:col-span-2">
             <CampoEndereco

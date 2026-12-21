@@ -35,6 +35,7 @@ const VAZIA: ConfiguracaoFinanceiro = {
   categoriaPorModulo: {},
   categoriaPorParte: {},
   categoriaComissoes: null,
+  categoriaFolha: null,
   modulosRecebimento: [],
   partesRecebimento: [],
 };
@@ -372,6 +373,24 @@ export default function TelaConfiguracaoFinanceiro() {
               />
             ) : (
               <p className="text-sm font-medium">{rotuloDe(despesas, cfg.categoriaComissoes)}</p>
+            )}
+          </div>
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Folha de pagamento</p>
+            {edicao.editando ? (
+              <Selecao
+                aria-label="Categoria da folha de pagamento"
+                className="max-w-xs"
+                valor={cfg.categoriaFolha ?? ''}
+                aoMudar={(v) => {
+                  edicao.atualizar((a) => ({ ...a, categoriaFolha: v || null }));
+                  edicao.limparErro('categoriaFolha');
+                }}
+                opcoes={opcoes(despesas)}
+                erro={e.categoriaFolha}
+              />
+            ) : (
+              <p className="text-sm font-medium">{rotuloDe(despesas, cfg.categoriaFolha)}</p>
             )}
           </div>
         </CorpoCartao>

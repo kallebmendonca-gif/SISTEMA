@@ -7,8 +7,8 @@ const TelaFichaPessoa = lazy(() => import('./telas/TelaFichaPessoa'));
 export const manifestoRh: ManifestoModulo = {
   id: 'rh',
   tipo: 'geral',
-  nome: 'RH',
-  descricao: 'Cadastro de equipe.',
+  nome: 'Administrativo',
+  descricao: 'RH: cadastro da equipe, acessos, folha e promoções.',
   icone: 'users',
   essencial: true,
   dependeDe: [],
@@ -36,11 +36,13 @@ export const manifestoRh: ManifestoModulo = {
   menu: () => [
     {
       id: 'rh',
-      rotulo: 'RH',
+      rotulo: 'Administrativo',
       caminho: '/rh',
       icone: 'users',
       secao: 'gestao',
       permissao: 'rh:equipe:ver',
+      // com o Departamento Pessoal ligado, os dois viram seções do Administrativo
+      subitens: [{ id: 'equipe', rotulo: 'RH', caminho: '/rh', permissao: 'rh:equipe:ver' }],
     },
   ],
 };

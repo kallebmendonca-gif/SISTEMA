@@ -158,7 +158,7 @@ export default function TelaEquipe() {
   return (
     <ModeloLista
       titulo="Equipe"
-      trilha={['Início', 'RH']}
+      trilha={['Início', 'Administrativo', 'RH']}
     >
       <div className="space-y-4">
         <Filtros

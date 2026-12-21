@@ -15,6 +15,10 @@ export { Caixa } from './Caixa';
 export type { PropriedadesCaixa } from './Caixa';
 export { Campo } from './Campo';
 export { CampoBuscaRemota } from './CampoBuscaRemota';
+export { ItemConferencia } from './ItemConferencia';
+export type { PropriedadesItemConferencia, SituacaoConferencia } from './ItemConferencia';
+export { TituloSecao } from './TituloSecao';
+export type { PropriedadesTituloSecao } from './TituloSecao';
 export type { OpcaoBuscaRemota, PropriedadesCampoBuscaRemota } from './CampoBuscaRemota';
 export { BotaoArquivos } from './BotaoArquivos';
 export type { PropriedadesBotaoArquivos } from './BotaoArquivos';
@@ -106,14 +110,11 @@ export {
   AvatarIniciais,
   AvisoDestaque,
   BarraDecisao,
-  BotaoMarcar,
   CabecalhoDestaque,
-  CaixaItem,
   CartaoDestaque,
   ColunaFila,
   DadoRotulado,
   DestaqueVazio,
-  GradeCaixas,
   ItemFila,
   MarcaSituacao,
   PainelMarca,
@@ -123,4 +124,4 @@ export {
   LIMITE_FILA_NO_TOPO,
   filaNoTopo,
 } from './PainelMarca';
-export type { ItemPlacar, NavegacaoFila, PropriedadesCaixaItem, PropriedadesItemFila, PropriedadesPainelMarca } from './PainelMarca';
+export type { ItemPlacar, NavegacaoFila, PropriedadesItemFila, PropriedadesPainelMarca } from './PainelMarca';

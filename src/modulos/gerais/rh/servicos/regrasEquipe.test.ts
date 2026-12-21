@@ -22,6 +22,8 @@ const PESSOA_BASE: PessoaEquipe = {
   regioes: [],
   situacaoAcesso: 'ativo',
   vinculos: {},
+  cadastro: {},
+  dependentes: [],
 };
 
 describe('montarUrlWhatsAppAcesso', () => {

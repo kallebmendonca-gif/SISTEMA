@@ -45,6 +45,7 @@ export interface RascunhoFolha {
   salario: string;
   bonificacao: string;
   gratificacao: string;
+  cargaHoraria: string;
   desligamento: string;
 }
 
@@ -57,6 +58,7 @@ export function extrairRascunhoFolha(alvo: FolhaEquipe | null | undefined): Rasc
     salario: alvo ? formatarNumeroParaCampoMoeda(alvo.salario) : '',
     bonificacao: formatarNumeroParaCampoMoeda(alvo?.bonificacao ?? 0),
     gratificacao: formatarNumeroParaCampoMoeda(alvo?.gratificacao ?? 0),
+    cargaHoraria: alvo?.cargaHoraria ? String(alvo.cargaHoraria) : '',
     desligamento: (alvo?.desligamento ?? '').slice(0, 10),
   };
 }
@@ -71,6 +73,8 @@ export function montarFolha(
   if (!r.admissao.trim()) erros.admissao = 'Informe a data de admissão.';
   const salario = parsearMoedaBrl(r.salario);
   if (!r.salario.trim() || salario <= 0) erros.salario = 'Informe o salário.';
+  const carga = r.cargaHoraria.trim() ? Number(r.cargaHoraria) : null;
+  if (carga !== null && !(Number.isInteger(carga) && carga >= 1 && carga <= 60)) erros.carga_horaria = 'De 1 a 60 horas por semana.';
   if (Object.keys(erros).length > 0) return { erros, payload: null };
   const payload: PayloadSalvarFolhaEquipe = {
     cargo_id: r.cargoId,
@@ -80,6 +84,7 @@ export function montarFolha(
     salario,
     bonificacao: parsearMoedaBrl(r.bonificacao),
     gratificacao: parsearMoedaBrl(r.gratificacao),
+    carga_horaria: carga,
   };
   if (temFolha) payload.desligamento = r.desligamento.trim() || null;
   return { erros, payload };
@@ -145,6 +150,7 @@ export function LeituraFolha({ folha }: { folha: FolhaEquipe }) {
       <CampoLeitura rotulo="Salário" valor={formatarMoedaBrl(folha.salario)} tabular destaque />
       <CampoLeitura rotulo="Bonificação" valor={formatarMoedaBrl(folha.bonificacao)} tabular />
       <CampoLeitura rotulo="Gratificação" valor={formatarMoedaBrl(folha.gratificacao)} tabular />
+      <CampoLeitura rotulo="Carga horária" valor={folha.cargaHoraria ? `${folha.cargaHoraria} horas semanais` : null} tabular />
       {folha.desligamento && (
         <div>
           <dt className="text-xs font-medium text-texto-suave">Desligamento</dt>
@@ -224,6 +230,14 @@ export function CamposFolha({
         valor={rascunho.gratificacao}
         aoMudar={(v) => aoMudar('gratificacao', v, 'gratificacao')}
         erro={erros.gratificacao}
+      />
+      <Campo
+        rotulo="Carga horária (horas por semana)"
+        tipo="numero"
+        disabled={desabilitado}
+        valor={rascunho.cargaHoraria}
+        aoMudar={(v) => aoMudar('cargaHoraria', v, 'carga_horaria')}
+        erro={erros.carga_horaria}
       />
       {temFolha && (
         <Campo

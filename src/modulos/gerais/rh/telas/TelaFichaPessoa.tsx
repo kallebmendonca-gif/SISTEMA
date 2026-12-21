@@ -18,6 +18,7 @@ import {
 import { useNavegacao, useParametrosRota } from '../../../../nucleo/navegacao';
 import { CartaoAcessoSistema } from '../componentes/CartaoAcessoSistema';
 import { CartaoAgregados } from '../componentes/CartaoAgregados';
+import { CartaoCadastroPessoa, CartaoDependentes } from '../componentes/CamposCadastroPessoa';
 import { CartaoDadosPessoa } from '../componentes/CartaoDadosPessoa';
 import {
   ModalSenhaProvisoria,
@@ -153,6 +154,13 @@ export default function TelaFichaPessoa() {
         podeEditar={podeEditarEquipe && podeGerirPessoa}
         aoSalvar={editarPessoa}
       />
+
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+        {(['origem', 'documentos', 'bancarios'] as const).map((g) => (
+          <CartaoCadastroPessoa key={g} grupo={g} pessoa={pessoa} podeEditar={podeEditarEquipe && podeGerirPessoa} aoSalvar={editarPessoa} />
+        ))}
+        <CartaoDependentes pessoa={pessoa} podeEditar={podeEditarEquipe && podeGerirPessoa} aoSalvar={editarPessoa} />
+      </div>
 
       <CartaoAcessoSistema
         pessoa={pessoa}

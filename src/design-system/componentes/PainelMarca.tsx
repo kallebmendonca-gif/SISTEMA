@@ -384,55 +384,16 @@ export function AvisoDestaque({ tom = 'alerta', children }: { tom?: 'alerta' | '
   );
 }
 
-/** caixa de item: título, atalho para abrir, situação embaixo e ações; "destacada" ocupa a linha */
-export interface PropriedadesCaixaItem {
-  titulo: ReactNode;
-  aoAbrir?: () => void;
-  situacao?: ReactNode;
-  acoes?: ReactNode;
-  destacada?: boolean;
-  selecionada?: boolean;
-  children?: ReactNode;
-}
-
-export function CaixaItem({ titulo, aoAbrir, situacao, acoes, destacada, selecionada, children }: PropriedadesCaixaItem) {
-  return (
-    <li
-      className={juntarClasses(
-        'flex flex-col gap-3 rounded-2xl border p-3.5 transition-colors',
-        destacada ? 'border-2 border-perigo bg-superficie-elevada col-span-full' : 'border-borda bg-superficie',
-        selecionada && !destacada && 'border-primaria',
-      )}
-    >
-      <button
-        type="button"
-        disabled={!aoAbrir}
-        onClick={aoAbrir}
-        className={juntarClasses('group flex items-start justify-between gap-2 text-left', aoAbrir ? 'cursor-pointer' : 'cursor-default')}
-      >
-        <span className="text-sm font-semibold leading-snug">{titulo}</span>
-        {aoAbrir && (
-          <Icone nome="external-link" tamanho={15} className="mt-0.5 shrink-0 text-texto-suave transition-colors group-hover:text-primaria" />
-        )}
-      </button>
-      {(situacao || acoes) && (
-        <div className="mt-auto flex items-center justify-between gap-2">
-          {situacao ?? <span />}
-          {acoes && <div className="flex items-center gap-1.5">{acoes}</div>}
-        </div>
-      )}
-      {children}
-    </li>
-  );
-}
-
-/** grade de caixas: se ajusta à largura do cartão */
-export function GradeCaixas({ children }: { children: ReactNode }) {
-  return <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-2.5">{children}</ul>;
-}
-
-/** marca de situação: círculo com ícone e o rótulo */
-export function MarcaSituacao({ tom, rotulo }: { tom: 'sucesso' | 'perigo' | 'pendente' | 'alerta'; rotulo: string }) {
+/** marca de situação: círculo com ícone e o rótulo (com rotuloOculto, só o círculo; o rótulo fica para leitores de tela) */
+export function MarcaSituacao({
+  tom,
+  rotulo,
+  rotuloOculto,
+}: {
+  tom: 'sucesso' | 'perigo' | 'pendente' | 'alerta';
+  rotulo: string;
+  rotuloOculto?: boolean;
+}) {
   const classe =
     tom === 'sucesso' ? 'bg-sucesso text-white' : tom === 'perigo' ? 'bg-perigo text-white' : tom === 'alerta' ? 'bg-alerta text-white' : 'border border-dashed border-borda-forte';
   return (
@@ -442,43 +403,8 @@ export function MarcaSituacao({ tom, rotulo }: { tom: 'sucesso' | 'perigo' | 'pe
         {tom === 'perigo' && <Icone nome="x" tamanho={12} />}
         {tom === 'alerta' && <span className="h-1.5 w-1.5 rounded-full bg-current" />}
       </span>
-      {rotulo}
+      <span className={rotuloOculto ? 'sr-only' : undefined}>{rotulo}</span>
     </span>
-  );
-}
-
-/** botão redondo de marcar (aprovar, reprovar...) */
-export function BotaoMarcar({
-  rotulo,
-  icone,
-  ativo,
-  tom,
-  aoClicar,
-}: {
-  rotulo: string;
-  icone: string;
-  ativo: boolean;
-  tom: 'sucesso' | 'perigo';
-  aoClicar: () => void;
-}) {
-  const cores = ativo
-    ? tom === 'sucesso'
-      ? 'border-sucesso bg-sucesso text-white'
-      : 'border-perigo bg-perigo text-white'
-    : tom === 'sucesso'
-      ? 'border-borda-forte text-texto-suave hover:border-sucesso hover:text-sucesso'
-      : 'border-borda-forte text-texto-suave hover:border-perigo hover:text-perigo';
-  return (
-    <button
-      type="button"
-      title={rotulo}
-      aria-label={rotulo}
-      aria-pressed={ativo}
-      onClick={aoClicar}
-      className={juntarClasses('flex h-8 w-8 items-center justify-center rounded-full border transition-colors cursor-pointer', cores)}
-    >
-      <Icone nome={icone} tamanho={15} />
-    </button>
   );
 }
 
@@ -489,10 +415,29 @@ export interface ItemPlacar {
   detalhe?: ReactNode;
 }
 
-export function BarraDecisao({ placar, children }: { placar: ItemPlacar[]; children?: ReactNode }) {
+export function BarraDecisao({
+  placar,
+  esquerda,
+  fixa,
+  children,
+}: {
+  placar: ItemPlacar[];
+  /** ação secundária, à esquerda (ex.: Encerrar) */
+  esquerda?: ReactNode;
+  /** presa ao pé da tela enquanto se rola */
+  fixa?: boolean;
+  children?: ReactNode;
+}) {
   return (
-    <footer data-acoes-validacao="true" className="mt-auto flex flex-wrap items-end justify-between gap-4 border-t border-borda pt-4">
-      <div className="flex flex-wrap gap-x-8 gap-y-2">
+    <footer
+      data-acoes-validacao="true"
+      className={juntarClasses(
+        'mt-auto flex flex-wrap items-center justify-between gap-4 border-t border-borda pt-4',
+        fixa && 'sticky bottom-0 z-10 -mb-5 bg-superficie pb-5',
+      )}
+    >
+      <div className="flex flex-wrap items-end gap-x-8 gap-y-2">
+        {esquerda && <div className="flex items-center gap-2 [&_button]:rounded-full">{esquerda}</div>}
         {placar.map((p) => (
           <div key={p.rotulo}>
             <span className="text-xs text-texto-suave">{p.rotulo}</span>

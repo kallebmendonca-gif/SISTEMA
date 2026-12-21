@@ -35,7 +35,7 @@ import type {
   RgpServico,
   NovoServicoCliente,
 } from '../tipos';
-import { linhasReprovadas, marcacoesDe } from './ConferenciaValidacao';
+import { linhasReprovadas, marcacoesDe } from '../servicos/marcacoesChecklist';
 import { ConferenciaGuiada, vaiParaCadastro } from './ConferenciaGuiada';
 import { camposDoItem, rotuloCampo, valorCampo } from '../servicos/camposConferencia';
 
@@ -385,6 +385,69 @@ export function PainelAnaliseCadastroApp({
             origemAcervo={{ tipo: 'cadastro', id: cadastro.id }}
             rotuloFinal="Cadastro"
             dadosDoCadastro={restoDoCadastro}
+            barra={
+              <BarraDecisao
+                fixa
+                esquerda={podeEditar && (
+                    <Botao
+                      variante="secundaria"
+                      tamanho="lg"
+                      icone="archive"
+                      disabled={processando}
+                      onClick={() => {
+                        definirTextoAcao('');
+                        definirModalAcao('encerrar');
+                      }}
+                    >
+                      Encerrar
+                    </Botao>
+                )}
+                placar={[
+                  ...(!podeEditar && cadastro.analisadoPorNome
+                    ? [
+                        {
+                          rotulo: 'Analisado por',
+                          valor: cadastro.analisadoPorNome,
+                          detalhe: cadastro.analisadoEm ? formatarDataHoraBr(cadastro.analisadoEm) : undefined,
+                        },
+                      ]
+                    : []),
+                ]}
+              >
+                {podeEditar && (
+                  <>
+                    {acao === 'devolver' && (
+                      <Botao
+                        variante="primaria"
+                        tamanho="lg"
+                        className="px-7 shadow-md"
+                        icone="rotate-ccw"
+                        disabled={processando || reprovadoSemMotivo}
+                        onClick={() => {
+                          definirTextoAcao('');
+                          definirModalAcao('devolver');
+                        }}
+                      >
+                        Devolver
+                      </Botao>
+                    )}
+                    {acao === 'aprovar' && (
+                      <Botao
+                        variante="primaria"
+                        tamanho="lg"
+                        className="px-7 shadow-md"
+                        icone="check"
+                        carregando={processando}
+                        disabled={processando}
+                        onClick={() => void executarAprovar()}
+                      >
+                        Aprovar
+                      </Botao>
+                    )}
+                  </>
+                )}
+              </BarraDecisao>
+            }
             final={
               <>
                 <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
@@ -450,65 +513,6 @@ export function PainelAnaliseCadastroApp({
             }
           />
 
-          {/* placar da conferência e a decisão */}
-          <BarraDecisao
-            placar={[
-              ...(!podeEditar && cadastro.analisadoPorNome
-                ? [
-                    {
-                      rotulo: 'Analisado por',
-                      valor: cadastro.analisadoPorNome,
-                      detalhe: cadastro.analisadoEm ? formatarDataHoraBr(cadastro.analisadoEm) : undefined,
-                    },
-                  ]
-                : []),
-            ]}
-          >
-            {podeEditar && (
-              <>
-                <Botao
-                  variante="secundaria"
-                  tamanho="lg"
-                  icone="x"
-                  disabled={processando}
-                  onClick={() => {
-                    definirTextoAcao('');
-                    definirModalAcao('encerrar');
-                  }}
-                >
-                  Encerrar
-                </Botao>
-                {acao === 'devolver' && (
-                  <Botao
-                    variante="primaria"
-                    tamanho="lg"
-                    className="px-7 shadow-md"
-                    icone="rotate-ccw"
-                    disabled={processando || reprovadoSemMotivo}
-                    onClick={() => {
-                      definirTextoAcao('');
-                      definirModalAcao('devolver');
-                    }}
-                  >
-                    Devolver
-                  </Botao>
-                )}
-                {acao === 'aprovar' && (
-                  <Botao
-                    variante="primaria"
-                    tamanho="lg"
-                    className="px-7 shadow-md"
-                    icone="check"
-                    carregando={processando}
-                    disabled={processando}
-                    onClick={() => void executarAprovar()}
-                  >
-                    Aprovar
-                  </Botao>
-                )}
-              </>
-            )}
-          </BarraDecisao>
         </CartaoDestaque>
       </PainelMarca>
 

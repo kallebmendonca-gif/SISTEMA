@@ -38,13 +38,11 @@ import type {
 import {
   AvisoDestaque,
   BarraDecisao,
-  BotaoMarcar,
   CabecalhoDestaque,
-  CaixaItem,
   CartaoDestaque,
   ColunaFila,
   DadoRotulado,
-  GradeCaixas,
+  ItemConferencia,
   ItemFila,
   MarcaSituacao,
   PainelMarca,
@@ -766,40 +764,45 @@ function DemoPainelMarca() {
             }
           />
           <AvisoDestaque>Reenviar o vídeo com áudio</AvisoDestaque>
-          <GradeCaixas>
+          <div className="space-y-2">
             {caixas.map((c) => {
               const m = marcas[c.id];
               return (
-                <CaixaItem
+                <ItemConferencia
                   key={c.id}
                   titulo={c.rotulo}
-                  aoAbrir={() => undefined}
-                  destacada={m === 'reprovado'}
-                  situacao={
-                    <MarcaSituacao
-                      tom={m === 'aprovado' ? 'sucesso' : m === 'reprovado' ? 'perigo' : 'pendente'}
-                      rotulo={m === 'aprovado' ? 'Aprovado' : m === 'reprovado' ? 'Reprovado' : 'Pendente'}
-                    />
-                  }
+                  situacao={m}
                   acoes={
-                    <>
-                      <BotaoMarcar rotulo="Aprovar" icone="check" tom="sucesso" ativo={m === 'aprovado'} aoClicar={() => marcar(c.id, 'aprovado')} />
-                      <BotaoMarcar rotulo="Reprovar" icone="x" tom="perigo" ativo={m === 'reprovado'} aoClicar={() => marcar(c.id, 'reprovado')} />
-                    </>
+                    <div className="flex gap-2">
+                      {m !== 'reprovado' && (
+                        <Botao variante="secundaria" icone="x" onClick={() => marcar(c.id, 'reprovado')}>
+                          Reprovar
+                        </Botao>
+                      )}
+                      {m !== 'aprovado' && (
+                        <Botao variante="primaria" icone="check" onClick={() => marcar(c.id, 'aprovado')}>
+                          Aprovar
+                        </Botao>
+                      )}
+                    </div>
                   }
                 />
               );
             })}
-          </GradeCaixas>
+          </div>
           <BarraDecisao
-            placar={[
-              { rotulo: 'Aprovados', valor: `${aprovados}/${caixas.length}` },
-              ...(reprovados ? [{ rotulo: 'Reprovados', valor: reprovados }] : []),
-            ]}
+            placar={[]}
+            esquerda={
+              <Botao variante="secundaria" tamanho="lg" icone="archive">
+                Encerrar
+              </Botao>
+            }
           >
-            <Botao variante="primaria" tamanho="lg" className="px-7 shadow-md" icone={reprovados ? 'rotate-ccw' : 'check'}>
-              {reprovados ? 'Devolver' : 'Aprovar'}
-            </Botao>
+            {(reprovados > 0 || aprovados === caixas.length) && (
+              <Botao variante="primaria" tamanho="lg" className="px-7 shadow-md" icone={reprovados ? 'rotate-ccw' : 'check'}>
+                {reprovados ? 'Devolver' : 'Aprovar'}
+              </Botao>
+            )}
           </BarraDecisao>
         </CartaoDestaque>
       </PainelMarca>
