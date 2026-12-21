@@ -1,6 +1,6 @@
 export type TipoLancamento = 'receita' | 'despesa';
 export type SituacaoLancamento = 'aberto' | 'atrasado' | 'pago';
-export type OrigemLancamento = 'manual' | 'recebimento' | 'comissao';
+export type OrigemLancamento = 'manual' | 'recebimento' | 'comissao' | 'folha';
 
 export interface Lancamento {
   id: string;
@@ -14,8 +14,13 @@ export interface Lancamento {
   contaRotulo: string | null;
   categoriaId: string | null;
   categoriaRotulo: string | null;
-  centroId: string | null;
-  centroRotulo: string | null;
+  /** o centro de custo: a região (vazio = Sede) */
+  regiaoId: string | null;
+  regiaoNome: string | null;
+  /** repartido entre regiões (a comissão pelas vendas) */
+  rateado: boolean;
+  modulo: string | null;
+  moduloNome: string | null;
   origem: OrigemLancamento;
   observacao: string;
   /** AAAA-MM */
@@ -48,7 +53,8 @@ export interface FiltrosLancamentos {
   situacao?: string;
   conta?: string;
   categoria?: string;
-  centro?: string;
+  /** a região, ou sede */
+  regiao?: string;
   de?: string;
   ate?: string;
   pagina?: number;
@@ -63,7 +69,8 @@ export interface PayloadLancamento {
   pagoEm?: string | null;
   contaId?: string | null;
   categoriaId?: string | null;
-  centroId?: string | null;
+  regiaoId?: string | null;
+  modulo?: string | null;
   observacao?: string;
   competencia?: string;
   processoId?: string | null;
@@ -112,27 +119,42 @@ export interface ContaFinanceiro {
   emUso: boolean;
 }
 
+export type GrupoFinanceiro = 'receita' | 'custo' | 'despesa';
+export type NaturezaFinanceiro = 'fixa' | 'variavel';
+
+export interface ClasseFinanceiro {
+  chave: string;
+  id?: string;
+  rotulo: string;
+  grupo: GrupoFinanceiro;
+  ativo: boolean;
+}
+
+/** a conta do plano: fica numa classe (pela chave), que dá o grupo e o tipo */
 export interface CategoriaFinanceiro {
   chave: string;
   id?: string;
   rotulo: string;
+  classe: string;
   tipo: TipoLancamento;
+  natureza: NaturezaFinanceiro;
   ativo: boolean;
   emUso: boolean;
 }
 
-export interface CentroFinanceiro {
-  chave: string;
-  id?: string;
-  rotulo: string;
-  ativo: boolean;
-  emUso: boolean;
+export interface OpcaoCorte {
+  id: string;
+  nome: string;
 }
 
 export interface ConfiguracaoFinanceiro {
   contas: ContaFinanceiro[];
+  classes: ClasseFinanceiro[];
   categorias: CategoriaFinanceiro[];
-  centros: CentroFinanceiro[];
+  regioes: OpcaoCorte[];
+  modulos: OpcaoCorte[];
+  produtos: OpcaoCorte[];
+  ciclos: OpcaoCorte[];
   contaPorForma: Record<string, string>;
   categoriaPorModulo: Record<string, string>;
   /** taxa, adicional, multa e juros recebidos: categoria própria (sem: a do módulo) */
@@ -162,22 +184,38 @@ export interface RespostaFluxo {
   dias: DiaFluxo[];
 }
 
-export interface LinhaResultado {
-  categoria: string | null;
-  rotulo: string;
-  tipo: TipoLancamento;
+export type RegimeDre = 'competencia' | 'caixa';
+
+export interface ValoresDre {
   valores: number[];
   total: number;
 }
 
-export interface RespostaResultado {
+export interface CortesDre {
+  regiao?: string;
+  modulo?: string;
+  produto?: string;
+  ciclo?: string;
+  natureza?: string;
+}
+
+export interface RespostaDre {
   ano: number;
+  regime: RegimeDre;
   meses: string[];
-  categorias: LinhaResultado[];
-  receitas: number[];
-  despesas: number[];
-  resultado: number[];
-  totais: { receitas: number; despesas: number; resultado: number };
+  grupos: Array<
+    ValoresDre & {
+      grupo: GrupoFinanceiro;
+      classes: Array<
+        ValoresDre & {
+          id: string | null;
+          rotulo: string;
+          categorias: Array<ValoresDre & { id: string; rotulo: string; natureza: NaturezaFinanceiro }>;
+        }
+      >;
+    }
+  >;
+  resultado: Record<'receitas' | 'custos' | 'lucroBruto' | 'despesas' | 'resultado', ValoresDre>;
 }
 
 export type SituacaoExtrato = 'pendente' | 'conciliado' | 'ignorado';

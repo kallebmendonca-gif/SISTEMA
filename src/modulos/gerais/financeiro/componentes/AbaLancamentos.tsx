@@ -11,9 +11,11 @@ import {
 } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import {
+  centroDoLancamento,
   formatarNumeroProcesso,
   limitesDoMes,
   opcoesMeses,
+  SEDE,
   SITUACOES_LANCAMENTO,
 } from '../servicos/codigosFinanceiro';
 import { servicoFinanceiroApi } from '../servicos/servicoFinanceiroApi';
@@ -40,7 +42,7 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
   const [situacao, definirSituacao] = useState('em_aberto');
   const [conta, definirConta] = useState('');
   const [categoria, definirCategoria] = useState('');
-  const [centro, definirCentro] = useState('');
+  const [regiao, definirRegiao] = useState('');
   const [mes, definirMes] = useState('');
   const [pagina, definirPagina] = useState(1);
   const [dados, definirDados] = useState<RespostaLancamentos | null>(null);
@@ -55,7 +57,7 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
     try {
       definirDados(
         await servicoFinanceiroApi.listarLancamentos(
-          { busca, tipo, situacao, conta, categoria, centro, ...(mes ? limitesDoMes(mes) : {}), pagina },
+          { busca, tipo, situacao, conta, categoria, regiao, ...(mes ? limitesDoMes(mes) : {}), pagina },
           POR_PAGINA,
         ),
       );
@@ -64,14 +66,14 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
     } finally {
       definirCarregando(false);
     }
-  }, [busca, tipo, situacao, conta, categoria, centro, mes, pagina]);
+  }, [busca, tipo, situacao, conta, categoria, regiao, mes, pagina]);
 
   useEffect(() => {
     const t = setTimeout(() => void carregar(), busca ? 300 : 0);
     return () => clearTimeout(t);
   }, [carregar, busca]);
 
-  useEffect(() => definirPagina(1), [busca, tipo, situacao, conta, categoria, centro, mes]);
+  useEffect(() => definirPagina(1), [busca, tipo, situacao, conta, categoria, regiao, mes]);
   const categorias = cfg.categorias.filter((c) => c.tipo === tipo);
 
   const opcoesLista = (lista: Array<{ id?: string; rotulo: string }>, todos: string) => [
@@ -106,7 +108,12 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
       {
         id: 'categoria',
         cabecalho: 'Categoria',
-        renderizar: (l) => <span className="text-sm text-texto-suave">{l.categoriaRotulo ?? '—'}</span>,
+        renderizar: (l) => (
+          <div className="min-w-0 space-y-0.5">
+            <p className="truncate text-sm text-texto">{l.categoriaRotulo ?? '—'}</p>
+            <p className="truncate text-xs text-texto-suave">{centroDoLancamento(l)}</p>
+          </div>
+        ),
       },
       {
         id: 'conta',
@@ -157,13 +164,13 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
         busca={busca}
         aoMudarBusca={definirBusca}
         placeholderBusca={tipo === 'receita' ? 'Descrição, pagador ou processo' : 'Descrição, beneficiário ou processo'}
-        temFiltroAtivo={Boolean(busca || situacao !== 'em_aberto' || conta || categoria || centro || mes)}
+        temFiltroAtivo={Boolean(busca || situacao !== 'em_aberto' || conta || categoria || regiao || mes)}
         aoLimpar={() => {
           definirBusca('');
           definirSituacao('em_aberto');
           definirConta('');
           definirCategoria('');
-          definirCentro('');
+          definirRegiao('');
           definirMes('');
         }}
         selecoes={[
@@ -189,9 +196,18 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
             aoMudar: definirCategoria,
             opcoes: opcoesLista(categorias, 'Todas as categorias'),
           },
-          ...(cfg.centros.length
-            ? [{ id: 'centro', rotulo: 'Todos os centros', padrao: '', valor: centro, aoMudar: definirCentro, opcoes: opcoesLista(cfg.centros, 'Todos os centros') }]
-            : []),
+          {
+            id: 'regiao',
+            rotulo: 'Todos os centros de custo',
+            padrao: '',
+            valor: regiao,
+            aoMudar: definirRegiao,
+            opcoes: [
+              { valor: '', rotulo: 'Todos os centros de custo' },
+              { valor: 'sede', rotulo: SEDE },
+              ...cfg.regioes.map((x) => ({ valor: x.id, rotulo: x.nome })),
+            ],
+          },
         ]}
         acoes={
           <>

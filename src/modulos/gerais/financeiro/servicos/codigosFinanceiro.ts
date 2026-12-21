@@ -1,5 +1,5 @@
 import type { TomSemantico } from '../../../../design-system';
-import type { OrigemLancamento, SituacaoLancamento, TipoLancamento } from '../tipos';
+import type { GrupoFinanceiro, Lancamento, NaturezaFinanceiro, OrigemLancamento, RegimeDre, SituacaoLancamento, TipoLancamento } from '../tipos';
 
 export const TIPOS_LANCAMENTO: Record<TipoLancamento, string> = {
   receita: 'Receita',
@@ -16,7 +16,31 @@ export const ORIGENS_LANCAMENTO: Record<OrigemLancamento, string> = {
   manual: 'Lançado aqui',
   recebimento: 'Cobrança',
   comissao: 'Comissões',
+  folha: 'Departamento Pessoal',
 };
+
+/** os grupos do plano de contas, na ordem do DRE */
+export const GRUPOS_PLANO: Record<GrupoFinanceiro, string> = {
+  receita: 'Receitas',
+  custo: 'Custos',
+  despesa: 'Despesas',
+};
+
+export const NATUREZAS: Record<NaturezaFinanceiro, string> = {
+  fixa: 'Fixa',
+  variavel: 'Variável',
+};
+
+export const REGIMES_DRE: Record<RegimeDre, string> = {
+  competencia: 'Competência',
+  caixa: 'Caixa',
+};
+
+/** o centro de custo sem região */
+export const SEDE = 'Sede';
+
+/** o centro de custo do lançamento: a região, Sede ou repartido entre regiões */
+export const centroDoLancamento = (l: Pick<Lancamento, 'regiaoNome' | 'rateado'>) => (l.rateado ? 'Rateado' : (l.regiaoNome ?? SEDE));
 
 export const FORMAS_RECEBIMENTO: Record<string, string> = {
   dinheiro: 'Dinheiro',

@@ -7,7 +7,6 @@ import {
   CabecalhoPagina,
   Campo,
   Cartao,
-  CartaoListaEditavel,
   converterMoedaBrl,
   CorpoCartao,
   Dica,
@@ -23,14 +22,19 @@ import {
 } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useNavegacao } from '../../../../nucleo/navegacao';
+import { PlanoDeContas } from '../componentes/PlanoDeContas';
 import { FORMAS_RECEBIMENTO } from '../servicos/codigosFinanceiro';
 import { servicoFinanceiroApi } from '../servicos/servicoFinanceiroApi';
-import type { ConfiguracaoFinanceiro, TipoLancamento } from '../tipos';
+import type { ConfiguracaoFinanceiro } from '../tipos';
 
 const VAZIA: ConfiguracaoFinanceiro = {
   contas: [],
+  classes: [],
   categorias: [],
-  centros: [],
+  regioes: [],
+  modulos: [],
+  produtos: [],
+  ciclos: [],
   contaPorForma: {},
   categoriaPorModulo: {},
   categoriaPorParte: {},
@@ -80,44 +84,6 @@ export default function TelaConfiguracaoFinanceiro() {
       notificar({ tom: 'sucesso', titulo: 'Configuração salva' });
       return salvo;
     });
-  }
-
-  /** a lista de categorias de um tipo, com as posições na lista inteira (os erros vêm por posição) */
-  function cartaoCategorias(tipo: TipoLancamento, titulo: string) {
-    const posicoes = cfg.categorias.map((c, i) => ({ c, i })).filter(({ c }) => c.tipo === tipo);
-    return (
-      <CartaoListaEditavel
-        titulo={titulo}
-        rotuloItem="Categoria"
-        genero="f"
-        placeholder="Nome da categoria"
-        itens={posicoes.map(({ c }) => c)}
-        editando={edicao.editando}
-        salvando={edicao.salvando}
-        duasColunas
-        erroItem={(k) => e[`categorias.${posicoes[k]?.i}.rotulo`]}
-        erroLista={e.categorias}
-        aoAdicionar={() =>
-          edicao.atualizar((a) => ({
-            ...a,
-            categorias: [...a.categorias, { chave: chaveNova('cat'), rotulo: '', tipo, ativo: true, emUso: false }],
-          }))
-        }
-        aoMudarRotulo={(k, v) => {
-          const i = posicoes[k].i;
-          edicao.atualizar((a) => ({ ...a, categorias: a.categorias.map((x, idx) => (idx === i ? { ...x, rotulo: v } : x)) }));
-          edicao.limparErro(`categorias.${i}.rotulo`);
-        }}
-        aoMudarAtivo={(k, v) => {
-          const i = posicoes[k].i;
-          edicao.atualizar((a) => ({ ...a, categorias: a.categorias.map((x, idx) => (idx === i ? { ...x, ativo: v } : x)) }));
-        }}
-        aoRemover={(k) => {
-          const i = posicoes[k].i;
-          edicao.atualizar((a) => ({ ...a, categorias: a.categorias.filter((_, idx) => idx !== i) }));
-        }}
-      />
-    );
   }
 
   const opcoes = (lista: Array<{ id?: string; rotulo: string; ativo: boolean }>) => [
@@ -253,30 +219,15 @@ export default function TelaConfiguracaoFinanceiro() {
         )}
       </Cartao>
 
-      {cartaoCategorias('receita', 'Categorias de receita')}
-      {cartaoCategorias('despesa', 'Categorias de despesa')}
-
-      <CartaoListaEditavel
-        titulo="Centros de custo"
-        rotuloItem="Centro"
-        placeholder="Nome do centro de custo"
-        itens={cfg.centros}
+      <PlanoDeContas
+        cfg={cfg}
         editando={edicao.editando}
         salvando={edicao.salvando}
-        duasColunas
-        erroItem={(i) => e[`centros.${i}.rotulo`]}
-        erroLista={e.centros}
-        aoAdicionar={() =>
-          edicao.atualizar((a) => ({ ...a, centros: [...a.centros, { chave: chaveNova('centro'), rotulo: '', ativo: true, emUso: false }] }))
-        }
-        aoMudarRotulo={(i, v) => {
-          edicao.atualizar((a) => ({ ...a, centros: a.centros.map((x, idx) => (idx === i ? { ...x, rotulo: v } : x)) }));
-          edicao.limparErro(`centros.${i}.rotulo`);
-        }}
-        aoMudarAtivo={(i, v) =>
-          edicao.atualizar((a) => ({ ...a, centros: a.centros.map((x, idx) => (idx === i ? { ...x, ativo: v } : x)) }))
-        }
-        aoRemover={(i) => edicao.atualizar((a) => ({ ...a, centros: a.centros.filter((_, idx) => idx !== i) }))}
+        erros={e}
+        classeCartao={classeCartao}
+        atualizar={edicao.atualizar}
+        limparErro={edicao.limparErro}
+        chaveNova={chaveNova}
       />
 
       <Cartao className={classeCartao}>

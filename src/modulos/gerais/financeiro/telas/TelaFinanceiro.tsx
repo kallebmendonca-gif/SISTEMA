@@ -7,10 +7,10 @@ import {
 } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useNavegacao } from '../../../../nucleo/navegacao';
+import { AbaDre } from '../componentes/AbaDre';
 import { AbaExtrato } from '../componentes/AbaExtrato';
 import { AbaFluxoCaixa } from '../componentes/AbaFluxoCaixa';
 import { AbaLancamentos } from '../componentes/AbaLancamentos';
-import { AbaResultado } from '../componentes/AbaResultado';
 import { AbaTesouraria } from '../componentes/AbaTesouraria';
 import { servicoFinanceiroApi } from '../servicos/servicoFinanceiroApi';
 import type { ConfiguracaoFinanceiro } from '../tipos';
@@ -20,7 +20,7 @@ const ABAS = {
   pagar: 'A pagar',
   tesouraria: 'Tesouraria',
   fluxo: 'Fluxo de caixa',
-  resultado: 'Resultado',
+  dre: 'DRE',
   extrato: 'Extrato',
 } as const;
 type AbaFinanceiro = keyof typeof ABAS;
@@ -80,7 +80,7 @@ export default function TelaFinanceiro() {
       ) : aba === 'extrato' ? (
         <AbaExtrato configuracao={cfg} />
       ) : (
-        <AbaResultado configuracao={cfg} />
+        <AbaDre configuracao={cfg} />
       )}
     </div>
   );

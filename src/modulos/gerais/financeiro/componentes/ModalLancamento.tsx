@@ -16,11 +16,13 @@ import {
 } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
+  centroDoLancamento,
   formatarCompetencia,
   formatarNumeroProcesso,
   opcoesMeses,
   ORIGENS_LANCAMENTO,
   ROTULO_BENEFICIARIO,
+  SEDE,
   SITUACOES_LANCAMENTO,
   TIPOS_LANCAMENTO,
 } from '../servicos/codigosFinanceiro';
@@ -43,7 +45,8 @@ interface Rascunho {
   pagoEm: string;
   contaId: string;
   categoriaId: string;
-  centroId: string;
+  regiaoId: string;
+  modulo: string;
   observacao: string;
   competencia: string;
   processoId: string;
@@ -64,7 +67,8 @@ const paraRascunho = (l: Lancamento | null, tipo: TipoLancamento): Rascunho => (
   pagoEm: l?.pagoEm ?? hojeIso(),
   contaId: l?.contaId ?? '',
   categoriaId: l?.categoriaId ?? '',
-  centroId: l?.centroId ?? '',
+  regiaoId: l?.regiaoId ?? '',
+  modulo: l?.modulo ?? '',
   observacao: l?.observacao ?? '',
   competencia: l?.competencia ?? hojeIso().slice(0, 7),
   processoId: l?.processoId ?? '',
@@ -148,7 +152,6 @@ export function ModalLancamento({
     const comum = {
       contaId: r.contaId || null,
       categoriaId: r.categoriaId || null,
-      centroId: r.centroId || null,
       observacao: r.observacao.trim(),
       competencia: r.competencia,
       processoId: r.processoId || null,
@@ -165,6 +168,8 @@ export function ModalLancamento({
         beneficiario: r.beneficiario.trim() || null,
         valor: converterMoedaBrl(r.valor),
         vencimento: r.vencimento,
+        regiaoId: r.regiaoId || null,
+        modulo: r.modulo || null,
       },
       lancamento ? 'Lançamento salvo' : 'Lançamento criado',
     );
@@ -277,7 +282,8 @@ export function ModalLancamento({
           <CampoLeitura rotulo="Pago em" valor={lancamento.pagoEm ? formatarDataBr(lancamento.pagoEm) : null} tabular />
           <CampoLeitura rotulo="Conta" valor={lancamento.contaRotulo} />
           <CampoLeitura rotulo="Categoria" valor={lancamento.categoriaRotulo} />
-          <CampoLeitura rotulo="Centro de custo" valor={lancamento.centroRotulo} />
+          <CampoLeitura rotulo="Centro de custo" valor={centroDoLancamento(lancamento)} />
+          <CampoLeitura rotulo="Módulo" valor={lancamento.moduloNome} />
           <CampoLeitura rotulo="Competência" valor={formatarCompetencia(lancamento.competencia)} tabular />
           <CampoLeitura
             rotulo="Processo"
@@ -396,14 +402,23 @@ export function ModalLancamento({
               opcoes={opcoes(categorias, lancamento?.categoriaId)}
               erro={erros.categoriaId}
             />
-            {cfg.centros.some((c) => c.ativo || c.id === lancamento?.centroId) && (
-              <Selecao
-                rotulo="Centro de custo"
-                valor={r.centroId}
-                aoMudar={(v) => mudar('centroId', v)}
-                opcoes={opcoes(cfg.centros, lancamento?.centroId)}
-                erro={erros.centroId}
-              />
+            {livre && (
+              <>
+                <Selecao
+                  rotulo="Centro de custo"
+                  valor={r.regiaoId}
+                  aoMudar={(v) => mudar('regiaoId', v)}
+                  opcoes={[{ valor: '', rotulo: SEDE }, ...cfg.regioes.map((x) => ({ valor: x.id, rotulo: x.nome }))]}
+                  erro={erros.regiaoId}
+                />
+                <Selecao
+                  rotulo="Módulo"
+                  valor={r.modulo}
+                  aoMudar={(v) => mudar('modulo', v)}
+                  opcoes={[{ valor: '', rotulo: '—' }, ...cfg.modulos.map((x) => ({ valor: x.id, rotulo: x.nome }))]}
+                  erro={erros.modulo}
+                />
+              </>
             )}
           </div>
           <CampoBuscaRemota

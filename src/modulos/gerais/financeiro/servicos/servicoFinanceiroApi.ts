@@ -11,7 +11,9 @@ import type {
   RespostaTesouraria,
   RespostaFluxo,
   RespostaLancamentos,
-  RespostaResultado,
+  CortesDre,
+  RegimeDre,
+  RespostaDre,
 } from '../tipos';
 
 export const servicoFinanceiroApi = {
@@ -46,10 +48,10 @@ export const servicoFinanceiroApi = {
   obterFluxo(de: string, ate: string) {
     return requisitarApi<RespostaFluxo>(`/financeiro/fluxo?${new URLSearchParams({ de, ate })}`);
   },
-  obterResultado(ano: number, centro?: string) {
-    const params = new URLSearchParams({ ano: String(ano) });
-    if (centro) params.set('centro', centro);
-    return requisitarApi<RespostaResultado>(`/financeiro/resultado?${params}`);
+  obterDre(ano: number, regime: RegimeDre, cortes: CortesDre) {
+    const params = new URLSearchParams({ ano: String(ano), regime });
+    for (const [k, v] of Object.entries(cortes)) if (v) params.set(k, v);
+    return requisitarApi<RespostaDre>(`/financeiro/dre?${params}`);
   },
   async listarExtrato(situacao: SituacaoExtrato, conta: string): Promise<RespostaExtrato> {
     const params = new URLSearchParams({ situacao });
