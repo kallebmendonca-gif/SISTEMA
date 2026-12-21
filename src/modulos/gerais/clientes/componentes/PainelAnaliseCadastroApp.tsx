@@ -7,7 +7,6 @@ import {
   EstadoErro,
   EstadoVazio,
   AvisoDestaque,
-  BarraDecisao,
   CabecalhoDestaque,
   CartaoDestaque,
   DadoRotulado,
@@ -327,8 +326,8 @@ export function PainelAnaliseCadastroApp({
     .split('\n')
     .filter((linha) => linha.trim() && !reprovadas.includes(linha.trim()))
     .join('\n');
-  // o que o cabeçalho (nome, CPF, região, localidade) e as etapas já mostram não se repete no fim
-  const jaMostrados = new Set(['nome', 'cpf', 'localidade', ...checklistLocal.flatMap((i) => camposDoItem(i))]);
+  // o que o cabeçalho (nome, CPF, região, localidade) e as etapas sem documento já mostram não se repete no fim
+  const jaMostrados = new Set(['nome', 'cpf', 'localidade', ...checklistLocal.filter((i) => i.documentos.length === 0).flatMap((i) => camposDoItem(i))]);
   const restoDoCadastro = RESTO_DO_CADASTRO.filter((c) => !jaMostrados.has(c) && valorCampo(cadastro, c));
 
   return (
@@ -385,72 +384,49 @@ export function PainelAnaliseCadastroApp({
             origemAcervo={{ tipo: 'cadastro', id: cadastro.id }}
             rotuloFinal="Cadastro"
             dadosDoCadastro={restoDoCadastro}
-            barra={
-              <BarraDecisao
-                fixa
-                esquerda={podeEditar && (
+            acoes={
+              podeEditar ? (
+                <>
+                  <Botao
+                    variante="secundaria"
+                    icone="archive"
+                    disabled={processando}
+                    onClick={() => {
+                      definirTextoAcao('');
+                      definirModalAcao('encerrar');
+                    }}
+                  >
+                    Encerrar
+                  </Botao>
+                  {acao === 'devolver' && (
                     <Botao
-                      variante="secundaria"
-                      tamanho="lg"
-                      icone="archive"
-                      disabled={processando}
+                      variante="primaria"
+                      icone="rotate-ccw"
+                      disabled={processando || reprovadoSemMotivo}
                       onClick={() => {
                         definirTextoAcao('');
-                        definirModalAcao('encerrar');
+                        definirModalAcao('devolver');
                       }}
                     >
-                      Encerrar
+                      Devolver
                     </Botao>
-                )}
-                placar={[
-                  ...(!podeEditar && cadastro.analisadoPorNome
-                    ? [
-                        {
-                          rotulo: 'Analisado por',
-                          valor: cadastro.analisadoPorNome,
-                          detalhe: cadastro.analisadoEm ? formatarDataHoraBr(cadastro.analisadoEm) : undefined,
-                        },
-                      ]
-                    : []),
-                ]}
-              >
-                {podeEditar && (
-                  <>
-                    {acao === 'devolver' && (
-                      <Botao
-                        variante="primaria"
-                        tamanho="lg"
-                        className="px-7 shadow-md"
-                        icone="rotate-ccw"
-                        disabled={processando || reprovadoSemMotivo}
-                        onClick={() => {
-                          definirTextoAcao('');
-                          definirModalAcao('devolver');
-                        }}
-                      >
-                        Devolver
-                      </Botao>
-                    )}
-                    {acao === 'aprovar' && (
-                      <Botao
-                        variante="primaria"
-                        tamanho="lg"
-                        className="px-7 shadow-md"
-                        icone="check"
-                        carregando={processando}
-                        disabled={processando}
-                        onClick={() => void executarAprovar()}
-                      >
-                        Aprovar
-                      </Botao>
-                    )}
-                  </>
-                )}
-              </BarraDecisao>
+                  )}
+                  {acao === 'aprovar' && (
+                    <Botao variante="primaria" icone="check" carregando={processando} disabled={processando} onClick={() => void executarAprovar()}>
+                      Aprovar
+                    </Botao>
+                  )}
+                </>
+              ) : cadastro.analisadoPorNome ? (
+                <span className="text-xs text-texto-suave">
+                  Analisado por <span className="font-medium text-texto">{cadastro.analisadoPorNome}</span>
+                  {cadastro.analisadoEm && ` · ${formatarDataHoraBr(cadastro.analisadoEm)}`}
+                </span>
+              ) : undefined
             }
             final={
               <>
-                <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                <dl className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-6 gap-y-3 rounded-2xl border border-borda px-4 py-3 text-sm">
                   <ItemDado rotulo="Setor" valor={ROTULO_SETOR[moduloPedido ?? 'defeso'] ?? moduloPedido} />
                   {cadastro.servico?.modulo === 'defeso' && (
                     <ResumoServicoDefeso servico={cadastro.servico} portarias={config.defeso.portarias} />

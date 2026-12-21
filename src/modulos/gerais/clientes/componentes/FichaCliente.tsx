@@ -21,12 +21,9 @@ import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
-  ESTILO_NIVEL_GOV,
-  ESTILO_SITUACAO_GOV,
   OPCOES_NIVEL_GOV,
   OPCOES_SITUACAO_GOV,
   formatarDataHoraBr,
-  formatarDataIsoBr,
   formatarMoedaSimples,
 } from '../servicos/codigosClientes';
 import { useFichaCliente } from '../servicos/useClientes';
@@ -308,15 +305,7 @@ export function FichaCliente({
       ? cliente.podeVerSenha
       : permissaoVerSenha;
 
-  const nivelGov = cliente.senhaGov?.nivel ?? 'nao_identificado';
-  const situacaoGov = cliente.senhaGov?.situacao ?? 'aguardando';
-  const estNivelGov = ESTILO_NIVEL_GOV[nivelGov];
-  const estSitGov = ESTILO_SITUACAO_GOV[situacaoGov];
   const servicos = cliente.servicos ?? [];
-
-  const textoIndicacao = cliente.indicadoPorNome
-    ? `Indicado por ${cliente.indicadoPorNome}${cliente.indicadoEm ? ` em ${formatarDataIsoBr(cliente.indicadoEm)}` : ''}`
-    : undefined;
 
   const itensAbas: ItemAba[] = [
     { id: 'dados', rotulo: 'Dados pessoais', icone: 'user' },
@@ -348,7 +337,6 @@ export function FichaCliente({
       titulo={cliente.nome}
       subtitulo={`${cliente.cpf} · ${nomeRegiao}${cliente.localidadeNome ? ` · ${cliente.localidadeNome}` : ''}`}
       trilha={typeof trilha === 'function' ? trilha(cliente.nome) : trilha}
-      metadados={textoIndicacao ? [textoIndicacao] : undefined}
       aoVoltar={lidarVoltar}
       rotuloVoltar={rotuloVoltar}
       selos={
@@ -356,8 +344,6 @@ export function FichaCliente({
           <Selo tom={cliente.situacao === 'ativo' ? 'sucesso' : 'neutro'}>
             {cliente.situacao === 'ativo' ? 'Ativo' : 'Inativo'}
           </Selo>
-          <Selo tom={estNivelGov.tom}>gov.br {estNivelGov.rotulo}</Selo>
-          <Selo tom={estSitGov.tom}>{estSitGov.rotulo}</Selo>
           {(cliente.saldoRemanescente ?? 0) > 0 && (
             <Selo tom="alerta" icone="wallet">
               Saldo {formatarMoedaSimples(cliente.saldoRemanescente)}
@@ -386,8 +372,6 @@ export function FichaCliente({
       {abaAtiva === 'dados' && (
         <DadosPessoaisFichaCliente
           cliente={cliente}
-          nomeRegiao={nomeRegiao}
-          rotuloUnidade={config.escritorio.rotulos.unidade ?? 'Região'}
           permissaoVerEquipe={permissaoVerEquipe}
           podeEditar={podeEditar}
           podeVerSenha={podeVerSenha}

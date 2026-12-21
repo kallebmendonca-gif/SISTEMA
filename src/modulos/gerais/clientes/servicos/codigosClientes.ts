@@ -179,6 +179,26 @@ export const ESTILO_PENDENCIA: Record<
   },
 };
 
+/** os selos de pendência de um cliente: a conta gov.br vira um selo só, com o motivo real (o nível ou a situação) */
+export function selosPendencia(
+  pendencias: TipoPendenciaCliente[],
+  gov?: { nivel?: NivelGov; situacao?: SituacaoGov },
+): { chave: string; rotulo: string; tom: 'alerta' | 'perigo'; icone: string }[] {
+  const selos: { chave: string; rotulo: string; tom: 'alerta' | 'perigo'; icone: string }[] = [];
+  if (pendencias.includes('gov_nivel_baixo')) {
+    const nivel = gov?.nivel && gov.nivel !== 'ouro' && gov.nivel !== 'prata' ? ESTILO_NIVEL_GOV[gov.nivel].rotulo : 'Bronze';
+    selos.push({ chave: 'gov', rotulo: `Gov.br ${nivel}`, tom: 'perigo', icone: ESTILO_PENDENCIA.gov_nivel_baixo.icone });
+  } else if (pendencias.includes('gov_pendente')) {
+    const situacao = gov?.situacao && gov.situacao !== 'aprovado' ? ESTILO_SITUACAO_GOV[gov.situacao].rotulo : 'não aprovada';
+    selos.push({ chave: 'gov', rotulo: `Gov.br ${situacao}`, tom: 'alerta', icone: ESTILO_PENDENCIA.gov_pendente.icone });
+  }
+  for (const p of pendencias) {
+    if (p === 'gov_nivel_baixo' || p === 'gov_pendente') continue;
+    selos.push({ chave: p, ...ESTILO_PENDENCIA[p] });
+  }
+  return selos;
+}
+
 export const ESTILO_SITUACAO_EXPRESS: Record<
   SituacaoExpressResposta,
   { rotulo: string; tom: TomSemantico }

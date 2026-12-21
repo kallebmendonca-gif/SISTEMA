@@ -23,10 +23,11 @@ describe('ConferenciaGuiada — passos da trilha', () => {
     { id: 'sem_vinculo', rotulo: 'Sem vínculo (CNIS, MTE e REDSIM)', documentos: [] },
     { id: 'cadunico', rotulo: 'CadÚnico', documentos: [] },
   ];
-  it('conta gov.br e consultas viram o primeiro passo; dados vão para o cadastro', () => {
+  it('conta gov.br e consultas num passo, os documentos noutro; dados vão para o cadastro', () => {
     const passos = passosDaTrilha(itens);
-    assert.deepEqual(passos.map((p) => p.rotulo), ['Consultas', 'Documento de identificação', 'Vídeo']);
+    assert.deepEqual(passos.map((p) => p.rotulo), ['Consultas', 'Documentos']);
     assert.deepEqual(passos[0].itens.map((i) => i.id), ['nivel_conta', 'sigess', 'sem_vinculo', 'cadunico']);
+    assert.equal(passos[1].itens.length, 2);
     assert.equal(vaiParaCadastro(itens[3]), true);
     assert.equal(vaiParaCadastro(itens[0]), false);
   });

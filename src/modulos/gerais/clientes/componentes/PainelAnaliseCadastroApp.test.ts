@@ -92,8 +92,8 @@ function renderizarPainel(cadastro: CadastroApp): string {
 function extrairAcoesCabecalho(html: string): string {
   const inicio = html.indexOf('data-acoes-validacao="true"');
   assert.notEqual(inicio, -1, 'Container de ações do cabeçalho não encontrado');
-  const fim = html.indexOf('Conferência', inicio);
-  return fim === -1 ? html.slice(inicio) : html.slice(inicio, fim);
+  // as ações do cadastro inteiro ficam num bloco só, sem div dentro
+  return html.slice(inicio, html.indexOf('</div>', inicio));
 }
 
 describe('PainelAnaliseCadastroApp — ações exclusivas', () => {

@@ -19,8 +19,6 @@ import type { Cliente } from '../tipos';
 
 export interface PropriedadesDadosPessoaisFichaCliente {
   cliente: Cliente;
-  nomeRegiao: string;
-  rotuloUnidade: string;
   permissaoVerEquipe: boolean;
   podeEditar: boolean;
   podeVerSenha: boolean;
@@ -34,8 +32,6 @@ export interface PropriedadesDadosPessoaisFichaCliente {
 
 export function DadosPessoaisFichaCliente({
   cliente,
-  nomeRegiao,
-  rotuloUnidade,
   permissaoVerEquipe,
   podeEditar,
   podeVerSenha,
@@ -58,7 +54,6 @@ export function DadosPessoaisFichaCliente({
           <CabecalhoCartao titulo="Identificação" />
           <CorpoCartao>
             <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 text-sm">
-              <CampoDado rotulo="CPF" valor={cliente.cpf} tabular />
               <CampoDado rotulo="RG" valor={cliente.rg} />
               <CampoDado
                 rotulo="Data de nascimento"
@@ -125,8 +120,6 @@ export function DadosPessoaisFichaCliente({
           <CabecalhoCartao titulo="Vínculo" />
           <CorpoCartao>
             <dl className="space-y-3 text-sm">
-              <CampoDado rotulo={rotuloUnidade} valor={nomeRegiao} />
-              <CampoDado rotulo="Localidade" valor={cliente.localidadeNome} />
               <div>
                 <dt className="text-xs text-texto-suave">Pasta</dt>
                 <dd className="mt-0.5 flex items-center justify-between gap-2">
@@ -167,6 +160,10 @@ export function DadosPessoaisFichaCliente({
                     ) : (
                       <span>· {cliente.indicadoPorNome}</span>
                     ))}
+                  {/* a indicação pode ser anterior ao cadastro (reserva pelo Express) */}
+                  {cliente.indicadoEm && cliente.indicadoEm.slice(0, 10) !== cliente.criadoEm?.slice(0, 10) && (
+                    <span className="text-texto-suave">em {formatarDataIsoBr(cliente.indicadoEm)}</span>
+                  )}
                 </dd>
               </div>
               <CampoDado rotulo="Canal" valor={ROTULO_CANAL[cliente.canal]} />

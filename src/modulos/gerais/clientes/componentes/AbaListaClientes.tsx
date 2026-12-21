@@ -19,7 +19,6 @@ import { useCadastroManual } from '../../../../nucleo/modulos/useCadastroManual'
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import {
   ESTILO_ORIGEM,
-  ESTILO_PENDENCIA,
   OPCOES_NIVEL_GOV,
   OPCOES_ORIGEM,
   OPCOES_PENDENCIA,
@@ -27,6 +26,7 @@ import {
   formatarDataIsoBr,
   rotuloNivelGov,
   rotuloSituacaoGov,
+  selosPendencia,
 } from '../servicos/codigosClientes';
 import {
   useIndicadores,
@@ -218,7 +218,7 @@ export function AbaListaClientes() {
         rotuloNivelGov(c.senhaGov?.nivel),
         rotuloSituacaoGov(c.senhaGov?.situacao),
         (c.servicos ?? []).map((s) => s.titulo).join(', '),
-        c.pendencias.map((p) => ESTILO_PENDENCIA[p].rotulo).join(', '),
+        selosPendencia(c.pendencias, c.senhaGov).map((p) => p.rotulo).join(', '),
         c.situacao === 'ativo' ? 'Ativo' : 'Inativo',
         formatarDataIsoBr(c.criadoEm),
       ]);
@@ -262,7 +262,7 @@ export function AbaListaClientes() {
         .map((c) => {
           const servs = (c.servicos ?? []).map((s) => s.titulo).join(', ') || '—';
           const pends =
-            c.pendencias.map((p) => ESTILO_PENDENCIA[p].rotulo).join(', ') || '—';
+            selosPendencia(c.pendencias, c.senhaGov).map((p) => p.rotulo).join(', ') || '—';
           return `<tr>
             <td><strong>${escaparHtml(c.nome)}</strong><br/><span>${escaparHtml(c.cpf)}</span></td>
             <td>${escaparHtml(nomeRegiao(c))}${c.localidadeNome ? `<br/><span>${escaparHtml(c.localidadeNome)}</span>` : ''}</td>
@@ -385,14 +385,11 @@ export function AbaListaClientes() {
           }
           return (
             <div className="flex flex-wrap gap-1">
-              {c.pendencias.map((p) => {
-                const cfg = ESTILO_PENDENCIA[p];
-                return (
-                  <Selo key={p} tom={cfg.tom} icone={cfg.icone}>
-                    {cfg.rotulo}
-                  </Selo>
-                );
-              })}
+              {selosPendencia(c.pendencias, c.senhaGov).map((p) => (
+                <Selo key={p.chave} tom={p.tom} icone={p.icone}>
+                  {p.rotulo}
+                </Selo>
+              ))}
             </div>
           );
         },
@@ -681,14 +678,11 @@ export function AbaListaClientes() {
                     {(servicos.length > 0 || c.pendencias.length > 0) && (
                       <div className="flex flex-wrap items-center gap-1 pt-1 border-t border-borda">
                         {servicos.length > 0 && renderizarSelosServicos(servicos)}
-                        {c.pendencias.map((p) => {
-                          const cfg = ESTILO_PENDENCIA[p];
-                          return (
-                            <Selo key={p} tom={cfg.tom} icone={cfg.icone}>
-                              {cfg.rotulo}
-                            </Selo>
-                          );
-                        })}
+                        {selosPendencia(c.pendencias, c.senhaGov).map((p) => (
+                          <Selo key={p.chave} tom={p.tom} icone={p.icone}>
+                            {p.rotulo}
+                          </Selo>
+                        ))}
                       </div>
                     )}
                   </button>

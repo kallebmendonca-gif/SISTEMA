@@ -251,7 +251,7 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
             )}
           </span>
         </div>
-        <div className={juntarClasses('flex min-w-0 flex-col', !falha && 'h-[clamp(22rem,62vh,46rem)]')}>
+        <div className={juntarClasses('flex min-w-0 flex-col', !falha && 'h-[clamp(26rem,calc(100dvh-15rem),60rem)]')}>
           {carregando && !lista ? (
             <div className="p-4">
               <EstadoCarregando variante="linhas" quantidade={4} />
