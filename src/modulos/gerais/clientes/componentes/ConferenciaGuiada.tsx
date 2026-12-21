@@ -119,6 +119,13 @@ export function ConferenciaGuiada({
   // um item que vai para o cadastro abre a etapa final
   const item = atual && !vaiParaCadastro(atual) ? atual : null;
   const grupo = item ? (passos.find((p) => p.itens.some((i) => i.id === item.id))?.itens ?? [item]) : [];
+  // o último item de documento aberto: o visualizador continua com ele fora da etapa
+  const naEtapaDocumentos = Boolean(item && item.documentos.length > 0);
+  const [docAbertoId, definirDocAbertoId] = useState<string | null>(null);
+  useEffect(() => {
+    if (naEtapaDocumentos && item) definirDocAbertoId(item.id);
+  }, [naEtapaDocumentos, item?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const docAberto = naEtapaDocumentos ? item : (itens.find((i) => i.id === docAbertoId) ?? null);
 
   useEffect(() => {
     if (focarMotivo) motivoRef.current?.focus();
@@ -235,12 +242,21 @@ export function ConferenciaGuiada({
       ) : item.documentos.length === 0 ? (
         // sem documento (conta gov.br e consultas): uma lista de itens
         <div className="space-y-2">{grupo.map((i) => cartao(i))}</div>
-      ) : (
-        <div className="grid grid-cols-1 items-start gap-4 @3xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
-          <Acervo origem={origemAcervo} documentos={item.documentos} enxuto />
-          <div className="space-y-2 @3xl:sticky @3xl:top-[calc(var(--spacing-topo)+1rem)]">
-            {grupo.map((i) => cartao(i, () => definirEtapa(i.id)))}
-          </div>
+      ) : null}
+      {/* os documentos ficam montados fora da etapa deles: voltar não baixa os arquivos de novo */}
+      {docAberto && (
+        <div
+          className={juntarClasses(
+            'grid-cols-1 items-start gap-4 @3xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]',
+            naEtapaDocumentos ? 'grid' : 'hidden',
+          )}
+        >
+          <Acervo origem={origemAcervo} documentos={docAberto.documentos} enxuto />
+          {naEtapaDocumentos && (
+            <div className="space-y-2 @3xl:sticky @3xl:top-[calc(var(--spacing-topo)+1rem)]">
+              {grupo.map((i) => cartao(i, () => definirEtapa(i.id)))}
+            </div>
+          )}
         </div>
       )}
 

@@ -165,7 +165,8 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
     definirGiro(0);
   }, [selecionado]);
 
-  const atual = ordem.find((a) => a.caminho === selecionado) ?? null;
+  // sem esperar o efeito que acerta a seleção: um quadro sem arquivo desmontaria os já abertos
+  const atual = ordem.find((a) => a.caminho === selecionado) ?? ordem[0] ?? null;
   const urlDe = (a: ArquivoAcervo) => (acesso ? urlArquivoAcervo(acesso, a.caminho) : '');
 
   function mover(passo: number) {
@@ -276,7 +277,7 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
               className="m-3 flex-1"
             />
           ) : (
-            <Visualizador arquivo={atual} url={urlDe(atual)} zoom={zoom} giro={giro} aoAlternarZoom={() => definirZoom((z) => !z)} />
+            <PilhaVisualizador atual={atual} url={urlDe(atual)} zoom={zoom} giro={giro} aoAlternarZoom={() => definirZoom((z) => !z)} />
           )}
         </div>
       </div>
@@ -408,13 +409,72 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
                       </a>
                     </div>
                   </div>
-                  <Visualizador arquivo={atual} url={urlDe(atual)} zoom={zoom} aoAlternarZoom={() => definirZoom((z) => !z)} />
+                  <PilhaVisualizador atual={atual} url={urlDe(atual)} zoom={zoom} aoAlternarZoom={() => definirZoom((z) => !z)} />
                 </>
               )}
             </div>
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/** quantos arquivos abertos ficam guardados (o mais antigo sai) */
+const MAX_ABERTOS = 8;
+
+/**
+ * Os arquivos já abertos ficam montados e escondidos: voltar a um deles não baixa de novo.
+ * A ordem no DOM não muda (mover um iframe o recarrega); PDF e imagem guardam a URL da primeira vez.
+ */
+function PilhaVisualizador({
+  atual,
+  url,
+  zoom,
+  giro = 0,
+  aoAlternarZoom,
+}: {
+  atual: ArquivoAcervo;
+  url: string;
+  zoom: boolean;
+  giro?: number;
+  aoAlternarZoom: () => void;
+}) {
+  const [abertos, definirAbertos] = useState<{ arquivo: ArquivoAcervo; url: string; usado: number }[]>([]);
+  const raiz = useRef<HTMLDivElement>(null);
+  const continuo = (a: ArquivoAcervo) => ['video', 'audio'].includes(tipoVisual(a.tipo));
+
+  useEffect(() => {
+    definirAbertos((lista) => {
+      const agora = Date.now();
+      const i = lista.findIndex((a) => a.arquivo.caminho === atual.caminho);
+      if (i >= 0) {
+        // vídeo e áudio seguem pedindo trechos: usam a autorização em vigor
+        return lista.map((a, j) => (j === i ? { ...a, usado: agora, url: continuo(atual) ? url : a.url } : a));
+      }
+      const nova = [...lista, { arquivo: atual, url, usado: agora }];
+      if (nova.length <= MAX_ABERTOS) return nova;
+      const antigo = nova.reduce((m, a) => (a.usado < m.usado ? a : m));
+      return nova.filter((a) => a !== antigo);
+    });
+  }, [atual.caminho, url]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // o que fica escondido para de tocar
+  useEffect(() => {
+    raiz.current?.querySelectorAll<HTMLMediaElement>('[data-oculto] video, [data-oculto] audio').forEach((m) => m.pause());
+  }, [atual.caminho]);
+
+  const lista = abertos.some((a) => a.arquivo.caminho === atual.caminho) ? abertos : [...abertos, { arquivo: atual, url, usado: 0 }];
+  return (
+    <div ref={raiz} className="flex min-h-0 min-w-0 flex-1 flex-col">
+      {lista.map((a) => {
+        const visivel = a.arquivo.caminho === atual.caminho;
+        return (
+          <div key={a.arquivo.caminho} data-oculto={visivel ? undefined : ''} className={visivel ? 'flex min-h-0 min-w-0 flex-1 flex-col' : 'hidden'}>
+            <Visualizador arquivo={a.arquivo} url={a.url} zoom={visivel && zoom} giro={visivel ? giro : 0} aoAlternarZoom={aoAlternarZoom} />
+          </div>
+        );
+      })}
     </div>
   );
 }
