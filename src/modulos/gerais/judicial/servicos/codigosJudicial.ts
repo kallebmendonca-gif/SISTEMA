@@ -274,17 +274,6 @@ export function gerarTextoPosicaoMensal(item: ItemPosicaoMensal): string {
   return linhas.join('\n');
 }
 
-export function caminhoOrigemJudicial(
-  origem: OrigemJudicial,
-  servicoId: string | null,
-): string | null {
-  if (!servicoId) return null;
-  if (origem === 'previdenciario') return `/previdenciario/${servicoId}`;
-  if (origem === 'recurso') return `/recursos/${servicoId}`;
-  if (origem === 'defeso') return `/defeso/servico/${servicoId}`;
-  return null;
-}
-
 export function gerarCsvJudicial(
   aba: AbaJudicial,
   itens: ItemListaJudicial[],

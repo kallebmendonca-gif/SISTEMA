@@ -54,6 +54,17 @@ export function desvios(codigo: string, dentroDasPecas = false): Achado[] {
   const anotar = (no: No, trecho: string, motivo: string, enfeite?: boolean) =>
     achados.push({ linha: codigo.slice(0, no.start).split('\n').length, trecho: trecho.trim(), motivo, enfeite });
 
+  // as abas preenchem a linha: numa caixa flex, algo ficaria ao lado delas
+  const conferirAbas = (no: No) => {
+    if (no.type !== 'JSXElement') return;
+    const classe = filhos(no.openingElement as No).find((a) => a.type === 'JSXAttribute' && String((a.name as No).name) === 'className');
+    const texto = classe ? ` ${textoFixo(classe)} ` : '';
+    if (!/\sflex\s/.test(texto) || /\sflex-col\s/.test(texto)) return;
+    const temAbas = (n: No): boolean =>
+      n.type === 'JSXElement' ? nomeTag(n.openingElement as No) === 'Abas' : filhos(n).some(temAbas);
+    if ((no.children as No[]).some(temAbas)) anotar(no, texto, 'abas preenchem a linha: nenhum botão ao lado');
+  };
+
   const conferirClasse = (no: No, texto: string) => {
     for (const [regex, motivo] of ENFEITES) if (regex.test(texto)) anotar(no, texto, motivo, true);
     if (dentroDasPecas) return;
@@ -80,6 +91,7 @@ export function desvios(codigo: string, dentroDasPecas = false): Achado[] {
   const visitar = (no: No) => {
     if (no.type === 'ImportDeclaration') return;
     if (!dentroDasPecas && no.type === 'JSXElement') conferirElemento(no);
+    conferirAbas(no);
     const inteira = no.type === 'JSXAttribute' && (no.name as No).name === 'className';
     if (inteira || no.type === 'TemplateLiteral' || no.type === 'Literal') {
       conferirClasse(no, textoFixo(no).replace(/\s+/g, ' '));
@@ -137,6 +149,12 @@ describe('regra automática: uma peça para cada coisa, sem enfeite', () => {
     barra('<button className={`rounded-full border ${a ? "border-primaria" : "border-borda"}`} />', /Opcao/);
     barra('<a className="rounded-padrao bg-primaria px-5" />', /BotaoLink/);
     barra('<a href="x">{a && <Botao>Abrir</Botao>}</a>', /BotaoLink/);
+  });
+
+  it('barra botão na linha das abas', () => {
+    barra('<div className="flex justify-between"><Abas /><Botao>Novo</Botao></div>', /abas/);
+    barra('<div className="flex gap-2">{a && <Abas />}{b}</div>', /abas/);
+    passa('<div className="space-y-4"><Abas /><Filtros /></div>');
   });
 
   it('deixa passar o que é legítimo', () => {

@@ -40,7 +40,6 @@ export default function TelaAtender() {
       ) : (
         <>
           <PainelAtual dados={dados} atual={eu.atual} guiche={rotuloDe(dados.guiches, eu.guiche)} naFila={listas.fila.length} setor={escolhido} ocupado={ocupado} agir={agir} />
-          <div className="flex flex-wrap items-center justify-between gap-3">
             <Abas
               itens={[
                 { id: 'fila', rotulo: 'Fila', contador: listas.fila.length },
@@ -50,6 +49,7 @@ export default function TelaAtender() {
               aoSelecionar={(id) => definirAba(id as typeof aba)}
             />
             {meus.length > 1 && (
+              <div className="barra-ferramentas flex justify-end">
               <Selecao
                 aria-label="Setor"
                 className="w-56"
@@ -57,8 +57,8 @@ export default function TelaAtender() {
                 aoMudar={definirSetor}
                 opcoes={[{ valor: '', rotulo: 'Todos os meus setores' }, ...meus.map((s) => ({ valor: s.id, rotulo: s.rotulo }))]}
               />
+              </div>
             )}
-          </div>
           <TabelaSenhas key={aba} dados={dados} lista={aba} itens={listas[aba]} ocupado={ocupado} agir={agir} />
         </>
       )}

@@ -18,6 +18,13 @@ export interface PropriedadesAbas {
   className?: string;
 }
 
+/**
+ * Abas de pasta: a escolhida tem a cor e a borda do cartão e encosta no que vem logo abaixo
+ * (cartão, colunas, tabela ou filtros). Preenchem a linha inteira, e nenhum botão fica ao lado delas.
+ * O encaixe é a regra .abas do index.css: não colocar
+ * nada entre as abas e o conteúdo.
+ */
+
 export function Abas({
   itens,
   ativa,
@@ -39,7 +46,7 @@ export function Abas({
     <div
       role="tablist"
       className={juntarClasses(
-        'flex items-center gap-1.5 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+        'abas flex w-full min-w-0 overflow-x-auto overflow-y-hidden rounded-t-lg border border-borda [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
         className,
       )}
     >
@@ -58,25 +65,17 @@ export function Abas({
               confirmarSaidaSeAlterado(() => aoSelecionar(item.id));
             }}
             className={juntarClasses(
-              // pílula: a escolhida preenchida na cor principal
-              'inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer',
+              'inline-flex flex-[1_0_auto] items-center justify-center gap-2 border-b border-l border-l-borda px-4 py-3 text-sm first:border-l-0 font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer',
               'disabled:opacity-50 disabled:cursor-not-allowed',
               selecionada
-                ? 'bg-primaria text-primaria-texto'
-                : 'text-texto-suave hover:bg-superficie hover:text-texto',
+                ? 'aba-ativa border-b-borda bg-superficie text-texto'
+                : 'border-b-borda text-texto-suave hover:text-texto',
             )}
           >
             {item.icone && <Icone nome={item.icone} tamanho={15} />}
             <span>{item.rotulo}</span>
             {typeof item.contador === 'number' && (
-              <span
-                className={juntarClasses(
-                  'min-w-5 rounded-full px-1.5 text-center text-xs font-semibold tabular-nums',
-                  selecionada ? 'bg-primaria-texto/20' : 'bg-superficie-elevada',
-                )}
-              >
-                {item.contador}
-              </span>
+              <span className="text-xs font-normal text-texto-suave tabular-nums">{item.contador}</span>
             )}
           </button>
         );

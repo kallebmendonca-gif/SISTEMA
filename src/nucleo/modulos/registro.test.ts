@@ -35,17 +35,15 @@ function criarConfigBase(): ConfigEscritorio {
     defeso: {
       cicloEntrada: null,
       portarias: [],
-      menuUnificado: false,
       ciclos: [
         {
           id: '2027',
-          campanha: null,
           campos: ['tipoCobranca'],
           itemDeMenuProprio: true,
         },
         {
           id: '2028',
-          campanha: { ativa: true, contaParaMeta: 'validados-no-prazo' },
+          metasAtivas: true,
           campos: ['portaria'],
           itemDeMenuProprio: true,
         },
@@ -169,17 +167,26 @@ test('gerarMenuDefeso alterna entre um item por ciclo e item unico unificado', (
   const separados = gerarMenuDefeso(config);
   assert.equal(separados.length, 2);
   assert.equal(separados[0].caminho, '/defeso/2027');
+  assert.equal(separados[0].rotulo, 'Defeso 2026-2027');
   assert.equal(separados[1].caminho, '/defeso/2028');
 
-  config.defeso.menuUnificado = true;
+  // o ciclo fora do menu não aparece; sem nenhum, volta o item único
+  // a seção Metas só aparece no ciclo com as metas ligadas
+  assert.deepEqual(gerarMenuDefeso(config).map((i) => i.subitens?.map((x) => x.id)), [
+    ['requerimentos', 'tratar'],
+    ['requerimentos', 'tratar', 'metas'],
+  ]);
+
+  config.defeso.ciclos[0].itemDeMenuProprio = false;
+  assert.deepEqual(gerarMenuDefeso(config).map((i) => i.caminho), ['/defeso/2028']);
+  config.defeso.ciclos[1].itemDeMenuProprio = false;
   const unificado = gerarMenuDefeso(config);
   assert.equal(unificado.length, 1);
   assert.equal(unificado[0].id, 'defeso-unificado');
 
-  config.defeso.menuUnificado = false;
+  for (const c of config.defeso.ciclos) c.itemDeMenuProprio = true;
   config.defeso.ciclos.push({
     id: '2029',
-    campanha: { ativa: true, contaParaMeta: 'validados-no-prazo' },
     campos: ['portaria'],
     itemDeMenuProprio: true,
   });

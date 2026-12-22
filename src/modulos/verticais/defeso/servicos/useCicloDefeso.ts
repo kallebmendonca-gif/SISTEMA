@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useMudancaServico } from '../../../../nucleo/servico/mudanca';
 import type { FiltrosCicloDefeso, ListaCicloDefeso } from '../tipos';
 import { servicoDefesoApi } from './servicoDefesoApi';
 
@@ -49,6 +50,8 @@ export function useCicloDefeso(filtros: FiltrosCicloDefeso) {
       sinal.cancelado = true;
     };
   }, [carregar]);
+
+  useMudancaServico(() => void carregar());
 
   return { ...lista, carregando, erro, recarregar: () => void carregar() };
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useMudancaServico } from '../../../../nucleo/servico/mudanca';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { servicosNucleo } from '../../../../nucleo/servicos';
@@ -258,14 +259,14 @@ export function useFichaCliente(clienteId: string | undefined) {
   const [carregando, definirCarregando] = useState(true);
   const [erro, definirErro] = useState<string | null>(null);
 
-  const carregar = useCallback(async () => {
+  const carregar = useCallback(async (silencioso = false) => {
     if (!clienteId) {
       definirCliente(null);
       definirHistorico([]);
       definirCarregando(false);
       return;
     }
-    definirCarregando(true);
+    if (!silencioso) definirCarregando(true);
     definirErro(null);
     try {
       const cli = await servicoClientes.obter(escritorioId, clienteId);
@@ -281,6 +282,8 @@ export function useFichaCliente(clienteId: string | undefined) {
   useEffect(() => {
     void carregar();
   }, [carregar]);
+
+  useMudancaServico(() => void carregar(true));
 
   const revelarSenhaGov = useCallback(async () => {
     if (!clienteId) throw new Error('Cliente inválido');
@@ -310,7 +313,7 @@ export function useFichaCliente(clienteId: string | undefined) {
     historico,
     carregando,
     erro,
-    recarregar: carregar,
+    recarregar: () => void carregar(),
     revelarSenhaGov,
     atualizarSenhaGov,
   };

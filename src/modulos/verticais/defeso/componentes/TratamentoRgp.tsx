@@ -43,7 +43,7 @@ import { servicoDefesoApi } from '../servicos/servicoDefesoApi';
 import type { EventoRequerimento, RequerimentoDefeso } from '../tipos';
 import { CamposRgp } from './CamposRgp';
 
-export interface PropriedadesAbaPesqbrasil {
+export interface PropriedadesTratamentoRgp {
   requerimento: RequerimentoDefeso;
   historico: EventoRequerimento[];
   rotuloCiclo: string;
@@ -70,14 +70,15 @@ function rgpInicial(req: RequerimentoDefeso): DadosRgp {
   };
 }
 
-export function AbaPesqbrasil({
+/** RGP a tratar: o que falta antes de o cliente seguir para o ciclo */
+export function TratamentoRgp({
   requerimento,
   historico,
   rotuloCiclo,
   podeEditar,
   aoVoltarCiclo,
   aoRecarregar,
-}: PropriedadesAbaPesqbrasil) {
+}: PropriedadesTratamentoRgp) {
   const { notificar } = useAviso();
 
   const valorSalvo = useMemo<RascunhoRgp>(
@@ -248,7 +249,11 @@ export function AbaPesqbrasil({
         <Cartao>
           <CabecalhoCartao titulo="Tratamento" />
           <CorpoCartao className="space-y-4">
-            <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+            <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
+              <div>
+                <dt className="text-xs text-texto-suave">Ciclo</dt>
+                <dd className="mt-1 text-texto tabular-nums">{rotuloCiclo}</dd>
+              </div>
               <div>
                 <dt className="text-xs text-texto-suave">Setor</dt>
                 <dd className="mt-1">

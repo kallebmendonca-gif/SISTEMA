@@ -52,6 +52,7 @@ const ROTULO_CLASSIFICACAO_TAXA: Record<ClassificacaoTaxa, string> = {
   todas: 'Todos',
 };
 import { rotuloCiclo } from '../servicos/codigosDefeso';
+import { CartaoMetasDefeso } from '../componentes/CartaoMetasDefeso';
 
 const CONFIG_VAZIA: ConfiguracaoDefesoEditavel = {
   cicloAtual: '',
@@ -59,6 +60,7 @@ const CONFIG_VAZIA: ConfiguracaoDefesoEditavel = {
   abrirDias: '',
   fecharDias: '',
   prazoNotificacaoDias: '',
+  metasLimites: { noRitmo: '', atencao: '', semanas: '' },
   ciclos: [],
   portarias: [],
 };
@@ -151,7 +153,7 @@ export default function TelaConfiguracaoDefeso() {
         ...atual,
         ciclos: [
           ...atual.ciclos,
-          { id, honorarios, emUso: false },
+          { id, honorarios, noMenu: true, metasAtivas: false, metas: [], emUso: false },
         ],
       };
     });
@@ -378,6 +380,7 @@ export default function TelaConfiguracaoDefeso() {
                     <th>Situação</th>
                     <th>Metade</th>
                     <th>Aditivo/Manutenção</th>
+                    <th>No menu</th>
                     {edicao.editando && <th className="w-12" />}
                   </tr>
                 </thead>
@@ -401,7 +404,7 @@ export default function TelaConfiguracaoDefeso() {
                     }))
                     .filter((x) => x.metade.length > 0 || x.aditivo.length > 0);
                   const situacao = situacaoDoCiclo(c);
-                  const colunas = edicao.editando ? 6 : 5;
+                  const colunas = edicao.editando ? 7 : 6;
                   return (
                     <tbody key={`${c.id}-${i}`}>
                       <tr className="align-top">
@@ -514,6 +517,25 @@ export default function TelaConfiguracaoDefeso() {
                               sufixo="no ciclo"
                               cobranca={ROTULO_COBRANCA_MANUTENCAO[c.honorarios.manutencaoCobranca]}
                             />
+                          )}
+                        </td>
+                        <td className="text-texto">
+                          {edicao.editando ? (
+                            <Alternador
+                              ariaLabel={`Ciclo ${rotuloCiclo(c.id)} no menu`}
+                              ligado={c.noMenu}
+                              desabilitado={edicao.salvando}
+                              aoMudar={(noMenu) =>
+                                edicao.atualizar((atual) => ({
+                                  ...atual,
+                                  ciclos: atual.ciclos.map((x, k) => (k === i ? { ...x, noMenu } : x)),
+                                }))
+                              }
+                            />
+                          ) : c.noMenu ? (
+                            'Sim'
+                          ) : (
+                            'Não'
                           )}
                         </td>
                         {edicao.editando && (
@@ -748,6 +770,19 @@ export default function TelaConfiguracaoDefeso() {
           )}
         </CorpoCartao>
       </Cartao>
+
+      <CartaoMetasDefeso
+        className={classeCartao}
+        cfg={cfg}
+        cicloPadrao={cfg.cicloEntrada || cicloEmAndamentoId}
+        unidades={config.unidades}
+        editando={edicao.editando}
+        salvando={edicao.salvando}
+        erros={edicao.erros}
+        aoMudarCiclo={(id, m) => edicao.atualizar((atual) => ({ ...atual, ciclos: atual.ciclos.map((c) => (c.id === id ? { ...c, ...m } : c)) }))}
+        aoMudarLimites={(m) => edicao.atualizar((atual) => ({ ...atual, metasLimites: { ...atual.metasLimites, ...m } }))}
+        limparErro={edicao.limparErro}
+      />
 
       <RodapeEdicaoPagina
         editando={edicao.editando}

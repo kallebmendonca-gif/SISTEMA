@@ -1,3 +1,4 @@
+import type { EventoLinhaDoTempo } from '../../design-system';
 import type { ComponentType, LazyExoticComponent, ReactNode } from 'react';
 import type { DefinicaoPermissao } from './acessos';
 import type { ConfigEscritorio } from './escritorio';
@@ -88,6 +89,19 @@ export type MapaContribuicoes = {
 
 export type PontoExtensao = keyof MapaContribuicoes;
 
+/** o que um módulo ensina à ficha do cliente sobre os serviços dele */
+export interface ServicoClienteModulo {
+  permissao: string;
+  /** o serviço aberto por cima da tela atual */
+  Dialogo: ComponentType<{ servicoId: string; aoFechar: () => void }>;
+  /** código da situação → texto */
+  situacoes: Record<string, string>;
+  descreverEvento: (evento: { acao: string; dados: Record<string, unknown> | null }) => Pick<
+    EventoLinhaDoTempo,
+    'titulo' | 'descricao' | 'mudancas' | 'tom' | 'compacto'
+  >;
+}
+
 export interface ManifestoModulo {
   id: string;
   tipo: 'geral' | 'vertical';
@@ -104,4 +118,6 @@ export interface ManifestoModulo {
   menu: (config: ConfigEscritorio) => ItemMenu[];
   cartoesInicio?: DefinicaoCartaoInicio[];
   contribuicoes?: MapaContribuicoes;
+  /** módulo com serviços na ficha do cliente */
+  servicoCliente?: ServicoClienteModulo;
 }

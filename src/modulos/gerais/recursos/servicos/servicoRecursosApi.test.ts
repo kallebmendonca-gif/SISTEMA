@@ -8,7 +8,6 @@ import {
 import {
   LIMITE_OBSERVACAO_RECURSO,
   LIMITE_ROTULO_NOTIFICACAO,
-  caminhoOrigemRecurso,
   descreverEventoRecurso,
   filtrarCriteriosExibicao,
   filtrarNotificacoesExibicao,
@@ -375,19 +374,7 @@ test('descreverEventoRecurso cobre todos os rótulos de ação e diff de editar_
   assert.equal(evNotif.descricao, 'Sem CadÚnico: Pendente → Liberada');
 });
 
-test('caminhoOrigemRecurso, resolverVerticaisRecursosAtivos e rotuloDiasAberto', () => {
-  assert.equal(
-    caminhoOrigemRecurso('defeso', { tipo: 'requerimento', servicoId: 'srv-1', titulo: 'Defeso 2028' }),
-    '/defeso/2028/srv-1',
-  );
-  assert.equal(
-    caminhoOrigemRecurso('previdenciario', { tipo: 'requerimento', servicoId: 'ben-2', titulo: 'Auxílio' }),
-    '/previdenciario/ben-2',
-  );
-  assert.equal(
-    caminhoOrigemRecurso('defeso', { tipo: 'closer', servicoId: 'srv-9', titulo: 'Recurso' }),
-    null,
-  );
+test('resolverVerticaisRecursosAtivos e rotuloDiasAberto', () => {
   assert.deepEqual(resolverVerticaisRecursosAtivos(['clientes', 'previdenciario']), ['previdenciario']);
   assert.equal(rotuloDiasAberto(1), '1 dia');
   assert.equal(rotuloDiasAberto(30), '30 dias');

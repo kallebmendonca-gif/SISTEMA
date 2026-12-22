@@ -148,19 +148,6 @@ export function rotuloDiasAberto(dias: number): string {
   return inteiro === 1 ? '1 dia' : `${inteiro} dias`;
 }
 
-export function caminhoOrigemRecurso(
-  modulo: ModuloRecurso,
-  origem: { tipo: TipoOrigemRecurso; servicoId: string; titulo: string },
-): string | null {
-  if (origem.tipo !== 'requerimento' || !origem.servicoId) return null;
-  if (modulo === 'previdenciario') {
-    return `/previdenciario/${encodeURIComponent(origem.servicoId)}`;
-  }
-  const mCiclo = /(\d{4}(?:[-/]\d{4})?)/.exec(origem.titulo);
-  const ciclo = mCiclo ? mCiclo[1].replace('/', '-') : 'ciclo';
-  return `/defeso/${encodeURIComponent(ciclo)}/${encodeURIComponent(origem.servicoId)}`;
-}
-
 export function metaSituacaoOrigemRecurso(
   modulo: ModuloRecurso,
   situacao: string,

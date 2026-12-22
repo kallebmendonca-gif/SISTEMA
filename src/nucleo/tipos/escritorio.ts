@@ -7,21 +7,17 @@ export interface Unidade {
   tipo: string; // Ex.: 'Região', 'Sede', 'Filial' — sempre vindo da configuracao
 }
 
-export interface ConfiguracaoCampanhaDefeso {
-  ativa: boolean;
-  contaParaMeta: 'clientes' | 'validados-no-prazo';
-}
-
 export interface CicloDefesoConfig {
   /** o ano em que o ciclo termina; o nome é o biênio (rotuloCiclo: 2027 → 2026-2027) */
   id: string;
-  campanha: ConfiguracaoCampanhaDefeso | null;
   campos: string[];
+  /** o ciclo tem o próprio item no menu */
   itemDeMenuProprio: boolean;
+  /** metas por região ligadas: aparece a seção Metas */
+  metasAtivas?: boolean;
 }
 
 export interface ConfiguracaoDefeso {
-  menuUnificado: boolean;
   ciclos: CicloDefesoConfig[];
   /** o ciclo que recebe os clientes novos */
   cicloEntrada: string | null;

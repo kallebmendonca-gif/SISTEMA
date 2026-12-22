@@ -12,15 +12,18 @@ import {
   Mensagem,
 } from '../../../../design-system';
 import type { ColunaTabela, ItemAba } from '../../../../design-system';
-import { useEscopoPermissao, useUsuarioAtual } from '../../../../nucleo/acessos';
+import { useEscopoPermissao, usePermissao, useUsuarioAtual } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao, useParametrosRota } from '../../../../nucleo/navegacao';
+import { useServicoAberto } from '../../../../nucleo/servico';
 import { formatarDataIsoBr } from '../../../gerais/clientes/servicos/codigosClientes';
 import {
+  ID_ABA_METAS,
   ID_ABA_TRATAR,
   notificacaoVencida,
   ORDEM_SITUACOES,
   pendenciasPreparacao,
+  ROTULO_ABA_METAS,
   ROTULO_ABA_TRATAR,
   ROTULO_TIPO_CLIENTE,
   ROTULO_SITUACAO_RGP,
@@ -29,12 +32,13 @@ import {
   type SetorTratamentoDefeso,
   type SituacaoRgp,
 } from '../servicos/codigosDefeso';
+import { MetasDefeso } from '../componentes/MetasDefeso';
 import { AbaTratamentoDefeso } from '../componentes/AbaTratamentoDefeso';
 import { useCicloDefeso } from '../servicos/useCicloDefeso';
 import { guardarCicloAtualDefeso, lerCicloAtualDefeso } from '../servicos/cicloAtualDefeso';
 import { useTratamentoDefeso } from '../servicos/useTratamentoDefeso';
 import type { ServicoDefeso, SituacaoDefeso, TipoClienteDefeso } from '../tipos';
-import { rotuloCiclo } from '../servicos/codigosDefeso';
+import { rotuloCiclo, rotuloCicloDefeso } from '../servicos/codigosDefeso';
 
 const formatarCpf = (cpf: string) =>
   cpf.length === 11 ? `${cpf.slice(0, 3)}.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-${cpf.slice(9)}` : cpf;
@@ -42,6 +46,8 @@ const formatarCpf = (cpf: string) =>
 export default function TelaDefeso() {
   const { config } = useConfiguracao();
   const { irPara, buscaAtual } = useNavegacao();
+  const { abrir } = useServicoAberto();
+  const podeConfigurar = usePermissao('defeso:config:editar');
   const parametros = useParametrosRota<{ ciclo: string }>();
   const usuario = useUsuarioAtual();
   const escopo = useEscopoPermissao('defeso:cliente:ver');
@@ -63,7 +69,8 @@ export default function TelaDefeso() {
   }, [ciclo, parametros.ciclo, irPara, buscaAtual]);
 
   // "A tratar" é uma seção do menu lateral (?aba=tratar); as abas filtram por situação
-  const naAbaTratar = new URLSearchParams(buscaAtual).get('aba') === ID_ABA_TRATAR;
+  const secao = new URLSearchParams(buscaAtual).get('aba');
+  const naAbaTratar = secao === ID_ABA_TRATAR;
   const [abaSituacao, definirAbaSituacao] = useState<SituacaoDefeso | ''>('');
   const situacao: SituacaoDefeso | '' = naAbaTratar ? '' : abaSituacao;
 
@@ -189,34 +196,46 @@ export default function TelaDefeso() {
   }
 
   const { avisos } = lista;
+  // com todos os ciclos no menu, é por lá que se troca
+  const foraDoMenu = ciclos.some((c) => !c.itemDeMenuProprio);
+  const nomeDoCiclo = foraDoMenu
+    ? (config.escritorio.rotulos.defeso ?? 'Defeso')
+    : rotuloCicloDefeso(config, ciclo.id);
+  const naAbaMetas = secao === ID_ABA_METAS;
+  const rotuloSecao = naAbaTratar ? ROTULO_ABA_TRATAR : naAbaMetas ? ROTULO_ABA_METAS : null;
+  const naLista = !rotuloSecao;
   const temFiltro = Boolean(regiaoId || tipo || pendencia || aviso || busca);
 
   return (
     <div className="space-y-4">
       <CabecalhoPagina
-        titulo={naAbaTratar ? ROTULO_ABA_TRATAR : config.escritorio.rotulos.defeso ?? 'Defeso'}
-        trilha={naAbaTratar ? [config.escritorio.rotulos.defeso ?? 'Defeso'] : []}
+        titulo={rotuloSecao ?? nomeDoCiclo}
+        trilha={rotuloSecao ? [nomeDoCiclo] : []}
         seletores={
-          <Selecao
-            aria-label="Ciclo"
-            opcoes={ciclos.map((c) => ({ valor: c.id, rotulo: rotuloCiclo(c.id) }))}
-            valor={ciclo.id}
-            aoMudar={(id) => irPara(`/defeso/${id}${buscaAtual}`)}
-          />
+          foraDoMenu ? (
+            <Selecao
+              aria-label="Ciclo"
+              opcoes={ciclos.map((c) => ({ valor: c.id, rotulo: rotuloCiclo(c.id) }))}
+              valor={ciclo.id}
+              aoMudar={(id) => irPara(`/defeso/${id}${buscaAtual}`)}
+            />
+          ) : undefined
         }
       />
 
-      {!naAbaTratar && avisos.vencidos > 0 && (
+      {naLista && avisos.vencidos > 0 && (
         <Aviso tom="perigo" ativo={aviso === 'vencidos'} aoAlternar={() => definirAviso(aviso === 'vencidos' ? '' : 'vencidos')}>
           {avisos.vencidos} {avisos.vencidos === 1 ? 'notificação vencida' : 'notificações vencidas'}
         </Aviso>
       )}
 
-      {!naAbaTratar && (
+      {naLista && (
         <Abas itens={abas} ativa={abaSituacao} aoSelecionar={(id) => definirAbaSituacao(id as SituacaoDefeso | '')} />
       )}
 
-      {naAbaTratar ? (
+      {naAbaMetas ? (
+        <MetasDefeso ciclo={ciclo} />
+      ) : naAbaTratar ? (
         <AbaTratamentoDefeso
           itens={tratamento.itens}
           total={tratamento.total}
@@ -236,7 +255,7 @@ export default function TelaDefeso() {
           aoMudarPagina={definirPaginaTratamento}
           regioes={regioes}
           rotuloUnidades={config.escritorio.rotulos.unidades ?? 'regiões'}
-          aoAbrirItem={(item) => irPara(`/defeso/${ciclo.id}/tratar/${item.servicoId}`)}
+          aoAbrirItem={(item) => abrir('defeso', item.servicoId)}
         />
       ) : (
         <>
@@ -244,6 +263,18 @@ export default function TelaDefeso() {
             busca={busca}
             aoMudarBusca={definirBusca}
             placeholderBusca="Nome, CPF ou protocolo"
+            acoes={
+              podeConfigurar ? (
+                <Botao
+                  variante="secundaria"
+                  icone="settings"
+                  apenasIcone
+                  aria-label="Configuração"
+                  title="Configuração"
+                  onClick={() => irPara('/defeso/configuracao')}
+                />
+              ) : undefined
+            }
             temFiltroAtivo={temFiltro}
             aoLimpar={() => {
               definirRegiaoId('');
@@ -301,7 +332,7 @@ export default function TelaDefeso() {
               total: lista.total,
               aoMudarPagina: definirPagina,
             }}
-            aoClicarLinha={(s) => irPara(`/defeso/${ciclo?.id ?? parametros.ciclo}/${s.id}`)}
+            aoClicarLinha={(s) => abrir('defeso', s.id)}
             vazioTitulo={totalCiclo === 0 && !temFiltro ? 'Nenhum cliente no ciclo' : 'Nenhum cliente encontrado'}
             compacta
           />

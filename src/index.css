@@ -244,6 +244,44 @@
   .colunas-xl > .coluna > :last-child { flex-grow: 1; }
 }
 
+/* Abas de pasta (design-system/componentes/Abas): a linha de baixo é a borda de cima do que vem depois.
+   Cartão, tabela, filtros ou colunas logo abaixo encostam nela, sem canto nem borda no topo. */
+.abas { border-bottom-width: 0; }
+.cartao .abas .aba-ativa { border-bottom-color: var(--color-superficie); }
+.abas:not(.sobre-marca .abas):has(
+  + :is(.cartao, .folha, .barra-ferramentas),
+  + div:not(.grade-kpis) > :is(.cartao, .folha, .barra-ferramentas):first-child,
+  + div > div:first-child:not(.grade-kpis) > :is(.cartao, .folha, .barra-ferramentas):first-child,
+  + div > .colunas:first-child > .coluna:first-child > :is(.cartao, .folha):first-child
+) {
+  margin-bottom: 0;
+  .aba-ativa { border-bottom-color: var(--color-superficie); }
+  .coluna > & { margin-bottom: -1.25rem; }
+  + :is(.cartao, .folha, .barra-ferramentas),
+  + div:not(.grade-kpis) > :is(.cartao, .folha, .barra-ferramentas):first-child,
+  + div > div:first-child:not(.grade-kpis) > :is(.cartao, .folha, .barra-ferramentas):first-child,
+  + div > .colunas:first-child > .coluna:first-child > :is(.cartao, .folha):first-child {
+    border-top-width: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  + .barra-ferramentas,
+  + div > .barra-ferramentas:first-child,
+  + div > div:first-child > .barra-ferramentas:first-child {
+    border: 1px solid var(--color-borda);
+    border-top-width: 0;
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    background: var(--color-superficie);
+    padding: 0.75rem;
+  }
+  @media (min-width: 64rem) {
+    + div > .colunas-lg:first-child > .coluna > :is(.cartao, .folha):first-child { border-top-width: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+  }
+  @media (min-width: 80rem) {
+    + div > .colunas-xl:first-child > .coluna > :is(.cartao, .folha):first-child { border-top-width: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+  }
+}
+
 /* Indicadores: quantos por fileira depende de quantos são; o que sobra na última estica */
 .grade-kpis { --por-fileira: 1; display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .grade-kpis > * { min-width: 0; flex: 1 1 calc((100% - (var(--por-fileira) - 1) * 1rem) / var(--por-fileira) - 0.5px); }

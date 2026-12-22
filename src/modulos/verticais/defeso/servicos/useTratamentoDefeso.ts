@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useMudancaServico } from '../../../../nucleo/servico/mudanca';
 import type { FiltrosTratamentoDefeso, ListaTratamentoDefeso } from '../tipos';
 import { servicoDefesoApi } from './servicoDefesoApi';
 
@@ -55,6 +56,8 @@ export function useTratamentoDefeso(filtros: FiltrosTratamentoDefeso, ativo = tr
       sinal.cancelado = true;
     };
   }, [carregar]);
+
+  useMudancaServico(() => void carregar());
 
   const totalAba = lista.contagem
     ? lista.contagem.sucesso_cliente + lista.contagem.judicial

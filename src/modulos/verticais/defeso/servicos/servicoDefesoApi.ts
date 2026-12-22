@@ -12,6 +12,7 @@ import type {
   ItemTratamentoDefeso,
   ListaCicloDefeso,
   ListaTratamentoDefeso,
+  PainelMetasDefeso,
   RespostaSalvarRgpDefeso,
   ServicoDefeso,
   SituacaoDefeso,
@@ -20,6 +21,7 @@ import type {
 import {
   ROTULO_SITUACAO_RGP,
   SITUACOES_DEFESO,
+  SITUACOES_META,
   calcularDiasDesde,
   ehSetorTratamento,
   montarCorpoSalvarRgp,
@@ -123,6 +125,9 @@ interface ConfiguracaoDto {
       manutencao_cobranca?: string;
       taxas?: Array<{ descricao: string; valor: number; classificacao: 'metade' | 'manutencao' | 'todas'; parcela: number }>;
     };
+    no_menu?: boolean;
+    metas_ativas?: boolean;
+    metas?: Array<{ regiao_id: string; meta: number; saldo_inicial: number; prazo: string | null }>;
     em_uso?: boolean;
     abertura?: string | null;
     fechamento?: string | null;
@@ -134,6 +139,7 @@ interface ConfiguracaoDto {
   abrir_dias?: number | null;
   fechar_dias?: number | null;
   prazo_notificacao_dias?: number | null;
+  metas_limites?: { no_ritmo: number; atencao: number; semanas: number };
   portarias?: Array<{ id: string; numero: string; agua: string; inicio: string | null; fim: string | null; ativa?: boolean; periodos?: string[]; parcelas?: number | null; em_uso?: boolean }>;
 }
 
@@ -154,6 +160,14 @@ export function mapearConfiguracaoDefeso(r: ConfiguracaoDto): ConfiguracaoDefeso
           parcela: String(t.parcela),
         })),
       },
+      noMenu: Boolean(c.no_menu),
+      metasAtivas: Boolean(c.metas_ativas),
+      metas: (c.metas ?? []).map((m) => ({
+        regiaoId: m.regiao_id,
+        meta: m.meta ? String(m.meta) : '',
+        saldoInicial: m.saldo_inicial ? String(m.saldo_inicial) : '',
+        prazo: m.prazo ?? '',
+      })),
       emUso: Boolean(c.em_uso),
       abertura: c.abertura ?? null,
       fechamento: c.fechamento ?? null,
@@ -165,6 +179,11 @@ export function mapearConfiguracaoDefeso(r: ConfiguracaoDto): ConfiguracaoDefeso
     abrirDias: typeof r.abrir_dias === 'number' ? String(r.abrir_dias) : '',
     fecharDias: typeof r.fechar_dias === 'number' ? String(r.fechar_dias) : '',
     prazoNotificacaoDias: typeof r.prazo_notificacao_dias === 'number' ? String(r.prazo_notificacao_dias) : '',
+    metasLimites: {
+      noRitmo: String(r.metas_limites?.no_ritmo ?? ''),
+      atencao: String(r.metas_limites?.atencao ?? ''),
+      semanas: String(r.metas_limites?.semanas ?? ''),
+    },
     portarias: (r.portarias ?? []).map((p) => ({
       id: p.id,
       numero: p.numero,
@@ -322,6 +341,28 @@ export function mapearCobranca(c: Record<string, any> | undefined): CobrancaServ
   };
 }
 
+export function mapearMetasDefeso(r: Record<string, any>): PainelMetasDefeso {
+  const t = r.total ?? {};
+  return {
+    total: { meta: t.meta ?? 0, validados: t.validados ?? 0, emValidacao: t.em_validacao ?? 0, falta: t.falta ?? 0, percentual: t.percentual ?? null },
+    regioes: (r.regioes ?? []).map((x: Record<string, any>) => ({
+      id: x.id,
+      codigo: x.codigo,
+      nome: x.nome,
+      meta: x.meta,
+      prazo: x.prazo ?? null,
+      validados: x.validados,
+      emValidacao: x.em_validacao,
+      falta: x.falta,
+      percentual: x.percentual ?? null,
+      necessario: x.necessario ?? null,
+      media: x.media,
+      situacao: x.situacao in SITUACOES_META ? x.situacao : 'sem_meta',
+    })),
+    caminho: r.caminho ?? [],
+  };
+}
+
 export const servicoDefesoApi = {
   async obterConfiguracao(): Promise<ConfiguracaoDefesoEditavel> {
     return mapearConfiguracaoDefeso(await requisitarApi<ConfiguracaoDto>('/defeso/configuracao'));
@@ -331,8 +372,16 @@ export const servicoDefesoApi = {
     await requisitarApi('/defeso/configuracao', {
       metodo: 'PUT',
       corpo: {
-        ciclos: c.ciclos.map(({ id, honorarios: h }) => ({
+        ciclos: c.ciclos.map(({ id, noMenu, metasAtivas, metas, honorarios: h }) => ({
           id: id.trim(),
+          no_menu: noMenu,
+          metas_ativas: metasAtivas,
+          metas: metas.map((m) => ({
+            regiao_id: m.regiaoId,
+            meta: Number(m.meta) || 0,
+            saldo_inicial: Number(m.saldoInicial) || 0,
+            prazo: m.prazo || null,
+          })),
           honorarios: {
             parcela_beneficio: h.parcelaBeneficio.trim() ? parsearMoedaBrl(h.parcelaBeneficio) : null,
             metade_percentual: h.metadePercentual.trim() ? Number(h.metadePercentual.replace(',', '.')) : null,
@@ -352,11 +401,20 @@ export const servicoDefesoApi = {
         abrir_dias: c.abrirDias.trim() === '' ? null : Number(c.abrirDias),
         fechar_dias: c.fecharDias.trim() === '' ? null : Number(c.fecharDias),
         prazo_notificacao_dias: c.prazoNotificacaoDias.trim() === '' ? null : Number(c.prazoNotificacaoDias),
+        metas_limites: {
+          no_ritmo: Number(c.metasLimites.noRitmo),
+          atencao: Number(c.metasLimites.atencao),
+          semanas: Number(c.metasLimites.semanas),
+        },
         portarias: c.portarias.map(({ id, numero, agua, inicio, fim, ativa, periodos, parcelas }) => ({
           id, numero: numero.trim(), agua, inicio, fim, ativa, periodos, parcelas: Number(parcelas) || null,
         })),
       },
     });
+  },
+
+  async obterMetas(ciclo: string): Promise<PainelMetasDefeso> {
+    return mapearMetasDefeso(await requisitarApi<Record<string, any>>(`/defeso/metas?ciclo=${encodeURIComponent(ciclo)}`));
   },
 
   async obterRequerimento(

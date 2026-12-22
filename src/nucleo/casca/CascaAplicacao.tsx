@@ -5,6 +5,7 @@ import { useConfiguracao } from '../configuracao';
 import { useModulos } from '../modulos/pontos-extensao';
 import { BarraSuperior } from './BarraSuperior';
 import { NavegacaoLateral } from './NavegacaoLateral';
+import { ServicoSobreposto } from './ServicoSobreposto';
 
 export function CascaAplicacao({ children }: { children: ReactNode }) {
   const { config } = useConfiguracao();
@@ -52,6 +53,7 @@ export function CascaAplicacao({ children }: { children: ReactNode }) {
           </Suspense>
         </main>
       </div>
+      <ServicoSobreposto />
     </div>
   );
 }

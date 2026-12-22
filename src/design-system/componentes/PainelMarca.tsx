@@ -17,7 +17,7 @@ import { iniciaisNome } from '../utilitarios/pessoas';
 
 /*
  * Peças sobre a cor da marca (a do menu do escritório).
- * PainelMarca: bloco com título e ações nas pontas, abas num recorte claro no alto,
+ * PainelMarca: bloco com título e ações nas pontas, abas numa linha só delas no alto,
  * uma coluna lateral (fila) e o conteúdo. Dentro dele as cores vêm de .sobre-marca.
  */
 export interface PropriedadesPainelMarca {
@@ -81,22 +81,17 @@ export function PainelMarca({ abas, titulo, acoes, lateral, lateralNoTopo, filaR
   ) : (
     acoes
   );
-  const temCabecalho = Boolean(abas || titulo || acoesComFila);
+  const temCabecalho = Boolean(titulo || acoesComFila);
   const [recolher, definirRecolher] = useState(true);
   const podeRecolher = Boolean(filaRecolhivel && !filaEmGaveta && !lateralNoTopo && lateral && children);
   const recolhida = podeRecolher && recolher;
   return (
-    <div className={juntarClasses('sobre-marca rounded-painel bg-lateral px-3 pb-3', !temCabecalho && 'pt-3', className)}>
+    <div className={juntarClasses('sobre-marca rounded-painel bg-lateral px-3 pb-3', !temCabecalho && !abas && 'pt-3', className)}>
+      {abas && <div className="pt-3">{abas}</div>}
       {temCabecalho && (
-        <div className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 pb-3 md:grid-cols-[1fr_auto_1fr] md:items-start">
-          {abas && (
-            <div className="col-span-2 flex justify-center md:col-span-1 md:col-start-2 md:row-start-1">
-              {/* recorte: as abas ficam numa aba clara que entra pela borda de cima */}
-              <div className="fora-da-marca rounded-b-painel bg-fundo px-2 pt-1 pb-2">{abas}</div>
-            </div>
-          )}
-          <div className={juntarClasses('min-w-0 pl-2 md:col-start-1 md:row-start-1', abas ? 'md:pt-4' : 'pt-4')}>{titulo}</div>
-          <div className={juntarClasses('flex items-center justify-end gap-2 md:col-start-3 md:row-start-1', abas ? 'md:pt-3' : 'pt-3')}>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
+          <div className="min-w-0 pl-2">{titulo}</div>
+          <div className="ml-auto flex items-center justify-end gap-2">
             {acoesComFila}
           </div>
         </div>

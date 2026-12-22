@@ -20,7 +20,10 @@ export type TipoGrafico = 'barras' | 'linhas' | 'rosca';
 export interface SerieGrafico {
   chave: string;
   rotulo: string;
-  indiceCor: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  /** neutra: linha de referência, não uma série a comparar */
+  indiceCor: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 'neutra';
+  /** linha tracejada, sem pontos: o que é previsto, não medido */
+  tracejada?: boolean;
 }
 
 export interface PontoGrafico {
@@ -38,10 +41,16 @@ export interface PropriedadesGrafico {
   className?: string;
 }
 
-function corDaSerie(indice: number): string {
+function corDaSerie(indice: number | 'neutra'): string {
+  if (indice === 'neutra') return 'var(--cor-texto-suave)';
   const normalizado = ((indice - 1) % 8) + 1;
   return `var(--serie-${normalizado})`;
 }
+
+const numero = (v: unknown) => (typeof v === 'number' ? v.toLocaleString('pt-BR') : String(v ?? ''));
+
+/** o texto da legenda na cor do texto; quem leva a cor da série é a marca ao lado */
+const textoLegenda = (rotulo: string) => <span className="text-texto-suave">{rotulo}</span>;
 
 export function Grafico({
   tipo,
@@ -95,9 +104,10 @@ export function Grafico({
                 fontSize={12}
                 tickLine={false}
                 axisLine={false}
+                tickFormatter={numero}
               />
-              <Tooltip contentStyle={estiloTooltip} />
-              {series.length > 1 && <Legend wrapperStyle={{ fontSize: '0.75rem' }} />}
+              <Tooltip contentStyle={estiloTooltip} formatter={numero} />
+              {series.length > 1 && <Legend wrapperStyle={{ fontSize: '0.75rem' }} formatter={textoLegenda} />}
               {series.map((serie) => (
                 <Bar
                   key={serie.chave}
@@ -113,6 +123,8 @@ export function Grafico({
               <CartesianGrid stroke="var(--cor-borda)" strokeDasharray="3 3" vertical={false} />
               <XAxis
                 dataKey="rotulo"
+                interval="equidistantPreserveStart"
+                minTickGap={16}
                 stroke="var(--cor-texto-suave)"
                 fontSize={12}
                 tickLine={false}
@@ -123,9 +135,10 @@ export function Grafico({
                 fontSize={12}
                 tickLine={false}
                 axisLine={false}
+                tickFormatter={numero}
               />
-              <Tooltip contentStyle={estiloTooltip} />
-              {series.length > 1 && <Legend wrapperStyle={{ fontSize: '0.75rem' }} />}
+              <Tooltip contentStyle={estiloTooltip} formatter={numero} />
+              {series.length > 1 && <Legend wrapperStyle={{ fontSize: '0.75rem' }} formatter={textoLegenda} />}
               {series.map((serie) => (
                 <Line
                   key={serie.chave}
@@ -134,7 +147,8 @@ export function Grafico({
                   name={serie.rotulo}
                   stroke={corDaSerie(serie.indiceCor)}
                   strokeWidth={2}
-                  dot={{ r: 3, fill: corDaSerie(serie.indiceCor) }}
+                  strokeDasharray={serie.tracejada ? '6 4' : undefined}
+                  dot={serie.tracejada ? false : { r: 3, fill: corDaSerie(serie.indiceCor) }}
                   activeDot={{ r: 5 }}
                 />
               ))}
@@ -142,7 +156,7 @@ export function Grafico({
           ) : (
             <PieChart>
               <Tooltip contentStyle={estiloTooltip} />
-              <Legend wrapperStyle={{ fontSize: '0.75rem' }} />
+              <Legend wrapperStyle={{ fontSize: '0.75rem' }} formatter={textoLegenda} />
               <Pie
                 data={dados}
                 dataKey={series[0]?.chave ?? 'valor'}

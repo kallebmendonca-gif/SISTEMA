@@ -23,6 +23,7 @@ export interface PropriedadesDadosPessoaisFichaCliente {
   cliente: Cliente;
   permissaoVerEquipe: boolean;
   podeEditar: boolean;
+  aoEditar: () => void;
   podeVerSenha: boolean;
   senhaVisivel: string | null;
   revelandoSenha: boolean;
@@ -36,6 +37,7 @@ export function DadosPessoaisFichaCliente({
   cliente,
   permissaoVerEquipe,
   podeEditar,
+  aoEditar,
   podeVerSenha,
   senhaVisivel,
   revelandoSenha,
@@ -53,7 +55,16 @@ export function DadosPessoaisFichaCliente({
     <Colunas>
       <Coluna peso={2}>
         <Cartao>
-          <CabecalhoCartao titulo="Identificação" />
+          <CabecalhoCartao
+            titulo="Identificação"
+            acoes={
+              podeEditar && (
+                <Botao variante="secundaria" tamanho="sm" icone="edit" onClick={aoEditar}>
+                  Editar
+                </Botao>
+              )
+            }
+          />
           <CorpoCartao>
             <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 text-sm">
               <CampoDado rotulo="RG" valor={cliente.rg} />

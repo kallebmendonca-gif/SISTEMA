@@ -231,7 +231,7 @@ describe('toggle de seção no cargo', () => {
   // só o menu do Defeso lê a configuração (rótulo e ciclos)
   const config = {
     escritorio: { rotulos: {} },
-    defeso: { ciclos: [], menuUnificado: true },
+    defeso: { ciclos: [] },
   } as unknown as ConfigEscritorio;
   const catalogo = montarCatalogoPermissoes(MANIFESTOS_MODULOS, config);
   const grupo = (id: string) => catalogo.find((g) => g.moduloId === id)!;

@@ -506,6 +506,9 @@ export interface EventoHistoricoBruto {
   dados?: Record<string, unknown> | null;
   em: string;
   autor?: string | null;
+  servico_id?: string | null;
+  modulo?: string | null;
+  servico?: string | null;
 }
 
 export function formatarEventoHistorico(
@@ -610,6 +613,10 @@ export function formatarEventoHistorico(
     titulo,
     detalhe,
     autor: evento.autor?.trim() || 'Sistema',
+    servico:
+      evento.servico_id && evento.modulo
+        ? { id: evento.servico_id, modulo: evento.modulo, titulo: evento.servico ?? '', dados: evento.dados ?? null }
+        : undefined,
   };
 }
 

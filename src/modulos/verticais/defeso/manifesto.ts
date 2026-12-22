@@ -5,33 +5,29 @@ import type {
   ManifestoModulo,
 } from '../../../nucleo/tipos';
 import { ContadorTratarDefeso } from './componentes/ContadorTratarDefeso';
-import { rotuloCiclo } from './servicos/codigosDefeso';
+import { ID_ABA_METAS, ROTULO_ABA_METAS, rotuloCicloDefeso, SITUACOES_DEFESO } from './servicos/codigosDefeso';
+import { descreverEventoDefeso } from './servicos/historicoDefeso';
 
 const TelaDefeso = lazy(() => import('./telas/TelaDefeso'));
 const TelaConfiguracaoDefeso = lazy(() => import('./telas/TelaConfiguracaoDefeso'));
-const TelaRequerimentoDefeso = lazy(() => import('./telas/TelaRequerimentoDefeso'));
-const TelaTratarDefeso = lazy(() => import('./telas/TelaTratarDefeso'));
+const DialogoServicoDefeso = lazy(() => import('./componentes/DialogoServicoDefeso'));
 const CartaoInicioDefeso = lazy(() => import('./componentes/CartaoInicioDefeso'));
 
 // seções do Defeso no menu lateral; `base` é o ciclo (ou /defeso, que abre o último escolhido)
-function secoesDefeso(base: string) {
+function secoesDefeso(base: string, metas: boolean) {
   return [
     { id: 'requerimentos', rotulo: 'Requerimentos', caminho: base },
     { id: 'tratar', rotulo: 'A tratar', caminho: `${base}?aba=tratar`, Contador: ContadorTratarDefeso },
-    { id: 'configuracao', rotulo: 'Configuração', caminho: '/defeso/configuracao', permissao: 'defeso:config:editar' },
+    ...(metas ? [{ id: 'metas', rotulo: ROTULO_ABA_METAS, caminho: `${base}?aba=${ID_ABA_METAS}` }] : []),
   ];
 }
 
 export function gerarMenuDefeso(config: ConfigEscritorio): ItemMenu[] {
   const nomeModulo = config.escritorio.rotulos.defeso ?? 'Defeso';
-  const ciclos = config.defeso.ciclos;
+  const ciclos = config.defeso.ciclos.filter((ciclo) => ciclo.itemDeMenuProprio);
 
-  const usarUnificado =
-    config.defeso.menuUnificado ||
-    ciclos.length === 0 ||
-    ciclos.every((ciclo) => !ciclo.itemDeMenuProprio);
-
-  if (usarUnificado) {
+  // nenhum ciclo no menu: um item só, com o seletor na tela
+  if (ciclos.length === 0) {
     return [
       {
         id: 'defeso-unificado',
@@ -40,19 +36,19 @@ export function gerarMenuDefeso(config: ConfigEscritorio): ItemMenu[] {
         icone: 'waves',
         secao: 'verticais',
         permissao: 'defeso:cliente:ver',
-        subitens: secoesDefeso('/defeso'),
+        subitens: secoesDefeso('/defeso', config.defeso.ciclos.some((c) => c.metasAtivas)),
       },
     ];
   }
 
   return ciclos.map((ciclo) => ({
     id: `defeso-${ciclo.id}`,
-    rotulo: rotuloCiclo(ciclo.id),
+    rotulo: rotuloCicloDefeso(config, ciclo.id),
     caminho: `/defeso/${ciclo.id}`,
-    icone: ciclo.campanha?.ativa ? 'target' : 'waves',
+    icone: 'waves',
     secao: 'verticais',
     permissao: 'defeso:cliente:ver',
-    subitens: secoesDefeso(`/defeso/${ciclo.id}`),
+    subitens: secoesDefeso(`/defeso/${ciclo.id}`, Boolean(ciclo.metasAtivas)),
   }));
 }
 
@@ -67,11 +63,9 @@ export const manifestoDefeso: ManifestoModulo = {
   permissoes: [
     { chave: 'defeso:cliente:ver', rotulo: 'Consultar clientes e ciclos do Defeso' },
     { chave: 'defeso:cliente:criar', rotulo: 'Lançar novo cliente no ciclo' },
-    { chave: 'defeso:validacao:executar', rotulo: 'Validar e rejeitar cadastros na campanha' },
     { chave: 'defeso:requerimento:editar', rotulo: 'Mudar a etapa do requerimento' },
     { chave: 'defeso:pagamento:ver', rotulo: 'Visualizar valores a pagar e parcelas' },
-    { chave: 'defeso:campanha:ver', rotulo: 'Acessar painel e abas de campanha' },
-    { chave: 'defeso:config:editar', rotulo: 'Criar ciclos e configurar campanha do Defeso' },
+    { chave: 'defeso:config:editar', rotulo: 'Configurar ciclos, metas e portarias do Defeso' },
     { chave: 'app:cadastro:enviar', rotulo: 'Usar o aplicativo de cadastro' },
   ],
   rotas: [
@@ -86,20 +80,16 @@ export const manifestoDefeso: ManifestoModulo = {
       componente: TelaConfiguracaoDefeso,
     },
     {
-      caminho: '/defeso/:ciclo/tratar/:servicoId',
-      permissao: 'defeso:cliente:ver',
-      componente: TelaTratarDefeso,
-    },
-    {
-      caminho: '/defeso/:ciclo/:servicoId',
-      permissao: 'defeso:cliente:ver',
-      componente: TelaRequerimentoDefeso,
-    },
-    {
       caminho: '/defeso/:ciclo',
       permissao: 'defeso:cliente:ver',
       componente: TelaDefeso,
     },
   ],
   menu: gerarMenuDefeso,
+  servicoCliente: {
+    permissao: 'defeso:cliente:ver',
+    Dialogo: DialogoServicoDefeso,
+    situacoes: Object.fromEntries(Object.entries(SITUACOES_DEFESO).map(([k, v]) => [k, v.rotulo])),
+    descreverEvento: descreverEventoDefeso,
+  },
 };

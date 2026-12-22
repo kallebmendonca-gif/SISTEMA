@@ -7,7 +7,6 @@ import {
   CartaoEditavel,
   CorpoCartao,
   EstadoVazio,
-  Icone,
   LinhaDoTempo,
   Modal,
   RodapeCartao,
@@ -21,7 +20,6 @@ import {
   Bloco,
 } from '../../../../design-system';
 import type { OpcaoSelecao } from '../../../../design-system';
-import { useNavegacao } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import { formatarDataHoraBr } from '../../clientes/servicos/codigosClientes';
 import { formatarMoedaBrl } from '../../../../design-system/utilitarios/mascaras';
@@ -36,7 +34,6 @@ import {
   ROTULO_FORMA_TRATAMENTO,
   SITUACAO_NOTIFICACAO_META,
   SITUACAO_RECURSO_META,
-  caminhoOrigemRecurso,
   descreverEventoRecurso,
   filtrarNotificacoesExibicao,
   metaSituacaoOrigemRecurso,
@@ -64,6 +61,8 @@ export interface PropriedadesAbaRecursoCliente {
   historico: EventoRecurso[];
   podeEditar: boolean;
   aoAtualizar: () => Promise<void>;
+  /** abre o serviço de onde o caso veio */
+  aoAbrirOrigem?: () => void;
 }
 
 type ConfirmacaoAtiva =
@@ -94,8 +93,8 @@ export function AbaRecursoCliente({
   historico,
   podeEditar,
   aoAtualizar,
+  aoAbrirOrigem,
 }: PropriedadesAbaRecursoCliente) {
-  const { irPara } = useNavegacao();
   const { notificar } = useAviso();
 
   const valorSalvo = useMemo<LinhaNotificacaoRascunho[]>(
@@ -156,7 +155,6 @@ export function AbaRecursoCliente({
     recurso.modulo,
     recurso.origem.situacao,
   );
-  const linkOrigem = caminhoOrigemRecurso(recurso.modulo, recurso.origem);
   const podeEditarNotificacoes =
     podeEditar && recurso.situacao === 'andamento';
 
@@ -301,14 +299,13 @@ export function AbaRecursoCliente({
           <Selo tom={situacaoMeta.tom}>{situacaoMeta.rotulo}</Selo>
           {recurso.origem.titulo && (
             <div className="flex flex-wrap items-center gap-1.5 text-sm">
-              {linkOrigem ? (
+              {aoAbrirOrigem ? (
                 <button
                   type="button"
-                  onClick={() => irPara(linkOrigem)}
-                  className="inline-flex cursor-pointer items-center gap-1 font-medium text-primaria hover:underline"
+                  onClick={aoAbrirOrigem}
+                  className="cursor-pointer font-medium text-primaria hover:underline"
                 >
-                  <span>{recurso.origem.titulo}</span>
-                  <Icone nome="external-link" tamanho={13} />
+                  {recurso.origem.titulo}
                 </button>
               ) : (
                 <span className="font-medium text-texto">

@@ -20,7 +20,7 @@ export function EstadoVazio({
   return (
     <div
       className={juntarClasses(
-        'flex flex-col items-center justify-center rounded-lg border border-dashed border-borda-forte bg-superficie px-6 py-12 text-center',
+        'folha flex flex-col items-center justify-center rounded-lg border border-dashed border-borda-forte bg-superficie px-6 py-12 text-center',
         // dentro de um cartão, a moldura já é a do cartão
         'in-[.cartao]:border-0 in-[.cartao]:bg-transparent in-[.cartao]:py-8',
         className,

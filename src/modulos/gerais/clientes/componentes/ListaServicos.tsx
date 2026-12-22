@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Botao, EstadoVazio, Selo, Tabela } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import { useModulos } from '../../../../nucleo/modulos/pontos-extensao';
-import { useNavegacao } from '../../../../nucleo/navegacao';
+import { useServicoAberto } from '../../../../nucleo/servico';
 import { formatarDataIsoBr } from '../servicos/codigosClientes';
 import type { ServicoClienteApiItem } from '../tipos';
 
@@ -14,8 +14,8 @@ export function rotuloSituacaoServico(codigo: string): string {
 
 export interface PropriedadesListaServicos {
   servicos: ServicoClienteApiItem[];
-  /** rótulos de situação que o módulo fornece (código → texto), quando houver */
-  rotulosSituacao?: Record<string, Record<string, string>>;
+  /** abre o serviço no diálogo do módulo dele */
+  aoAbrir: (servico: ServicoClienteApiItem) => void;
   /** abre o acervo já filtrado na subpasta do serviço */
   aoVerArquivos?: (subpasta: string) => void;
 }
@@ -23,21 +23,14 @@ export interface PropriedadesListaServicos {
 /** Lista de serviços do cliente, no mesmo formato para todos os módulos. */
 export function ListaServicos({
   servicos,
-  rotulosSituacao,
+  aoAbrir,
   aoVerArquivos,
 }: PropriedadesListaServicos) {
-  const { irPara } = useNavegacao();
-  const { modulosAtivos, rotasAtivas } = useModulos();
+  const { modulosAtivos } = useModulos();
+  const { podeAbrir } = useServicoAberto();
   const [verEncerrados, definirVerEncerrados] = useState(false);
 
-  const nomeModulo = useMemo(
-    () => new Map(modulosAtivos.map((m) => [m.id, m.nome])),
-    [modulosAtivos],
-  );
-
-  /** a linha só abre se o módulo estiver ligado, o usuário puder e a tela do serviço existir */
-  const temTelaServico = (modulo: string) =>
-    rotasAtivas.some((r) => r.caminho.startsWith(`/${modulo}/servicos/:`));
+  const modulos = useMemo(() => new Map(modulosAtivos.map((m) => [m.id, m])), [modulosAtivos]);
 
   const abertos = servicos.filter((s) => !s.encerradoEm);
   const encerrados = servicos.filter((s) => s.encerradoEm);
@@ -53,7 +46,7 @@ export function ListaServicos({
           >
             <span className="font-medium text-texto">{s.titulo}</span>
             <Selo tom="neutro">
-              {nomeModulo.get(s.modulo) ?? rotuloSituacaoServico(s.modulo)}
+              {modulos.get(s.modulo)?.nome ?? rotuloSituacaoServico(s.modulo)}
             </Selo>
           </div>
         ),
@@ -63,7 +56,7 @@ export function ListaServicos({
         cabecalho: 'Situação',
         renderizar: (s) => (
           <Selo tom={s.tom}>
-            {rotulosSituacao?.[s.modulo]?.[s.situacao] ??
+            {modulos.get(s.modulo)?.servicoCliente?.situacoes[s.situacao] ??
               rotuloSituacaoServico(s.situacao)}
           </Selo>
         ),
@@ -90,7 +83,7 @@ export function ListaServicos({
         ),
       },
     ],
-    [nomeModulo, rotulosSituacao],
+    [modulos],
   );
 
   if (servicos.length === 0) {
@@ -109,9 +102,9 @@ export function ListaServicos({
           itensPorPagina={50}
           compacta
           aoClicarLinha={
-            linhas.some((s) => temTelaServico(s.modulo))
+            linhas.some((s) => podeAbrir(s.modulo))
               ? (s) => {
-                  if (temTelaServico(s.modulo)) irPara(`/${s.modulo}/servicos/${s.id}`);
+                  if (podeAbrir(s.modulo)) aoAbrir(s);
                 }
               : undefined
           }

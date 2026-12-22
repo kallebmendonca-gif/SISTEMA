@@ -3,6 +3,8 @@ import { EstadoCarregando, EstadoErro } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
+import { useServicoAberto } from '../../../../nucleo/servico';
+import { useMudancaServico } from '../../../../nucleo/servico/mudanca';
 import { FichaCliente } from '../../clientes/componentes/FichaCliente';
 import {
   ID_ABA_RECURSO,
@@ -24,6 +26,7 @@ export interface PropriedadesRecursoCliente {
 export function RecursoCliente({ modulo, recursoId }: PropriedadesRecursoCliente) {
   const { irPara } = useNavegacao();
   const { config } = useConfiguracao();
+  const { abrir, podeAbrir } = useServicoAberto();
   const podeEditarPermissao = usePermissao('recursos:processo:editar');
 
   const [dados, definirDados] = useState<RespostaDetalheRecurso | null>(null);
@@ -47,6 +50,8 @@ export function RecursoCliente({ modulo, recursoId }: PropriedadesRecursoCliente
     void carregar();
   }, [carregar]);
 
+  useMudancaServico(() => void carregar());
+
   if (erro && !dados) {
     return <EstadoErro mensagem={erro} aoTentarNovamente={() => void carregar()} />;
   }
@@ -59,6 +64,8 @@ export function RecursoCliente({ modulo, recursoId }: PropriedadesRecursoCliente
   const moduloEfetivo = recurso.modulo || modulo;
   const rotuloVertical =
     config.escritorio.rotulos[moduloEfetivo] ?? ROTULO_VERTICAL_RECURSO[moduloEfetivo];
+  const abreOrigem =
+    recurso.origem.tipo === 'requerimento' && Boolean(recurso.origem.servicoId) && podeAbrir(moduloEfetivo);
   const podeEditar = podeEditarPermissao && recurso.podeEditar;
 
   return (
@@ -79,6 +86,7 @@ export function RecursoCliente({ modulo, recursoId }: PropriedadesRecursoCliente
               historico={historico}
               podeEditar={podeEditar}
               aoAtualizar={carregar}
+              aoAbrirOrigem={abreOrigem ? () => abrir(moduloEfetivo, recurso.origem.servicoId) : undefined}
             />
           ),
         },

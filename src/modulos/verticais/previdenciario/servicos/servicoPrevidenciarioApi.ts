@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useMudancaServico } from '../../../../nucleo/servico/mudanca';
 import { requisitarApi } from '../../../../nucleo/servicos/api/clienteApi';
 import type { TomSemantico } from '../../../../design-system';
 
@@ -241,6 +242,8 @@ export function useListaPrev(filtros: FiltrosPrev) {
       sinal.cancelado = true;
     };
   }, [carregar]);
+
+  useMudancaServico(() => void carregar());
 
   return { ...lista, carregando, erro, recarregar: () => void carregar() };
 }

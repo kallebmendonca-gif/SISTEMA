@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { notificacaoVencida, pendenciasPreparacao } from './codigosDefeso';
+import { diasAtePrazo, notificacaoVencida, pendenciasPreparacao } from './codigosDefeso';
 import { mapearServicoDefeso, parametrosCiclo } from './servicoDefesoApi';
 
 test('mapeia o cliente do ciclo e esconde o que não veio', () => {
@@ -34,6 +34,9 @@ test('prazo da notificação e pendências da preparação', () => {
   const hoje = new Date(2026, 11, 12);
   assert.equal(notificacaoVencida('2026-12-11', hoje), true);
   assert.equal(notificacaoVencida('2026-12-12', hoje), false);
+  assert.equal(diasAtePrazo('2026-12-12', hoje), 0);
+  assert.equal(diasAtePrazo('2026-12-11', hoje), -1);
+  assert.equal(diasAtePrazo('2027-01-01', new Date(2026, 11, 12, 23, 59)), 20);
   assert.deepEqual(pendenciasPreparacao({ situacao: 'em_preparacao', reap: true, gps: false }), ['GPS']);
   assert.deepEqual(pendenciasPreparacao({ situacao: 'preparado', reap: false, gps: false }), []);
 });

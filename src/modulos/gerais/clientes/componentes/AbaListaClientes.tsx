@@ -5,12 +5,13 @@ import {
   EstadoErro,
   EstadoVazio,
   Filtros,
+  Icone,
   Selo,
   Tabela,
   useAviso,
   Cartao,
 } from '../../../../design-system';
-import type { ColunaTabela, TomSemantico } from '../../../../design-system';
+import type { ColunaTabela, FiltroSelecao } from '../../../../design-system';
 import {
   useEscopoPermissao,
   useUsuarioAtual,
@@ -44,78 +45,36 @@ import type {
   SituacaoGov,
 } from '../tipos';
 
-interface SeloServicoInfo {
-  id: string;
-  icone: string;
-  rotuloCurto: string;
-  tom: TomSemantico;
-}
-
-const ESTILO_MODULO_SERVICO: Record<
-  string,
-  { icone: string; rotuloCurto: string; tom: TomSemantico }
-> = {
-  defeso: { icone: 'waves', rotuloCurto: 'Defeso', tom: 'marca' },
-  previdenciario: {
-    icone: 'scale',
-    rotuloCurto: 'Previdenciário',
-    tom: 'info',
-  },
-  recursos: { icone: 'file-check', rotuloCurto: 'Recurso', tom: 'alerta' },
-  judicial: { icone: 'gavel', rotuloCurto: 'Judicial', tom: 'info' },
-  closer: { icone: 'handshake', rotuloCurto: 'Closer', tom: 'neutro' },
+const ICONE_MODULO_SERVICO: Record<string, string> = {
+  defeso: 'waves',
+  previdenciario: 'scale',
+  recursos: 'file-check',
+  judicial: 'gavel',
+  closer: 'handshake',
 };
 
 const POR_PAGINA_PADRAO = 50;
 
-function mapearServicosParaSelos(
-  servicos?: ServicoClienteApiItem[],
-): SeloServicoInfo[] {
-  if (!servicos || servicos.length === 0) return [];
-  return servicos.map((serv) => {
-    const chaveModulo = serv.modulo.toLowerCase();
-    const cfg = ESTILO_MODULO_SERVICO[chaveModulo] ?? {
-      icone: 'briefcase',
-      rotuloCurto: serv.titulo || serv.modulo,
-      tom: 'neutro' as TomSemantico,
-    };
-
-    const rotuloCurto = serv.titulo?.trim() || cfg.rotuloCurto;
-    return {
-      id: serv.id,
-      icone: cfg.icone,
-      rotuloCurto,
-      tom: cfg.tom,
-    };
-  });
-}
-
-function renderizarSelosServicos(servicos: SeloServicoInfo[]) {
-  if (servicos.length === 0) {
-    return <span className="text-xs text-texto-suave">—</span>;
-  }
-
-  const visiveis = servicos.slice(0, 2);
-  const restantes = servicos.length - visiveis.length;
-  const listaCompleta = servicos.map((s) => s.rotuloCurto).join(', ');
-
+/** serviço é informação, não alerta: texto com o ícone do módulo. Cor, nesta lista, só na pendência */
+function ServicosCliente({ servicos = [] }: { servicos?: ServicoClienteApiItem[] }) {
+  if (servicos.length === 0) return <span className="text-texto-suave">—</span>;
+  const restantes = servicos.length - 2;
   return (
-    <div
-      className="flex flex-wrap items-center gap-1"
-      title={listaCompleta}
-      aria-label={listaCompleta}
-    >
-      {visiveis.map((serv) => (
-        <Selo key={serv.id} tom={serv.tom} icone={serv.icone}>
-          {serv.rotuloCurto}
-        </Selo>
+    <ul className="space-y-0.5" title={servicos.map((s) => s.titulo || s.modulo).join(', ')}>
+      {servicos.slice(0, 2).map((s, i) => (
+        <li key={s.id} className="flex items-start gap-2 text-sm text-texto">
+          <Icone
+            nome={ICONE_MODULO_SERVICO[s.modulo.toLowerCase()] ?? 'briefcase'}
+            tamanho={14}
+            className="mt-0.5 shrink-0 text-texto-suave"
+          />
+          <span className="min-w-0">
+            {s.titulo?.trim() || s.modulo}
+            {i === 1 && restantes > 0 && <span className="text-texto-suave"> +{restantes}</span>}
+          </span>
+        </li>
       ))}
-      {restantes > 0 && (
-        <Selo tom="neutro" title={listaCompleta}>
-          +{restantes}
-        </Selo>
-      )}
-    </div>
+    </ul>
   );
 }
 
@@ -341,14 +300,16 @@ export function AbaListaClientes() {
         cabecalho: 'Nome',
         ordenavel: true,
         valorOrdenacao: (c) => c.nome,
-        classeCelula: 'max-w-48',
+        classeCelula: 'min-w-52 xl:whitespace-nowrap',
         renderizar: (c) => (
-          <div className="flex flex-col min-w-0 max-w-48">
-            <span className="font-medium text-texto truncate">{c.nome}</span>
-            <span className="text-xs tabular-nums text-texto-suave">
-              {c.cpf}
+          <span className="block">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              {c.nome}
+              {/* ativo é o normal: só o inativo ganha selo */}
+              {c.situacao !== 'ativo' && <Selo tom="neutro">Inativo</Selo>}
             </span>
-          </div>
+            <span className="block text-xs font-normal tabular-nums text-texto-suave">{c.cpf}</span>
+          </span>
         ),
       },
       {
@@ -357,25 +318,19 @@ export function AbaListaClientes() {
         ordenavel: true,
         valorOrdenacao: (c) =>
           c.regiaoNome || mapaUnidades[c.regiaoId] || c.regiaoId,
-        classeCelula: 'max-w-36',
         renderizar: (c) => (
-          <div className="flex flex-col min-w-0 max-w-36">
-            <span className="text-sm text-texto truncate">
-              {c.regiaoNome || mapaUnidades[c.regiaoId] || c.regiaoId}
-            </span>
-            <span className="text-xs text-texto-suave truncate">
-              {c.localidadeNome || '—'}
-            </span>
-          </div>
+          <>
+            <span className="block">{c.regiaoNome || mapaUnidades[c.regiaoId] || c.regiaoId}</span>
+            {c.localidadeNome && <span className="block text-xs text-texto-suave">{c.localidadeNome}</span>}
+          </>
         ),
       },
       {
         id: 'servicos',
         cabecalho: 'Serviços',
         classeCabecalho: 'hidden lg:table-cell',
-        classeCelula: 'hidden lg:table-cell',
-        renderizar: (c) =>
-          renderizarSelosServicos(mapearServicosParaSelos(c.servicos)),
+        classeCelula: 'hidden lg:table-cell xl:whitespace-nowrap',
+        renderizar: (c) => <ServicosCliente servicos={c.servicos} />,
       },
       {
         id: 'pendencias',
@@ -398,19 +353,10 @@ export function AbaListaClientes() {
       {
         id: 'origem',
         cabecalho: 'Origem',
-        classeCabecalho: 'hidden xl:table-cell',
-        classeCelula: 'hidden xl:table-cell',
+        classeCabecalho: 'hidden 2xl:table-cell',
+        classeCelula: 'hidden 2xl:table-cell',
         renderizar: (c) => (
-          <Selo tom={ESTILO_ORIGEM[c.origem].tom}>{ESTILO_ORIGEM[c.origem].rotulo}</Selo>
-        ),
-      },
-      {
-        id: 'situacao',
-        cabecalho: 'Situação',
-        renderizar: (c) => (
-          <Selo tom={c.situacao === 'ativo' ? 'sucesso' : 'neutro'}>
-            {c.situacao === 'ativo' ? 'Ativo' : 'Inativo'}
-          </Selo>
+          <span className="text-texto-suave">{ESTILO_ORIGEM[c.origem].rotulo}</span>
         ),
       },
     ],
@@ -418,7 +364,7 @@ export function AbaListaClientes() {
   );
 
   const selecoesFiltro = useMemo(() => {
-    const lista = [
+    const lista: FiltroSelecao[] = [
       {
         id: 'regiao',
         rotulo: `Todas as ${config.escritorio.rotulos.unidades ?? 'regiões'}`,
@@ -647,34 +593,29 @@ export function AbaListaClientes() {
           <>
             <div className="space-y-2.5">
               {clientes.map((c) => {
-                const servicos = mapearServicosParaSelos(c.servicos);
+                const pendencias = selosPendencia(c.pendencias, c.senhaGov);
                 return (
                   <Cartao key={c.id} aoClicar={() => irPara(`/clientes/${c.id}`)} className="space-y-2.5 p-3.5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-medium text-sm text-texto truncate">
+                        <p className="font-medium text-sm text-texto">
                           {c.nome}
                         </p>
                         <p className="text-xs tabular-nums text-texto-suave">
                           {c.cpf}
                         </p>
                       </div>
-                      <Selo tom={c.situacao === 'ativo' ? 'sucesso' : 'neutro'}>
-                        {c.situacao === 'ativo' ? 'Ativo' : 'Inativo'}
-                      </Selo>
+                      {c.situacao !== 'ativo' && <Selo tom="neutro">Inativo</Selo>}
                     </div>
 
-                    <div className="space-y-0.5 min-w-0 text-xs">
-                      <p className="text-texto truncate">{nomeRegiao(c)}</p>
-                      <p className="text-texto-suave truncate">
-                        {c.localidadeNome || '—'}
-                      </p>
-                    </div>
+                    <p className="text-xs text-texto-suave">
+                      {[nomeRegiao(c), c.localidadeNome].filter(Boolean).join(' · ')}
+                    </p>
 
-                    {(servicos.length > 0 || c.pendencias.length > 0) && (
-                      <div className="flex flex-wrap items-center gap-1 pt-1 border-t border-borda">
-                        {servicos.length > 0 && renderizarSelosServicos(servicos)}
-                        {selosPendencia(c.pendencias, c.senhaGov).map((p) => (
+                    {(c.servicos ?? []).length > 0 && <ServicosCliente servicos={c.servicos} />}
+                    {pendencias.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1">
+                        {pendencias.map((p) => (
                           <Selo key={p.chave} tom={p.tom} icone={p.icone}>
                             {p.rotulo}
                           </Selo>

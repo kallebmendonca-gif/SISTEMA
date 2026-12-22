@@ -74,7 +74,8 @@ export function CabecalhoCartao({
   return (
     <div
       className={juntarClasses(
-        'flex flex-wrap items-start justify-between gap-3 border-b border-borda px-5 py-4',
+        'flex min-h-16 flex-wrap justify-between gap-3 border-b border-borda px-5 py-3',
+        descricao ? 'items-start' : 'items-center',
         className,
       )}
     >

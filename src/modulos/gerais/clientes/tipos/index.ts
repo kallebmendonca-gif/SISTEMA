@@ -98,6 +98,8 @@ export interface EventoHistoricoCliente {
   titulo: string;
   detalhe?: string;
   autor: string;
+  /** evento de um serviço: quem o descreve é o módulo dele */
+  servico?: { id: string; modulo: string; titulo: string; dados: Record<string, unknown> | null };
 }
 
 export interface Cliente {

@@ -92,6 +92,11 @@ export interface TaxaCicloEditavel {
 export interface CicloEditavel {
   id: string;
   honorarios: HonorariosEditaveis;
+  /** tem o próprio item no menu */
+  noMenu: boolean;
+  metasAtivas: boolean;
+  /** só as regiões preenchidas */
+  metas: MetaRegiaoEditavel[];
   emUso: boolean;
   /** AAAA-MM-DD, calculadas pela API no automático */
   abertura?: string | null;
@@ -99,6 +104,45 @@ export interface CicloEditavel {
   situacaoJanela?: 'aguardando' | 'aberto' | 'fechado' | null;
   /** a janela de cada portaria ativa: abre antes do início dela, fecha depois */
   janelasPortarias?: Array<{ portaria: string; abertura: string; fechamento: string }>;
+}
+
+export interface MetaRegiaoEditavel {
+  regiaoId: string;
+  meta: string;
+  saldoInicial: string;
+  /** AAAA-MM-DD */
+  prazo: string;
+}
+
+/** % da meta que a projeção precisa alcançar, e as semanas da média */
+export interface LimitesMetasEditaveis {
+  noRitmo: string;
+  atencao: string;
+  semanas: string;
+}
+
+export type SituacaoMeta = 'sem_meta' | 'batida' | 'no_ritmo' | 'atencao' | 'critico' | 'sem_historico' | 'nao_batida';
+
+export interface MetaRegiao {
+  id: string;
+  codigo: number;
+  nome: string;
+  meta: number;
+  prazo: string | null;
+  validados: number;
+  emValidacao: number;
+  falta: number;
+  percentual: number | null;
+  /** clientes por semana até o prazo; null: o prazo acabou */
+  necessario: number | null;
+  media: number;
+  situacao: SituacaoMeta;
+}
+
+export interface PainelMetasDefeso {
+  total: { meta: number; validados: number; emValidacao: number; falta: number; percentual: number | null };
+  regioes: MetaRegiao[];
+  caminho: Array<{ semana: string; realizado?: number; necessario?: number; ritmo?: number }>;
 }
 
 export interface PortariaEditavel {
@@ -124,6 +168,7 @@ export interface ConfiguracaoDefesoEditavel {
   fecharDias: string;
   /** dias para responder a notificação, contados dela */
   prazoNotificacaoDias: string;
+  metasLimites: LimitesMetasEditaveis;
   portarias: PortariaEditavel[];
 }
 

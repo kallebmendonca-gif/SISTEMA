@@ -10,9 +10,14 @@ export function useNavegacao() {
   return {
     caminhoAtual: localizacao.pathname,
     buscaAtual: localizacao.search,
-    irPara: (caminho: string, opcoes?: { substituir?: boolean }) =>
+    /** a tela de baixo está no histórico: fechar é voltar */
+    sobreposto: (localizacao.state as { sobreposto?: boolean } | null)?.sobreposto === true,
+    irPara: (caminho: string, opcoes?: { substituir?: boolean; sobrepor?: boolean }) =>
       confirmarSaidaSeAlterado(() =>
-        navegar(caminho, { replace: opcoes?.substituir }),
+        navegar(caminho, {
+          replace: opcoes?.substituir,
+          state: opcoes?.sobrepor ? { sobreposto: true } : undefined,
+        }),
       ),
     voltar: () => confirmarSaidaSeAlterado(() => navegar(-1)),
   };

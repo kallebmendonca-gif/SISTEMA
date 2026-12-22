@@ -63,7 +63,7 @@ export function Filtros({
   const ocupado = transferencias.some((t) => t.carregando);
 
   return (
-    <div className={juntarClasses('flex flex-wrap items-center gap-2 sm:flex-nowrap', className)}>
+    <div className={juntarClasses('barra-ferramentas flex flex-wrap items-center gap-2 sm:flex-nowrap', className)}>
       {aoMudarBusca && (
         <div className="min-w-0 flex-1 basis-56">
           <Campo

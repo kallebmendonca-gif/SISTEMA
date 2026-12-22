@@ -281,7 +281,7 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="barra-ferramentas flex flex-wrap items-center justify-end gap-2">
         <Botao variante="secundaria" tamanho="sm" icone="copy" disabled={!pasta} onClick={() => void copiarCaminho()}>
           Copiar caminho
         </Botao>

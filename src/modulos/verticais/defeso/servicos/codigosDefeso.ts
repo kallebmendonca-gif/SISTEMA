@@ -1,7 +1,7 @@
 import { tituloAcaoHistorico } from '../../../gerais/clientes/servicos/codigosClientes';
 import type { TomSemantico } from '../../../../design-system';
-import type { PortariaDefeso } from '../../../../nucleo/tipos';
-import type { FormaPagamento, SituacaoDefeso, SituacaoParcela, TipoClienteDefeso } from '../tipos';
+import type { ConfigEscritorio, PortariaDefeso } from '../../../../nucleo/tipos';
+import type { FormaPagamento, SituacaoDefeso, SituacaoMeta, SituacaoParcela, TipoClienteDefeso } from '../tipos';
 
 /** a ordem é a do caminho do cliente no ciclo */
 export const SITUACOES_DEFESO: Record<SituacaoDefeso, { rotulo: string; tom: TomSemantico }> = {
@@ -25,6 +25,12 @@ export function notificacaoVencida(prazo: string | null, hoje = new Date()): boo
   if (!prazo) return false;
   const dia = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
   return prazo < dia;
+}
+
+/** dias corridos de hoje até o prazo (AAAA-MM-DD); negativo quando já passou */
+export function diasAtePrazo(prazo: string, hoje = new Date()): number {
+  const [a, m, d] = prazo.slice(0, 10).split('-').map(Number);
+  return Math.round((Date.UTC(a, m - 1, d) - Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())) / 86_400_000);
 }
 
 /** o que falta para o cliente em preparação ficar preparado */
@@ -150,8 +156,18 @@ export const ETAPA_PEDE: Record<SituacaoDefeso, Array<'requerimento' | 'notifica
 /** nomes que podem mudar depois — centralizados aqui */
 export const ID_ABA_TRATAR = 'tratar';
 export const ROTULO_ABA_TRATAR = 'A tratar';
-export const ID_ABA_PESQBRASIL = 'pesqbrasil';
-export const ROTULO_ABA_PESQBRASIL = 'Pesqbrasil';
+export const ID_ABA_METAS = 'metas';
+export const ROTULO_ABA_METAS = 'Metas';
+
+export const SITUACOES_META: Record<SituacaoMeta, { rotulo: string; tom: TomSemantico }> = {
+  batida: { rotulo: 'Meta batida', tom: 'sucesso' },
+  no_ritmo: { rotulo: 'No ritmo', tom: 'info' },
+  atencao: { rotulo: 'Atenção', tom: 'alerta' },
+  critico: { rotulo: 'Crítico', tom: 'perigo' },
+  nao_batida: { rotulo: 'Não batida', tom: 'perigo' },
+  sem_historico: { rotulo: 'Sem histórico', tom: 'neutro' },
+  sem_meta: { rotulo: 'Sem meta', tom: 'neutro' },
+};
 
 export type SetorTratamentoDefeso = 'sucesso_cliente' | 'judicial';
 
@@ -386,4 +402,9 @@ export function extrairQuantidadesParcelasAtivas(
 /** o nome do ciclo: o biênio do defeso (o ciclo 2027 vai de 2026 a 2027) */
 export function rotuloCiclo(id: string): string {
   return /^\d{4}$/.test(id) ? `${Number(id) - 1}-${id}` : id;
+}
+
+/** o ciclo com o nome do módulo: "Defeso 2026-2027" */
+export function rotuloCicloDefeso(config: ConfigEscritorio, id: string): string {
+  return `${config.escritorio.rotulos.defeso ?? 'Defeso'} ${rotuloCiclo(id)}`;
 }

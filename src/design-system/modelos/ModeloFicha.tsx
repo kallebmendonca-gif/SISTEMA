@@ -8,7 +8,6 @@ export interface PropriedadesModeloFicha {
   trilha?: string[];
   metadados?: string[];
   selos?: ReactNode;
-  acoes?: ReactNode;
   aoVoltar?: () => void;
   rotuloVoltar?: string;
   abas?: {
@@ -25,7 +24,6 @@ export function ModeloFicha({
   trilha,
   metadados,
   selos,
-  acoes,
   aoVoltar,
   rotuloVoltar = 'Voltar',
   abas,
@@ -72,14 +70,8 @@ export function ModeloFicha({
         </div>
       </Cartao>
 
-      {/* as ações ficam na linha das abas, fora do cartão de quem é */}
-      {((abas && abas.itens.length > 0) || acoes) && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {abas && abas.itens.length > 0 && (
-            <Abas className="min-w-0 max-w-full" itens={abas.itens} ativa={abas.ativa} aoSelecionar={abas.aoSelecionar} />
-          )}
-          {acoes && <div className="ml-auto flex flex-wrap items-center gap-2">{acoes}</div>}
-        </div>
+      {abas && abas.itens.length > 0 && (
+        <Abas itens={abas.itens} ativa={abas.ativa} aoSelecionar={abas.aoSelecionar} />
       )}
 
       <div className="space-y-5">{children}</div>

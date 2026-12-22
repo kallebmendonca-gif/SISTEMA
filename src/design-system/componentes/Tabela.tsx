@@ -192,7 +192,7 @@ export function Tabela<T>({
   return (
     <div
       className={juntarClasses(
-        'rounded-lg border border-borda bg-superficie overflow-hidden',
+        'folha rounded-lg border border-borda bg-superficie overflow-hidden',
         // direto no cartão, sem segunda moldura
         '[.cartao>&]:rounded-t-none [.cartao>&]:border-0',
         className,

@@ -19,6 +19,7 @@ import type { ItemAba } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
+import { useServicoAberto } from '../../../../nucleo/servico';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
   OPCOES_NIVEL_GOV,
@@ -30,17 +31,9 @@ import { Acervo } from './Acervo';
 import { DadosPessoaisFichaCliente } from './DadosPessoaisFichaCliente';
 import { ListaServicos } from './ListaServicos';
 import { ModalNovoServico } from './ModalNovoServico';
-import { SITUACOES_DEFESO } from '../../../verticais/defeso/servicos/codigosDefeso';
-import type { NivelGov, SituacaoGov } from '../tipos';
+import type { EventoHistoricoCliente, NivelGov, SituacaoGov } from '../tipos';
 
 const TEMPO_OCULTAR_SENHA_MS = 30_000;
-
-const ROTULOS_SITUACAO: Record<string, Record<string, string>> = {
-  defeso: Object.fromEntries(
-    Object.entries(SITUACOES_DEFESO).map(([k, v]) => [k, v.rotulo]),
-  ),
-  previdenciario: { em_preparacao: 'Em preparação' },
-};
 
 const ABAS_BASE = ['dados', 'servicos', 'acervo', 'historico'] as const;
 
@@ -81,6 +74,7 @@ export function FichaCliente({
   const { config } = useConfiguracao();
   const { irPara, buscaAtual } = useNavegacao();
   const { notificar } = useAviso();
+  const { moduloDe, abrir } = useServicoAberto();
 
   const permissaoEditar = usePermissao('clientes:cliente:editar');
   const permissaoVerSenha = usePermissao('clientes:senhagov:ver');
@@ -227,6 +221,13 @@ export function FichaCliente({
     }
   }
 
+  function descreverEvento(ev: EventoHistoricoCliente) {
+    const modulo = ev.servico && moduloDe(ev.servico.modulo);
+    if (!ev.servico || !modulo) return { titulo: ev.titulo, descricao: ev.detalhe, icone: ev.icone, tom: ev.tom };
+    const d = modulo.descreverEvento({ acao: ev.acao, dados: ev.servico.dados });
+    return { ...d, titulo: `${ev.servico.titulo} · ${d.titulo}` };
+  }
+
   const lidarVoltar = aoVoltar ?? (() => irPara('/clientes'));
 
   if (carregando) {
@@ -345,18 +346,6 @@ export function FichaCliente({
           </Selo>
         </div>
       }
-      acoes={
-        podeEditar && abaAtiva === 'dados' ? (
-          <Botao
-            variante="primaria"
-            tamanho="sm"
-            icone="edit"
-            onClick={() => irPara(`/clientes/${cliente.id}/editar`)}
-          >
-            Editar
-          </Botao>
-        ) : undefined
-      }
       abas={{
         ativa: abaAtiva,
         aoSelecionar: definirAbaAtiva,
@@ -368,6 +357,7 @@ export function FichaCliente({
           cliente={cliente}
           permissaoVerEquipe={permissaoVerEquipe}
           podeEditar={podeEditar}
+          aoEditar={() => irPara(`/clientes/${cliente.id}/editar`)}
           podeVerSenha={podeVerSenha}
           senhaVisivel={senhaVisivel}
           revelandoSenha={revelandoSenha}
@@ -379,12 +369,8 @@ export function FichaCliente({
       )}
 
       {abaAtiva === 'servicos' && permissaoAbrirServico && (
-        <div className="flex justify-end">
-          <Botao
-            tamanho="sm"
-            icone="plus"
-            onClick={() => definirModalServicoAberto(true)}
-          >
+        <div className="barra-ferramentas flex justify-end">
+          <Botao tamanho="sm" icone="plus" onClick={() => definirModalServicoAberto(true)}>
             Novo serviço
           </Botao>
         </div>
@@ -393,7 +379,7 @@ export function FichaCliente({
       {abaAtiva === 'servicos' && (
         <ListaServicos
           servicos={servicos}
-          rotulosSituacao={ROTULOS_SITUACAO}
+          aoAbrir={(s) => abrir(s.modulo, s.id)}
           aoVerArquivos={(sub) => {
             definirSubpastaAcervo(sub);
             definirAbaAtiva('acervo');
@@ -419,12 +405,9 @@ export function FichaCliente({
               <LinhaDoTempo
                 eventos={historico.map((ev) => ({
                   id: ev.id,
-                  titulo: ev.titulo,
-                  descricao: ev.detalhe,
+                  ...descreverEvento(ev),
                   autor: ev.autor,
                   data: formatarDataHoraBr(ev.data),
-                  icone: ev.icone,
-                  tom: ev.tom,
                 }))}
               />
             </CorpoCartao>

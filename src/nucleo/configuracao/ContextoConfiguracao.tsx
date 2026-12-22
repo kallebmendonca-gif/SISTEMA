@@ -161,7 +161,6 @@ function montarConfiguracaoDeApi(
     },
     unidades,
     defeso: {
-      menuUnificado: Boolean(defesoBruto?.menuUnificado),
       ciclos: Array.isArray(defesoBruto?.ciclos) ? defesoBruto.ciclos : [],
       cicloEntrada: typeof defesoBruto?.cicloEntrada === 'string' ? defesoBruto.cicloEntrada : null,
       portarias: Array.isArray(defesoBruto?.portarias)

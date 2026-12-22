@@ -1,8 +1,10 @@
 import { lazy } from 'react';
 import type { ManifestoModulo } from '../../../nucleo/tipos';
+import { descreverEventoPrev } from './servicos/historicoPrevidenciario';
+import { SITUACOES_PREV } from './servicos/servicoPrevidenciarioApi';
 
 const TelaPrevidenciario = lazy(() => import('./telas/TelaPrevidenciario'));
-const TelaBeneficioPrevidenciario = lazy(() => import('./telas/TelaBeneficioPrevidenciario'));
+const DialogoBeneficio = lazy(() => import('./componentes/DialogoBeneficio'));
 const TelaConfiguracaoPrevidenciario = lazy(() => import('./telas/TelaConfiguracaoPrevidenciario'));
 
 export const manifestoPrevidenciario: ManifestoModulo = {
@@ -28,11 +30,6 @@ export const manifestoPrevidenciario: ManifestoModulo = {
       permissao: 'previdenciario:config:editar',
       componente: TelaConfiguracaoPrevidenciario,
     },
-    {
-      caminho: '/previdenciario/:servicoId',
-      permissao: 'previdenciario:beneficio:ver',
-      componente: TelaBeneficioPrevidenciario,
-    },
   ],
   menu: () => [
     {
@@ -44,4 +41,10 @@ export const manifestoPrevidenciario: ManifestoModulo = {
       permissao: 'previdenciario:beneficio:ver',
     },
   ],
+  servicoCliente: {
+    permissao: 'previdenciario:beneficio:ver',
+    Dialogo: DialogoBeneficio,
+    situacoes: Object.fromEntries(Object.entries(SITUACOES_PREV).map(([k, v]) => [k, v.rotulo])),
+    descreverEvento: descreverEventoPrev,
+  },
 };

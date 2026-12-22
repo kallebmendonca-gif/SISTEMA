@@ -4,6 +4,7 @@ import type { ColunaTabela, ItemAba } from '../../../../design-system';
 import { useEscopoPermissao, usePermissao, useUsuarioAtual } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
+import { useServicoAberto } from '../../../../nucleo/servico';
 import { formatarDataHoraBr, formatarDataIsoBr } from '../../../gerais/clientes/servicos/codigosClientes';
 import {
   ORDEM_SITUACOES_PREV,
@@ -20,6 +21,7 @@ const formatarCpf = (cpf: string) =>
 export default function TelaPrevidenciario() {
   const { config } = useConfiguracao();
   const { irPara } = useNavegacao();
+  const { abrir } = useServicoAberto();
   const usuario = useUsuarioAtual();
   const escopo = useEscopoPermissao('previdenciario:beneficio:ver');
   const podeConfigurar = usePermissao('previdenciario:config:editar');
@@ -205,7 +207,7 @@ export default function TelaPrevidenciario() {
         erro={lista.erro}
         aoTentarNovamente={lista.recarregar}
         paginacaoExterna={{ pagina: lista.pagina, porPagina: lista.porPagina, total: lista.total, aoMudarPagina: definirPagina }}
-        aoClicarLinha={(b) => irPara(`/previdenciario/${b.id}`)}
+        aoClicarLinha={(b) => abrir('previdenciario', b.id)}
         vazioTitulo={total === 0 && !temFiltro ? 'Nenhum benefício em andamento' : 'Nenhum benefício encontrado'}
         compacta
       />

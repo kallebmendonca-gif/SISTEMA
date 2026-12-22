@@ -13,6 +13,8 @@ export interface PropriedadesBotaoRecursoServico {
   situacaoElegivel: string;
   recursoId?: string | null;
   podeEditarServico?: boolean;
+  /** sm no cabeçalho de um cartão */
+  tamanho?: 'sm';
 }
 
 /**
@@ -26,11 +28,13 @@ export function BotaoRecursoServico({
   situacaoElegivel,
   recursoId,
   podeEditarServico = true,
+  tamanho,
 }: PropriedadesBotaoRecursoServico) {
   const { irPara } = useNavegacao();
   const { notificar } = useAviso();
   const podeVerRecurso = usePermissao('recursos:processo:ver');
   const [enviando, definirEnviando] = useState(false);
+  const [confirmando, definirConfirmando] = useState(false);
 
   if (situacao === 'indeferido') return null;
 
@@ -39,6 +43,7 @@ export function BotaoRecursoServico({
     return (
       <Botao
         variante="secundaria"
+        tamanho={tamanho}
         icone="file-check"
         onClick={() => irPara(`/recursos/${modulo}/${recursoId}`)}
       >
@@ -67,14 +72,22 @@ export function BotaoRecursoServico({
     }
   }
 
+  // a confirmação fica no lugar do botão, sem abrir outro diálogo
+  if (confirmando)
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-texto">Enviar para Recursos e acertos?</span>
+        <Botao variante="secundaria" tamanho={tamanho} disabled={enviando} onClick={() => definirConfirmando(false)}>
+          Cancelar
+        </Botao>
+        <Botao tamanho={tamanho} carregando={enviando} onClick={() => void enviar()}>
+          Enviar
+        </Botao>
+      </div>
+    );
+
   return (
-    <Botao
-      variante="primaria"
-      icone="file-check"
-      carregando={enviando}
-      disabled={enviando}
-      onClick={() => void enviar()}
-    >
+    <Botao variante="primaria" tamanho={tamanho} icone="file-check" onClick={() => definirConfirmando(true)}>
       Enviar para Recursos e acertos
     </Botao>
   );
