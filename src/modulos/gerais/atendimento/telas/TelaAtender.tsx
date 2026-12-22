@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Abas,
   Botao,
-  CartaoAlto,
+  Cartao,
   EstadoCarregando,
   EstadoErro,
   EstadoVazio,
@@ -123,7 +123,7 @@ function PainelAtual({
 
   const desde = atual && (atual.iniciadoEm ?? atual.chamadoEm);
   return (
-    <CartaoAlto variante="marca">
+    <Cartao variante="marca" className="flex flex-col justify-between gap-4 p-5">
       <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
         <div className="min-w-0 space-y-1">
           <p className="text-sm text-texto-suave">{guiche}</p>
@@ -213,6 +213,6 @@ function PainelAtual({
           <p className="text-sm font-medium">{atual.nome}</p>
         </Modal>
       )}
-    </CartaoAlto>
+    </Cartao>
   );
 }

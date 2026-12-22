@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { juntarClasses } from '../utilitarios/classes';
 import { Campo } from './Campo';
 import { Icone } from './Icone';
+import { ListaFlutuante, OpcaoFlutuante } from './ListaFlutuante';
 
 export interface OpcaoBuscaRemota {
   valor: string;
@@ -127,28 +128,13 @@ export function CampoBuscaRemota({
         </div>
       )}
       {mostrarLista && !carregando && (
-        <ul
-          role="listbox"
-          className="absolute left-0 right-0 top-full z-30 mt-1 max-h-60 overflow-y-auto rounded-padrao border border-borda bg-superficie py-1 shadow-md"
-        >
-          {opcoes.length === 0 ? (
-            <li className="px-3 py-2 text-xs text-texto-suave">Nada encontrado</li>
-          ) : (
-            opcoes.map((o) => (
-              <li key={o.valor} role="option" aria-selected={false}>
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => escolher(o)}
-                  className="flex w-full flex-col items-start px-3 py-2 text-left text-sm text-texto transition-colors hover:bg-superficie-elevada cursor-pointer"
-                >
-                  <span className="truncate tabular-nums">{o.rotulo}</span>
-                  {o.detalhe && <span className="truncate text-xs text-texto-suave">{o.detalhe}</span>}
-                </button>
-              </li>
-            ))
-          )}
-        </ul>
+        <ListaFlutuante mensagem={opcoes.length === 0 ? 'Nada encontrado' : undefined}>
+          {opcoes.map((o) => (
+            <OpcaoFlutuante key={o.valor} detalhe={o.detalhe} aoEscolher={() => escolher(o)}>
+              {o.rotulo}
+            </OpcaoFlutuante>
+          ))}
+        </ListaFlutuante>
       )}
     </div>
   );

@@ -52,7 +52,7 @@ export function ListaServicos({
             className={`flex flex-wrap items-center gap-1.5 ${s.encerradoEm ? 'opacity-60' : ''}`}
           >
             <span className="font-medium text-texto">{s.titulo}</span>
-            <Selo tom="neutro" semIcone>
+            <Selo tom="neutro">
               {nomeModulo.get(s.modulo) ?? rotuloSituacaoServico(s.modulo)}
             </Selo>
           </div>

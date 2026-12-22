@@ -8,6 +8,7 @@ import {
   Icone,
   Modal,
   useAviso,
+  Bloco,
 } from '../../../../design-system';
 import { linkPainel } from '../../../publico/painel/servicoPainel';
 import { servicoAtendimentoApi } from '../servicos/servicoAtendimentoApi';
@@ -52,7 +53,7 @@ export function CartaoPainelTv({ configuracao, aoMudar }: { configuracao: Config
       />
       <CorpoCartao className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="min-w-0 flex-1 basis-72 select-all break-all rounded-padrao border border-borda bg-superficie-elevada px-3 py-2 font-mono text-sm">{link}</p>
+          <Bloco como="p" suave className="min-w-0 flex-1 basis-72 select-all break-all font-mono">{link}</Bloco>
           <Botao
             variante="secundaria"
             icone="copy"
@@ -77,13 +78,13 @@ export function CartaoPainelTv({ configuracao, aoMudar }: { configuracao: Config
         ) : (
           <ul className="space-y-2">
             {painel.videos.map((v) => (
-              <li key={v.id} className="flex items-center gap-3 rounded-lg border border-borda px-3 py-2 text-sm">
+              <Bloco key={v.id} como="li" className="flex items-center gap-3">
                 <Icone nome="video" tamanho={16} className="shrink-0 text-texto-suave" />
                 <a href={v.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate font-medium underline-offset-4 hover:underline">
                   {v.rotulo}
                 </a>
                 <Botao variante="fantasma" tamanho="sm" icone="trash" apenasIcone aria-label={`Remover ${v.rotulo}`} disabled={ocupado !== null} onClick={() => definirRemovendo(v)} />
-              </li>
+              </Bloco>
             ))}
           </ul>
         )}

@@ -6,6 +6,8 @@ import {
   Selo,
   useAviso,
   useModoEdicao,
+  TabelaLivre,
+  Bloco,
 } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
@@ -85,36 +87,42 @@ export function CartaoParcelas({
   }
 
   const deve = cobranca.deve ?? 0;
+  // coluna em que nenhuma parcela tem valor não aparece: a tabela cabe no cartão
+  const tem = {
+    recebido: parcelas.some((p) => p.recebidoEm),
+    vence: parcelas.some((p) => p.vencimento),
+    encargos: parcelas.some((p) => (p.multa ?? 0) + (p.juros ?? 0) > 0),
+    pago: parcelas.some((p) => p.pago),
+  };
 
   function tabela(emEdicao: boolean) {
     return (
-      <div className="overflow-x-auto rounded-padrao border border-borda">
-        <table className="w-full text-sm">
-          <thead className="bg-superficie-elevada text-xs text-texto-suave">
+      <TabelaLivre>
+          <thead>
             <tr>
-              <th className="px-3 py-2 text-left font-medium">Nº</th>
-              <th className="px-3 py-2 text-left font-medium">Previsto</th>
-              <th className="px-3 py-2 text-left font-medium">Recebido em</th>
-              <th className="px-3 py-2 text-left font-medium">Vence</th>
-              <th className="px-3 py-2 text-left font-medium">Situação</th>
+              <th>Nº</th>
+              <th>Previsto</th>
+              {tem.recebido && <th>Recebido em</th>}
+              {tem.vence && <th>Vence</th>}
+              <th>Situação</th>
               {veValores && (
                 <>
-                  <th className="px-3 py-2 text-right font-medium">Valor</th>
-                  <th className="px-3 py-2 text-right font-medium">Encargos</th>
-                  <th className="px-3 py-2 text-right font-medium">Pago</th>
-                  <th className="px-3 py-2 text-right font-medium">Saldo</th>
+                  <th className="text-right">Valor</th>
+                  {tem.encargos && <th className="text-right">Encargos</th>}
+                  {tem.pago && <th className="text-right">Pago</th>}
+                  <th className="text-right">Saldo</th>
                 </>
               )}
             </tr>
           </thead>
-          <tbody className="divide-y divide-borda">
+          <tbody>
             {parcelas.map((p) => {
               const encargos = (p.multa ?? 0) + (p.juros ?? 0);
               const item = edicao.rascunho.find((r) => r.numero === p.numero);
               return (
                 <tr key={p.numero}>
-                  <td className="px-3 py-2 font-semibold tabular-nums">{p.numero}</td>
-                  <td className="px-3 py-1.5 tabular-nums">
+                  <td className="font-semibold tabular-nums">{p.numero}</td>
+                  <td className="tabular-nums">
                     {emEdicao && item ? (
                       <Campo
                         aria-label={`Previsto da parcela ${p.numero}`}
@@ -134,9 +142,9 @@ export function CartaoParcelas({
                       data(p.previstoEm)
                     )}
                   </td>
-                  <td className="px-3 py-2 tabular-nums">{data(p.recebidoEm)}</td>
-                  <td className="px-3 py-2 tabular-nums">{data(p.vencimento)}</td>
-                  <td className="px-3 py-2">
+                  {tem.recebido && <td className="tabular-nums">{data(p.recebidoEm)}</td>}
+                  {tem.vence && <td className="tabular-nums">{data(p.vencimento)}</td>}
+                  <td>
                     <Selo tom={TOM_SITUACAO_PARCELA[p.situacao]}>
                       {p.situacao === 'atrasada'
                         ? `${p.diasAtraso} ${p.diasAtraso === 1 ? 'dia' : 'dias'}`
@@ -145,22 +153,22 @@ export function CartaoParcelas({
                   </td>
                   {veValores && (
                     <>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        {p.valor === null ? 'A definir' : moeda(p.valor)}
+                      <td className="text-right tabular-nums">
+                        <span className={p.valor ? undefined : 'text-texto-suave'}>
+                          {p.valor === null ? 'A definir' : moeda(p.valor)}
+                        </span>
                         {p.itens.map((x, k) => (
                           <span key={k} className="block text-xs text-texto-suave">
                             {x.tipo === 'desconto' ? '−' : '+'} {moeda(x.valor)} {x.descricao}
                           </span>
                         ))}
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        {encargos > 0 ? moeda(encargos) : '—'}
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        {p.pago ? moeda(p.pago) : '—'}
-                      </td>
+                      {tem.encargos && (
+                        <td className="text-right tabular-nums">{encargos > 0 ? moeda(encargos) : '—'}</td>
+                      )}
+                      {tem.pago && <td className="text-right tabular-nums">{p.pago ? moeda(p.pago) : '—'}</td>}
                       <td
-                        className={`px-3 py-2 text-right font-semibold tabular-nums ${
+                        className={`text-right font-semibold tabular-nums ${
                           p.situacao === 'atrasada' ? 'text-perigo' : 'text-texto'
                         }`}
                       >
@@ -172,14 +180,20 @@ export function CartaoParcelas({
               );
             })}
           </tbody>
-        </table>
-      </div>
+        </TabelaLivre>
     );
   }
 
   return (
     <CartaoEditavel
-      titulo="Parcelas e pagamento"
+      titulo={
+        <span className="flex flex-wrap items-center gap-2">
+          Parcelas e pagamento
+          {veValores && (
+            <Selo tom={deve > 0 ? 'perigo' : 'sucesso'}>{deve > 0 ? `Deve ${moeda(deve)}` : 'Em dia'}</Selo>
+          )}
+        </span>
+      }
       acoesCabecalho={
         aoAbrirCobranca ? (
           <Botao tamanho="sm" variante="secundaria" icone="external-link" onClick={aoAbrirCobranca}>
@@ -199,18 +213,16 @@ export function CartaoParcelas({
       leitura={tabela(false)}
       edicao={tabela(true)}
       rodapeExtra={
-        veValores ? (
+        veValores && (cobranca.saldoAnterior || pagamentos.length > 0) ? (
           <>
-            <div className="flex flex-wrap items-baseline justify-between gap-3 text-sm">
-              <span className="text-texto-suave">
-                {cobranca.saldoAnterior ? `Saldo de ciclos anteriores ${moeda(cobranca.saldoAnterior)}` : ''}
-              </span>
-              <span className={`text-base font-semibold tabular-nums ${deve > 0 ? 'text-perigo' : 'text-sucesso'}`}>
-                {deve > 0 ? `Deve ${moeda(deve)}` : 'Em dia'}
-              </span>
-            </div>
+            {Boolean(cobranca.saldoAnterior) && (
+              <p className="text-sm text-texto-suave">
+                Saldo de ciclos anteriores{' '}
+                <span className="font-medium tabular-nums text-texto">{moeda(cobranca.saldoAnterior)}</span>
+              </p>
+            )}
             {pagamentos.length > 0 && (
-              <ul className="divide-y divide-borda rounded-padrao border border-borda text-sm">
+              <Bloco como="ul" disposicao="lista">
                 {pagamentos.map((g) => (
                   <li key={g.id} className="px-3 py-2">
                     <p className="font-medium tabular-nums text-texto">
@@ -222,7 +234,7 @@ export function CartaoParcelas({
                     {g.registradoPor && <p className="text-xs text-texto-suave">{g.registradoPor}</p>}
                   </li>
                 ))}
-              </ul>
+              </Bloco>
             )}
           </>
         ) : undefined

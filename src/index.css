@@ -41,6 +41,9 @@
   --color-info-suave: var(--cor-info-suave);
   --color-neutro: var(--cor-neutro);
   --color-neutro-suave: var(--cor-neutro-suave);
+  --color-sobre-situacao: var(--cor-sobre-situacao);
+  --color-papel: var(--cor-papel);
+  --color-midia: var(--cor-midia);
 
   --color-serie-1: var(--serie-1);
   --color-serie-2: var(--serie-2);
@@ -52,9 +55,15 @@
   --color-serie-8: var(--serie-8);
   --color-serie-neutra: var(--serie-neutra);
 
-  --radius-padrao: var(--raio);
+  /* raios: sm = selo e marcação; padrao = controle e caixa interna; lg = cartão; painel = moldura */
+  --radius-*: initial;
   --radius-sm: var(--raio-sm);
+  --radius-padrao: var(--raio);
   --radius-lg: var(--raio-lg);
+  --radius-painel: var(--raio-painel);
+
+  --shadow-*: initial;
+  --shadow-flutuante: var(--sombra-flutuante);
 
   --font-base: var(--fonte-base);
   --font-titulo: var(--fonte-titulo);
@@ -193,9 +202,9 @@
   .logo-tracado-cheio, .entrada-apos-tracado { animation: none; opacity: 1; }
 }
 
-/* cartão em destaque sobre a moldura da marca */
+/* chamada da senha na TV: a cor da marca, um passo acima do fundo */
 .destaque-marca {
-  background: linear-gradient(135deg, var(--cor-lateral-destaque), var(--cor-lateral-destaque-fim));
+  background: var(--cor-lateral-destaque);
 }
 
 /* Chamada em tela cheia na TV do Atendimento */
@@ -207,6 +216,17 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .painel-chamada { animation: none; }
+}
+
+/* Tabela de linhas escritas à mão (design-system/componentes/TabelaLivre): a classe na célula sempre vence */
+@layer components {
+  .tabela-livre { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem; }
+  .tabela-livre th { padding: 0.625rem 0.75rem; font-size: 0.75rem; font-weight: 500; white-space: nowrap; color: var(--color-texto-suave); }
+  .tabela-livre td { padding: 0.625rem 0.75rem; }
+  .tabela-livre thead { background: var(--color-primaria-suave); }
+  .tabela-livre thead tr { border-bottom: 1px solid var(--color-borda); }
+  .tabela-livre:not(.tabela-grupos) tbody tr + tr,
+  .tabela-livre tbody + tbody { border-top: 1px solid var(--color-borda); }
 }
 
 /* Colunas de cartões: empilham independentes e terminam alinhadas (design-system/componentes/Colunas) */

@@ -111,7 +111,7 @@ export function Filtros({
         </Botao>
       )}
 
-      {acoes && <div className="flex shrink-0 items-center gap-2">{acoes}</div>}
+      {acoes && <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap">{acoes}</div>}
 
       <Modal
         aberto={dialogo === 'filtros'}

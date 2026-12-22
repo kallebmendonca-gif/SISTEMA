@@ -7,7 +7,7 @@ export { AreaTexto } from './AreaTexto';
 export type { PropriedadesAreaTexto } from './AreaTexto';
 export { ProvedorAviso, useAviso } from './Aviso';
 export type { ItemAviso } from './Aviso';
-export { Botao } from './Botao';
+export { Botao, BotaoLink } from './Botao';
 export type { PropriedadesBotao, TamanhoBotao, VarianteBotao } from './Botao';
 export { CabecalhoPagina, TrilhaTopo } from './CabecalhoPagina';
 export type { PropriedadesCabecalhoPagina, PropriedadesTrilhaTopo } from './CabecalhoPagina';
@@ -15,6 +15,14 @@ export { NoTopo, ID_TOPO_TITULO, ID_TOPO_SELETORES } from './NoTopo';
 export { Caixa } from './Caixa';
 export type { PropriedadesCaixa } from './Caixa';
 export { Campo } from './Campo';
+export { Mensagem } from './Mensagem';
+export type { PropriedadesMensagem, TomMensagem } from './Mensagem';
+export { Opcao } from './Opcao';
+export type { PropriedadesOpcao } from './Opcao';
+export { Bloco } from './Bloco';
+export type { PropriedadesBloco } from './Bloco';
+export { ListaFlutuante, OpcaoFlutuante } from './ListaFlutuante';
+export { TabelaLivre } from './TabelaLivre';
 export { CampoBuscaRemota } from './CampoBuscaRemota';
 export { ItemConferencia } from './ItemConferencia';
 export type { PropriedadesItemConferencia, SituacaoConferencia } from './ItemConferencia';
@@ -42,8 +50,6 @@ export {
   CorpoCartao,
   RodapeCartao,
 } from './Cartao';
-export { CartaoAlto } from './CartaoAlto';
-export type { PropriedadesCartaoAlto, TomLingueta } from './CartaoAlto';
 export { Dica } from './Dica';
 export type { PropriedadesDica } from './Dica';
 export { EstadoCarregando } from './EstadoCarregando';
@@ -109,7 +115,6 @@ export { Tabela } from './Tabela';
 export type { ColunaTabela } from './Tabela';
 export {
   AvatarIniciais,
-  AvisoDestaque,
   BarraDecisao,
   CabecalhoDestaque,
   CartaoDestaque,

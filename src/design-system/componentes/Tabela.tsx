@@ -193,6 +193,8 @@ export function Tabela<T>({
     <div
       className={juntarClasses(
         'rounded-lg border border-borda bg-superficie overflow-hidden',
+        // direto no cartão, sem segunda moldura
+        '[.cartao>&]:rounded-t-none [.cartao>&]:border-0',
         className,
       )}
     >
@@ -224,7 +226,7 @@ export function Tabela<T>({
                     scope="col"
                     className={juntarClasses(
                       compacta ? 'px-2.5 py-2.5' : 'px-4 py-2.5',
-                      'text-[11px] font-semibold uppercase tracking-wider text-texto-suave whitespace-nowrap',
+                      'text-xs font-medium text-texto-suave whitespace-nowrap',
                       alinhamento,
                       coluna.classeCabecalho,
                     )}
@@ -259,7 +261,7 @@ export function Tabela<T>({
               {acoesLinha && (
                 <th
                   scope="col"
-                  className="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-texto-suave whitespace-nowrap"
+                  className="px-4 py-2.5 text-right text-xs font-medium text-texto-suave whitespace-nowrap"
                 >
                   Ações
                 </th>

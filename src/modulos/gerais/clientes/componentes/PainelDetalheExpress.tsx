@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import {
-  AvisoDestaque,
   BarraDecisao,
   Botao,
   CabecalhoDestaque,
@@ -15,6 +14,8 @@ import {
   useAviso,
   useGuardaEdicao,
   useModoEdicao,
+  Mensagem,
+  Bloco,
 } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
@@ -143,14 +144,14 @@ export function VisaoDetalheExpress({
       />
 
       {resposta.situacao === 'sem_reserva' && resposta.semReserva?.mensagem && (
-        <AvisoDestaque>{resposta.semReserva.mensagem}</AvisoDestaque>
+        <Mensagem>{resposta.semReserva.mensagem}</Mensagem>
       )}
-      {cadastro?.devolutiva && <AvisoDestaque>{cadastro.devolutiva}</AvisoDestaque>}
-      {resposta.obs && <AvisoDestaque tom="neutro">{resposta.obs}</AvisoDestaque>}
+      {cadastro?.devolutiva && <Mensagem>{cadastro.devolutiva}</Mensagem>}
+      {resposta.obs && <Mensagem tom="neutro">{resposta.obs}</Mensagem>}
 
       <div>
         {/* a reserva (ou, com cadastro, a análise) e onde o cliente fica */}
-        <section className="rounded-2xl border border-borda">
+        <Bloco como="section" disposicao="livre">
           <TituloBloco titulo={cadastro ? 'Análise' : 'Reserva'} />
           <dl className="divide-y divide-borda">
             {/* o caminho todo, na ordem: resposta, edição no APP, envio, análise; e a reserva enquanto vale */}
@@ -223,18 +224,18 @@ export function VisaoDetalheExpress({
               )}
             </Linha>
           </dl>
-        </section>
+        </Bloco>
       </div>
 
       {(podeConcluir || podeAbrirFicha || podeValidar || emEdicao) && (
         <BarraDecisao placar={[]}>
           {podeConcluir && (
-            <Botao variante="primaria" tamanho="lg" className="px-7 shadow-md" icone="arrow-right" onClick={() => sair(() => aoConcluirCadastro(resposta.id))}>
+            <Botao variante="primaria" tamanho="lg" icone="arrow-right" onClick={() => sair(() => aoConcluirCadastro(resposta.id))}>
               Concluir cadastro
             </Botao>
           )}
           {podeAbrirFicha && (
-            <Botao variante="primaria" tamanho="lg" className="px-7 shadow-md" icone="arrow-right" onClick={() => sair(() => aoAbrirFicha(resposta.clienteId!))}>
+            <Botao variante="primaria" tamanho="lg" icone="arrow-right" onClick={() => sair(() => aoAbrirFicha(resposta.clienteId!))}>
               Abrir ficha
             </Botao>
           )}
@@ -248,7 +249,6 @@ export function VisaoDetalheExpress({
               <Botao
                 variante="primaria"
                 tamanho="lg"
-                className="px-7 shadow-md"
                 disabled={emEdicao}
                 onClick={() => cadastro && sair(() => aoAbrirCadastro(cadastro.id))}
               >

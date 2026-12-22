@@ -76,11 +76,11 @@ export function AbaCargos({ podeEditar }: PropriedadesAbaCargos) {
         classeCelula: 'w-52 whitespace-nowrap',
         renderizar: (c) =>
           c.folha ? (
-            <Selo tom="sucesso" semIcone>
+            <Selo tom="sucesso">
               Pela folha
             </Selo>
           ) : (
-            <Selo tom="info" semIcone>
+            <Selo tom="info">
               Pelo acesso ao sistema
             </Selo>
           ),
@@ -90,7 +90,7 @@ export function AbaCargos({ podeEditar }: PropriedadesAbaCargos) {
         cabecalho: 'Origem dos clientes',
         renderizar: (c) =>
           c.origem ? (
-            <Selo tom={ESTILO_ORIGEM[c.origem].tom} semIcone>
+            <Selo tom={ESTILO_ORIGEM[c.origem].tom}>
               {ESTILO_ORIGEM[c.origem].rotulo}
             </Selo>
           ) : (
@@ -116,11 +116,11 @@ export function AbaCargos({ podeEditar }: PropriedadesAbaCargos) {
         classeCelula: 'w-28',
         renderizar: (c) =>
           c.ativo ? (
-            <Selo tom="sucesso" semIcone>
+            <Selo tom="sucesso">
               Ativo
             </Selo>
           ) : (
-            <Selo tom="neutro" semIcone>
+            <Selo tom="neutro">
               Inativo
             </Selo>
           ),

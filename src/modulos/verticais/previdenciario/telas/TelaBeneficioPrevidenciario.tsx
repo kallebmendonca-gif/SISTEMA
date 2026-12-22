@@ -27,6 +27,7 @@ import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
   formatarDataHoraBr,
   formatarDataIsoBr,
+  tituloAcaoHistorico,
 } from '../../../gerais/clientes/servicos/codigosClientes';
 import { BotaoRecursoServico } from '../../../gerais/recursos/componentes/BotaoRecursoServico';
 import {
@@ -80,7 +81,7 @@ function descreverEvento(ev: EventoBeneficio): {
       ? 'Benefício alterado'
       : ev.acao === 'abrir'
         ? 'Serviço aberto'
-        : ev.acao;
+        : tituloAcaoHistorico(ev.acao);
   const descricao = ev.dados
     ? Object.entries(ev.dados)
         .filter(([, d]) => d && typeof d === 'object' && 'para' in d)

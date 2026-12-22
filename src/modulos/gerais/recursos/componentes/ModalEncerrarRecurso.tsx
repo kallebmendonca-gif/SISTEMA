@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AreaTexto, Botao, Modal, Selecao } from '../../../../design-system';
+import { AreaTexto, Botao, Modal, Selecao, Mensagem } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
   LIMITE_OBSERVACAO_RECURSO,
@@ -132,12 +132,9 @@ export function ModalEncerrarRecurso({
         />
 
         {erroGeral && (
-          <p
-            role="alert"
-            className="rounded-padrao border border-perigo/30 bg-perigo-suave/50 px-3 py-2 text-sm text-perigo"
-          >
+          <Mensagem tom="perigo">
             {erroGeral}
-          </p>
+          </Mensagem>
         )}
       </div>
     </Modal>

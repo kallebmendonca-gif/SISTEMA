@@ -21,6 +21,7 @@ import {
   useModoEdicao,
   Coluna,
   Colunas,
+  Bloco,
 } from '../../../../design-system';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { usePermissao } from '../../../../nucleo/acessos';
@@ -353,7 +354,7 @@ export default function TelaConfiguracaoAtendimento() {
         <CorpoCartao className="space-y-2.5">
           {f.equipe.length === 0 && <p className="text-sm text-texto-suave">Nenhum cargo pode atender</p>}
           {f.equipe.map((p, i) => (
-            <div key={p.pessoaId} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg border border-borda px-3 py-2.5 text-sm">
+            <Bloco key={p.pessoaId} disposicao="linha" className="flex-wrap">
               <div className="min-w-48">
                 <p className="font-medium">{p.nome}</p>
                 <p className="text-xs text-texto-suave">{p.cargo}</p>
@@ -383,7 +384,7 @@ export default function TelaConfiguracaoAtendimento() {
               ) : (
                 <p className="text-texto-suave">{[nomes(f.setores, p.setores), nomes(f.guiches, [p.guiche])].filter(Boolean).join(' · ') || 'Não atende'}</p>
               )}
-            </div>
+            </Bloco>
           ))}
         </CorpoCartao>
       </Cartao>

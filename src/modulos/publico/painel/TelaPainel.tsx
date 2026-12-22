@@ -207,13 +207,13 @@ export function TelaPainel() {
           <Videos enderecos={videos} mudo={!somLigado} volume={Number(ajustes.volumeVideo) * (destaque && somLigado ? VIDEO_DURANTE_VOZ : 1)} />
         )}
         <div className="flex min-h-0 flex-col gap-[2vh]">
-          <section className="flex flex-1 flex-col items-center justify-center rounded-[2rem] border border-borda-forte bg-superficie p-[2vw] text-center">
+          <section className="flex flex-1 flex-col items-center justify-center rounded-painel border border-borda-forte bg-superficie p-[2vw] text-center">
             {atual ? <Chamada chamada={atual} grande={!videos.length} /> : <p className="text-[3.5vh] text-texto-suave">Aguarde a chamada</p>}
           </section>
           {anteriores.length > 0 && (
             <ul aria-label="Últimas chamadas" className="grid gap-[1vh]">
               {anteriores.map((c) => (
-                <li key={c.id} className="flex items-baseline justify-between gap-4 rounded-2xl bg-superficie px-[1.4vw] py-[1vh] text-[2.8vh]">
+                <li key={c.id} className="flex items-baseline justify-between gap-4 rounded-lg bg-superficie px-[1.4vw] py-[1vh] text-[2.8vh]">
                   <span className="truncate font-semibold tabular-nums">{c.rotulo}</span>
                   <span className="shrink-0 text-texto-suave">{c.guiche}</span>
                 </li>
@@ -226,7 +226,7 @@ export function TelaPainel() {
       {dados.guiches.length > 0 && (
         <footer className="flex gap-[1vw] overflow-hidden">
           {dados.guiches.map((g) => (
-            <div key={g.id} className="min-w-0 flex-1 rounded-2xl bg-superficie px-[1.2vw] py-[1.2vh]">
+            <div key={g.id} className="min-w-0 flex-1 rounded-lg bg-superficie px-[1.2vw] py-[1.2vh]">
               <p className="truncate text-[2vh] text-texto-suave">{g.rotulo}</p>
               <p className="truncate text-[2.8vh] font-semibold tabular-nums">{g.clientes.map((c) => c.rotulo).join(' · ')}</p>
             </div>
@@ -301,7 +301,7 @@ function Videos({ enderecos, mudo, volume }: { enderecos: string[]; mudo: boolea
       loop={enderecos.length === 1}
       onEnded={() => definirIndice((i) => (i + 1) % enderecos.length)}
       onError={() => enderecos.length > 1 && window.setTimeout(() => definirIndice((i) => (i + 1) % enderecos.length), 3000)}
-      className="h-full min-h-0 w-full rounded-[2rem] bg-superficie object-contain"
+      className="h-full min-h-0 w-full rounded-painel bg-superficie object-contain"
     />
   );
 }

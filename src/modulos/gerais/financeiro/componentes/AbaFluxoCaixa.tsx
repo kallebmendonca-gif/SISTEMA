@@ -46,13 +46,13 @@ export function AbaFluxoCaixa() {
         id: 'entradas',
         cabecalho: 'Entradas',
         alinhamento: 'direita',
-        renderizar: (d) => <span className="tabular-nums text-sucesso">{moedaOuTraco(d.entradas)}</span>,
+        renderizar: (d) => <span className={`tabular-nums ${d.entradas ? 'text-sucesso' : 'text-texto-suave'}`}>{moedaOuTraco(d.entradas)}</span>,
       },
       {
         id: 'saidas',
         cabecalho: 'Saídas',
         alinhamento: 'direita',
-        renderizar: (d) => <span className="tabular-nums text-perigo">{moedaOuTraco(d.saidas)}</span>,
+        renderizar: (d) => <span className={`tabular-nums ${d.saidas ? 'text-perigo' : 'text-texto-suave'}`}>{moedaOuTraco(d.saidas)}</span>,
       },
       {
         id: 'saldo',
@@ -100,9 +100,9 @@ export function AbaFluxoCaixa() {
         <>
           {/* o saldo de cada conta fica na Tesouraria */}
           <GradeKpis>
-            <Kpi rotulo="Saldo no início" valor={formatarMoedaBrl(dados.saldoInicial)} lingueta="primaria" />
-            <Kpi rotulo="Saldo no fim" valor={formatarMoedaBrl(ultimo?.saldo ?? dados.saldoInicial)} lingueta="sucesso" />
-            <Kpi rotulo="Saldo previsto" valor={formatarMoedaBrl(ultimo?.saldoPrevisto ?? dados.saldoInicial)} lingueta="primaria" />
+            <Kpi rotulo="Saldo no início" valor={formatarMoedaBrl(dados.saldoInicial)} />
+            <Kpi rotulo="Saldo no fim" valor={formatarMoedaBrl(ultimo?.saldo ?? dados.saldoInicial)} />
+            <Kpi rotulo="Saldo previsto" valor={formatarMoedaBrl(ultimo?.saldoPrevisto ?? dados.saldoInicial)} />
           </GradeKpis>
 
           <Tabela

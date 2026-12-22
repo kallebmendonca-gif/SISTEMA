@@ -66,7 +66,7 @@ export function AbaFolhas({ podeEditar }: { podeEditar: boolean }) {
         cabecalho: 'Situação',
         renderizar: (f) =>
           f.situacao === 'aberta' ? (
-            <Selo tom="alerta" semIcone>
+            <Selo tom="alerta">
               Aberta
             </Selo>
           ) : (

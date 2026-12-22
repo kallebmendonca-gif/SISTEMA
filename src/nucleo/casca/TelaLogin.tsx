@@ -7,6 +7,7 @@ import {
   LogoTracado,
   juntarClasses,
   useAviso,
+  Mensagem,
 } from '../../design-system';
 import { useAcessos } from '../acessos';
 import { useConfiguracao } from '../configuracao';
@@ -92,7 +93,7 @@ export function TelaLogin() {
         )}
       </section>
 
-      <main className="fora-da-marca relative flex flex-1 flex-col rounded-t-[1.75rem] bg-fundo md:max-w-[34rem] md:rounded-t-none md:rounded-l-[2.5rem]">
+      <main className="fora-da-marca relative flex flex-1 flex-col rounded-t-painel bg-fundo md:max-w-[34rem] md:rounded-t-none md:rounded-l-painel">
         <div className="flex justify-end p-4">
           <Botao
             variante="fantasma"
@@ -144,12 +145,9 @@ export function TelaLogin() {
             />
 
             {erro && (
-              <p
-                role="alert"
-                className="rounded-padrao border border-perigo/30 bg-perigo-suave/50 px-3 py-2 text-sm text-perigo"
-              >
+              <Mensagem tom="perigo">
                 {erro}
-              </p>
+              </Mensagem>
             )}
 
             <Botao

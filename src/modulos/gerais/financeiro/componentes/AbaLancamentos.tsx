@@ -135,7 +135,7 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
         cabecalho: 'Situação',
         alinhamento: 'direita',
         renderizar: (l) => (
-          <Selo tom={SITUACOES_LANCAMENTO[l.situacao].tom} semIcone>
+          <Selo tom={SITUACOES_LANCAMENTO[l.situacao].tom}>
             {SITUACOES_LANCAMENTO[l.situacao].rotulo}
           </Selo>
         ),
@@ -151,15 +151,15 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
       <GradeKpis>
         {tipo === 'receita' ? (
           <>
-            <Kpi rotulo="A receber" valor={formatarMoedaBrl(resumo?.aReceber ?? 0)} lingueta="sucesso" />
-            <Kpi rotulo="Atrasado" valor={formatarMoedaBrl(resumo?.receberAtrasado ?? 0)} lingueta="perigo" />
-            <Kpi rotulo="Recebido" valor={formatarMoedaBrl(resumo?.recebido ?? 0)} lingueta="sucesso" />
+            <Kpi rotulo="A receber" valor={formatarMoedaBrl(resumo?.aReceber ?? 0)} />
+            <Kpi rotulo="Atrasado" valor={formatarMoedaBrl(resumo?.receberAtrasado ?? 0)} critico={(resumo?.receberAtrasado ?? 0) > 0} />
+            <Kpi rotulo="Recebido" valor={formatarMoedaBrl(resumo?.recebido ?? 0)} />
           </>
         ) : (
           <>
             <Kpi rotulo="A pagar" valor={formatarMoedaBrl(resumo?.aPagar ?? 0)} />
-            <Kpi rotulo="Atrasado" valor={formatarMoedaBrl(resumo?.pagarAtrasado ?? 0)} lingueta="perigo" />
-            <Kpi rotulo="Pago" valor={formatarMoedaBrl(resumo?.pago ?? 0)} lingueta="primaria" />
+            <Kpi rotulo="Atrasado" valor={formatarMoedaBrl(resumo?.pagarAtrasado ?? 0)} critico={(resumo?.pagarAtrasado ?? 0) > 0} />
+            <Kpi rotulo="Pago" valor={formatarMoedaBrl(resumo?.pago ?? 0)} />
           </>
         )}
       </GradeKpis>

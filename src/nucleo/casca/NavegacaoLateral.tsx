@@ -71,7 +71,7 @@ export function NavegacaoLateral({
               {compacto ? (
                 <div className="mx-3 my-2 border-t border-lateral-texto/20" />
               ) : (
-                <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-lateral-texto/60">
+                <p className="px-3 pb-1 text-xs font-medium text-lateral-texto/60">
                   {grupo.rotulo}
                 </p>
               )}
@@ -91,7 +91,7 @@ export function NavegacaoLateral({
                       aoClicar={() => navegarPara(item.caminho)}
                     />
                     {secoes && (
-                      <div className="space-y-0.5 rounded-2xl bg-lateral-texto/8 p-1.5">
+                      <div className="space-y-0.5 rounded-lg bg-lateral-texto/8 p-1.5">
                         {secoes.map((s) => (
                           <button
                             key={s.id}
@@ -141,8 +141,8 @@ export function NavegacaoLateral({
           aria-expanded={!recolhida}
           title={recolhida ? 'Abrir menu' : 'Recolher menu'}
           className={juntarClasses(
-            'absolute -right-3 top-16 flex h-6 w-6 items-center justify-center rounded-full border border-borda-forte bg-superficie text-texto-suave shadow-sm cursor-pointer',
-            'transition-[opacity,color,transform] duration-150 hover:scale-110 hover:text-texto focus-visible:opacity-100',
+            'absolute -right-3 top-16 flex h-6 w-6 items-center justify-center rounded-full border border-borda-forte bg-superficie text-texto-suave cursor-pointer',
+            'transition-[opacity,color] duration-150 hover:text-texto focus-visible:opacity-100',
             // aberto: aparece ao passar no menu; recolhido: sempre à vista
             recolhida ? 'opacity-100' : 'opacity-0 group-hover/lateral:opacity-100',
           )}
@@ -192,7 +192,7 @@ function BotaoItemMenu({
         'flex w-full items-center rounded-full text-sm font-medium transition-colors duration-150 cursor-pointer',
         compacto ? 'h-10 justify-center px-0' : 'gap-3 px-3 py-2.5',
         ativo
-          ? 'bg-lateral-ativo text-lateral-ativo-texto shadow-sm'
+          ? 'bg-lateral-ativo text-lateral-ativo-texto'
           : 'text-lateral-texto/80 hover:bg-lateral-texto/10 hover:text-lateral-texto',
       )}
     >

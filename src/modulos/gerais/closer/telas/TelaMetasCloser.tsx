@@ -13,6 +13,8 @@ import {
   Selecao,
   useAviso,
   useModoEdicao,
+  TabelaLivre,
+  Bloco,
 } from '../../../../design-system';
 import { formatarMoedaSimples } from '../../clientes/servicos/codigosClientes';
 import { ultimosMeses } from '../servicos/codigosCloser';
@@ -169,7 +171,7 @@ function Ranking({ painel }: { painel: PainelMetas }) {
       <CabecalhoCartao titulo="Ranking" />
       <CorpoCartao className="space-y-2">
         {painel.closers.map((c, i) => (
-          <div key={c.id} className="rounded-lg border border-borda">
+          <Bloco key={c.id} disposicao="livre">
             <button
               type="button"
               aria-expanded={aberto === c.id}
@@ -194,7 +196,7 @@ function Ranking({ painel }: { painel: PainelMetas }) {
               </span>
             </button>
             {aberto === c.id && <DetalheCloser closer={c} nomeProduto={nomeProduto} />}
-          </div>
+          </Bloco>
         ))}
       </CorpoCartao>
     </Cartao>
@@ -203,36 +205,36 @@ function Ranking({ painel }: { painel: PainelMetas }) {
 
 function DetalheCloser({ closer, nomeProduto }: { closer: CloserMeta; nomeProduto: (id: string) => string }) {
   return (
-    <div className="border-t border-borda px-3 py-2.5">
-      <table className="w-full text-sm">
+    <div className="border-t border-borda">
+      <TabelaLivre moldura={false}>
         <thead>
-          <tr className="text-xs text-texto-suave">
-            <th className="py-1 text-left font-medium">Produto</th>
-            <th className="py-1 text-right font-medium">Realizado</th>
-            <th className="py-1 text-right font-medium">Meta</th>
-            <th className="hidden py-1 text-right font-medium sm:table-cell">Valor realizado</th>
-            <th className="hidden py-1 text-right font-medium sm:table-cell">Valor da meta</th>
+          <tr>
+            <th>Produto</th>
+            <th className="text-right">Realizado</th>
+            <th className="text-right">Meta</th>
+            <th className="hidden text-right sm:table-cell">Valor realizado</th>
+            <th className="hidden text-right sm:table-cell">Valor da meta</th>
           </tr>
         </thead>
         <tbody className="tabular-nums">
           {closer.produtos.map((p) => (
-            <tr key={p.produto} className="border-t border-borda/60">
-              <td className="py-1.5 text-texto">{nomeProduto(p.produto)}</td>
-              <td className="py-1.5 text-right">{quantidade(p.realizado)}</td>
-              <td className="py-1.5 text-right">{p.meta ? quantidade(p.meta) : '—'}</td>
-              <td className="hidden py-1.5 text-right sm:table-cell">{formatarMoedaSimples(p.valorRealizado)}</td>
-              <td className="hidden py-1.5 text-right sm:table-cell">{p.meta ? formatarMoedaSimples(p.valorMeta) : '—'}</td>
+            <tr key={p.produto}>
+              <td className="text-texto">{nomeProduto(p.produto)}</td>
+              <td className="text-right">{quantidade(p.realizado)}</td>
+              <td className="text-right">{p.meta ? quantidade(p.meta) : '—'}</td>
+              <td className="hidden text-right sm:table-cell">{formatarMoedaSimples(p.valorRealizado)}</td>
+              <td className="hidden text-right sm:table-cell">{p.meta ? formatarMoedaSimples(p.valorMeta) : '—'}</td>
             </tr>
           ))}
-          <tr className="border-t border-borda font-semibold">
-            <td className="py-1.5">Total</td>
-            <td className="py-1.5 text-right">{quantidade(closer.realizado)}</td>
-            <td className="py-1.5 text-right">{closer.meta ? quantidade(closer.meta) : '—'}</td>
-            <td className="hidden py-1.5 text-right sm:table-cell">{formatarMoedaSimples(closer.valorRealizado)}</td>
-            <td className="hidden py-1.5 text-right sm:table-cell">{closer.meta ? formatarMoedaSimples(closer.valorMeta) : '—'}</td>
+          <tr className="font-semibold">
+            <td>Total</td>
+            <td className="text-right">{quantidade(closer.realizado)}</td>
+            <td className="text-right">{closer.meta ? quantidade(closer.meta) : '—'}</td>
+            <td className="hidden text-right sm:table-cell">{formatarMoedaSimples(closer.valorRealizado)}</td>
+            <td className="hidden text-right sm:table-cell">{closer.meta ? formatarMoedaSimples(closer.valorMeta) : '—'}</td>
           </tr>
         </tbody>
-      </table>
+      </TabelaLivre>
     </div>
   );
 }
@@ -294,13 +296,13 @@ function GradeMetas({
   return (
     <Cartao className="border-primaria ring-1 ring-primaria/20">
       <CabecalhoCartao titulo="Metas do mês" />
-      <CorpoCartao className="overflow-x-auto">
-        <table className="w-full min-w-max text-sm">
+      <CorpoCartao className="p-0">
+        <TabelaLivre moldura={false} className="min-w-max">
           <thead>
-            <tr className="text-xs text-texto-suave">
-              <th className="py-1.5 pr-3 text-left font-medium">Produto</th>
+            <tr>
+              <th>Produto</th>
               {painel.closers.map((c) => (
-                <th key={c.id} className="w-28 px-1.5 py-1.5 text-left font-medium">
+                <th key={c.id} className="w-28">
                   {c.nome}
                 </th>
               ))}
@@ -308,15 +310,15 @@ function GradeMetas({
           </thead>
           <tbody>
             {produtos.map((p) => (
-              <tr key={p.id} className="border-t border-borda/60">
-                <td className="py-1.5 pr-3">
+              <tr key={p.id}>
+                <td>
                   <p className="text-texto">{p.nome}</p>
                   <p className="text-xs tabular-nums text-texto-suave">{formatarMoedaSimples(p.valor)}</p>
                 </td>
                 {painel.closers.map((c) => {
                   const k = chave(c.id, p.id);
                   return (
-                    <td key={c.id} className="px-1.5 py-1.5 align-top">
+                    <td key={c.id} className="align-top">
                       <Campo
                         aria-label={`${c.nome} · ${p.nome}`}
                         tipo="numero"
@@ -331,12 +333,12 @@ function GradeMetas({
                 })}
               </tr>
             ))}
-            <tr className="border-t border-borda font-semibold">
-              <td className="py-2 pr-3">Total</td>
+            <tr className="font-semibold">
+              <td>Total</td>
               {painel.closers.map((c) => {
                 const t = total(c.id);
                 return (
-                  <td key={c.id} className="px-1.5 py-2 tabular-nums">
+                  <td key={c.id} className="tabular-nums">
                     <p>{t.quantidade}</p>
                     <p className="text-xs font-normal text-texto-suave">{formatarMoedaSimples(t.valor)}</p>
                   </td>
@@ -344,7 +346,7 @@ function GradeMetas({
               })}
             </tr>
           </tbody>
-        </table>
+        </TabelaLivre>
       </CorpoCartao>
     </Cartao>
   );

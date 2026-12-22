@@ -152,7 +152,6 @@ export default function TelaFechamentoComissoes() {
           rotulo={dados?.pagamentoEm ? `Sai em ${diaMes(dados.pagamentoEm)}` : 'A pagar'}
           valor={formatarMoedaBrl(dados?.total ?? 0)}
           descricao={itens.length ? `${itens.length} ${itens.length === 1 ? 'pessoa' : 'pessoas'}` : undefined}
-          lingueta="sucesso"
         />
         <Kpi
           rotulo="Situação"
@@ -164,12 +163,10 @@ export default function TelaFechamentoComissoes() {
                 ? `${diaMes(dados.periodo.inicio)} a ${diaMes(dados.periodo.fim)}`
                 : undefined
           }
-          tom={dados?.situacao === 'fechado' ? 'sucesso' : dados?.situacao === 'anterior_aberto' ? 'alerta' : undefined}
         />
         <Kpi
           rotulo="Descontos"
           valor={formatarMoedaBrl(itens.reduce((t, i) => t + i.descontos + i.saldoAnterior, 0))}
-          lingueta="perigo"
         />
       </GradeKpis>
 

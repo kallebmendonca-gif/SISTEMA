@@ -17,6 +17,7 @@ import {
   Selo,
   useAviso,
   useModoEdicao,
+  Bloco,
 } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
@@ -329,7 +330,7 @@ export function CartaoAplicativoCampo() {
           ) : avisos.length === 0 ? (
             <EstadoVazio icone="bell" titulo="Nenhum aviso" />
           ) : (
-            <ul className="divide-y divide-borda rounded-padrao border border-borda">
+            <Bloco como="ul" disposicao="lista">
               {avisos.map((a) => {
                 const noAr = a.ativo && !vencido(a);
                 return (
@@ -371,7 +372,7 @@ export function CartaoAplicativoCampo() {
                   </li>
                 );
               })}
-            </ul>
+            </Bloco>
           )}
         </CorpoCartao>
       </Cartao>

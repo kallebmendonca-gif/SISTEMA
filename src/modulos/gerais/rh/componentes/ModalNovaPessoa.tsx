@@ -20,6 +20,7 @@ import {
   validarNomeCompleto,
   validarRg,
   validarTelefone,
+  Mensagem,
 } from '../../../../design-system';
 import type { ValorEndereco } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
@@ -404,12 +405,9 @@ export function ModalNovaPessoa({
         />
 
         {erroGeral && (
-          <p
-            role="alert"
-            className="rounded-padrao border border-perigo/30 bg-perigo-suave/50 px-3 py-2 text-sm text-perigo"
-          >
+          <Mensagem tom="perigo">
             {erroGeral}
-          </p>
+          </Mensagem>
         )}
       </form>
     </Modal>

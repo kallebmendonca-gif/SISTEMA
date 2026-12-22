@@ -612,3 +612,16 @@ export function formatarEventoHistorico(
     autor: evento.autor?.trim() || 'Sistema',
   };
 }
+
+const TITULO_ACAO_COMUM: Record<string, string> = {
+  abrir_servico: 'Serviço aberto',
+  revelar_senha: 'Senha Gov visualizada',
+  ver_senha_gov: 'Senha Gov visualizada',
+};
+
+/** título de uma ação do histórico que a tela não conhece: nunca o código cru */
+export function tituloAcaoHistorico(acao: string): string {
+  if (TITULO_ACAO_COMUM[acao]) return TITULO_ACAO_COMUM[acao];
+  const texto = acao.replace(/_/g, ' ').trim();
+  return texto.charAt(0).toLocaleUpperCase('pt-BR') + texto.slice(1);
+}

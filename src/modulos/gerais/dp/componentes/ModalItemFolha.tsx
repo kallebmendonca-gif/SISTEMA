@@ -7,6 +7,8 @@ import {
   formatarMoedaBrl,
   Modal,
   useAviso,
+  TituloSecao,
+  Bloco,
 } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import { servicoDpApi } from '../servicos/servicoDpApi';
@@ -157,10 +159,10 @@ export function ModalItemFolha({
               <ListaConta titulo="Proventos" linhas={item.proventos} total={item.totalProventos} />
               <ListaConta titulo="Descontos" linhas={item.descontos} total={item.totalDescontos} />
             </div>
-            <div className="flex flex-wrap items-baseline justify-between gap-3 rounded-lg border border-borda px-4 py-3">
+            <Bloco className="flex flex-wrap items-baseline justify-between gap-3">
               <span className="text-sm font-semibold">Líquido</span>
               <span className="text-lg font-semibold tabular-nums">{formatarMoedaBrl(item.liquido)}</span>
-            </div>
+            </Bloco>
             <p className="text-sm">
               <span className="text-texto-suave">FGTS: </span>
               <span className="tabular-nums">{formatarMoedaBrl(item.fgts)}</span>
@@ -175,7 +177,7 @@ export function ModalItemFolha({
 function ListaConta({ titulo, linhas, total }: { titulo: string; linhas: LinhaConta[]; total: number }) {
   return (
     <div className="space-y-2">
-      <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">{titulo}</p>
+      <TituloSecao>{titulo}</TituloSecao>
       <ul className="space-y-1 text-sm">
         {linhas.length === 0 ? (
           <li className="text-texto-suave">—</li>

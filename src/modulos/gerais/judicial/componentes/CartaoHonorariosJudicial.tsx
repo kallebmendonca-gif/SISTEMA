@@ -8,6 +8,8 @@ import {
   Selo,
   useAviso,
   useModoEdicao,
+  TituloSecao,
+  Bloco,
 } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import { formatarDataIsoBr } from '../../clientes/servicos/codigosClientes';
@@ -185,17 +187,16 @@ export function CartaoHonorariosJudicial({
       rodapeExtra={
         honorarios.titulos.length > 0 ? (
           <div className="space-y-2 border-t border-borda pt-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">
+            <TituloSecao>
               A receber
-            </p>
+            </TituloSecao>
             <ul className="space-y-2">
               {honorarios.titulos.map((t) => {
                 const sit = SITUACOES_TITULO[t.situacao];
                 return (
-                  <li
-                    key={t.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-borda p-2.5 text-sm"
-                  >
+                  <Bloco key={t.id}
+                    como="li" disposicao="linha" className="flex-wrap"
+>
                     <div className="min-w-0">
                       <p className="font-medium text-texto">{t.descricao}</p>
                       <p className="text-xs tabular-nums text-texto-suave">
@@ -206,11 +207,11 @@ export function CartaoHonorariosJudicial({
                       <span className="tabular-nums">
                         {t.valor != null ? formatarMoedaBr(t.valor) : '—'}
                       </span>
-                      <Selo tom={sit.tom} semIcone>
+                      <Selo tom={sit.tom}>
                         {sit.rotulo}
                       </Selo>
                     </div>
-                  </li>
+                  </Bloco>
                 );
               })}
             </ul>

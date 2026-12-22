@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Botao, Campo, Modal, useAviso } from '../../design-system';
+import { Botao, Campo, Modal, useAviso, Mensagem } from '../../design-system';
 import { useAcessos } from '../acessos';
 import { validarNovaSenha } from '../acessos/regrasSenha';
 import { ErroApi } from '../servicos/api/clienteApi';
@@ -157,12 +157,9 @@ export function ModalTrocarSenha({
         />
 
         {erroGeral && (
-          <p
-            role="alert"
-            className="rounded-padrao border border-perigo/30 bg-perigo-suave/50 px-3 py-2 text-sm text-perigo"
-          >
+          <Mensagem tom="perigo">
             {erroGeral}
-          </p>
+          </Mensagem>
         )}
       </form>
     </Modal>

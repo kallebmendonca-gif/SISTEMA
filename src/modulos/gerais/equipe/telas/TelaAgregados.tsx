@@ -115,7 +115,7 @@ export default function TelaAgregados() {
         id: 'situacao',
         cabecalho: 'Situação',
         renderizar: (a) => (
-          <Selo tom={a.ativo ? 'sucesso' : 'neutro'} semIcone>
+          <Selo tom={a.ativo ? 'sucesso' : 'neutro'}>
             {a.ativo ? 'Ativo' : 'Inativo'}
           </Selo>
         ),

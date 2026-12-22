@@ -6,7 +6,6 @@ import {
   EstadoCarregando,
   EstadoErro,
   EstadoVazio,
-  AvisoDestaque,
   CabecalhoDestaque,
   CartaoDestaque,
   DadoRotulado,
@@ -16,6 +15,8 @@ import {
   type NavegacaoFila,
   Selo,
   useAviso,
+  Mensagem,
+  Bloco,
 } from '../../../../design-system';
 import type { TomSemantico } from '../../../../design-system';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
@@ -357,17 +358,17 @@ export function PainelAnaliseCadastroApp({
             }
           />
 
-          {restoDevolutiva && <AvisoDestaque>{restoDevolutiva}</AvisoDestaque>}
-          {erroAprovacao && <AvisoDestaque tom="perigo">{erroAprovacao}</AvisoDestaque>}
+          {restoDevolutiva && <Mensagem>{restoDevolutiva}</Mensagem>}
+          {erroAprovacao && <Mensagem tom="perigo">{erroAprovacao}</Mensagem>}
           {cadastro.clienteExistenteId && (
-            <AvisoDestaque tom="neutro">
+            <Mensagem tom="neutro">
               <span className="flex flex-wrap items-center justify-between gap-3">
                 Este CPF já é cliente: a aprovação atualiza a ficha
                 <Botao variante="fantasma" tamanho="sm" icone="arrow-right" onClick={() => irPara(`/clientes/${cadastro.clienteExistenteId}`)}>
                   Abrir ficha
                 </Botao>
               </span>
-            </AvisoDestaque>
+            </Mensagem>
           )}
 
           {/* conferência guiada: um item por vez, o documento ao lado dos campos; por último o serviço */}
@@ -426,16 +427,16 @@ export function PainelAnaliseCadastroApp({
             }
             final={
               <>
-                <dl className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-6 gap-y-3 rounded-2xl border border-borda px-4 py-3 text-sm">
+                <Bloco como="dl" className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-6 gap-y-3">
                   <ItemDado rotulo="Setor" valor={ROTULO_SETOR[moduloPedido ?? 'defeso'] ?? moduloPedido} />
                   {cadastro.servico?.modulo === 'defeso' && (
                     <ResumoServicoDefeso servico={cadastro.servico} portarias={config.defeso.portarias} />
                   )}
                   {cadastro.pastaFinal && <ItemDado rotulo="Pasta" valor={cadastro.pastaFinal} />}
-                </dl>
+                </Bloco>
                 {/* sem etapa que confira o cadastro, o resto dele fica aqui; com ela, no cartão dela */}
                 {!checklistLocal.some(vaiParaCadastro) && restoDoCadastro.length > 0 && (
-                  <div className="rounded-2xl border border-borda p-4">
+                  <Bloco>
                     <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                       {restoDoCadastro.map((c) => (
                         <div key={c} className={c === 'endereco' ? 'sm:col-span-2' : undefined}>
@@ -443,10 +444,10 @@ export function PainelAnaliseCadastroApp({
                         </div>
                       ))}
                     </dl>
-                  </div>
+                  </Bloco>
                 )}
               {anteriores.length > 0 && (
-                <details className="group rounded-2xl border border-borda">
+                <Bloco como="details" disposicao="livre" className="group">
                   <summary className="flex cursor-pointer list-none items-center justify-between px-3.5 py-2.5 text-sm font-semibold">
                     Versões anteriores
                     <span className="rounded-full bg-superficie-elevada px-2 py-0.5 text-xs tabular-nums">{anteriores.length}</span>
@@ -461,10 +462,9 @@ export function PainelAnaliseCadastroApp({
                         tom: 'neutro' as TomSemantico,
                       };
                     return (
-                      <div
-                        key={`v-${ant.versao}`}
-                        className="rounded-padrao border border-borda bg-superficie-elevada/40 px-3 py-2.5 text-sm space-y-1"
-                      >
+                      <Bloco key={`v-${ant.versao}`}
+                        disposicao="pilha" suave
+>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <Selo tom="neutro">v{ant.versao}</Selo>
@@ -479,11 +479,11 @@ export function PainelAnaliseCadastroApp({
                         {ant.devolutiva && (
                           <p className="whitespace-pre-line text-sm text-texto">{ant.devolutiva}</p>
                         )}
-                      </div>
+                      </Bloco>
                     );
                   })}
                   </div>
-                </details>
+                </Bloco>
               )}
               </>
             }
@@ -555,11 +555,13 @@ export function PainelAnaliseCadastroApp({
         }
       >
         {modalAcao === 'devolver' && reprovadas.length > 0 && (
-          <ul className="mb-3 space-y-1 rounded-padrao border border-perigo/30 bg-perigo-suave/40 px-3 py-2 text-sm text-texto">
-            {reprovadas.map((linha) => (
-              <li key={linha}>{linha}</li>
-            ))}
-          </ul>
+          <Mensagem tom="perigo" role="status" className="mb-3">
+            <ul className="space-y-1">
+              {reprovadas.map((linha) => (
+                <li key={linha}>{linha}</li>
+              ))}
+            </ul>
+          </Mensagem>
         )}
         <AreaTexto
           id="motivo-acao-app"

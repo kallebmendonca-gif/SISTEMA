@@ -185,7 +185,7 @@ export function AbaValidacaoApp({ abas }: { abas?: ReactNode }) {
         <button
           type="button"
           onClick={recarregar}
-          className="w-full rounded-xl px-3 py-6 text-center text-sm text-texto-suave hover:bg-superficie cursor-pointer"
+          className="w-full rounded-padrao px-3 py-6 text-center text-sm text-texto-suave hover:bg-superficie cursor-pointer"
         >
           {erro}
         </button>

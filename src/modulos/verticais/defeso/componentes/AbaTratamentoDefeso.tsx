@@ -130,7 +130,7 @@ export function AbaTratamentoDefeso({
         classeCabecalho: 'hidden sm:table-cell',
         classeCelula: 'hidden sm:table-cell',
         renderizar: (item) => (
-          <Selo tom={tomSetorTratamento(item.setor)} semIcone>
+          <Selo tom={tomSetorTratamento(item.setor)}>
             {ROTULO_SETOR_TRATAMENTO[item.setor]}
           </Selo>
         ),
@@ -145,7 +145,7 @@ export function AbaTratamentoDefeso({
             <div className="inline-flex items-center justify-end gap-2 tabular-nums">
               <span className="text-texto">{formatarDataIsoBr(item.desde)}</span>
               {alerta ? (
-                <Selo tom="alerta" semIcone>
+                <Selo tom="alerta">
                   {formatarDiasTratamento(item.dias)}
                 </Selo>
               ) : (

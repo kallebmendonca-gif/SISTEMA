@@ -12,6 +12,7 @@ import {
   Tabela,
   useAviso,
   GradeKpis,
+  BotaoLink,
 } from '../../../../design-system';
 import type { ColunaTabela, ItemMenuAcoes } from '../../../../design-system';
 import { useEscopoPermissao, usePermissao, useUsuarioAtual } from '../../../../nucleo/acessos';
@@ -168,9 +169,9 @@ export default function TelaBoletos() {
 
       <GradeKpis>
         <Kpi rotulo="A gerar" valor={formatarMoedaBrl(resumo?.a_gerar.valor ?? 0)} />
-        <Kpi rotulo="Em aberto" valor={formatarMoedaBrl(resumo?.em_aberto.valor ?? 0)} lingueta="primaria" />
-        <Kpi rotulo="Vencido" valor={formatarMoedaBrl(resumo?.vencido.valor ?? 0)} lingueta="perigo" />
-        <Kpi rotulo="Pago" valor={formatarMoedaBrl(resumo?.pago.valor ?? 0)} lingueta="sucesso" />
+        <Kpi rotulo="Em aberto" valor={formatarMoedaBrl(resumo?.em_aberto.valor ?? 0)} />
+        <Kpi rotulo="Vencido" valor={formatarMoedaBrl(resumo?.vencido.valor ?? 0)} critico={(resumo?.vencido.valor ?? 0) > 0} />
+        <Kpi rotulo="Pago" valor={formatarMoedaBrl(resumo?.pago.valor ?? 0)} />
       </GradeKpis>
 
       <Abas
@@ -253,11 +254,7 @@ export default function TelaBoletos() {
             ? (b) => (
                 <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
                   {b.link && (
-                    <a href={b.link} target="_blank" rel="noreferrer">
-                      <Botao variante="secundaria" tamanho="sm" icone="external-link">
-                        Abrir
-                      </Botao>
-                    </a>
+                    <BotaoLink href={b.link} variante="secundaria" tamanho="sm" externo icone="external-link">Abrir</BotaoLink>
                   )}
                   {acoesDoBoleto(b).length > 0 && <MenuAcoes itens={acoesDoBoleto(b)} />}
                 </div>

@@ -18,6 +18,7 @@ import {
   Selo,
   useAviso,
   useModoEdicao,
+  Bloco,
 } from '../../../../design-system';
 import { formatarMoedaBrl } from '../../../../design-system/utilitarios/mascaras';
 import { usePermissao } from '../../../../nucleo/acessos';
@@ -212,7 +213,7 @@ export default function TelaConfiguracaoComissoes() {
   return (
     <div className="space-y-4">
       <CabecalhoPagina
-        titulo="Comissões"
+        titulo="Configuração"
         trilha={['Início', 'Comissões', 'Configuração']}
         acoes={
           <BotaoEditarPagina
@@ -301,7 +302,7 @@ export default function TelaConfiguracaoComissoes() {
                       valor={
                         <span className="inline-flex items-center gap-2">
                           {x.tipo === 'valor' ? formatarMoedaBrl(parsearMoedaBrl(x.valor)) : `${x.valor}% do produto`}
-                          {!x.ativo && <Selo tom="neutro" semIcone>Inativa</Selo>}
+                          {!x.ativo && <Selo tom="neutro">Inativa</Selo>}
                         </span>
                       }
                     />
@@ -366,7 +367,7 @@ export default function TelaConfiguracaoComissoes() {
                     </div>
                     <div className="flex flex-wrap items-start gap-3">
                       {m.faixas.map((f, j) => (
-                        <div key={j} className="flex items-start gap-1 rounded-xl border border-borda p-2">
+                        <Bloco key={j} className="flex items-start gap-1">
                           <Campo aria-label={`Faixa ${j + 1} (%)`} tipo="numero" className="w-20" disabled={travado} valor={f.percentual}
                             aoMudar={(percentual) => mudarFaixa(i, j, { percentual })} erro={erro(`metas.${i}.faixas.${j}.percentual`)} />
                           <span className="pt-2 text-sm text-texto-suave">%</span>
@@ -376,7 +377,7 @@ export default function TelaConfiguracaoComissoes() {
                             <Botao variante="fantasma" tamanho="sm" icone="trash" apenasIcone aria-label={`Remover faixa ${f.percentual || j + 1}%`} disabled={travado}
                               onClick={() => mudarMeta(i, { faixas: m.faixas.filter((_, k) => k !== j) })} />
                           )}
-                        </div>
+                        </Bloco>
                       ))}
                       {m.faixas.length < 6 && (
                         <Botao variante="secundaria" tamanho="sm" icone="plus" disabled={travado}
@@ -401,12 +402,12 @@ export default function TelaConfiguracaoComissoes() {
                         const valor = parsearMoedaBrl(f.valor);
                         const marco = meta === null ? null : Math.round((meta * Number(f.percentual)) / 100);
                         return (
-                          <div key={f.percentual} className="rounded-xl border border-borda px-3 py-2 text-sm">
+                          <Bloco key={f.percentual}>
                             <p className="font-semibold text-texto">{f.percentual}%</p>
                             <p className="tabular-nums text-texto-suave">
                               {marco === null ? `marco × ${formatarMoedaBrl(valor)}` : `${marco} × ${formatarMoedaBrl(valor)} = ${formatarMoedaBrl(marco * valor)}`}
                             </p>
-                          </div>
+                          </Bloco>
                         );
                       })}
                     </div>

@@ -11,6 +11,7 @@ import {
   Selecao,
   Selo,
   useAviso,
+  Bloco,
 } from '../../../../design-system';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import {
@@ -212,7 +213,7 @@ export default function TelaNovoProcessoJudicial() {
                 aoMudar={definirBuscaCliente}
                 erro={erros.clienteId || undefined}
               />
-              <ul className="divide-y divide-borda rounded-lg border border-borda max-h-56 overflow-y-auto">
+              <Bloco como="ul" disposicao="lista" className="max-h-56 overflow-y-auto">
                 {clientes.length === 0 ? (
                   <li className="px-4 py-3 text-sm text-texto-suave">
                     Nenhum cliente encontrado
@@ -238,14 +239,14 @@ export default function TelaNovoProcessoJudicial() {
                             {formatarCpfBr(c.cpf)} · {c.regiaoNome}
                           </p>
                         </div>
-                        <Selo tom="neutro" semIcone>
+                        <Selo tom="neutro">
                           Selecionar
                         </Selo>
                       </button>
                     </li>
                   ))
                 )}
-              </ul>
+              </Bloco>
             </div>
           )}
 

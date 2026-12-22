@@ -46,7 +46,7 @@ export function CascaAplicacao({ children }: { children: ReactNode }) {
             aoFecharGavetaMobile={() => definirGavetaMobileAberta(false)}
           />
         )}
-        <main className="fora-da-marca w-full min-w-0 flex-1 overflow-x-clip bg-fundo px-4 pt-6 pb-8 md:rounded-tl-[1.75rem] lg:px-8">
+        <main className="fora-da-marca w-full min-w-0 flex-1 overflow-x-clip bg-fundo px-4 pt-6 pb-8 md:rounded-tl-painel lg:px-8">
           <Suspense fallback={<EstadoCarregando variante="cartoes" quantidade={4} />}>
             {children}
           </Suspense>

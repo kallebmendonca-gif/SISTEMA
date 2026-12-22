@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Botao, Campo, ID_TOPO_SELETORES, ID_TOPO_TITULO, Icone, LogoEscritorio, juntarClasses } from '../../design-system';
+import { Botao, Campo, ID_TOPO_SELETORES, ID_TOPO_TITULO, LogoEscritorio, juntarClasses, ListaFlutuante, OpcaoFlutuante } from '../../design-system';
 import { useBuscaClientes } from '../../modulos/gerais/clientes/servicos/useClientes';
 import { useAcessos, usePermissao } from '../acessos';
 import { useConfiguracao } from '../configuracao';
@@ -53,10 +53,11 @@ export function BarraSuperior({ aoAbrirMenuMobile, menuRecolhido }: Propriedades
 
   return (
     <header className="sobre-marca sticky top-0 z-30 bg-lateral">
-      <div className="flex h-topo items-center gap-3 pr-4 lg:pr-6">
+      {/* no celular a busca e os seletores descem para uma segunda linha: na mesma, cobriam o título */}
+      <div className="flex flex-wrap items-center gap-x-3 px-4 md:h-topo md:flex-nowrap md:pl-0 lg:pr-6">
         <div
           className={juntarClasses(
-            'flex shrink-0 items-center gap-2 pl-4 transition-all duration-200',
+            'flex h-topo shrink-0 items-center gap-2 transition-all duration-200',
             menuRecolhido ? 'md:w-menu-recolhido md:justify-center md:pl-0' : 'md:w-menu md:pl-6',
           )}
         >
@@ -85,9 +86,11 @@ export function BarraSuperior({ aoAbrirMenuMobile, menuRecolhido }: Propriedades
         </div>
 
         {/* a página põe aqui a trilha e o título (CabecalhoPagina) */}
-        <div id={ID_TOPO_TITULO} className="flex min-w-0 shrink items-center md:pl-1 lg:pl-5" />
+        <div id={ID_TOPO_TITULO} className="flex min-w-0 flex-1 items-center md:flex-initial md:pl-1 lg:pl-5" />
 
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-3">
+        <div aria-hidden="true" className="order-1 basis-full md:hidden" />
+
+        <div className="order-1 flex min-w-0 flex-1 basis-40 items-center justify-end gap-3 max-md:pb-3 max-md:empty:hidden md:order-none">
           {podeVerClientes && (
             <div ref={containerBuscaRef} className="relative w-full max-w-md">
               <Campo
@@ -105,55 +108,31 @@ export function BarraSuperior({ aoAbrirMenuMobile, menuRecolhido }: Propriedades
               />
 
               {mostrarResultados && termoBusca.trim().length >= 2 && (
-                <div
-                  role="listbox"
-                  aria-label="Resultados da busca"
-                  className="fora-da-marca absolute left-0 right-0 top-full mt-1.5 z-40 rounded-lg border border-borda-forte bg-superficie py-1.5 max-h-80 overflow-y-auto"
+                <ListaFlutuante
+                  rotulo="Resultados da busca"
+                  mensagem={buscando ? 'Buscando...' : resultados.length === 0 ? 'Nenhum cliente encontrado' : undefined}
                 >
-                  {buscando ? (
-                    <p className="px-3.5 py-2 text-xs text-texto-suave">
-                      Buscando...
-                    </p>
-                  ) : resultados.length === 0 ? (
-                    <p className="px-3.5 py-2 text-xs text-texto-suave">
-                      Nenhum cliente encontrado
-                    </p>
-                  ) : (
-                    resultados.map((cli) => (
-                      <button
-                        key={cli.id}
-                        type="button"
-                        onClick={() => {
-                          definirMostrarResultados(false);
-                          definirTermoBusca('');
-                          irPara(`/clientes/${cli.id}`);
-                        }}
-                        className="flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left text-sm hover:bg-superficie-elevada transition-colors cursor-pointer"
-                      >
-                        <div className="min-w-0">
-                          <p className="font-medium text-texto truncate">
-                            {cli.nome}
-                          </p>
-                          <p className="text-xs text-texto-suave tabular-nums">
-                            {cli.cpf} · {mapaUnidades[cli.regiaoId] ?? cli.regiaoId}
-                          </p>
-                        </div>
-                        <Icone
-                          nome="arrow-right"
-                          tamanho={14}
-                          className="shrink-0 text-texto-suave"
-                        />
-                      </button>
-                    ))
-                  )}
-                </div>
+                  {resultados.map((cli) => (
+                    <OpcaoFlutuante
+                      key={cli.id}
+                      detalhe={`${cli.cpf} · ${mapaUnidades[cli.regiaoId] ?? cli.regiaoId}`}
+                      aoEscolher={() => {
+                        definirMostrarResultados(false);
+                        definirTermoBusca('');
+                        irPara(`/clientes/${cli.id}`);
+                      }}
+                    >
+                      {cli.nome}
+                    </OpcaoFlutuante>
+                  ))}
+                </ListaFlutuante>
               )}
             </div>
           )}
         </div>
 
         {/* e aqui os seletores da página (mês, ciclo) */}
-        <div id={ID_TOPO_SELETORES} className="flex shrink-0 items-center gap-2 empty:hidden" />
+        <div id={ID_TOPO_SELETORES} className="order-1 flex max-w-full items-center gap-2 empty:hidden max-md:pb-3 md:order-none md:shrink-0" />
 
         <Botao
           variante="fantasma"
@@ -196,7 +175,7 @@ export function BarraSuperior({ aoAbrirMenuMobile, menuRecolhido }: Propriedades
               <div
                 role="dialog"
                 aria-label="Menu do usuário"
-                className="fora-da-marca absolute right-0 top-full z-50 mt-2 w-64 space-y-2.5 rounded-lg border border-borda-forte bg-superficie p-3 shadow-lg"
+                className="fora-da-marca absolute right-0 top-full z-50 mt-2 w-64 space-y-2.5 rounded-lg border border-borda-forte bg-superficie p-3 shadow-flutuante"
               >
                 <div className="min-w-0 px-1">
                   <p className="truncate text-sm font-medium text-texto">{usuarioAtual.nome}</p>

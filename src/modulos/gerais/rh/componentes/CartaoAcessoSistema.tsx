@@ -406,7 +406,7 @@ export function CartaoAcessoSistema({
                   pessoa.regioes.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">
                       {pessoa.regioes.map((r) => (
-                        <Selo key={r.id} tom="neutro" semIcone>
+                        <Selo key={r.id} tom="neutro">
                           {r.codigo ? `${r.nome} (${r.codigo})` : r.nome}
                         </Selo>
                       ))}

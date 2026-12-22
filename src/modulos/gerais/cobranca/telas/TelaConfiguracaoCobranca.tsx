@@ -18,6 +18,7 @@ import {
   Selo,
   useAviso,
   useModoEdicao,
+  Bloco,
 } from '../../../../design-system';
 import { useAcessos, usePermissao } from '../../../../nucleo/acessos';
 import { CartoesIntegracoes } from '../../../../nucleo/integracoes/CartaoIntegracao';
@@ -99,7 +100,7 @@ export function VisaoConfiguracaoCobranca({
   return (
     <div className="space-y-4">
       <CabecalhoPagina
-        titulo="Cobrança · Configuração"
+        titulo="Configuração"
         trilha={['Início', 'Cobrança', 'Configuração']}
         aoVoltar={aoVoltar}
         acoes={
@@ -309,10 +310,9 @@ export function VisaoConfiguracaoCobranca({
             <div className="space-y-3">
               {edicao.erros.regua && <p className="text-sm text-perigo">{edicao.erros.regua}</p>}
               {r.regua.map((e, i) => (
-                <div
-                  key={e.chave}
-                  className={`space-y-3 rounded-lg border border-borda p-3 ${e.ativo ? '' : 'opacity-70'}`}
-                >
+                <Bloco key={e.chave}
+                  disposicao="pilha" inativo={!e.ativo}
+>
                   <div className="flex flex-wrap items-start gap-3">
                     <Campo
                       rotulo="Dias do vencimento"
@@ -373,7 +373,7 @@ export function VisaoConfiguracaoCobranca({
                     aoMudar={(v) => mudarEtapa(e.chave, { modelo: v })}
                     erro={edicao.erros[`regua.${i}.modelo`]}
                   />
-                </div>
+                </Bloco>
               ))}
             </div>
           ) : reguaOrdenada.length === 0 ? (
@@ -381,13 +381,13 @@ export function VisaoConfiguracaoCobranca({
           ) : (
             <ul className="space-y-2">
               {reguaOrdenada.map((e) => (
-                <li key={e.chave} className={`space-y-1 rounded-lg border border-borda p-3 ${e.ativo ? '' : 'opacity-70'}`}>
+                <Bloco key={e.chave} como="li" disposicao="pilha" inativo={!e.ativo}>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                     <span className="font-medium text-texto">
                       {rotuloDiasRegua(Number(e.dias))} · {ROTULO_CANAL[e.canal]}
                     </span>
                     {!e.ativo && (
-                      <Selo tom="neutro" semIcone>
+                      <Selo tom="neutro">
                         Inativa
                       </Selo>
                     )}
@@ -396,7 +396,7 @@ export function VisaoConfiguracaoCobranca({
                   {e.canal === 'whatsapp' && e.modeloWhatsapp && (
                     <p className="text-xs text-texto-suave">Modelo aprovado: {e.modeloWhatsapp}</p>
                   )}
-                </li>
+                </Bloco>
               ))}
             </ul>
           )}

@@ -46,7 +46,7 @@ export function CartaoAgregados({ pessoaId }: { pessoaId: string }) {
                 <span className="text-xs tabular-nums text-texto-suave">
                   {a.reservas} {a.reservas === 1 ? 'reserva' : 'reservas'} · {a.clientes} {a.clientes === 1 ? 'cliente' : 'clientes'}
                 </span>
-                <Selo tom={a.ativo ? 'sucesso' : 'neutro'} semIcone>
+                <Selo tom={a.ativo ? 'sucesso' : 'neutro'}>
                   {a.ativo ? 'Ativo' : 'Inativo'}
                 </Selo>
               </li>

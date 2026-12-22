@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Botao, Icone } from '../../../design-system';
+import { Botao, Mensagem, Cartao, Bloco, BotaoLink, LogoEscritorio, obterTemaPorId } from '../../../design-system';
+import { aplicarVariaveisTemaNoDocumento } from '../../../nucleo/configuracao/AplicadorTema';
 import { QrCodeLink } from './QrCodeLink';
 import { consultarAplicativoPublicado, linkBaixarApp, type AplicativoPublicado } from './servicoBaixarApp';
+
+const TEMA = obterTemaPorId('gkm');
 
 type Estado = { tipo: 'carregando' } | { tipo: 'erro' } | { tipo: 'pronto'; dados: AplicativoPublicado };
 
@@ -26,6 +29,7 @@ export function TelaBaixarApp() {
 
   useEffect(() => {
     const anterior = document.title;
+    aplicarVariaveisTemaNoDocumento(TEMA, 'claro');
     document.title = 'Baixar o aplicativo';
     return () => {
       document.title = anterior;
@@ -52,11 +56,9 @@ export function TelaBaixarApp() {
   return (
     <div className="min-h-screen w-full bg-fundo text-texto flex flex-col justify-center px-4 py-6 sm:py-10">
       <main className="w-full max-w-[480px] mx-auto">
-        <section className="rounded-lg border border-borda bg-superficie shadow-sm p-6 sm:p-8 space-y-5">
+        <Cartao className="space-y-5 p-6 sm:p-8">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primaria/10 text-primaria">
-              <Icone nome="smartphone" tamanho={22} />
-            </div>
+            <LogoEscritorio logo={TEMA.logo} className="block h-11 w-11 shrink-0" />
             <div className="min-w-0">
               <h1 className="font-titulo text-xl font-semibold tracking-tight">Aplicativo de campo</h1>
               <p className="text-sm text-texto-suave">
@@ -92,7 +94,7 @@ export function TelaBaixarApp() {
           )}
 
           {estado.tipo === 'pronto' && estado.dados.apkUrl && <ConteudoDownload dados={estado.dados} />}
-        </section>
+        </Cartao>
       </main>
     </div>
   );
@@ -111,18 +113,12 @@ function ConteudoDownload({ dados }: { dados: AplicativoPublicado }) {
       )}
 
       {iphone && (
-        <p role="alert" className="rounded-padrao bg-alerta-suave px-3 py-2 text-sm text-alerta">
+        <Mensagem role="alert">
           O aplicativo é só para celulares Android.
-        </p>
+        </Mensagem>
       )}
 
-      <a
-        href={dados.apkUrl}
-        className="flex h-botao-lg w-full items-center justify-center gap-2 rounded-padrao bg-primaria px-5 text-sm font-medium text-primaria-texto hover:bg-primaria-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primaria"
-      >
-        <Icone nome="download" tamanho={18} />
-        Baixar o aplicativo
-      </a>
+      <BotaoLink href={dados.apkUrl} tamanho="lg" icone="download" className="w-full">Baixar o aplicativo</BotaoLink>
 
       {dados.apkUrl32 && (
         <p className="-mt-2 text-center text-sm text-texto-suave">
@@ -134,10 +130,10 @@ function ConteudoDownload({ dados }: { dados: AplicativoPublicado }) {
       )}
 
       {!android && !iphone && (
-        <div className="flex flex-col items-center gap-2 rounded-padrao border border-borda p-4 text-center">
+        <Bloco className="flex flex-col items-center gap-2 text-center">
           <QrCodeLink link={linkBaixarApp()} />
           <p className="text-sm text-texto-suave">Aponte a câmera do celular para abrir esta página nele.</p>
-        </div>
+        </Bloco>
       )}
 
       <div className="space-y-2">

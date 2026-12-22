@@ -62,7 +62,7 @@ export function Abas({
               'inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer',
               'disabled:opacity-50 disabled:cursor-not-allowed',
               selecionada
-                ? 'bg-primaria text-primaria-texto shadow-sm'
+                ? 'bg-primaria text-primaria-texto'
                 : 'text-texto-suave hover:bg-superficie hover:text-texto',
             )}
           >

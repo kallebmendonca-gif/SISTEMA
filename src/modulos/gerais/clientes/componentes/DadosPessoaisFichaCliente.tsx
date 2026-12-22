@@ -124,7 +124,7 @@ export function DadosPessoaisFichaCliente({
               <div>
                 <dt className="text-xs text-texto-suave">Pasta</dt>
                 <dd className="mt-0.5 flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs text-texto break-all">
+                  <span className="min-w-0 font-mono text-xs text-texto wrap-break-word">
                     {cliente.pastaServidor || '—'}
                   </span>
                   {cliente.pastaServidor && (
@@ -151,15 +151,15 @@ export function DadosPessoaisFichaCliente({
                     (permissaoVerEquipe && cliente.indicadoPorId ? (
                       <button
                         type="button"
-                        className="text-marca hover:underline cursor-pointer"
+                        className="text-left text-primaria hover:underline cursor-pointer"
                         onClick={() =>
                           aoAbrirIndicador(cliente.indicadoPorId ?? '')
                         }
                       >
-                        · {cliente.indicadoPorNome}
+                        {cliente.indicadoPorNome}
                       </button>
                     ) : (
-                      <span>· {cliente.indicadoPorNome}</span>
+                      <span>{cliente.indicadoPorNome}</span>
                     ))}
                   {/* a indicação pode ser anterior ao cadastro (reserva pelo Express) */}
                   {cliente.indicadoEm && cliente.indicadoEm.slice(0, 10) !== cliente.criadoEm?.slice(0, 10) && (

@@ -378,7 +378,6 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
                 <Selo
                   key={n.id}
                   tom={SITUACAO_NOTIFICACAO_META[n.situacao].tom}
-                  semIcone
                 >
                   {n.rotulo}
                 </Selo>
@@ -387,7 +386,7 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
                 <Dica
                   rotulo={`Mais ${restantes.length} notificações`}
                   gatilho={
-                    <Selo tom="neutro" semIcone>
+                    <Selo tom="neutro">
                       +{restantes.length}
                     </Selo>
                   }
@@ -407,7 +406,7 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
           const rotulo = rotuloDiasAberto(item.dias);
           if (item.dias >= DIAS_ALERTA_RECURSO) {
             return (
-              <Selo tom="alerta" semIcone>
+              <Selo tom="alerta">
                 {rotulo}
               </Selo>
             );
@@ -432,7 +431,6 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
               </span>
               <Selo
                 tom={item.encaminhamento.recebido ? 'sucesso' : 'alerta'}
-                semIcone
               >
                 {item.encaminhamento.recebido ? 'Recebido' : 'Aguardando'}
               </Selo>

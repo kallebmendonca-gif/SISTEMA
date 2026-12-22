@@ -8,6 +8,7 @@ import {
   Selo,
   Tabela,
   useAviso,
+  Cartao,
 } from '../../../../design-system';
 import type { ColunaTabela, TomSemantico } from '../../../../design-system';
 import {
@@ -110,7 +111,7 @@ function renderizarSelosServicos(servicos: SeloServicoInfo[]) {
         </Selo>
       ))}
       {restantes > 0 && (
-        <Selo tom="neutro" semIcone title={listaCompleta}>
+        <Selo tom="neutro" title={listaCompleta}>
           +{restantes}
         </Selo>
       )}
@@ -648,12 +649,7 @@ export function AbaListaClientes() {
               {clientes.map((c) => {
                 const servicos = mapearServicosParaSelos(c.servicos);
                 return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => irPara(`/clientes/${c.id}`)}
-                    className="w-full rounded-lg border border-borda bg-superficie p-3.5 text-left space-y-2.5 transition-colors hover:bg-superficie-elevada/50 cursor-pointer"
-                  >
+                  <Cartao key={c.id} aoClicar={() => irPara(`/clientes/${c.id}`)} className="space-y-2.5 p-3.5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="font-medium text-sm text-texto truncate">
@@ -685,12 +681,12 @@ export function AbaListaClientes() {
                         ))}
                       </div>
                     )}
-                  </button>
+                  </Cartao>
                 );
               })}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-borda bg-superficie px-3.5 py-2.5 text-xs text-texto-suave">
+            <Cartao className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs text-texto-suave">
               <span className="tabular-nums">
                 Mostrando {inicio + 1}–{fim} de {total}
               </span>
@@ -721,7 +717,7 @@ export function AbaListaClientes() {
                   </Botao>
                 </div>
               )}
-            </div>
+            </Cartao>
           </>
         )}
       </div>

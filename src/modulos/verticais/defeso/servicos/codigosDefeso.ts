@@ -1,3 +1,4 @@
+import { tituloAcaoHistorico } from '../../../gerais/clientes/servicos/codigosClientes';
 import type { TomSemantico } from '../../../../design-system';
 import type { PortariaDefeso } from '../../../../nucleo/tipos';
 import type { FormaPagamento, SituacaoDefeso, SituacaoParcela, TipoClienteDefeso } from '../tipos';
@@ -304,7 +305,7 @@ export function descreverEventoTratamento(ev: {
       ? 'RGP alterado'
       : ev.acao === 'encaminhar'
         ? 'Encaminhado'
-        : ev.acao;
+        : tituloAcaoHistorico(ev.acao);
   const descricao = ev.dados
     ? Object.entries(ev.dados)
         .filter(([, d]) => d && typeof d === 'object' && 'para' in d)

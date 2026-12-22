@@ -11,6 +11,7 @@ import {
   Selecao,
   Tabela,
   useAviso,
+  Bloco,
 } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
@@ -282,7 +283,7 @@ export function AbaExtrato({ configuracao }: { configuracao: ConfiguracaoFinance
             </p>
             <ul className="space-y-2">
               {conciliar.sugestoes.map((l) => (
-                <li key={l.id} className="flex items-center justify-between gap-2 rounded-lg border border-borda px-3 py-2 text-sm">
+                <Bloco key={l.id} como="li" disposicao="linha">
                   <div className="min-w-0">
                     <p className="truncate text-texto">{l.descricao}</p>
                     <p className="text-xs tabular-nums text-texto-suave">
@@ -299,7 +300,7 @@ export function AbaExtrato({ configuracao }: { configuracao: ConfiguracaoFinance
                   >
                     Este
                   </Botao>
-                </li>
+                </Bloco>
               ))}
             </ul>
           </div>

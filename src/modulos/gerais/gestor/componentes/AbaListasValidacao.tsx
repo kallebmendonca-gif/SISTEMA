@@ -10,6 +10,8 @@ import {
   Selo,
   useAviso,
   useModoEdicao,
+  Bloco,
+  Opcao,
 } from '../../../../design-system';
 import { servicoClientes } from '../../clientes/servicos/provedorClientes';
 import { CAMPOS_CONFERENCIA, camposDoItem, rotuloCampo } from '../../clientes/servicos/camposConferencia';
@@ -139,10 +141,9 @@ function EditorLista({
         ) : (
           <ol className="space-y-2">
             {itens.map((item, n) => (
-              <li
-                key={item.chave}
-                className="flex items-start gap-3 rounded-padrao border border-borda bg-superficie px-3 py-2.5"
-              >
+              <Bloco key={item.chave}
+                como="li" className="flex items-start gap-3"
+>
                 <span className="mt-0.5 w-6 shrink-0 text-center text-xs tabular-nums text-texto-suave">
                   {n + 1}
                 </span>
@@ -153,7 +154,7 @@ function EditorLista({
                   {item.documentos.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {item.documentos.map((d) => (
-                        <Selo key={d} tom="neutro" semIcone>
+                        <Selo key={d} tom="neutro">
                           {d}
                         </Selo>
                       ))}
@@ -163,7 +164,7 @@ function EditorLista({
                     <p className="text-xs text-texto-suave">{camposDoItem({ ...item, id: item.chave }).map(rotuloCampo).join(' · ')}</p>
                   )}
                 </div>
-              </li>
+              </Bloco>
             ))}
           </ol>
         )
@@ -180,10 +181,9 @@ function EditorLista({
           ) : (
             <ol className="space-y-2">
               {itens.map((item, n) => (
-                <li
-                  key={item.chave}
-                  className="flex items-start gap-2 rounded-padrao border border-borda bg-superficie-elevada/40 p-2.5"
-                >
+                <Bloco key={item.chave}
+                  como="li" suave className="flex items-start gap-2"
+>
                   <span className="mt-2 w-6 shrink-0 text-center text-xs tabular-nums text-texto-suave">
                     {n + 1}
                   </span>
@@ -252,7 +252,7 @@ function EditorLista({
                       }}
                     />
                   </div>
-                </li>
+                </Bloco>
               ))}
             </ol>
           )}
@@ -293,27 +293,22 @@ function Alternaveis({
 }) {
   return (
     <div className="space-y-1">
-      <p className="text-[11px] font-medium text-texto-suave">{rotulo}</p>
+      <p className="text-xs font-medium text-texto-suave">{rotulo}</p>
       <div className="flex flex-wrap gap-1.5">
         {opcoes.map((o) => {
           const marcado = marcados.includes(o.id);
           return (
-            <button
+            <Opcao
               key={o.id}
-              type="button"
-              aria-pressed={marcado}
+              forma="pilula"
+              selecionada={marcado}
               disabled={desabilitado}
               onClick={() =>
                 aoMudar(marcado ? marcados.filter((x) => x !== o.id) : opcoes.map((x) => x.id).filter((x) => x === o.id || marcados.includes(x)))
               }
-              className={`cursor-pointer rounded-full border px-2 py-0.5 text-xs transition-colors disabled:cursor-default ${
-                marcado
-                  ? 'border-primaria bg-primaria/10 text-primaria'
-                  : 'border-borda text-texto-suave hover:border-primaria/50 hover:text-texto'
-              }`}
             >
               {o.rotulo}
-            </button>
+            </Opcao>
           );
         })}
       </div>

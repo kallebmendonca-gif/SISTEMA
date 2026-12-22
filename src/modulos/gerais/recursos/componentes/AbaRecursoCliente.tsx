@@ -17,6 +17,8 @@ import {
   useModoEdicao,
   Coluna,
   Colunas,
+  TabelaLivre,
+  Bloco,
 } from '../../../../design-system';
 import type { OpcaoSelecao } from '../../../../design-system';
 import { useNavegacao } from '../../../../nucleo/navegacao';
@@ -294,7 +296,7 @@ export function AbaRecursoCliente({
   return (
     <div className="space-y-4">
       {/* Cabeçalho da aba: situação, origem com link e tempo aberto */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-padrao border border-borda bg-superficie px-4 py-3">
+      <Cartao className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
           <Selo tom={situacaoMeta.tom}>{situacaoMeta.rotulo}</Selo>
           {recurso.origem.titulo && (
@@ -314,7 +316,7 @@ export function AbaRecursoCliente({
                 </span>
               )}
               {situacaoOrigemMeta && (
-                <Selo tom={situacaoOrigemMeta.tom} semIcone>
+                <Selo tom={situacaoOrigemMeta.tom}>
                   {situacaoOrigemMeta.rotulo}
                 </Selo>
               )}
@@ -324,7 +326,7 @@ export function AbaRecursoCliente({
 
         <div className="text-xs">
           {recurso.dias >= DIAS_ALERTA_RECURSO ? (
-            <Selo tom="alerta" semIcone>
+            <Selo tom="alerta">
               Aberto há {rotuloDiasAberto(recurso.dias)}
             </Selo>
           ) : (
@@ -333,7 +335,7 @@ export function AbaRecursoCliente({
             </span>
           )}
         </div>
-      </div>
+      </Cartao>
 
       <Colunas aPartirDe="xl">
         <Coluna peso={2}>
@@ -364,41 +366,39 @@ export function AbaRecursoCliente({
               recurso.notificacoes.length === 0 ? (
                 <p className="text-sm text-texto-suave">Nenhuma notificação</p>
               ) : (
-                <div className="overflow-x-auto rounded-padrao border border-borda">
-                  <table className="w-full border-collapse text-left text-sm">
+                <TabelaLivre>
                     <thead>
-                      <tr className="border-b border-borda bg-superficie-elevada/60 text-xs font-medium text-texto-suave">
-                        <th className="px-3 py-2.5">Notificação</th>
-                        <th className="px-3 py-2.5">Forma</th>
-                        <th className="px-3 py-2.5">Situação</th>
-                        <th className="px-3 py-2.5">Observação</th>
-                        <th className="px-3 py-2.5 text-right">Atualizada em</th>
+                      <tr>
+                        <th>Notificação</th>
+                        <th>Forma</th>
+                        <th>Situação</th>
+                        <th>Observação</th>
+                        <th className="text-right">Atualizada em</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-borda">
+                    <tbody>
                       {recurso.notificacoes.map((n) => (
                         <tr key={n.id} className="align-top">
-                          <td className="px-3 py-2.5">
+                          <td>
                             <p className="font-medium text-texto">{n.rotulo}</p>
                             <p className="text-xs text-texto-suave">
                               {GRUPO_NOTIFICACAO_META[n.grupo].rotulo}
                             </p>
                           </td>
-                          <td className="whitespace-nowrap px-3 py-2.5 text-texto">
+                          <td className="whitespace-nowrap text-texto">
                             {ROTULO_FORMA_TRATAMENTO[n.forma]}
                           </td>
-                          <td className="whitespace-nowrap px-3 py-2.5">
+                          <td className="whitespace-nowrap">
                             <Selo
                               tom={SITUACAO_NOTIFICACAO_META[n.situacao].tom}
-                              semIcone
                             >
                               {SITUACAO_NOTIFICACAO_META[n.situacao].rotulo}
                             </Selo>
                           </td>
-                          <td className="max-w-xs whitespace-pre-line px-3 py-2.5 text-texto">
+                          <td className="max-w-xs whitespace-pre-line text-texto">
                             {n.observacao?.trim() || '—'}
                           </td>
-                          <td className="whitespace-nowrap px-3 py-2.5 text-right text-xs text-texto-suave tabular-nums">
+                          <td className="whitespace-nowrap text-right text-xs text-texto-suave tabular-nums">
                             {n.atualizadoEm
                               ? formatarDataHoraBr(n.atualizadoEm)
                               : '—'}
@@ -406,8 +406,7 @@ export function AbaRecursoCliente({
                         </tr>
                       ))}
                     </tbody>
-                  </table>
-                </div>
+                  </TabelaLivre>
               )
             }
             edicao={
@@ -416,10 +415,9 @@ export function AbaRecursoCliente({
                   <p className="text-sm text-texto-suave">Nenhuma notificação</p>
                 ) : (
                   edicao.rascunho.map((linha, indice) => (
-                    <div
-                      key={linha.chaveLocal}
-                      className="space-y-3 rounded-padrao border border-borda p-3"
-                    >
+                    <Bloco key={linha.chaveLocal}
+                      disposicao="pilha"
+>
                       <div className="grid grid-cols-1 items-start gap-2.5 md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.8fr)_minmax(0,0.9fr)_auto]">
                         <Selecao
                           rotulo="Notificação"
@@ -496,7 +494,7 @@ export function AbaRecursoCliente({
                         }
                         erro={edicao.erros[`notificacoes.${indice}.observacao`]}
                       />
-                    </div>
+                    </Bloco>
                   ))
                 )}
 
@@ -527,7 +525,7 @@ export function AbaRecursoCliente({
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {recurso.quebra.criterios.map((id) => (
-                      <Selo key={id} tom="perigo" semIcone>
+                      <Selo key={id} tom="perigo">
                         {mapaCriterios.get(id) ?? id}
                       </Selo>
                     ))}
@@ -606,7 +604,6 @@ export function AbaRecursoCliente({
                       tom={
                         recurso.encaminhamento.recebidoEm ? 'sucesso' : 'alerta'
                       }
-                      semIcone
                     >
                       {recurso.encaminhamento.recebidoEm
                         ? 'Recebido'

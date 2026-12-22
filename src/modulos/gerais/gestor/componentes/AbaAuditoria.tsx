@@ -104,7 +104,7 @@ export function AbaAuditoria() {
         classeCabecalho: 'px-2.5 w-28',
         classeCelula: 'px-2.5',
         renderizar: (r) => (
-          <Selo tom="neutro" semIcone>
+          <Selo tom="neutro">
             {formatarRotuloEntidadeAuditoria(r.entidade)}
           </Selo>
         ),

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Botao, BotaoArquivos, Icone, Modal, Selecao, tamanhoLegivel, useAviso } from '../../../../design-system';
+import { Botao, BotaoArquivos, Icone, Modal, Selecao, tamanhoLegivel, useAviso, Bloco } from '../../../../design-system';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import { extensaoArquivo, sugerirTipoDocumento } from '../servicos/acervoRemoto';
@@ -114,7 +114,7 @@ export function ModalEnviarDocumentos({ clienteId, subpastas, subpastaInicial, a
     >
       <div className="space-y-3">
         {itens.map((x, n) => (
-          <div key={x.chave} className="space-y-2 rounded-lg border border-borda p-3">
+          <Bloco key={x.chave} disposicao="pilha">
             <div className="flex items-center gap-2 text-sm">
               <Icone nome="file" tamanho={16} className="shrink-0 text-texto-suave" />
               <span className="min-w-0 flex-1 truncate text-texto" title={x.arquivo.name}>
@@ -156,7 +156,7 @@ export function ModalEnviarDocumentos({ clienteId, subpastas, subpastaInicial, a
                 />
               )}
             </div>
-          </div>
+          </Bloco>
         ))}
         <BotaoArquivos
           variante="secundaria"

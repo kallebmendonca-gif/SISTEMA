@@ -18,6 +18,7 @@ import {
   Selo,
   useAviso,
   useModoEdicao,
+  Bloco,
 } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
@@ -344,7 +345,7 @@ export function AbaConfiguracoesClientes() {
                     titulo="Nenhuma localidade cadastrada"
                   />
                 ) : (
-                  <ul className="divide-y divide-borda rounded-padrao border border-borda">
+                  <Bloco como="ul" disposicao="lista">
                     {localidades.map((loc) => (
                       <li
                         key={loc.id}
@@ -391,7 +392,7 @@ export function AbaConfiguracoesClientes() {
                         </div>
                       </li>
                     ))}
-                  </ul>
+                  </Bloco>
                 )}
               </>
             )}

@@ -153,7 +153,7 @@ export function MenuAcoes({
           onKeyDown={navegarItens}
           className={juntarClasses(
             'fora-da-marca',
-            'fixed z-50 min-w-[180px] rounded-padrao border border-borda bg-superficie py-1 shadow-md',
+            'fixed z-50 min-w-[180px] rounded-padrao border border-borda bg-superficie py-1 shadow-flutuante',
           )}
           style={posicao ?? { top: 0, left: 0, visibility: 'hidden' }}
         >

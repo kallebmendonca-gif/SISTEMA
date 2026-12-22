@@ -24,7 +24,6 @@
   --cor-lateral-logo: var(--cor-lateral-texto);
   /* cartão em destaque sobre a moldura (degradê) */
   --cor-lateral-destaque: color-mix(in srgb, var(--cor-lateral) 84%, white);
-  --cor-lateral-destaque-fim: color-mix(in srgb, var(--cor-lateral) 70%, white);
   --cor-logo-normal: var(--cor-logo);
 
   --cor-sucesso: var(--verde-600);
@@ -37,6 +36,12 @@
   --cor-info-suave: var(--info-50);
   --cor-neutro: var(--cinza-600);
   --cor-neutro-suave: var(--cinza-100);
+  /* o que se escreve sobre sucesso, alerta, perigo e info cheios */
+  --cor-sobre-situacao: var(--cinza-0);
+
+  /* não mudam com o tema: a folha do documento e o fundo do vídeo */
+  --cor-papel: hsl(0 0% 100%);
+  --cor-midia: hsl(0 0% 0%);
 
   /* Series de graficos (identidade por entidade) */
   --serie-1: var(--azul-700);
@@ -53,6 +58,11 @@
   --raio: 0.375rem;
   --raio-sm: 0.25rem;
   --raio-lg: 0.5rem;
+  /* o painel envolve cartões com 0.75rem de respiro: a soma deixa os cantos concêntricos */
+  --raio-painel: calc(var(--raio-lg) + 0.75rem);
+
+  /* única sombra do sistema: só no que flutua sobre a página */
+  --sombra-flutuante: 0 10px 28px -8px rgb(0 0 0 / 0.2), 0 2px 6px -2px rgb(0 0 0 / 0.1);
 
   --espaco-1: 0.25rem;
   --espaco-2: 0.5rem;
@@ -95,7 +105,6 @@
   --cor-lateral-logo: var(--cor-lateral-texto);
   /* cartão em destaque sobre a moldura (degradê) */
   --cor-lateral-destaque: color-mix(in srgb, var(--cor-lateral) 84%, white);
-  --cor-lateral-destaque-fim: color-mix(in srgb, var(--cor-lateral) 70%, white);
   --cor-logo-normal: var(--cor-logo);
 
   --cor-sucesso: var(--verde-400);
@@ -108,6 +117,9 @@
   --cor-info-suave: var(--info-900);
   --cor-neutro: var(--cinza-300);
   --cor-neutro-suave: var(--cinza-800);
+  --cor-sobre-situacao: var(--cinza-950);
+
+  --sombra-flutuante: 0 10px 28px -8px rgb(0 0 0 / 0.65), 0 2px 6px -2px rgb(0 0 0 / 0.4);
 
   --serie-1: var(--azul-400);
   --serie-2: var(--dourado-300);

@@ -145,7 +145,7 @@ export default function TelaAgenda() {
                 if (!a) return null;
                 const s = situacaoDe(a, agenda);
                 return (
-                  <Selo tom={s.tom} semIcone>
+                  <Selo tom={s.tom}>
                     {s.rotulo}
                   </Selo>
                 );

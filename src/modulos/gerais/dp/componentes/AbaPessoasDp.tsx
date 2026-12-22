@@ -61,7 +61,7 @@ export function AbaPessoasDp({ podeEditar }: { podeEditar: boolean }) {
         renderizar: (p) =>
           p.ferias ? (
             <div className="flex flex-wrap items-center gap-2">
-              <Selo tom={SITUACAO_FERIAS[p.ferias.situacao].tom} semIcone>
+              <Selo tom={SITUACAO_FERIAS[p.ferias.situacao].tom}>
                 {SITUACAO_FERIAS[p.ferias.situacao].rotulo}
               </Selo>
               <span className="text-xs tabular-nums text-texto-suave">

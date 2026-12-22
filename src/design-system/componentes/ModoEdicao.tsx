@@ -26,6 +26,7 @@ import {
 import { Botao } from './Botao';
 import { CabecalhoCartao, Cartao, CorpoCartao } from './Cartao';
 import { Modal } from './Modal';
+import { Mensagem } from './Mensagem';
 
 interface RegistroEditorAtivo {
   id: string;
@@ -458,12 +459,9 @@ export function CartaoEditavel({
             {edicao}
 
             {erroGeral && (
-              <p
-                role="alert"
-                className="rounded-padrao border border-perigo/30 bg-perigo-suave/50 px-3 py-2 text-sm text-perigo"
-              >
+              <Mensagem tom="perigo">
                 {erroGeral}
-              </p>
+              </Mensagem>
             )}
 
             <div
@@ -617,12 +615,9 @@ export function RodapeEdicaoPagina({
   return (
     <div className="space-y-3 border-t border-borda pt-4">
       {erroGeral && (
-        <p
-          role="alert"
-          className="rounded-padrao border border-perigo/30 bg-perigo-suave/50 px-3 py-2 text-sm text-perigo"
-        >
+        <Mensagem tom="perigo">
           {erroGeral}
-        </p>
+        </Mensagem>
       )}
       <div className="flex items-center justify-end gap-2">
         <Botao

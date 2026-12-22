@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Botao, Icone, Modal, useAviso } from '../../../../design-system';
+import { Botao, Modal, useAviso, Bloco, BotaoLink } from '../../../../design-system';
 import {
   montarTextoAcesso,
   montarUrlWhatsAppAcesso,
@@ -61,7 +61,7 @@ export function ModalSenhaProvisoria({
     >
       {dados && (
         <div className="space-y-4">
-          <dl className="space-y-2 rounded-lg border border-borda-forte bg-superficie-elevada px-4 py-4 text-sm">
+          <Bloco como="dl" disposicao="pilha" suave>
             {texto.split('\n').map((linha) => {
               const i = linha.indexOf(': ');
               const rotulo = linha.slice(0, i);
@@ -73,7 +73,7 @@ export function ModalSenhaProvisoria({
                     data-testid={senha ? 'senha-provisoria-valor' : undefined}
                     className={
                       senha
-                        ? 'font-mono text-lg font-semibold tracking-wider text-texto select-all break-all'
+                        ? 'font-mono text-lg font-semibold text-texto select-all break-all'
                         : 'text-texto tabular-nums break-all'
                     }
                   >
@@ -82,7 +82,7 @@ export function ModalSenhaProvisoria({
                 </div>
               );
             })}
-          </dl>
+          </Bloco>
 
           <div className="flex flex-col gap-2.5 sm:flex-row">
             <Botao
@@ -95,15 +95,9 @@ export function ModalSenhaProvisoria({
             </Botao>
 
             {urlWhatsApp && (
-              <a
-                href={urlWhatsApp}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap h-9 px-3.5 text-sm font-medium rounded-padrao border border-borda-forte bg-superficie text-texto hover:bg-superficie-elevada transition-colors duration-150 cursor-pointer"
-              >
-                <Icone nome="message-circle" tamanho={15} />
-                <span>Enviar pelo WhatsApp</span>
-              </a>
+              <BotaoLink href={urlWhatsApp} externo variante="secundaria" icone="message-circle" className="flex-1">
+                Enviar pelo WhatsApp
+              </BotaoLink>
             )}
           </div>
         </div>

@@ -6,6 +6,7 @@ import { CabecalhoCartao, Cartao, CorpoCartao, RodapeCartao } from './Cartao';
 import { Dica } from './Dica';
 import { Selo } from './Selo';
 import { contarAtivos, formatarContagemAtivos, type GeneroItem } from '../utilitarios/listaEditavel';
+import { Bloco } from './Bloco';
 
 /** item de uma lista configurável (motivos, benefícios, subcategorias…): o em uso não sai, só se desativa */
 export interface ItemListaEditavel {
@@ -54,11 +55,8 @@ export function LinhaListaEditavel({
 }: PropriedadesLinhaListaEditavel) {
   const travado = Boolean(travarEmUso && item.emUso);
   return (
-    <div
-      className={`flex flex-wrap items-start gap-2.5 rounded-lg border border-borda px-3 py-2.5 transition-colors ${
-        item.ativo ? 'bg-superficie' : 'bg-superficie-elevada/50 opacity-70'
-      }`}
-    >
+    <Bloco inativo={!item.ativo} className="flex flex-wrap items-start gap-2.5"
+>
       <Campo
         aria-label={rotuloItem}
         maxCaracteres={80}
@@ -96,7 +94,7 @@ export function LinhaListaEditavel({
           )}
         </div>
       </div>
-    </div>
+    </Bloco>
   );
 }
 
@@ -110,24 +108,21 @@ export interface PropriedadesLinhaListaLeitura {
 /** Linha da lista em leitura: nome, "Em uso" e Ativo/Inativo. */
 export function LinhaListaLeitura({ item, genero = 'm', extras }: PropriedadesLinhaListaLeitura) {
   return (
-    <li
-      className={`flex items-center justify-between gap-2 rounded-lg border border-borda px-3 py-2 text-sm ${
-        item.ativo ? 'bg-superficie text-texto' : 'bg-superficie-elevada/50 text-texto-suave opacity-70'
-      }`}
-    >
+    <Bloco como="li" disposicao="linha" inativo={!item.ativo}
+>
       <span className="min-w-0 truncate">{item.rotulo || '—'}</span>
       <div className="flex shrink-0 items-center gap-1.5">
         {extras}
         {item.emUso && (
-          <Selo tom="neutro" semIcone>
+          <Selo tom="neutro">
             Em uso
           </Selo>
         )}
-        <Selo tom={item.ativo ? 'sucesso' : 'neutro'} semIcone>
+        <Selo tom={item.ativo ? 'sucesso' : 'neutro'}>
           {rotuloAtivo(item.ativo, genero)}
         </Selo>
       </div>
-    </li>
+    </Bloco>
   );
 }
 
@@ -202,7 +197,7 @@ export function CartaoListaEditavel({
         titulo={
           <span className="inline-flex items-center gap-2">
             <span>{titulo}</span>
-            <Selo tom="neutro" semIcone>
+            <Selo tom="neutro">
               {formatarContagemAtivos(contarAtivos(itens), genero)}
             </Selo>
           </span>
@@ -245,7 +240,7 @@ export function CartaoListaEditavel({
           </ul>
         )}
         {itemFixo && (
-          <p className="rounded-lg border border-dashed border-borda px-3 py-2 text-sm text-texto-suave">{itemFixo}</p>
+          <Bloco como="p" className="text-texto-suave border-dashed">{itemFixo}</Bloco>
         )}
       </CorpoCartao>
       {erroLista && (

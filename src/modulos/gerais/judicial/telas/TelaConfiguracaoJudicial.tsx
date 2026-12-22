@@ -18,6 +18,7 @@ import {
   Selo,
   useAviso,
   useModoEdicao,
+  Bloco,
 } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { CartoesIntegracoes } from '../../../../nucleo/integracoes/CartaoIntegracao';
@@ -182,7 +183,7 @@ export default function TelaConfiguracaoJudicial() {
           titulo={
             <span className="inline-flex items-center gap-2">
               <span>Fases</span>
-              <Selo tom="neutro" semIcone>
+              <Selo tom="neutro">
                 {fasesAtivas === 1 ? '1 ativa' : `${fasesAtivas} ativas`}
               </Selo>
             </span>
@@ -204,14 +205,9 @@ export default function TelaConfiguracaoJudicial() {
         <CorpoCartao className="space-y-2.5">
           {edicao.editando ? (
             cfg.fases.map((f, i) => (
-              <div
-                key={f.chave}
-                className={`flex flex-wrap items-center gap-3 rounded-lg border border-borda px-3 py-2.5 ${
-                  f.ativo
-                    ? 'bg-superficie'
-                    : 'bg-superficie-elevada/50 opacity-70'
-                }`}
-              >
+              <Bloco key={f.chave}
+                inativo={!f.ativo} className="flex flex-wrap items-center gap-3"
+>
                 <div className="flex items-center gap-1">
                   <Botao
                     variante="fantasma"
@@ -322,21 +318,16 @@ export default function TelaConfiguracaoJudicial() {
                     )}
                   </div>
                 </div>
-              </div>
+              </Bloco>
             ))
           ) : cfg.fases.length === 0 ? (
             <p className="text-sm text-texto-suave">Nenhuma fase</p>
           ) : (
             <ol className="space-y-2">
               {cfg.fases.map((f, i) => (
-                <li
-                  key={f.chave}
-                  className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border border-borda px-3 py-2 text-sm ${
-                    f.ativo
-                      ? 'bg-superficie text-texto'
-                      : 'bg-superficie-elevada/50 text-texto-suave opacity-70'
-                  }`}
-                >
+                <Bloco key={f.chave}
+                  como="li" disposicao="linha" inativo={!f.ativo} className="flex-wrap"
+>
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="w-6 shrink-0 text-center text-xs tabular-nums text-texto-suave">
                       {i + 1}
@@ -347,25 +338,25 @@ export default function TelaConfiguracaoJudicial() {
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {f.exito && (
-                      <Selo tom="sucesso" semIcone>
+                      <Selo tom="sucesso">
                         Êxito
                       </Selo>
                     )}
                     {f.encerra && (
-                      <Selo tom="alerta" semIcone>
+                      <Selo tom="alerta">
                         Encerra
                       </Selo>
                     )}
                     {f.emUso && (
-                      <Selo tom="neutro" semIcone>
+                      <Selo tom="neutro">
                         Em uso
                       </Selo>
                     )}
-                    <Selo tom={f.ativo ? 'sucesso' : 'neutro'} semIcone>
+                    <Selo tom={f.ativo ? 'sucesso' : 'neutro'}>
                       {f.ativo ? 'Ativa' : 'Inativa'}
                     </Selo>
                   </div>
-                </li>
+                </Bloco>
               ))}
             </ol>
           )}
@@ -518,15 +509,14 @@ export default function TelaConfiguracaoJudicial() {
               ) : (
                 <ul className="space-y-2">
                   {cfg.feriados.map((f, i) => (
-                    <li
-                      key={i}
-                      className="flex items-center gap-3 rounded-lg border border-borda px-3 py-2 text-sm"
-                    >
+                    <Bloco key={i}
+                      como="li" className="flex items-center gap-3"
+>
                       <span className="w-24 shrink-0 tabular-nums text-texto-suave">
                         {f.data}
                       </span>
                       <span className="truncate font-medium">{f.rotulo}</span>
-                    </li>
+                    </Bloco>
                   ))}
                 </ul>
               )}

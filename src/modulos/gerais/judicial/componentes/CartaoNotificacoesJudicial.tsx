@@ -14,6 +14,7 @@ import {
   Selo,
   useAviso,
   useModoEdicao,
+  Bloco,
 } from '../../../../design-system';
 import { formatarDataIsoBr } from '../../clientes/servicos/codigosClientes';
 import {
@@ -284,7 +285,7 @@ export function CartaoNotificacoesJudicial({
             <CampoLeitura
               rotulo="Monitorar no DataJud"
               valor={
-                <Selo tom={monitorarSync ? 'sucesso' : 'neutro'} semIcone>
+                <Selo tom={monitorarSync ? 'sucesso' : 'neutro'}>
                   {monitorarSync ? 'Ativo' : 'Desativado'}
                 </Selo>
               }
@@ -322,10 +323,9 @@ export function CartaoNotificacoesJudicial({
                   const sit = SITUACOES_NOTIFICACAO[n.situacao];
                   const ocup = ocupadoId === n.id;
                   return (
-                    <li
-                      key={n.id}
-                      className="rounded-lg border border-borda p-3 space-y-2"
-                    >
+                    <Bloco key={n.id}
+                      como="li" disposicao="pilha"
+>
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 space-y-0.5">
                           <div className="flex flex-wrap items-center gap-1.5 text-xs text-texto-suave">
@@ -340,17 +340,15 @@ export function CartaoNotificacoesJudicial({
                             {n.titulo}
                           </p>
                         </div>
-                        <Selo tom={sit.tom} semIcone className="shrink-0">
+                        <Selo tom={sit.tom} className="shrink-0">
                           {sit.rotulo}
                         </Selo>
                       </div>
 
-                      <p className="text-sm text-texto-suave whitespace-pre-line">
-                        {n.texto}
-                      </p>
+                      <TextoNotificacao texto={n.texto} />
 
                       {n.tratamentoResumo && (
-                        <p className="rounded-md bg-superficie-elevada/60 px-2.5 py-1.5 text-xs text-texto">
+                        <p className="rounded-sm bg-superficie-elevada/60 px-2.5 py-1.5 text-xs text-texto">
                           {n.tratamentoResumo}
                         </p>
                       )}
@@ -393,7 +391,7 @@ export function CartaoNotificacoesJudicial({
                           </div>
                         )}
                       </div>
-                    </li>
+                    </Bloco>
                   );
                 })}
               </ul>
@@ -510,12 +508,12 @@ export function CartaoNotificacoesJudicial({
       >
         <div className="space-y-4">
           {alvoTratar && (
-            <div className="rounded-lg border border-borda bg-superficie-elevada/40 p-3 space-y-1">
+            <Bloco disposicao="pilha" suave>
               <p className="text-sm font-medium text-texto">
                 {alvoTratar.titulo}
               </p>
               <p className="text-xs text-texto-suave">{alvoTratar.texto}</p>
-            </div>
+            </Bloco>
           )}
 
           <AreaTexto
@@ -547,7 +545,7 @@ export function CartaoNotificacoesJudicial({
           </div>
 
           {criarPrazo && (
-            <div className="space-y-3 rounded-lg border border-borda p-3">
+            <Bloco disposicao="pilha">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <Selecao
                   rotulo="Tipo"
@@ -597,10 +595,26 @@ export function CartaoNotificacoesJudicial({
                 }}
                 erro={errosTratar.prazoDescricao || undefined}
               />
-            </div>
+            </Bloco>
           )}
         </div>
       </Modal>
     </>
+  );
+}
+
+/** Publicação do diário pode ter páginas: mostra o começo e abre a pedido. */
+function TextoNotificacao({ texto }: { texto: string }) {
+  const [aberto, definirAberto] = useState(false);
+  const longo = texto.length > 320;
+  return (
+    <div className="space-y-1">
+      <p className={`text-sm text-texto-suave whitespace-pre-line ${longo && !aberto ? 'line-clamp-5' : ''}`}>{texto}</p>
+      {longo && (
+        <Botao variante="fantasma" tamanho="sm" className="-ml-3" aria-expanded={aberto} onClick={() => definirAberto((a) => !a)}>
+          {aberto ? 'Recolher' : 'Ver tudo'}
+        </Botao>
+      )}
+    </div>
   );
 }

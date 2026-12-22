@@ -8,6 +8,7 @@ import {
   Selo,
   Tabela,
   useAviso,
+  BotaoLink,
 } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
@@ -92,7 +93,7 @@ export default function TelaLembretesCobranca() {
         cabecalho: 'Etapa',
         renderizar: (l) => (
           <div className="space-y-1">
-            <Selo tom={l.dias > 0 ? 'perigo' : 'alerta'} semIcone>
+            <Selo tom={l.dias > 0 ? 'perigo' : 'alerta'}>
               {rotuloDiasRegua(l.dias)}
             </Selo>
             <p className="text-xs text-texto-suave">{ROTULO_CANAL[l.canal]}</p>
@@ -150,11 +151,7 @@ export default function TelaLembretesCobranca() {
         acoesLinha={(l) => (
           <div className="flex items-center justify-end gap-1.5">
             {l.canal === 'whatsapp' && l.telefone ? (
-              <a href={linkWhatsapp(l.telefone, l.mensagem)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
-                <Botao variante="secundaria" tamanho="sm" icone="message-circle">
-                  WhatsApp
-                </Botao>
-              </a>
+              <BotaoLink href={linkWhatsapp(l.telefone, l.mensagem)} variante="secundaria" tamanho="sm" externo icone="message-circle" onClick={(e) => e.stopPropagation()}>WhatsApp</BotaoLink>
             ) : (
               <Botao
                 variante="secundaria"

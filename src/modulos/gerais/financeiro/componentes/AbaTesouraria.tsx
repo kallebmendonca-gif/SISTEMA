@@ -95,11 +95,11 @@ export function AbaTesouraria({ configuracao: cfg, podeEditar }: PropriedadesAba
       ) : (
         <>
           <GradeKpis>
-            <Kpi rotulo="Saldo total" valor={formatarMoedaBrl(total)} lingueta="primaria" />
+            <Kpi rotulo="Saldo total" valor={formatarMoedaBrl(total)} />
             {contas.map((c) => (
               <Kpi key={c.id} rotulo={c.rotulo} valor={formatarMoedaBrl(c.saldo)} />
             ))}
-            {dados.semConta !== 0 && <Kpi rotulo="Sem conta" valor={formatarMoedaBrl(dados.semConta)} lingueta="perigo" />}
+            {dados.semConta !== 0 && <Kpi rotulo="Sem conta" valor={formatarMoedaBrl(dados.semConta)} critico />}
           </GradeKpis>
 
           <Tabela

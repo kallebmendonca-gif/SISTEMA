@@ -16,6 +16,7 @@ import {
   useModoEdicao,
   Coluna,
   Colunas,
+  Bloco,
 } from '../../../../design-system';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
@@ -229,7 +230,7 @@ export function AbaProcessoJudicial({
   return (
     <div className="space-y-4">
       {processo.outrosProcessosCliente.length > 1 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-borda bg-superficie px-4 py-3">
+        <Cartao className="flex flex-wrap items-center gap-3 px-5 py-3.5">
           <Selecao
             rotulo="Processo"
             className="w-full sm:max-w-2xl"
@@ -240,21 +241,21 @@ export function AbaProcessoJudicial({
               rotulo: `${p.numero ?? 'A ajuizar'} · ${p.tipoAcaoRotulo} (${p.faseRotulo})`,
             }))}
           />
-        </div>
+        </Cartao>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-borda bg-superficie px-5 py-3.5">
+      <Cartao className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
           {processo.numero ? (
             <span className="text-base font-semibold tabular-nums text-texto">
               {processo.numero}
             </span>
           ) : (
-            <Selo tom="neutro" semIcone>
+            <Selo tom="neutro">
               A ajuizar
             </Selo>
           )}
-          <Selo tom="info" semIcone>
+          <Selo tom="info">
             {processo.faseRotulo}
           </Selo>
           <span className="text-xs tabular-nums text-texto-suave">
@@ -263,7 +264,7 @@ export function AbaProcessoJudicial({
         </div>
 
         <div className="flex items-center gap-2">
-          <Selo tom={origemMeta.tom} semIcone>
+          <Selo tom={origemMeta.tom}>
             {origemMeta.rotulo}
           </Selo>
           {processo.origemCaminho && (
@@ -277,7 +278,7 @@ export function AbaProcessoJudicial({
             </Botao>
           )}
         </div>
-      </div>
+      </Cartao>
 
       <Colunas aPartirDe="xl">
         <Coluna peso={3}>
@@ -300,7 +301,7 @@ export function AbaProcessoJudicial({
                     processo.numero ? (
                       processo.numero
                     ) : (
-                      <Selo tom="neutro" semIcone>
+                      <Selo tom="neutro">
                         A ajuizar
                       </Selo>
                     )
@@ -350,7 +351,7 @@ export function AbaProcessoJudicial({
                 <CampoLeitura
                   rotulo="Fase"
                   valor={
-                    <Selo tom="info" semIcone>
+                    <Selo tom="info">
                       {processo.faseRotulo}
                     </Selo>
                   }
@@ -524,7 +525,7 @@ export function AbaProcessoJudicial({
             <CabecalhoCartao titulo="Andamentos" />
             <CorpoCartao className="space-y-4">
               {podeEditar && (
-                <div className="space-y-3 rounded-lg border border-borda bg-superficie-elevada/40 p-3">
+                <Bloco disposicao="pilha" suave>
                   <AreaTexto
                     rotulo="Novo andamento"
                     caixa="livre"
@@ -558,7 +559,7 @@ export function AbaProcessoJudicial({
                       Registrar
                     </Botao>
                   </div>
-                </div>
+                </Bloco>
               )}
 
               {processo.andamentos.length === 0 ? (

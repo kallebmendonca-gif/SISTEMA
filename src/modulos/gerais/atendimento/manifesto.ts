@@ -43,6 +43,7 @@ export const manifestoAtendimento: ManifestoModulo = {
         { id: 'recepcao', rotulo: 'Recepção', caminho: '/atendimento/recepcao', permissao: PERM_EMITIR },
         { id: 'agenda', rotulo: 'Agenda', caminho: '/atendimento/agenda', permissao: PERM_EMITIR },
         { id: 'relatorio', rotulo: 'Relatório', caminho: '/atendimento/relatorio', permissao: PERM_RELATORIO },
+        { id: 'configuracao', rotulo: 'Configuração', caminho: '/atendimento/configuracao', permissao: PERM_CONFIGURAR },
       ],
     },
   ],

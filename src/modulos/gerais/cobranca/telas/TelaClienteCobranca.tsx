@@ -19,6 +19,8 @@ import {
   Tabela,
   useAviso,
   GradeKpis,
+  Bloco,
+  BotaoLink,
 } from '../../../../design-system';
 import type { ColunaTabela, TomSemantico } from '../../../../design-system';
 import { ModalGerarBoletos, type TituloAGerar } from '../componentes/ModalGerarBoletos';
@@ -170,7 +172,7 @@ export default function TelaClienteCobranca() {
         cabecalho: 'Situação',
         alinhamento: 'direita',
         renderizar: (t) => (
-          <Selo tom={SITUACAO_TITULO[t.situacao].tom} semIcone>
+          <Selo tom={SITUACAO_TITULO[t.situacao].tom}>
             {SITUACAO_TITULO[t.situacao].rotulo}
             {t.situacao === 'atrasada' ? ` · ${t.diasAtraso} ${t.diasAtraso === 1 ? 'dia' : 'dias'}` : ''}
           </Selo>
@@ -213,8 +215,8 @@ export default function TelaClienteCobranca() {
       />
 
       <GradeKpis>
-        <Kpi rotulo="Deve" valor={formatarMoedaBrl(ficha.deve)} descricao={formatarCpf(ficha.cliente.cpf)} lingueta="primaria" />
-        <Kpi rotulo="Atrasado" valor={formatarMoedaBrl(atrasado)} lingueta="perigo" />
+        <Kpi rotulo="Deve" valor={formatarMoedaBrl(ficha.deve)} descricao={formatarCpf(ficha.cliente.cpf)} />
+        <Kpi rotulo="Atrasado" valor={formatarMoedaBrl(atrasado)} critico={atrasado > 0} />
       </GradeKpis>
 
       <CartaoPagador ficha={ficha} aoMudar={definirFicha} />
@@ -287,7 +289,7 @@ export default function TelaClienteCobranca() {
           <CorpoCartao>
             <ul className="space-y-2">
               {ficha.acordos.map((a) => (
-                <li key={a.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border border-borda p-3 text-sm ${a.situacao === 'cancelado' ? 'opacity-70' : ''}`}>
+                <Bloco key={a.id} como="li" disposicao="linha" inativo={a.situacao === 'cancelado'} className="flex-wrap">
                   <div className="space-y-0.5">
                     <p className="font-medium text-texto">
                       {formatarMoedaBrl(a.valor)} em {a.parcelas}x · 1º vencimento {formatarDataBr(a.primeiroVencimento)}
@@ -300,7 +302,7 @@ export default function TelaClienteCobranca() {
                   </div>
                   <div className="flex items-center gap-2">
                     {a.situacao === 'cancelado' && (
-                      <Selo tom="neutro" semIcone>
+                      <Selo tom="neutro">
                         Cancelado
                       </Selo>
                     )}
@@ -310,7 +312,7 @@ export default function TelaClienteCobranca() {
                       </Botao>
                     )}
                   </div>
-                </li>
+                </Bloco>
               ))}
             </ul>
           </CorpoCartao>
@@ -343,7 +345,7 @@ export default function TelaClienteCobranca() {
           ) : (
             <ul className="space-y-2">
               {ficha.contatos.map((k) => (
-                <li key={k.id} className="space-y-1 rounded-lg border border-borda p-2.5">
+                <Bloco key={k.id} como="li" disposicao="pilha">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-texto-suave">
                     <span className="font-medium text-texto">{ROTULO_MEIO[k.meio]}</span>
                     <span className="tabular-nums">
@@ -358,7 +360,7 @@ export default function TelaClienteCobranca() {
                       {formatarDataBr(k.promessaEm)}
                     </p>
                   )}
-                </li>
+                </Bloco>
               ))}
             </ul>
           )}
@@ -457,7 +459,7 @@ export default function TelaClienteCobranca() {
               }}
             />
             {item && (
-              <div className="space-y-3 rounded-lg border border-borda p-3">
+              <Bloco disposicao="pilha">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-[10rem_1fr_9rem]">
                   <Selecao
                     rotulo="Tipo"
@@ -494,20 +496,16 @@ export default function TelaClienteCobranca() {
                     Incluir
                   </Botao>
                 </div>
-              </div>
+              </Bloco>
             )}
             {tituloAtual.asaas ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-borda px-3 py-2 text-sm">
+              <Bloco disposicao="linha" className="flex-wrap">
                 <span className="tabular-nums">
                   Asaas · {formatarMoedaBrl(tituloAtual.asaas.valor)} · vence {formatarDataBr(tituloAtual.asaas.vencimento)}
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {tituloAtual.asaas.link && (
-                    <a href={tituloAtual.asaas.link} target="_blank" rel="noreferrer">
-                      <Botao variante="secundaria" tamanho="sm" icone="external-link">
-                        Abrir
-                      </Botao>
-                    </a>
+                    <BotaoLink href={tituloAtual.asaas.link} variante="secundaria" tamanho="sm" externo icone="external-link">Abrir</BotaoLink>
                   )}
                   {tituloAtual.asaas.pix && (
                     <Botao
@@ -538,7 +536,7 @@ export default function TelaClienteCobranca() {
                     </Botao>
                   )}
                 </div>
-              </div>
+              </Bloco>
             ) : (
               ficha.podeAsaas &&
               !tituloAtual.acordoId &&
@@ -555,7 +553,7 @@ export default function TelaClienteCobranca() {
             {tituloAtual.recebimentos.length > 0 && (
               <ul className="space-y-2">
                 {tituloAtual.recebimentos.map((g) => (
-                  <li key={g.id} className="flex items-center justify-between gap-2 rounded-lg border border-borda px-3 py-2 text-sm">
+                  <Bloco key={g.id} como="li" disposicao="linha">
                     <span className="tabular-nums">
                       {formatarDataBr(g.pagoEm)} · {ROTULO_FORMA[g.forma]} · {formatarMoedaBrl(g.valor)}
                     </span>
@@ -570,7 +568,7 @@ export default function TelaClienteCobranca() {
                         onClick={() => void executar(() => servicoCobrancaApi.excluirRecebimento(g.id), 'Pagamento excluído')}
                       />
                     )}
-                  </li>
+                  </Bloco>
                 ))}
               </ul>
             )}
@@ -850,7 +848,7 @@ function ComposicaoTitulo({
   })).filter((l) => l.parte === 'honorarios' || (l.devido ?? 0) > 0 || l.itens.length > 0);
   const comSaldo = titulo.pago > 0 && titulo.partes !== null && !titulo.acordoId;
   return (
-    <div className="rounded-lg border border-borda text-sm">
+    <Bloco disposicao="livre">
       <div className="flex items-center justify-between gap-2 border-b border-borda px-3 py-1.5 text-xs text-texto-suave">
         <span>Composição</span>
         <div className="flex items-center gap-3">
@@ -913,7 +911,7 @@ function ComposicaoTitulo({
           </li>
         ))}
       </ul>
-    </div>
+    </Bloco>
   );
 }
 

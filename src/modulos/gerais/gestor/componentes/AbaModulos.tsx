@@ -4,7 +4,7 @@ import type { ColunaTabela } from '../../../../design-system';
 import { useAcessos } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { MANIFESTOS_MODULOS } from '../../../../nucleo/modulos/registro';
-import { acaoDoModulo, alternarModulo, nomesDependencias } from '../../../../nucleo/modulos/regrasModulos';
+import { acaoDoModulo, alternarModulo, idsModulosLigados, nomesDependencias } from '../../../../nucleo/modulos/regrasModulos';
 import { ErroApi, requisitarApi } from '../../../../nucleo/servicos/api/clienteApi';
 import type { ManifestoModulo } from '../../../../nucleo/tipos';
 
@@ -16,7 +16,10 @@ export function AbaModulos({ podeEditar }: PropriedadesAbaModulos) {
   const { notificar } = useAviso();
   const { config } = useConfiguracao();
   const { recarregarSessao } = useAcessos();
-  const ativos = config.escritorio.modulosAtivos;
+  const ativos = useMemo(
+    () => idsModulosLigados(config.escritorio.modulosAtivos, MANIFESTOS_MODULOS),
+    [config.escritorio.modulosAtivos],
+  );
   const [alternandoId, definirAlternandoId] = useState<string | null>(null);
 
   async function alternar(modulo: ManifestoModulo) {
@@ -67,11 +70,11 @@ export function AbaModulos({ podeEditar }: PropriedadesAbaModulos) {
         classeCelula: 'w-32',
         renderizar: (m) =>
           m.essencial ? null : ativos.includes(m.id) ? (
-            <Selo tom="sucesso" semIcone>
+            <Selo tom="sucesso">
               Ligado
             </Selo>
           ) : (
-            <Selo tom="neutro" semIcone>
+            <Selo tom="neutro">
               Desligado
             </Selo>
           ),

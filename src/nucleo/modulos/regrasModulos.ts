@@ -1,5 +1,10 @@
 import type { ManifestoModulo } from '../tipos';
 
+/** os ids ligados: lista vazia quer dizer que o escritório não escolheu, e todos estão ligados */
+export function idsModulosLigados(modulosAtivos: string[], manifestos: ManifestoModulo[]): string[] {
+  return modulosAtivos.length ? modulosAtivos : manifestos.map((m) => m.id);
+}
+
 /** o que fazer com um módulo, dado o que está ligado: só a ação que vale (null = nenhuma) */
 export function acaoDoModulo(
   modulo: ManifestoModulo,

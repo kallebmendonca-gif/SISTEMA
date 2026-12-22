@@ -300,7 +300,7 @@ export default function TelaListaJudicial() {
             const meta = ORIGENS_JUDICIAL[item.origem];
             return (
               <div className="inline-flex items-center gap-1.5">
-                <Selo tom={meta.tom} semIcone>
+                <Selo tom={meta.tom}>
                   {meta.rotulo}
                 </Selo>
                 {item.observacaoOrigem && (
@@ -385,7 +385,7 @@ export default function TelaListaJudicial() {
                 {item.numero}
               </span>
             ) : (
-              <Selo tom="neutro" semIcone>
+              <Selo tom="neutro">
                 A ajuizar
               </Selo>
             ),
@@ -394,7 +394,7 @@ export default function TelaListaJudicial() {
           id: 'fase',
           cabecalho: 'Fase',
           renderizar: (item) => (
-            <Selo tom="sucesso" semIcone>
+            <Selo tom="sucesso">
               {item.faseRotulo}
             </Selo>
           ),
@@ -404,7 +404,7 @@ export default function TelaListaJudicial() {
           cabecalho: 'Situação do êxito',
           renderizar: (item) =>
             item.situacaoExito ? (
-              <Selo tom={SITUACOES_EXITO[item.situacaoExito].tom} semIcone>
+              <Selo tom={SITUACOES_EXITO[item.situacaoExito].tom}>
                 {SITUACOES_EXITO[item.situacaoExito].rotulo}
               </Selo>
             ) : (
@@ -463,7 +463,7 @@ export default function TelaListaJudicial() {
           id: 'fase',
           cabecalho: 'Fase final',
           renderizar: (item) => (
-            <Selo tom="neutro" semIcone>
+            <Selo tom="neutro">
               {item.faseRotulo}
             </Selo>
           ),
@@ -497,7 +497,7 @@ export default function TelaListaJudicial() {
                 {item.clienteNome}
               </p>
               {item.notificacoesNovas > 0 && (
-                <Selo tom="alerta" semIcone>
+                <Selo tom="alerta">
                   {item.notificacoesNovas === 1
                     ? '1 nova'
                     : `${item.notificacoesNovas} novas`}
@@ -513,24 +513,15 @@ export default function TelaListaJudicial() {
       {
         id: 'numero',
         cabecalho: 'Nº do processo',
-        renderizar: (item) =>
-          item.numero ? (
-            <span className="whitespace-nowrap text-sm tabular-nums text-texto">
-              {item.numero}
-            </span>
-          ) : (
-            <Selo tom="neutro" semIcone>
-              A ajuizar
-            </Selo>
-          ),
-      },
-      {
-        id: 'tipoAcao',
-        cabecalho: 'Tipo de ação',
-        classeCabecalho: 'hidden lg:table-cell',
-        classeCelula: 'hidden lg:table-cell',
         renderizar: (item) => (
-          <span className="text-sm text-texto">{item.tipoAcaoRotulo}</span>
+          <div className="space-y-0.5">
+            {item.numero ? (
+              <p className="whitespace-nowrap text-sm tabular-nums text-texto">{item.numero}</p>
+            ) : (
+              <Selo tom="neutro">A ajuizar</Selo>
+            )}
+            <p className="text-xs text-texto-suave">{item.tipoAcaoRotulo}</p>
+          </div>
         ),
       },
       {
@@ -538,7 +529,7 @@ export default function TelaListaJudicial() {
         cabecalho: 'Fase',
         renderizar: (item) => (
           <div className="space-y-0.5">
-            <Selo tom="info" semIcone>
+            <Selo tom="info">
               {item.faseRotulo}
             </Selo>
             <p className="text-xs tabular-nums text-texto-suave">
@@ -585,7 +576,7 @@ export default function TelaListaJudicial() {
         renderizar: (item) => {
           const meta = ORIGENS_JUDICIAL[item.origem];
           return (
-            <Selo tom={meta.tom} semIcone>
+            <Selo tom={meta.tom}>
               {meta.rotulo}
             </Selo>
           );

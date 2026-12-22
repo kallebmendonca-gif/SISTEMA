@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode, Ref } from 'react';
-import { AreaTexto, Botao, Icone, ItemConferencia, Selo, juntarClasses } from '../../../../design-system';
+import { AreaTexto, Botao, Icone, ItemConferencia, Selo, juntarClasses, Mensagem } from '../../../../design-system';
 import { camposDoItem, rotuloCampo, valorCampo } from '../servicos/camposConferencia';
 import { ESTILO_NIVEL_GOV } from '../servicos/codigosClientes';
 import { MOTIVO_MINIMO } from '../servicos/marcacoesChecklist';
@@ -284,7 +284,7 @@ function ReprovadoAntes({ anteriores, id }: { anteriores?: VersaoAnteriorCadastr
   return (
     <ul className="space-y-1.5">
       {lista.map((r) => (
-        <li key={r.versao} className="flex items-start gap-2 rounded-xl bg-superficie-elevada/60 px-3 py-2 text-sm">
+        <li key={r.versao} className="flex items-start gap-2 rounded-padrao bg-superficie-elevada/60 px-3 py-2 text-sm">
           <Selo tom="neutro">v{r.versao}</Selo>
           <span className="min-w-0 break-words text-texto-suave">{r.motivo || 'Reprovado'}</span>
         </li>
@@ -294,8 +294,8 @@ function ReprovadoAntes({ anteriores, id }: { anteriores?: VersaoAnteriorCadastr
 }
 
 const MARCA: Record<SituacaoItemValidacao, { icone: string; classe: string; rotulo: string }> = {
-  aprovado: { icone: 'check', classe: 'bg-sucesso text-white', rotulo: 'Aprovado' },
-  reprovado: { icone: 'x', classe: 'bg-perigo text-white', rotulo: 'Reprovado' },
+  aprovado: { icone: 'check', classe: 'bg-sucesso text-sobre-situacao', rotulo: 'Aprovado' },
+  reprovado: { icone: 'x', classe: 'bg-perigo text-sobre-situacao', rotulo: 'Reprovado' },
   pendente: { icone: '', classe: 'border border-dashed border-borda-forte text-texto-suave', rotulo: 'Pendente' },
 };
 
@@ -373,7 +373,7 @@ function CartaoEtapa({
       )}
       {item.situacao === 'reprovado' &&
         (desabilitado || recolhido ? (
-          item.motivo && <p className="rounded-xl bg-perigo-suave/50 px-3 py-2 text-sm text-perigo">{item.motivo}</p>
+          item.motivo && <Mensagem tom="perigo" role="status">{item.motivo}</Mensagem>
         ) : (
           <div onBlur={aoSairDoMotivo}>
             <AreaTexto
@@ -439,7 +439,7 @@ function DecisaoEtapa({
 
 function Tecla({ children }: { children: ReactNode }) {
   return (
-    <kbd className="ml-1 rounded border border-current/30 px-1 font-sans text-[10px] leading-4 opacity-70">{children}</kbd>
+    <kbd className="ml-1 rounded-sm border border-current/30 px-1 font-sans text-xs leading-4 opacity-70">{children}</kbd>
   );
 }
 

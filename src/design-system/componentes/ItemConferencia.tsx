@@ -33,7 +33,7 @@ export function ItemConferencia({ titulo, situacao, dados, acoes, children, ativ
   return (
     <section
       className={juntarClasses(
-        '@container relative rounded-2xl border px-4 py-3 transition-colors',
+        '@container relative rounded-lg border px-4 py-3 transition-colors',
         ativo ? 'border-borda-forte bg-superficie-elevada/50' : 'border-borda',
         aoSelecionar && 'hover:bg-superficie-elevada/40',
         className,
@@ -43,7 +43,7 @@ export function ItemConferencia({ titulo, situacao, dados, acoes, children, ativ
         <h3 className="flex min-w-0 items-center gap-2.5 text-sm font-semibold @xl:col-start-1 @xl:row-start-1">
           <MarcaSituacao tom={m.tom} rotulo={m.rotulo} rotuloOculto />
           {aoSelecionar ? (
-            <button type="button" onClick={aoSelecionar} className="min-w-0 cursor-pointer text-left after:absolute after:inset-0 after:rounded-2xl">
+            <button type="button" onClick={aoSelecionar} className="min-w-0 cursor-pointer text-left after:absolute after:inset-0 after:rounded-lg">
               {titulo}
             </button>
           ) : (

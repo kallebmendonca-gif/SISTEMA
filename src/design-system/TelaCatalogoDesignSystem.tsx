@@ -30,6 +30,14 @@ import {
   Tabela,
   formatarMoedaBrl,
   useAviso,
+  Mensagem,
+  Bloco,
+  TabelaLivre,
+  TituloSecao,
+  Colunas,
+  Coluna,
+  Opcao,
+  BotaoLink,
 } from './index';
 import type {
   ColunaTabela,
@@ -37,7 +45,6 @@ import type {
   ValorEndereco,
 } from './index';
 import {
-  AvisoDestaque,
   BarraDecisao,
   CabecalhoDestaque,
   CartaoDestaque,
@@ -278,14 +285,14 @@ export default function TelaCatalogoDesignSystem() {
         <Cartao>
           <CabecalhoCartao
             titulo="Selo (tons de negócio)"
-            descricao="Status sempre usa tom semântico com ícone e texto — nunca apenas cor."
+            descricao="O texto diz a situação e a cor reforça; ícone só quando acrescenta algo."
           />
           <CorpoCartao className="flex flex-wrap gap-2.5">
-            <Selo tom="neutro" icone="info">Neutro</Selo>
-            <Selo tom="info" icone="clock">Em análise</Selo>
-            <Selo tom="sucesso" icone="check">Liberado</Selo>
-            <Selo tom="alerta" icone="alerta">Pendente</Selo>
-            <Selo tom="perigo" icone="x-circle">Indeferido</Selo>
+            <Selo tom="neutro">Neutro</Selo>
+            <Selo tom="info">Em análise</Selo>
+            <Selo tom="sucesso">Liberado</Selo>
+            <Selo tom="alerta">Pendente</Selo>
+            <Selo tom="perigo">Indeferido</Selo>
             <Selo tom="marca" icone="award">Campanha ativa</Selo>
           </CorpoCartao>
         </Cartao>
@@ -408,11 +415,71 @@ export default function TelaCatalogoDesignSystem() {
       </Cartao>
 
       {/* KPIs */}
+      <Colunas>
+        <Coluna>
+          <Cartao>
+            <CabecalhoCartao titulo="Mensagem" />
+            <CorpoCartao className="space-y-2">
+              <Mensagem tom="perigo">Não foi possível salvar</Mensagem>
+              <Mensagem acao={<Botao variante="secundaria" tamanho="sm">Ver</Botao>}>3 cadastros com pendência</Mensagem>
+              <Mensagem tom="info">Em edição no APP</Mensagem>
+              <Mensagem tom="sucesso">Senha emitida</Mensagem>
+              <Mensagem tom="neutro">Este CPF já é cliente</Mensagem>
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Cadastro">
+                <Opcao role="radio" selecionada>Geral</Opcao>
+                <Opcao role="radio" selecionada={false}>Closer</Opcao>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Opcao forma="pilula" selecionada>Aprovar</Opcao>
+                <Opcao forma="pilula" selecionada={false}>Reprovar</Opcao>
+                <BotaoLink href="#" variante="secundaria" tamanho="sm" icone="external-link">Abrir</BotaoLink>
+              </div>
+            </CorpoCartao>
+          </Cartao>
+        </Coluna>
+        <Coluna>
+          <Cartao>
+            <CabecalhoCartao titulo="Bloco e tabela livre" />
+            <CorpoCartao className="space-y-3">
+              <TituloSecao>Contas</TituloSecao>
+              <Bloco disposicao="linha">
+                Conta principal
+                <Selo tom="sucesso">Ativa</Selo>
+              </Bloco>
+              <Bloco disposicao="linha" inativo>
+                Conta antiga
+                <Selo tom="neutro">Inativa</Selo>
+              </Bloco>
+              <TabelaLivre>
+                <thead>
+                  <tr>
+                    <th>Parcela</th>
+                    <th>Vence</th>
+                    <th className="text-right">Valor</th>
+                  </tr>
+                </thead>
+                <tbody className="tabular-nums">
+                  <tr>
+                    <td>1</td>
+                    <td>10/01/2027</td>
+                    <td className="text-right">R$ 450,00</td>
+                  </tr>
+                  <tr className="font-semibold">
+                    <td colSpan={2}>Total</td>
+                    <td className="text-right">R$ 450,00</td>
+                  </tr>
+                </tbody>
+              </TabelaLivre>
+            </CorpoCartao>
+          </Cartao>
+        </Coluna>
+      </Colunas>
+
       <GradeKpis>
-        <Kpi rotulo="Clientes ativos" valor="1.284" variacao="+8,4%" tom="sucesso" icone="users" />
-        <Kpi rotulo="Em validação" valor="42" variacao="SLA 24h" tom="alerta" icone="clock" />
-        <Kpi rotulo="Recebimentos do mês" valor="R$ 184.200" variacao="+12,1%" tom="marca" icone="wallet" />
-        <Kpi rotulo="Indeferidos" valor="19" variacao="-3,2%" tom="perigo" icone="alert" />
+        <Kpi rotulo="Clientes ativos" valor="1.284" variacao="+8,4%" tom="sucesso" />
+        <Kpi rotulo="Em validação" valor="42" variacao="SLA 24h" tom="alerta" />
+        <Kpi rotulo="Recebimentos do mês" valor="R$ 184.200" variacao="+12,1%" tom="marca" />
+        <Kpi rotulo="Indeferidos" valor="19" variacao="-3,2%" tom="perigo" critico />
       </GradeKpis>
 
       {/* Abas, Filtros e Tabela */}
@@ -764,7 +831,7 @@ function DemoPainelMarca() {
               </>
             }
           />
-          <AvisoDestaque>Reenviar o vídeo com áudio</AvisoDestaque>
+          <Mensagem>Reenviar o vídeo com áudio</Mensagem>
           <div className="space-y-2">
             {caixas.map((c) => {
               const m = marcas[c.id];
@@ -800,7 +867,7 @@ function DemoPainelMarca() {
             }
           >
             {(reprovados > 0 || aprovados === caixas.length) && (
-              <Botao variante="primaria" tamanho="lg" className="px-7 shadow-md" icone={reprovados ? 'rotate-ccw' : 'check'}>
+              <Botao variante="primaria" tamanho="lg" icone={reprovados ? 'rotate-ccw' : 'check'}>
                 {reprovados ? 'Devolver' : 'Aprovar'}
               </Botao>
             )}

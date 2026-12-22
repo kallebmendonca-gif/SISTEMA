@@ -1,4 +1,5 @@
-import { CartaoAlto, Icone } from '../../../../design-system';
+import { Fragment } from 'react';
+import { Cartao, Icone } from '../../../../design-system';
 import type { TomSemantico } from '../../../../design-system';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
@@ -16,7 +17,7 @@ const COR_BARRA: Record<TomSemantico, string> = {
   perigo: 'bg-perigo',
 };
 
-// ciclo aberto do Defeso no Início: uma barra por situação, do preparo ao resultado
+// ciclo aberto do Defeso no Início: uma linha por situação, do preparo ao resultado
 export default function CartaoInicioDefeso() {
   const { config } = useConfiguracao();
   const { irPara } = useNavegacao();
@@ -31,7 +32,7 @@ export default function CartaoInicioDefeso() {
   const maior = Math.max(1, ...totais);
 
   return (
-    <CartaoAlto aoClicar={() => irPara(`/defeso/${ciclo}`)}>
+    <Cartao aoClicar={() => irPara(`/defeso/${ciclo}`)} className="flex flex-col justify-between gap-4 p-5">
       <span className="flex items-start justify-between gap-3">
         <span>
           <span className="block text-sm font-medium text-texto-suave">{rotuloCiclo(ciclo)}</span>
@@ -39,28 +40,22 @@ export default function CartaoInicioDefeso() {
             {carregando ? '—' : total.toLocaleString('pt-BR')}
           </span>
         </span>
-        <Icone nome="arrow-right" tamanho={16} className="text-texto-suave transition-transform group-hover:translate-x-0.5" />
+        <Icone nome="arrow-right" tamanho={16} className="text-texto-suave" />
       </span>
-      <span className="flex flex-col gap-2">
-      <span className="grid h-36 grid-cols-6 items-end gap-2 sm:gap-3">
+      <span className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 text-xs">
         {ORDEM_SITUACOES.map((s, i) => (
-          <span key={s} className="flex h-full flex-col items-center justify-end gap-1.5">
-            <span className="text-xs font-semibold tabular-nums text-texto">{totais[i]}</span>
-            <span
-              className={`w-full max-w-10 rounded-t-lg rounded-b-sm transition-[height] duration-500 ${COR_BARRA[SITUACOES_DEFESO[s].tom]}`}
-              style={{ height: `${Math.max(4, (totais[i] / maior) * 100)}%`, opacity: totais[i] ? 1 : 0.35 }}
-            />
-          </span>
+          <Fragment key={s}>
+            <span className="text-texto-suave">{SITUACOES_DEFESO[s].rotulo}</span>
+            <span className="h-1.5 overflow-hidden rounded-full bg-superficie-elevada">
+              <span
+                className={`block h-full rounded-full ${COR_BARRA[SITUACOES_DEFESO[s].tom]}`}
+                style={{ width: `${(totais[i] / maior) * 100}%` }}
+              />
+            </span>
+            <span className="text-right font-medium tabular-nums text-texto">{totais[i].toLocaleString('pt-BR')}</span>
+          </Fragment>
         ))}
       </span>
-      <span className="grid grid-cols-6 gap-2 sm:gap-3">
-        {ORDEM_SITUACOES.map((s) => (
-          <span key={s} className="truncate text-center text-[11px] text-texto-suave" title={SITUACOES_DEFESO[s].rotulo}>
-            {SITUACOES_DEFESO[s].rotulo}
-          </span>
-        ))}
-      </span>
-      </span>
-    </CartaoAlto>
+    </Cartao>
   );
 }

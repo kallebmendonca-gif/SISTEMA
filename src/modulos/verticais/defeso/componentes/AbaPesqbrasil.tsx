@@ -253,7 +253,7 @@ export function AbaPesqbrasil({
                 <dt className="text-xs text-texto-suave">Setor</dt>
                 <dd className="mt-1">
                   {rotuloSetor ? (
-                    <Selo tom={tomSetorTratamento(setorAtual)} semIcone>
+                    <Selo tom={tomSetorTratamento(setorAtual)}>
                       {rotuloSetor}
                     </Selo>
                   ) : (
@@ -269,7 +269,7 @@ export function AbaPesqbrasil({
                   </span>
                   {dias !== null &&
                     (dias >= DIAS_ALERTA_TRATAMENTO ? (
-                      <Selo tom="alerta" semIcone>
+                      <Selo tom="alerta">
                         {formatarDiasTratamento(dias)}
                       </Selo>
                     ) : (

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Abas, Botao, CabecalhoPagina, Filtros, Selo, Tabela } from '../../../../design-system';
+import { Abas, Botao, CabecalhoPagina, Filtros, Selo, Tabela, Mensagem } from '../../../../design-system';
 import type { ColunaTabela, ItemAba } from '../../../../design-system';
 import { useEscopoPermissao, usePermissao, useUsuarioAtual } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
@@ -238,13 +238,17 @@ function Aviso({
   aoAlternar: () => void;
   children: React.ReactNode;
 }) {
-  const cores = tom === 'perigo' ? 'border-perigo/40 bg-perigo-suave/60 text-perigo' : 'border-alerta/40 bg-alerta-suave text-alerta';
   return (
-    <div className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-2 text-sm ${cores}`}>
-      <span className="font-medium">{children}</span>
-      <Botao variante="secundaria" tamanho="sm" onClick={aoAlternar}>
-        {ativo ? 'Mostrar todos' : 'Ver'}
-      </Botao>
-    </div>
+    <Mensagem
+      tom={tom}
+      role="status"
+      acao={
+        <Botao variante="secundaria" tamanho="sm" onClick={aoAlternar}>
+          {ativo ? 'Mostrar todos' : 'Ver'}
+        </Botao>
+      }
+    >
+      {children}
+    </Mensagem>
   );
 }

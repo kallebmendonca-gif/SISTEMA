@@ -11,6 +11,8 @@ import {
   Selo,
   Coluna,
   Colunas,
+  NoTopo,
+  TrilhaTopo,
 } from '../../../../design-system';
 import {
   useAcessos,
@@ -114,19 +116,25 @@ export default function TelaFichaPessoa() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-lg border border-borda bg-superficie p-5">
+      <NoTopo
+        lugar="titulo"
+        semTopo={
+          <Botao variante="fantasma" tamanho="sm" icone="arrow-left" onClick={() => irPara('/rh')}>
+            Equipe
+          </Botao>
+        }
+      >
+        <TrilhaTopo
+          trilha={['Início', 'Administrativo', 'RH', 'Equipe']}
+          titulo={pessoa.nome}
+          comoTitulo={false}
+          aoVoltar={() => irPara('/rh')}
+          rotuloVoltar="Voltar para Equipe"
+        />
+      </NoTopo>
+      <Cartao className="p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
-            <Botao
-              variante="fantasma"
-              tamanho="sm"
-              icone="arrow-left"
-              onClick={() => irPara('/rh')}
-              className="-ml-2"
-            >
-              Equipe
-            </Botao>
-
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="font-titulo text-2xl font-semibold tracking-tight text-texto">
                 {pessoa.nome}
@@ -149,7 +157,7 @@ export default function TelaFichaPessoa() {
             </div>
           </div>
         </div>
-      </div>
+      </Cartao>
 
       <CartaoDadosPessoa
         pessoa={pessoa}

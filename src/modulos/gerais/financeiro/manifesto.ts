@@ -35,6 +35,7 @@ export const manifestoFinanceiro: ManifestoModulo = {
         { id: 'fluxo', rotulo: 'Fluxo de caixa', caminho: '/financeiro?aba=fluxo', permissao: 'financeiro:lancamento:ver' },
         { id: 'dre', rotulo: 'DRE', caminho: '/financeiro?aba=dre', permissao: 'financeiro:lancamento:ver' },
         { id: 'extrato', rotulo: 'Extrato', caminho: '/financeiro?aba=extrato', permissao: 'financeiro:lancamento:ver' },
+        { id: 'configuracao', rotulo: 'Configuração', caminho: '/financeiro/configuracao', permissao: 'financeiro:config:editar' },
       ],
     },
   ],

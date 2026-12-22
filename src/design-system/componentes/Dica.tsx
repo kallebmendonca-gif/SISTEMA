@@ -33,7 +33,7 @@ export function Dica({ rotulo, children, gatilho, lado = 'direita', className }:
       <span
         role="tooltip"
         className={juntarClasses(
-          'pointer-events-none invisible absolute top-full z-50 mt-1.5 w-72 rounded-padrao border border-borda bg-superficie p-3 text-left text-xs font-normal text-texto opacity-0 shadow-lg transition-opacity',
+          'pointer-events-none invisible absolute top-full z-50 mt-1.5 w-72 rounded-padrao border border-borda bg-superficie p-3 text-left text-xs font-normal text-texto opacity-0 shadow-flutuante transition-opacity',
           'group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100',
           lado === 'direita' ? 'left-0' : 'right-0',
         )}

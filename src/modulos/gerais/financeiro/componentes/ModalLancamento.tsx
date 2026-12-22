@@ -277,7 +277,7 @@ export function ModalLancamento({
           <CampoLeitura
             rotulo="Situação"
             valor={
-              <Selo tom={SITUACOES_LANCAMENTO[lancamento.situacao].tom} semIcone>
+              <Selo tom={SITUACOES_LANCAMENTO[lancamento.situacao].tom}>
                 {SITUACOES_LANCAMENTO[lancamento.situacao].rotulo}
               </Selo>
             }

@@ -8,12 +8,15 @@ import {
   Kpi,
   Selecao,
   GradeKpis,
+  TabelaLivre,
 } from '../../../../design-system';
 import { GRUPOS_DRE, nomeConta, NOMES_MESES, REGIMES_DRE } from '../servicos/codigosFinanceiro';
 import { servicoFinanceiroApi } from '../servicos/servicoFinanceiroApi';
 import type { ConfiguracaoFinanceiro, CortesDre, RegimeDre, RespostaDre, ValoresDre } from '../tipos';
 
-const valorCelula = (v: number) => (v ? formatarMoedaBrl(v) : '—');
+// nos meses, sem o R$ repetido: as doze colunas cabem na tela
+const valorCelula = (v: number) =>
+  v ? v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
 
 /** o DRE do ano, mês a mês, por competência ou pelo caixa: a receita pelo grupo do plano, o gasto pela classificação contábil */
 export function AbaDre({ configuracao: cfg }: { configuracao: ConfiguracaoFinanceiro }) {
@@ -48,14 +51,14 @@ export function AbaDre({ configuracao: cfg }: { configuracao: ConfiguracaoFinanc
   const lista = (itens: Array<{ id: string; nome: string }>) => itens.map((x) => ({ valor: x.id, rotulo: x.nome }));
 
   const linha = (rotulo: string, v: ValoresDre, classe: string, recuo = '') => (
-    <tr className={`border-t border-borda ${classe}`}>
-      <td className={`sticky left-0 bg-superficie px-3 py-2 ${recuo}`}>{rotulo}</td>
+    <tr className={classe}>
+      <td className={`sticky left-0 bg-superficie ${recuo}`}>{rotulo}</td>
       {v.valores.map((x, i) => (
-        <td key={i} className="px-3 py-2 text-right tabular-nums">
+        <td key={i} className="text-right tabular-nums">
           {valorCelula(x)}
         </td>
       ))}
-      <td className="px-3 py-2 text-right tabular-nums">{formatarMoedaBrl(v.total)}</td>
+      <td className="bg-superficie sm:sticky sm:right-0 text-right tabular-nums whitespace-nowrap">{formatarMoedaBrl(v.total)}</td>
     </tr>
   );
 
@@ -113,33 +116,32 @@ export function AbaDre({ configuracao: cfg }: { configuracao: ConfiguracaoFinanc
               <>
                 <Kpi rotulo="Custos" valor={formatarMoedaBrl(dados.resultado.custos.total)} />
                 <Kpi rotulo="Despesas" valor={formatarMoedaBrl(dados.resultado.despesas.total)} />
-                <Kpi rotulo="Total" valor={formatarMoedaBrl(gastos!.total)} lingueta="primaria" />
+                <Kpi rotulo="Total" valor={formatarMoedaBrl(gastos!.total)} />
               </>
             ) : (
               <>
-                <Kpi rotulo="Receitas" valor={formatarMoedaBrl(dados.resultado.receitas.total)} lingueta="sucesso" />
-                <Kpi rotulo="Lucro bruto" valor={formatarMoedaBrl(dados.resultado.lucroBruto.total)} lingueta="primaria" />
+                <Kpi rotulo="Receitas" valor={formatarMoedaBrl(dados.resultado.receitas.total)} />
+                <Kpi rotulo="Lucro bruto" valor={formatarMoedaBrl(dados.resultado.lucroBruto.total)} />
                 <Kpi
                   rotulo="Resultado"
                   valor={formatarMoedaBrl(dados.resultado.resultado.total)}
-                  tom={dados.resultado.resultado.total < 0 ? 'perigo' : 'sucesso'}
-                  lingueta={dados.resultado.resultado.total < 0 ? 'perigo' : 'sucesso'}
+                  critico={dados.resultado.resultado.total < 0}
                 />
               </>
             )}
           </GradeKpis>
 
-          <Cartao className="overflow-x-auto p-0">
-            <table className="w-full min-w-[1100px] text-sm">
+          <Cartao className="overflow-hidden">
+            <TabelaLivre moldura={false} className="min-w-[1000px]">
               <thead>
-                <tr className="text-xs uppercase tracking-wide text-texto-suave">
-                  <th className="sticky left-0 bg-superficie px-3 py-2 text-left font-semibold">Conta</th>
+                <tr>
+                  <th className="sticky left-0 bg-primaria-suave">Conta</th>
                   {NOMES_MESES.map((m) => (
-                    <th key={m} className="px-3 py-2 text-right font-semibold">
+                    <th key={m} className="text-right">
                       {m}
                     </th>
                   ))}
-                  <th className="px-3 py-2 text-right font-semibold">Total</th>
+                  <th className="bg-primaria-suave sm:sticky sm:right-0 text-right">Total</th>
                 </tr>
               </thead>
               <tbody>
@@ -154,19 +156,19 @@ export function AbaDre({ configuracao: cfg }: { configuracao: ConfiguracaoFinanc
                         ))}
                       </Fragment>
                     ))}
-                    {g.grupo === 'custo' && !soGastos && linha('Lucro bruto', dados.resultado.lucroBruto, 'bg-superficie-elevada/60 font-semibold text-texto')}
+                    {g.grupo === 'custo' && !soGastos && linha('Lucro bruto', dados.resultado.lucroBruto, 'font-semibold text-texto')}
                   </Fragment>
                 ))}
                 {soGastos
-                  ? linha('Total', gastos!, 'bg-superficie-elevada/60 font-semibold text-texto')
+                  ? linha('Total', gastos!, 'font-semibold text-texto')
                   : linha(
                       'Resultado',
                       dados.resultado.resultado,
-                      `bg-superficie-elevada/60 font-semibold ${dados.resultado.resultado.total < 0 ? 'text-perigo' : 'text-sucesso'}`,
+                      `font-semibold ${dados.resultado.resultado.total < 0 ? 'text-perigo' : 'text-sucesso'}`,
                     )}
                 {dados.foraDoResultado.valores.some(Boolean) && linha('Fora do resultado', dados.foraDoResultado, 'text-texto-suave')}
               </tbody>
-            </table>
+            </TabelaLivre>
           </Cartao>
         </>
       )}

@@ -6,6 +6,7 @@ import {
   ListaCamposLeitura,
   useAviso,
   useModoEdicao,
+  Bloco,
 } from '../../../../design-system';
 import { useAcessos } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
@@ -68,7 +69,7 @@ export function AbaCadastroClientes({ podeEditar }: { podeEditar: boolean }) {
       edicao={
         <div className="flex flex-col gap-3">
           {setores.map((s) => (
-            <div key={s.id} className="flex items-center justify-between gap-3 rounded-lg border border-borda px-3 py-2.5">
+            <Bloco key={s.id} disposicao="linha">
               <span className="text-sm text-texto">{s.rotulo}</span>
               <Alternador
                 ariaLabel={s.rotulo}
@@ -80,7 +81,7 @@ export function AbaCadastroClientes({ podeEditar }: { podeEditar: boolean }) {
                   )
                 }
               />
-            </div>
+            </Bloco>
           ))}
         </div>
       }

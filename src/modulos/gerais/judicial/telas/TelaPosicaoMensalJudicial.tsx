@@ -186,7 +186,7 @@ export default function TelaPosicaoMensalJudicial() {
               {item.numero}
             </span>
           ) : (
-            <Selo tom="neutro" semIcone>
+            <Selo tom="neutro">
               A ajuizar
             </Selo>
           ),
@@ -195,7 +195,7 @@ export default function TelaPosicaoMensalJudicial() {
         id: 'fase',
         cabecalho: 'Fase',
         renderizar: (item) => (
-          <Selo tom="info" semIcone>
+          <Selo tom="info">
             {item.faseRotulo}
           </Selo>
         ),
@@ -206,12 +206,12 @@ export default function TelaPosicaoMensalJudicial() {
         alinhamento: 'direita',
         renderizar: (item) =>
           item.enviada ? (
-            <Selo tom="sucesso" semIcone>
+            <Selo tom="sucesso">
               {item.meio ? MEIOS_CONTATO[item.meio] : 'Enviada'}
               {item.enviadaEm ? ` · ${formatarDataIsoBr(item.enviadaEm)}` : ''}
             </Selo>
           ) : (
-            <Selo tom="alerta" semIcone>
+            <Selo tom="alerta">
               Falta enviar
             </Selo>
           ),

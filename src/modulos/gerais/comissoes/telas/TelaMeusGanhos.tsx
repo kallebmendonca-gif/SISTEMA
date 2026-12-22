@@ -13,6 +13,7 @@ import {
   type ColunaTabela,
   type TomSemantico,
   GradeKpis,
+  Bloco,
 } from '../../../../design-system';
 import { formatarMoedaBrl } from '../../../../design-system/utilitarios/mascaras';
 import { usePermissao } from '../../../../nucleo/acessos';
@@ -135,7 +136,6 @@ export default function TelaMeusGanhos() {
                   .join(' · ')
               : undefined
           }
-          lingueta="sucesso"
         />
         <Kpi
           rotulo="Aguardando"
@@ -150,7 +150,6 @@ export default function TelaMeusGanhos() {
               ? `${faixa.realizado}/${faixa.meta}${proxima ? ` · faltam ${Math.max(proxima.marco - faixa.realizado, 0)} para +${formatarMoedaBrl(proxima.total)}` : ''}`
               : undefined
           }
-          lingueta="primaria"
         />
       </GradeKpis>
 
@@ -163,18 +162,12 @@ export default function TelaMeusGanhos() {
           <CorpoCartao>
             <div className="flex flex-wrap gap-2">
               {faixa.faixas.map((f) => (
-                <div
-                  key={f.percentual}
-                  className={juntarClasses(
-                    'rounded-xl border px-3 py-2 text-sm',
-                    f.atingida ? 'border-primaria bg-primaria/10' : 'border-borda',
-                  )}
-                >
+                <Bloco key={f.percentual} destaque={f.atingida}>
                   <p className="font-semibold text-texto">{f.percentual}%</p>
                   <p className="tabular-nums text-texto-suave">
                     {f.marco} × {formatarMoedaBrl(f.valor)} = {formatarMoedaBrl(f.total)}
                   </p>
-                </div>
+                </Bloco>
               ))}
             </div>
           </CorpoCartao>

@@ -7,6 +7,8 @@ import {
   Campo,
   Icone,
   juntarClasses,
+  Mensagem,
+  Cartao,
 } from '../../../../design-system';
 import {
   LIMITE_NOME_EXPRESS,
@@ -343,7 +345,7 @@ export function TelaCadastroExpress({ agregado = false }: { agregado?: boolean }
         )}
 
         {estado === 'aguardando' && (
-          <section className="rounded-lg border border-borda bg-superficie shadow-sm p-5 sm:p-6">
+          <Cartao className="p-5 sm:p-6">
             <header className="mb-5 space-y-1.5">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-padrao bg-primaria-suave text-primaria">
@@ -360,13 +362,9 @@ export function TelaCadastroExpress({ agregado = false }: { agregado?: boolean }
             </header>
 
             {erroTemporario && (
-              <div
-                role="alert"
-                className="mb-4 flex items-start gap-2.5 rounded-padrao border border-perigo/30 bg-perigo-suave px-3.5 py-3 text-sm text-perigo"
-              >
-                <Icone nome="alert" tamanho={16} className="mt-0.5 shrink-0" />
-                <span>{erroTemporario}</span>
-              </div>
+              <Mensagem tom="perigo" className="mb-4">
+                {erroTemporario}
+              </Mensagem>
             )}
 
             <form noValidate onSubmit={(e) => void lidarEnvio(e)} className="space-y-4">
@@ -482,7 +480,7 @@ export function TelaCadastroExpress({ agregado = false }: { agregado?: boolean }
                 Seguro-Defeso.
               </p>
             </footer>
-          </section>
+          </Cartao>
         )}
       </main>
     </div>
@@ -491,11 +489,8 @@ export function TelaCadastroExpress({ agregado = false }: { agregado?: boolean }
 
 function EsqueletoCartaoExpress() {
   return (
-    <div
-      role="status"
-      aria-label="Carregando formulário"
-      className="rounded-lg border border-borda bg-superficie shadow-sm p-5 sm:p-6 space-y-5 animate-pulse"
-    >
+    <div role="status" aria-label="Carregando formulário">
+      <Cartao className="animate-pulse space-y-5 p-5 sm:p-6">
       <div className="space-y-2">
         <div className="flex items-center gap-2.5">
           <div className="h-9 w-9 rounded-padrao bg-superficie-elevada shrink-0" />
@@ -518,6 +513,7 @@ function EsqueletoCartaoExpress() {
       </div>
 
       <div className="h-botao-lg w-full rounded-padrao bg-superficie-elevada" />
+    </Cartao>
     </div>
   );
 }
@@ -545,10 +541,8 @@ function CartaoStatusExpress({
   acao?: React.ReactNode;
 }) {
   return (
-    <section
-      role={role}
-      className="rounded-lg border border-borda bg-superficie shadow-sm p-6 sm:p-8 text-center space-y-4"
-    >
+    <section role={role}>
+      <Cartao className="space-y-4 p-6 text-center sm:p-8">
       <div
         className={juntarClasses(
           'mx-auto flex h-12 w-12 items-center justify-center rounded-full',
@@ -564,6 +558,7 @@ function CartaoStatusExpress({
         <p className="text-sm text-texto-suave">{mensagem}</p>
       </div>
       {acao && <div className="pt-1 flex justify-center">{acao}</div>}
+    </Cartao>
     </section>
   );
 }

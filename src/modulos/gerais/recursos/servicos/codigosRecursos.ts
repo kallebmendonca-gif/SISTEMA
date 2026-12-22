@@ -1,3 +1,4 @@
+import { tituloAcaoHistorico } from '../../clientes/servicos/codigosClientes';
 import type { TomSemantico } from '../../../../design-system';
 import { mascararCpf } from '../../../../design-system/utilitarios/mascaras';
 import { SITUACOES_DEFESO } from '../../../verticais/defeso/servicos/codigosDefeso';
@@ -373,7 +374,7 @@ export function descreverEventoRecurso(
   config?: ConfiguracaoRecursoModulo,
 ): { titulo: string; descricao?: string; tom: TomSemantico; icone: string } {
   const meta = TITULO_EVENTO_RECURSO[ev.acao] ?? {
-    titulo: ev.acao,
+    titulo: tituloAcaoHistorico(ev.acao),
     tom: 'neutro' as TomSemantico,
     icone: 'clock',
   };

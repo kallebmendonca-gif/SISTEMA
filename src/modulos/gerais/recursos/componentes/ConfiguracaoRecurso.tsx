@@ -17,6 +17,7 @@ import {
   Selo,
   useAviso,
   useModoEdicao,
+  Bloco,
 } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
@@ -238,10 +239,9 @@ export function ConfiguracaoRecurso({
               <EstadoVazio icone="list" titulo="Nenhuma notificação" />
             ) : edicao.editando ? (
               dados.notificacoes.map((notificacao, indice) => (
-                <div
-                  key={notificacao.id}
-                  className="grid grid-cols-1 items-start gap-2.5 rounded-padrao border border-borda p-3 sm:grid-cols-[13.5rem_minmax(0,1fr)_auto]"
-                >
+                <Bloco key={notificacao.id}
+                  className="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-[13.5rem_minmax(0,1fr)_auto]"
+>
                   <Selecao
                     aria-label={`Grupo da notificação ${indice + 1}`}
                     disabled={edicao.salvando}
@@ -286,23 +286,17 @@ export function ConfiguracaoRecurso({
                       <span className="w-8 shrink-0" aria-hidden="true" />
                     )}
                   </div>
-                </div>
+                </Bloco>
               ))
             ) : (
               <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 md:[&>:last-child:nth-child(odd)]:col-span-2">
                 {dados.notificacoes.map((notificacao) => (
-                  <li
-                    key={notificacao.id}
-                    className={`flex flex-wrap items-center justify-between gap-2 rounded-padrao border border-borda px-3 py-2 text-sm ${
-                      notificacao.ativo
-                        ? 'bg-superficie text-texto'
-                        : 'bg-superficie-elevada/50 text-texto-suave opacity-70'
-                    }`}
-                  >
+                  <Bloco key={notificacao.id}
+                    como="li" disposicao="linha" inativo={!notificacao.ativo} className="flex-wrap"
+>
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <Selo
                         tom={GRUPO_NOTIFICACAO_META[notificacao.grupo].tom}
-                        semIcone
                       >
                         {GRUPO_NOTIFICACAO_META[notificacao.grupo].rotulo}
                       </Selo>
@@ -312,18 +306,17 @@ export function ConfiguracaoRecurso({
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
                       {notificacao.emUso && (
-                        <Selo tom="neutro" semIcone>
+                        <Selo tom="neutro">
                           Em uso
                         </Selo>
                       )}
                       <Selo
                         tom={notificacao.ativo ? 'sucesso' : 'neutro'}
-                        semIcone
                       >
                         {notificacao.ativo ? 'Ativo' : 'Inativo'}
                       </Selo>
                     </div>
-                  </li>
+                  </Bloco>
                 ))}
               </ul>
             )}

@@ -40,7 +40,7 @@ export function TrilhaTopo({ trilha, titulo, comoTitulo = true, aoVoltar, rotulo
       )}
       <nav aria-label="Navegação estrutural" className="flex min-w-0 items-center gap-2 text-sm">
         {pais.map((etapa, indice) => (
-          <span key={`${etapa}-${indice}`} className="inline-flex shrink-0 items-center gap-2 text-texto-suave">
+          <span key={`${etapa}-${indice}`} className="hidden shrink-0 items-center gap-2 text-texto-suave lg:inline-flex">
             <span>{etapa}</span>
             <span aria-hidden="true" className="text-borda-forte">/</span>
           </span>

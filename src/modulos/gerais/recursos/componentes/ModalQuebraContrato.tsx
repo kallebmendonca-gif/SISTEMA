@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AreaTexto, Botao, Caixa, Campo, Modal } from '../../../../design-system';
+import { AreaTexto, Botao, Caixa, Campo, Modal, Mensagem } from '../../../../design-system';
 import { converterMoedaBrl } from '../../../../design-system/utilitarios/mascaras';
 import { formatarNumeroParaCampoMoeda } from '../../rh/servicos/regrasEquipe';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
@@ -162,12 +162,9 @@ export function ModalQuebraContrato({
         />
 
         {erroGeral && (
-          <p
-            role="alert"
-            className="rounded-padrao border border-perigo/30 bg-perigo-suave/50 px-3 py-2 text-sm text-perigo"
-          >
+          <Mensagem tom="perigo">
             {erroGeral}
-          </p>
+          </Mensagem>
         )}
       </div>
     </Modal>

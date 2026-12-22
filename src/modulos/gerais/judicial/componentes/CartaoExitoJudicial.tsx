@@ -11,6 +11,8 @@ import {
   Selo,
   useAviso,
   useModoEdicao,
+  TituloSecao,
+  Bloco,
 } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import { formatarDataIsoBr } from '../../clientes/servicos/codigosClientes';
@@ -149,7 +151,7 @@ export function CartaoExitoJudicial({
         titulo={
           <span className="inline-flex items-center gap-2">
             <span>Êxito</span>
-            <Selo tom={sit.tom} semIcone>
+            <Selo tom={sit.tom}>
               {sit.rotulo}
             </Selo>
           </span>
@@ -252,9 +254,9 @@ export function CartaoExitoJudicial({
         }
         rodapeExtra={
           <div className="space-y-2 border-t border-borda pt-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">
+            <TituloSecao>
               Contatos
-            </p>
+            </TituloSecao>
             {exito.contatos.length === 0 ? (
               <p className="text-sm text-texto-suave">
                 Nenhum contato registrado
@@ -262,10 +264,9 @@ export function CartaoExitoJudicial({
             ) : (
               <ul className="space-y-2">
                 {exito.contatos.map((c) => (
-                  <li
-                    key={c.id}
-                    className="space-y-1 rounded-lg border border-borda p-2.5"
-                  >
+                  <Bloco key={c.id}
+                    como="li" disposicao="pilha"
+>
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-texto-suave">
                       <span className="font-medium text-texto">
                         {MEIOS_CONTATO[c.meio]}
@@ -275,7 +276,7 @@ export function CartaoExitoJudicial({
                       </span>
                     </div>
                     <p className="text-sm text-texto-suave">{c.resumo}</p>
-                  </li>
+                  </Bloco>
                 ))}
               </ul>
             )}

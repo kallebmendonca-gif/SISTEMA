@@ -12,8 +12,8 @@ export type TomSemantico =
 
 export interface PropriedadesSelo {
   tom?: TomSemantico;
+  /** só quando o ícone diz algo que o texto não diz */
   icone?: string;
-  semIcone?: boolean;
   title?: string;
   children: ReactNode;
   className?: string;
@@ -28,25 +28,13 @@ const CLASSES_TOM: Record<TomSemantico, string> = {
   marca: 'bg-marca-suave text-marca border-marca/25',
 };
 
-const ICONE_PADRAO_POR_TOM: Record<TomSemantico, string> = {
-  neutro: 'info',
-  info: 'info',
-  sucesso: 'check',
-  alerta: 'alerta',
-  perigo: 'x-circle',
-  marca: 'award',
-};
-
 export function Selo({
   tom = 'neutro',
   icone,
-  semIcone = false,
   title,
   children,
   className,
 }: PropriedadesSelo) {
-  const nomeIcone = icone ?? ICONE_PADRAO_POR_TOM[tom];
-
   return (
     <span
       title={title}
@@ -56,7 +44,7 @@ export function Selo({
         className,
       )}
     >
-      {!semIcone && <Icone nome={nomeIcone} tamanho={12} />}
+      {icone && <Icone nome={icone} tamanho={12} />}
       <span>{children}</span>
     </span>
   );

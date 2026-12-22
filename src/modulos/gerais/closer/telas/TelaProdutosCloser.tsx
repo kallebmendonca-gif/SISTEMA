@@ -6,19 +6,18 @@ import {
   CabecalhoCartao,
   CabecalhoPagina,
   Campo,
-  CampoLeitura,
   Cartao,
   CartaoListaEditavel,
   CorpoCartao,
   EstadoCarregando,
   EstadoErro,
   EstadoVazio,
-  ListaCamposLeitura,
   RodapeEdicaoPagina,
   Selecao,
   Selo,
   useAviso,
   useModoEdicao,
+  TabelaLivre,
 } from '../../../../design-system';
 import { formatarMoedaBrl } from '../../../../design-system/utilitarios/mascaras';
 import { useAcessos, usePermissao } from '../../../../nucleo/acessos';
@@ -165,7 +164,7 @@ export default function TelaProdutosCloser() {
   return (
     <div className="space-y-4">
       <CabecalhoPagina
-        titulo="Canal Closer · Configuração"
+        titulo="Configuração"
         trilha={['Início', 'Canal Closer', 'Configuração']}
         aoVoltar={voltar}
         acoes={
@@ -275,35 +274,30 @@ export default function TelaProdutosCloser() {
               ))}
             </div>
           ) : (
-            <ul className="divide-y divide-borda">
-              {produtos.map((p, i) => (
-                <li
-                  key={p.id ?? `leitura-${i}`}
-                  className={`py-3 first:pt-0 last:pb-0 ${p.ativo ? '' : 'opacity-60'}`}
-                >
-                  <ListaCamposLeitura colunas={4}>
-                    <CampoLeitura rotulo="Nome" valor={p.nome} destaque />
-                    <CampoLeitura
-                      rotulo="Valor"
-                      valor={formatarMoedaBrl(parsearMoedaBrl(p.valor))}
-                      tabular
-                    />
-                    <CampoLeitura
-                      rotulo="Setor"
-                      valor={ROTULO_SETOR_PRODUTO[p.setor]}
-                    />
-                    <CampoLeitura
-                      rotulo="Situação"
-                      valor={
-                        <Selo tom={p.ativo ? 'sucesso' : 'neutro'} semIcone>
-                          {p.ativo ? 'Ativo' : 'Inativo'}
-                        </Selo>
-                      }
-                    />
-                  </ListaCamposLeitura>
-                </li>
-              ))}
-            </ul>
+            <TabelaLivre>
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th className="text-right">Valor</th>
+                  <th>Setor</th>
+                  <th>Situação</th>
+                </tr>
+              </thead>
+              <tbody>
+                {produtos.map((p, i) => (
+                  <tr key={p.id ?? `leitura-${i}`} className={p.ativo ? undefined : 'opacity-60'}>
+                    <td className="font-medium text-texto">{p.nome}</td>
+                    <td className="text-right whitespace-nowrap tabular-nums">
+                      {formatarMoedaBrl(parsearMoedaBrl(p.valor))}
+                    </td>
+                    <td>{ROTULO_SETOR_PRODUTO[p.setor]}</td>
+                    <td>
+                      <Selo tom={p.ativo ? 'sucesso' : 'neutro'}>{p.ativo ? 'Ativo' : 'Inativo'}</Selo>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </TabelaLivre>
           )}
         </CorpoCartao>
       </Cartao>
@@ -383,7 +377,7 @@ export default function TelaProdutosCloser() {
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {marcosVisiveis.map((m) => (
-                <Selo key={m} tom="neutro" semIcone>
+                <Selo key={m} tom="neutro">
                   {m}%
                 </Selo>
               ))}

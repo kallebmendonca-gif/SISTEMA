@@ -10,6 +10,8 @@ import {
   Selecao,
   Selo,
   useAviso,
+  TituloSecao,
+  Bloco,
 } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import { useNavegacao } from '../../../../nucleo/navegacao';
@@ -200,7 +202,7 @@ export function ModalPessoaDp({
 
             {cfg.beneficios.length > 0 && (
               <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Benefícios</p>
+                <TituloSecao>Benefícios</TituloSecao>
                 {p.beneficios.length ? (
                   <ul className="space-y-1 text-sm">
                     {p.beneficios.map((id) => (
@@ -217,10 +219,10 @@ export function ModalPessoaDp({
             )}
 
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Períodos de férias</p>
+              <TituloSecao>Períodos de férias</TituloSecao>
               <ul className="space-y-1.5">
                 {p.periodos.map((x) => (
-                  <li key={x.inicio} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-borda px-3 py-2 text-sm">
+                  <Bloco key={x.inicio} como="li" disposicao="linha" className="flex-wrap">
                     <span className="tabular-nums">
                       {formatarDataBr(x.inicio)} a {formatarDataBr(x.fim)}
                     </span>
@@ -228,21 +230,21 @@ export function ModalPessoaDp({
                       <span className="text-xs tabular-nums text-texto-suave">
                         {x.gozados}/30 dias · limite {formatarDataBr(x.limite)}
                       </span>
-                      <Selo tom={SITUACAO_FERIAS[x.situacao].tom} semIcone>
+                      <Selo tom={SITUACAO_FERIAS[x.situacao].tom}>
                         {SITUACAO_FERIAS[x.situacao].rotulo}
                       </Selo>
                     </div>
-                  </li>
+                  </Bloco>
                 ))}
               </ul>
             </div>
 
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Férias e afastamentos</p>
+              <TituloSecao>Férias e afastamentos</TituloSecao>
               {p.ocorrencias.length ? (
                 <ul className="space-y-1.5">
                   {p.ocorrencias.map((o) => (
-                    <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-borda px-3 py-2 text-sm">
+                    <Bloco key={o.id} como="li" disposicao="linha" className="flex-wrap">
                       <div>
                         <p className="font-medium">
                           {TIPO_OCORRENCIA[o.tipo]}
@@ -263,7 +265,7 @@ export function ModalPessoaDp({
                           onClick={() => definirModo({ excluir: o })}
                         />
                       )}
-                    </li>
+                    </Bloco>
                   ))}
                 </ul>
               ) : (

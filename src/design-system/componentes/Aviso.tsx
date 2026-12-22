@@ -69,7 +69,7 @@ export function ProvedorAviso({ children }: { children: ReactNode }) {
             key={aviso.id}
             role="status"
             className={juntarClasses(
-              'pointer-events-auto flex items-start gap-3 rounded-lg border p-4',
+              'pointer-events-auto flex items-start gap-3 rounded-lg border p-4 shadow-flutuante',
               CLASSE_BORDA_TOM[aviso.tom],
             )}
           >

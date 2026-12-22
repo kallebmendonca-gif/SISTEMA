@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Selecao } from '../../../../design-system';
+import { Selecao, Opcao } from '../../../../design-system';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useModulos } from '../../../../nucleo/modulos/pontos-extensao';
 import { CamposRgp } from '../../../verticais/defeso/componentes/CamposRgp';
@@ -139,21 +139,15 @@ export function CamposServico({
         <p className="text-sm font-medium text-texto">Setor</p>
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Setor">
           {setores.map((s) => (
-            <button
+            <Opcao
               key={s}
-              type="button"
               role="radio"
-              aria-checked={d.setor === s}
+              selecionada={d.setor === s}
               disabled={desabilitado}
               onClick={() => mudar({ ...SERVICO_VAZIO, setor: s }, Object.keys(erros))}
-              className={`rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors ${
-                d.setor === s
-                  ? 'border-primaria bg-primaria-suave text-primaria'
-                  : 'border-borda text-texto hover:bg-superficie-elevada'
-              }`}
             >
               {nomes[s]}
-            </button>
+            </Opcao>
           ))}
         </div>
         {erros.modulo && <p className="text-xs text-perigo">{erros.modulo}</p>}

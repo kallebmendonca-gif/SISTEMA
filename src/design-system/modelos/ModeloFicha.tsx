@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Abas, Botao, NoTopo, TrilhaTopo } from '../componentes';
+import { Abas, Botao, NoTopo, TrilhaTopo, Cartao } from '../componentes';
 import type { ItemAba } from '../componentes';
 
 export interface PropriedadesModeloFicha {
@@ -46,7 +46,7 @@ export function ModeloFicha({
       >
         <TrilhaTopo trilha={trilha} titulo={titulo} comoTitulo={false} aoVoltar={aoVoltar} rotuloVoltar={rotuloVoltar} />
       </NoTopo>
-      <div className="rounded-lg border border-borda bg-superficie p-6">
+      <Cartao className="p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -70,7 +70,7 @@ export function ModeloFicha({
             )}
           </div>
         </div>
-      </div>
+      </Cartao>
 
       {/* as ações ficam na linha das abas, fora do cartão de quem é */}
       {((abas && abas.itens.length > 0) || acoes) && (

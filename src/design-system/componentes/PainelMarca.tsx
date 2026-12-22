@@ -1,6 +1,7 @@
 import { createContext, useContext, useState } from 'react';
 import type { ReactNode } from 'react';
 import { juntarClasses } from '../utilitarios/classes';
+import { Botao } from './Botao';
 import { Icone } from './Icone';
 import type { TomSemantico } from './Selo';
 
@@ -85,13 +86,13 @@ export function PainelMarca({ abas, titulo, acoes, lateral, lateralNoTopo, filaR
   const podeRecolher = Boolean(filaRecolhivel && !filaEmGaveta && !lateralNoTopo && lateral && children);
   const recolhida = podeRecolher && recolher;
   return (
-    <div className={juntarClasses('sobre-marca rounded-[2rem] bg-lateral px-3 pb-3 shadow-sm', !temCabecalho && 'pt-3', className)}>
+    <div className={juntarClasses('sobre-marca rounded-painel bg-lateral px-3 pb-3', !temCabecalho && 'pt-3', className)}>
       {temCabecalho && (
         <div className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 pb-3 md:grid-cols-[1fr_auto_1fr] md:items-start">
           {abas && (
             <div className="col-span-2 flex justify-center md:col-span-1 md:col-start-2 md:row-start-1">
               {/* recorte: as abas ficam numa aba clara que entra pela borda de cima */}
-              <div className="fora-da-marca rounded-b-[1.5rem] bg-fundo px-2 pt-1 pb-2">{abas}</div>
+              <div className="fora-da-marca rounded-b-painel bg-fundo px-2 pt-1 pb-2">{abas}</div>
             </div>
           )}
           <div className={juntarClasses('min-w-0 pl-2 md:col-start-1 md:row-start-1', abas ? 'md:pt-4' : 'pt-4')}>{titulo}</div>
@@ -118,26 +119,16 @@ export function PainelMarca({ abas, titulo, acoes, lateral, lateralNoTopo, filaR
 /** ‹ 3 de 10 › e a volta para a fila */
 function PassosFila({ navegacao }: { navegacao: NavegacaoFila }) {
   const { posicao, total, aoAnterior, aoProximo, aoVoltar } = navegacao;
-  const passo = 'flex h-9 w-9 items-center justify-center rounded-full text-lateral-texto/80 transition-colors enabled:hover:bg-white/10 enabled:hover:text-lateral-texto disabled:opacity-30 cursor-pointer disabled:cursor-default';
   return (
     <div className="flex items-center gap-1">
-      <button type="button" className={passo} onClick={aoAnterior} disabled={!aoAnterior} aria-label="Anterior" title="Anterior">
-        <Icone nome="chevron-left" tamanho={18} />
-      </button>
-      <span className="min-w-[4.5rem] text-center text-sm tabular-nums text-lateral-texto/80">
+      <Botao variante="fantasma" apenasIcone icone="chevron-left" onClick={aoAnterior} disabled={!aoAnterior} aria-label="Anterior" title="Anterior" />
+      <span className="min-w-[4.5rem] text-center text-sm tabular-nums text-texto-suave">
         {posicao} de {total}
       </span>
-      <button type="button" className={passo} onClick={aoProximo} disabled={!aoProximo} aria-label="Próximo" title="Próximo">
-        <Icone nome="chevron-right" tamanho={18} />
-      </button>
-      <button
-        type="button"
-        onClick={aoVoltar}
-        className="ml-1 flex h-9 items-center gap-2 rounded-full px-3 text-sm font-medium text-lateral-texto/90 transition-colors hover:bg-white/10 hover:text-lateral-texto cursor-pointer"
-      >
-        <Icone nome="list" tamanho={16} />
+      <Botao variante="fantasma" apenasIcone icone="chevron-right" onClick={aoProximo} disabled={!aoProximo} aria-label="Próximo" title="Próximo" />
+      <Botao variante="fantasma" icone="list" onClick={aoVoltar}>
         Fila
-      </button>
+      </Botao>
     </div>
   );
 }
@@ -187,18 +178,16 @@ function ColunaLateral({ children, ocultarNoCelular }: { children: ReactNode; oc
       )}
     >
       {alternar && (
-        <button
-          type="button"
-          onClick={alternar}
-          aria-label={recolhida ? 'Abrir a fila' : 'Recolher a fila'}
-          title={recolhida ? 'Abrir a fila' : 'Recolher a fila'}
-          className={juntarClasses(
-            'hidden h-9 items-center justify-center rounded-xl text-lateral-texto/80 transition-colors hover:bg-white/10 hover:text-lateral-texto lg:flex',
-            recolhida ? 'w-full' : 'w-9 self-end',
-          )}
-        >
-          <Icone nome={recolhida ? 'panel-open' : 'panel-close'} tamanho={18} />
-        </button>
+        <div className={juntarClasses('hidden lg:flex', recolhida ? 'justify-center' : 'justify-end')}>
+          <Botao
+            variante="fantasma"
+            apenasIcone
+            icone={recolhida ? 'panel-open' : 'panel-close'}
+            onClick={alternar}
+            aria-label={recolhida ? 'Abrir a fila' : 'Recolher a fila'}
+            title={recolhida ? 'Abrir a fila' : 'Recolher a fila'}
+          />
+        </div>
       )}
       <div
         className={juntarClasses(
@@ -215,7 +204,7 @@ function ColunaLateral({ children, ocultarNoCelular }: { children: ReactNode; oc
 /** cartão do item aberto: fundo neutro, para as cores de situação (alerta, perigo, sucesso) não se confundirem com a marca */
 export function CartaoDestaque({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <section className={juntarClasses('@container fora-da-marca flex h-full flex-col gap-5 rounded-[1.5rem] bg-superficie p-3 pb-5 text-texto shadow-lg [&>*:not(header)]:mx-2', className)}>
+    <section className={juntarClasses('@container fora-da-marca flex h-full flex-col gap-5 rounded-lg bg-superficie p-3 pb-5 text-texto [&>*:not(header)]:mx-2', className)}>
       {children}
     </section>
   );
@@ -226,11 +215,11 @@ export function Pilula({ children, suave, tom }: { children: ReactNode; suave?: 
   return (
     <span
       className={juntarClasses(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none',
-        suave ? 'bg-superficie-elevada' : 'bg-lateral-texto text-lateral',
+        'inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold leading-none',
+        suave ? 'bg-superficie-elevada' : 'bg-primaria-suave text-primaria',
       )}
     >
-      {tom && <span aria-hidden className={juntarClasses('h-2 w-2 rounded-full ring-1 ring-black/10', COR_PONTO[tom])} />}
+      {tom && <span aria-hidden className={juntarClasses('h-2 w-2 rounded-full', COR_PONTO[tom])} />}
       {children}
     </span>
   );
@@ -242,7 +231,7 @@ export function AvatarIniciais({ nome, tamanho = 'md' }: { nome: string; tamanho
     <span
       aria-hidden
       className={juntarClasses(
-        'flex shrink-0 items-center justify-center rounded-full bg-lateral-texto font-semibold text-lateral',
+        'flex shrink-0 items-center justify-center rounded-full bg-primaria-suave font-semibold text-primaria',
         tamanho === 'sm' ? 'h-9 w-9 text-xs' : 'h-10 w-10 text-xs',
       )}
     >
@@ -251,7 +240,7 @@ export function AvatarIniciais({ nome, tamanho = 'md' }: { nome: string; tamanho
   );
 }
 
-/** item da fila: nome, linha de apoio e pílula; o escolhido ganha o degradê (recolhida, só as iniciais) */
+/** item da fila: nome, linha de apoio e pílula; o escolhido fica na cor do cartão aberto (recolhida, só as iniciais) */
 export interface PropriedadesItemFila {
   nome: string;
   apoio?: ReactNode;
@@ -273,8 +262,8 @@ export function ItemFila({ nome, apoio, pilula, tomPilula, ativo, aoClicar: esco
         aria-label={nome}
         title={nome}
         className={juntarClasses(
-          'relative flex w-full items-center justify-center rounded-2xl py-2 transition-all cursor-pointer',
-          ativo ? 'destaque-marca shadow-lg ring-1 ring-[color:var(--color-borda-forte)]' : 'hover:bg-white/10',
+          'relative flex w-full items-center justify-center rounded-lg py-2 transition-colors cursor-pointer',
+          ativo ? 'fora-da-marca bg-superficie' : 'hover:bg-lateral-texto/10',
         )}
       >
         <AvatarIniciais nome={nome} />
@@ -290,9 +279,9 @@ export function ItemFila({ nome, apoio, pilula, tomPilula, ativo, aoClicar: esco
       onClick={aoClicar}
       aria-current={ativo || undefined}
       className={juntarClasses(
-        'flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-all cursor-pointer',
+        'flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-colors cursor-pointer',
         ativo
-          ? 'destaque-marca shadow-lg ring-1 ring-[color:var(--color-borda-forte)]'
+          ? 'fora-da-marca bg-superficie'
           : 'bg-superficie hover:bg-superficie-elevada',
       )}
     >
@@ -369,21 +358,6 @@ export function CabecalhoDestaque({
   );
 }
 
-/** aviso dentro do cartão em destaque */
-export function AvisoDestaque({ tom = 'alerta', children }: { tom?: 'alerta' | 'perigo' | 'neutro'; children: ReactNode }) {
-  const cor =
-    tom === 'alerta'
-      ? 'border-alerta/40 border-l-alerta bg-alerta-suave'
-      : tom === 'perigo'
-        ? 'border-perigo/40 border-l-perigo bg-perigo-suave'
-        : 'border-transparent bg-superficie-elevada';
-  return (
-    <div role={tom === 'perigo' ? 'alert' : 'status'} className={juntarClasses('whitespace-pre-line rounded-2xl border border-l-4 px-4 py-3 text-sm font-medium', cor)}>
-      {children}
-    </div>
-  );
-}
-
 /** marca de situação: círculo com ícone e o rótulo (com rotuloOculto, só o círculo; o rótulo fica para leitores de tela) */
 export function MarcaSituacao({
   tom,
@@ -395,7 +369,7 @@ export function MarcaSituacao({
   rotuloOculto?: boolean;
 }) {
   const classe =
-    tom === 'sucesso' ? 'bg-sucesso text-white' : tom === 'perigo' ? 'bg-perigo text-white' : tom === 'alerta' ? 'bg-alerta text-white' : 'border border-dashed border-borda-forte';
+    tom === 'sucesso' ? 'bg-sucesso text-sobre-situacao' : tom === 'perigo' ? 'bg-perigo text-sobre-situacao' : tom === 'alerta' ? 'bg-alerta text-sobre-situacao' : 'border border-dashed border-borda-forte';
   return (
     <span className="flex items-center gap-2 text-xs font-medium text-texto-suave">
       <span className={juntarClasses('flex h-5 w-5 items-center justify-center rounded-full', classe)}>
@@ -437,7 +411,7 @@ export function BarraDecisao({
       )}
     >
       <div className="flex flex-wrap items-end gap-x-8 gap-y-2">
-        {esquerda && <div className="flex items-center gap-2 [&_button]:rounded-full">{esquerda}</div>}
+        {esquerda && <div className="flex items-center gap-2">{esquerda}</div>}
         {placar.map((p) => (
           <div key={p.rotulo}>
             <span className="text-xs text-texto-suave">{p.rotulo}</span>
@@ -446,7 +420,7 @@ export function BarraDecisao({
           </div>
         ))}
       </div>
-      {children && <div className="flex items-center gap-2 [&_button]:rounded-full">{children}</div>}
+      {children && <div className="flex items-center gap-2">{children}</div>}
     </footer>
   );
 }
@@ -454,7 +428,7 @@ export function BarraDecisao({
 /** cartão em destaque vazio (nada na fila) */
 export function DestaqueVazio({ icone = 'inbox', titulo }: { icone?: string; titulo: string }) {
   return (
-    <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-[1.5rem] bg-superficie p-8 text-center">
+    <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-lg bg-superficie p-8 text-center">
       <Icone nome={icone} tamanho={28} className="text-texto-suave" />
       <p className="text-sm font-medium">{titulo}</p>
     </div>

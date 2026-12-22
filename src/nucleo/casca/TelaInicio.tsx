@@ -3,8 +3,8 @@ import type { ComponentType } from 'react';
 import {
   Botao,
   CabecalhoPagina,
-  CartaoAlto,
-  Icone,
+  Cartao,
+  Kpi,
   LogoEscritorio,
 } from '../../design-system';
 import {
@@ -21,7 +21,6 @@ interface Pendencia {
   chave: string;
   rotulo: string;
   modulo: string;
-  icone: string;
   caminho: string;
   Contador: ComponentType<PropriedadesContador>;
 }
@@ -46,7 +45,7 @@ export function TelaInicio() {
   const pendencias: Pendencia[] = itensMenu.flatMap((item) =>
     (item.subitens ?? []).flatMap((s) =>
       s.Contador
-        ? [{ chave: `${item.id}:${s.id}`, rotulo: s.rotulo, modulo: item.rotulo, icone: item.icone, caminho: s.caminho, Contador: s.Contador }]
+        ? [{ chave: `${item.id}:${s.id}`, rotulo: s.rotulo, modulo: item.rotulo, caminho: s.caminho, Contador: s.Contador }]
         : [],
     ),
   );
@@ -71,13 +70,7 @@ export function TelaInicio() {
           <p.Contador
             key={p.chave}
             exibir={(total) => (
-              <CartaoPendencia
-                total={total}
-                rotulo={p.rotulo}
-                modulo={p.modulo}
-                icone={p.icone}
-                aoAbrir={() => irPara(p.caminho)}
-              />
+              <Kpi rotulo={p.rotulo} valor={total.toLocaleString('pt-BR')} descricao={p.modulo} aoClicar={() => irPara(p.caminho)} />
             )}
           />
         ))}
@@ -101,50 +94,14 @@ function DestaqueClientes({ aoAbrir }: { aoAbrir: () => void }) {
   const { total, carregando } = useListaClientes({ situacao: 'ativo', pagina: 1, porPagina: 1 });
 
   return (
-    <CartaoAlto variante="marca" aoClicar={aoAbrir}>
-      <div aria-hidden className="pointer-events-none absolute -right-10 -bottom-12 opacity-[0.12] transition-transform duration-500 group-hover:rotate-6">
+    <Cartao variante="marca" aoClicar={aoAbrir} className="flex flex-col gap-1 p-5">
+      <div aria-hidden className="pointer-events-none absolute -right-10 -bottom-12 opacity-[0.12]">
         <LogoEscritorio logo={tema.logo} className="block h-44 w-44" />
       </div>
-      <span className="relative flex items-center gap-2 text-sm font-medium text-texto-suave">
-        <Icone nome="users" tamanho={16} />
-        Clientes ativos
-      </span>
+      <span className="relative text-sm text-texto-suave">Clientes ativos</span>
       <span className="relative font-titulo text-5xl font-semibold tracking-tight tabular-nums">
         {carregando ? '—' : total.toLocaleString('pt-BR')}
       </span>
-    </CartaoAlto>
-  );
-}
-
-// pendência de um módulo: número grande e a lingueta na borda direita
-function CartaoPendencia({
-  total,
-  rotulo,
-  modulo,
-  icone,
-  aoAbrir,
-}: {
-  total: number;
-  rotulo: string;
-  modulo: string;
-  icone: string;
-  aoAbrir: () => void;
-}) {
-  return (
-    <CartaoAlto lingueta="primaria" aoClicar={aoAbrir}>
-      <span className="flex items-start justify-between gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primaria-suave text-primaria">
-          <Icone nome={icone} tamanho={18} />
-        </span>
-        <Icone nome="arrow-right" tamanho={16} className="text-texto-suave transition-transform group-hover:translate-x-0.5" />
-      </span>
-      <span>
-        <span className="block font-titulo text-4xl font-semibold tracking-tight tabular-nums text-texto">
-          {total.toLocaleString('pt-BR')}
-        </span>
-        <span className="mt-1 block text-sm font-medium text-texto">{rotulo}</span>
-        <span className="block text-xs text-texto-suave">{modulo}</span>
-      </span>
-    </CartaoAlto>
+    </Cartao>
   );
 }

@@ -9,6 +9,10 @@ import {
   juntarClasses,
   Selo,
   useAviso,
+  Mensagem,
+  Bloco,
+  BotaoLink,
+  Opcao,
 } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import { formatarDataHoraBr } from '../servicos/codigosClientes';
@@ -206,27 +210,27 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
     const filtrando = Boolean(documentos) && !verPasta;
     const ehImagem = atual ? tipoVisual(atual.tipo) === 'imagem' : false;
     return (
-      <div
+      <Bloco
         ref={raiz}
+        disposicao="livre"
         tabIndex={0}
         onKeyDown={aoTeclar}
-        className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-borda bg-superficie outline-none focus-visible:ring-2 focus-visible:ring-primaria/40"
+        className="flex min-w-0 flex-col overflow-hidden bg-superficie outline-none focus-visible:ring-2 focus-visible:ring-primaria/40"
       >
         <div className="flex flex-wrap items-center gap-1.5 border-b border-borda px-2.5 py-2">
           {ordem.map((a) => {
             const ativo = a.caminho === selecionado;
             return (
-              <button
+              <Opcao
                 key={a.caminho}
-                type="button"
+                forma="pilula"
+                selecionada={ativo}
                 onClick={() => definirSelecionado(a.caminho)}
-                className={`flex max-w-[14rem] items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors ${
-                  ativo ? 'border-primaria bg-primaria/10 font-medium text-texto' : 'border-borda text-texto hover:bg-superficie-elevada'
-                }`}
+                className="flex max-w-[14rem] items-center gap-1.5"
               >
                 <Icone nome={ICONE_TIPO[tipoVisual(a.tipo)]} tamanho={14} className="shrink-0 text-texto-suave" />
                 <span className="truncate">{a.nome}</span>
-              </button>
+              </Opcao>
             );
           })}
           {documentos && (
@@ -239,16 +243,7 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
               <Botao variante="fantasma" tamanho="sm" icone="rotate-cw" apenasIcone aria-label="Girar" onClick={() => definirGiro((g) => (g + 90) % 360)} />
             )}
             {atual && (
-              <a
-                href={urlDe(atual)}
-                download={atual.nome}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Baixar"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-padrao text-texto-suave hover:bg-superficie-elevada hover:text-texto"
-              >
-                <Icone nome="download" tamanho={15} />
-              </a>
+              <BotaoLink href={urlDe(atual)} download={atual.nome} externo variante="fantasma" tamanho="sm" icone="download" apenasIcone aria-label="Baixar" />
             )}
           </span>
         </div>
@@ -280,7 +275,7 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
             <PilhaVisualizador atual={atual} url={urlDe(atual)} zoom={zoom} giro={giro} aoAlternarZoom={() => definirZoom((z) => !z)} />
           )}
         </div>
-      </div>
+      </Bloco>
     );
   }
 
@@ -299,18 +294,19 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
           </Botao>
         )}
       </div>
-      <div
+      <Bloco
         ref={raiz}
+        disposicao="livre"
         tabIndex={0}
         onKeyDown={aoTeclar}
-        className="@container rounded-padrao border border-borda bg-superficie outline-none focus-visible:ring-2 focus-visible:ring-primaria/40"
+        className="@container bg-superficie outline-none focus-visible:ring-2 focus-visible:ring-primaria/40"
       >
         <div className="border-b border-borda px-3 py-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Icone nome="folder" tamanho={16} className="text-texto-suave" />
             <span className="truncate font-mono text-xs text-texto">{pasta ?? '—'}</span>
             {subpasta && (
-              <Selo tom="info" semIcone>
+              <Selo tom="info">
                 {subpasta}
               </Selo>
             )}
@@ -345,9 +341,9 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
             {falha.tipo === 'indisponivel' ? (
               <EstadoErro mensagem="Servidor de arquivos indisponível" aoTentarNovamente={() => void carregar()} />
             ) : (
-              <p role="alert" className="rounded-padrao border border-perigo/30 bg-perigo-suave/50 px-3 py-2 text-sm text-perigo">
+              <Mensagem tom="perigo">
                 {falha.texto}
-              </p>
+              </Mensagem>
             )}
           </div>
         ) : !lista?.existe ? (
@@ -359,7 +355,7 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
             <ul className="shrink-0 space-y-1 border-b border-borda p-2 @2xl:w-64 @2xl:space-y-0 @2xl:overflow-y-auto @2xl:border-b-0 @2xl:border-r @2xl:p-0">
               {grupos.map(([grupo, itens]) => (
                 <li key={grupo || '__raiz'}>
-                  <p className="px-1 py-0.5 text-[11px] font-medium text-texto-suave @2xl:sticky @2xl:top-0 @2xl:bg-superficie-elevada @2xl:px-3 @2xl:py-1 @2xl:text-xs">
+                  <p className="px-1 py-0.5 text-xs font-medium text-texto-suave @2xl:sticky @2xl:top-0 @2xl:bg-superficie-elevada @2xl:px-3 @2xl:py-1">
                     {grupo || 'Pasta do cliente'}
                   </p>
                   <ul className="flex flex-wrap gap-1.5 @2xl:block">
@@ -367,12 +363,11 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
                       const ativo = a.caminho === selecionado;
                       return (
                         <li key={a.caminho}>
-                          <button
-                            type="button"
+                          <Opcao
+                            forma="pilula"
+                            selecionada={ativo}
                             onClick={() => definirSelecionado(a.caminho)}
-                            className={`flex max-w-[14rem] items-center gap-1.5 rounded-full border px-2.5 py-1 text-left text-xs transition-colors @2xl:w-full @2xl:max-w-none @2xl:items-start @2xl:gap-2 @2xl:rounded-none @2xl:border-0 @2xl:px-3 @2xl:py-2 @2xl:text-sm ${
-                              ativo ? 'border-primaria bg-primaria/10 text-texto' : 'border-borda text-texto hover:bg-superficie-elevada'
-                            }`}
+                            className="flex max-w-[14rem] items-center gap-1.5 text-left @2xl:w-full @2xl:max-w-none @2xl:items-start @2xl:gap-2 @2xl:rounded-none @2xl:border-0 @2xl:px-3 @2xl:py-2 @2xl:text-sm"
                           >
                             <Icone nome={ICONE_TIPO[tipoVisual(a.tipo)]} tamanho={15} className="mt-0.5 shrink-0 text-texto-suave" />
                             <span className="min-w-0 flex-1">
@@ -381,7 +376,7 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
                                 {formatarTamanho(a.tamanho)} · {formatarDataHoraBr(a.modificado)}
                               </span>
                             </span>
-                          </button>
+                          </Opcao>
                         </li>
                       );
                     })}
@@ -398,15 +393,9 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
                     <div className="flex items-center gap-1">
                       <Botao variante="fantasma" tamanho="sm" icone="chevron-left" apenasIcone aria-label="Anterior" disabled={ordem.indexOf(atual) === 0} onClick={() => mover(-1)} />
                       <Botao variante="fantasma" tamanho="sm" icone="chevron-right" apenasIcone aria-label="Seguinte" disabled={ordem.indexOf(atual) === ordem.length - 1} onClick={() => mover(1)} />
-                      <a
-                        href={urlDe(atual)}
-                        download={atual.nome}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded-padrao px-2 py-1 text-xs text-texto-suave hover:bg-superficie-elevada hover:text-texto"
-                      >
-                        <Icone nome="download" tamanho={14} /> Baixar
-                      </a>
+                      <BotaoLink href={urlDe(atual)} download={atual.nome} externo variante="fantasma" tamanho="sm" icone="download">
+                        Baixar
+                      </BotaoLink>
                     </div>
                   </div>
                   <PilhaVisualizador atual={atual} url={urlDe(atual)} zoom={zoom} aoAlternarZoom={() => definirZoom((z) => !z)} />
@@ -415,7 +404,7 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
             </div>
           </div>
         )}
-      </div>
+      </Bloco>
     </div>
   );
 }
@@ -509,7 +498,7 @@ function Visualizador({
   }
   if (tipo === 'video') {
     return (
-      <div className="flex flex-1 items-center justify-center bg-black">
+      <div className="flex flex-1 items-center justify-center bg-midia">
         <video key={url} src={url} controls preload="metadata" className="max-h-full max-w-full" />
       </div>
     );
@@ -522,7 +511,7 @@ function Visualizador({
     );
   }
   if (tipo === 'pdf') {
-    return <iframe key={url} src={url} title={arquivo.nome} className="min-h-80 w-full flex-1 bg-white" />;
+    return <iframe key={url} src={url} title={arquivo.nome} className="min-h-80 w-full flex-1 bg-papel" />;
   }
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-sm text-texto-suave">

@@ -9,6 +9,8 @@ import {
   Modal,
   Selecao,
   useAviso,
+  Mensagem,
+  Bloco,
 } from '../../../../design-system';
 import { useUsuarioAtual } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
@@ -381,10 +383,9 @@ export function ModalCargo({
 
             <div className="max-h-[52vh] space-y-4 overflow-y-auto pr-1">
               {catalogo.map((grupo) => (
-                <div
-                  key={grupo.moduloId}
-                  className="rounded-lg border border-borda bg-superficie-elevada/40 p-4 space-y-3"
-                >
+                <Bloco key={grupo.moduloId}
+                  disposicao="pilha" suave
+>
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-sm font-semibold text-texto">
                       {grupo.moduloNome}
@@ -467,18 +468,15 @@ export function ModalCargo({
                     })}
                   </div>
                   )}
-                </div>
+                </Bloco>
               ))}
             </div>
           </div>
 
           {erroGeral && (
-            <p
-              role="alert"
-              className="rounded-padrao border border-perigo/30 bg-perigo-suave/50 px-3 py-2 text-sm text-perigo"
-            >
+            <Mensagem tom="perigo">
               {erroGeral}
-            </p>
+            </Mensagem>
           )}
         </form>
       </Modal>

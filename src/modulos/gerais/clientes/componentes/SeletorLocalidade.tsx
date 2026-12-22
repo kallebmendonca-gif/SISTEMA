@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Campo, Icone, juntarClasses } from '../../../../design-system';
+import { Campo, Icone, juntarClasses, ListaFlutuante, OpcaoFlutuante } from '../../../../design-system';
 import { normalizarTextoBusca } from '../servicos/codigosClientes';
 import { useLocalidadesRegiao } from '../servicos/useClientes';
 
@@ -202,60 +202,30 @@ export function SeletorLocalidade({
       </div>
 
       {aberto && !bloqueado && (
-        <ul
-          role="listbox"
-          className="absolute left-0 right-0 top-full z-30 mt-1 max-h-60 overflow-y-auto rounded-padrao border border-borda bg-superficie py-1 shadow-md"
+        <ListaFlutuante
+          mensagem={
+            carregando
+              ? 'Carregando localidades...'
+              : filtradas.length === 0 && !podeCriarNova
+                ? 'Nenhuma localidade encontrada'
+                : undefined
+          }
         >
-          {carregando ? (
-            <li className="px-3 py-2 text-xs text-texto-suave">
-              Carregando localidades...
-            </li>
-          ) : filtradas.length === 0 && !podeCriarNova ? (
-            <li className="px-3 py-2 text-xs text-texto-suave">
-              Nenhuma localidade encontrada
-            </li>
-          ) : (
-            <>
-              {filtradas.map((loc) => {
-                const selecionada =
-                  !localidadeNova && localidadeId === loc.id;
-                return (
-                  <li key={loc.id} role="option" aria-selected={selecionada}>
-                    <button
-                      type="button"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => selecionarExistente(loc.id, loc.nome)}
-                      className={juntarClasses(
-                        'flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors cursor-pointer',
-                        selecionada
-                          ? 'bg-primaria-suave/60 font-medium text-primaria'
-                          : 'text-texto hover:bg-superficie-elevada',
-                      )}
-                    >
-                      <span className="truncate">{loc.nome}</span>
-                      {selecionada && <Icone nome="check" tamanho={14} />}
-                    </button>
-                  </li>
-                );
-              })}
-              {podeCriarNova && (
-                <li role="option" aria-selected={Boolean(localidadeNova)}>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => selecionarNova(textoDigitado)}
-                    className="flex w-full items-center gap-2 border-t border-borda px-3 py-2 text-left text-sm font-medium text-primaria hover:bg-primaria-suave/40 transition-colors cursor-pointer"
-                  >
-                    <Icone nome="plus" tamanho={14} />
-                    <span className="truncate">
-                      Nova localidade: {textoDigitado.trim()}
-                    </span>
-                  </button>
-                </li>
-              )}
-            </>
+          {filtradas.map((loc) => (
+            <OpcaoFlutuante
+              key={loc.id}
+              selecionada={!localidadeNova && localidadeId === loc.id}
+              aoEscolher={() => selecionarExistente(loc.id, loc.nome)}
+            >
+              {loc.nome}
+            </OpcaoFlutuante>
+          ))}
+          {podeCriarNova && (
+            <OpcaoFlutuante incluir selecionada={Boolean(localidadeNova)} aoEscolher={() => selecionarNova(textoDigitado)}>
+              Nova localidade: {textoDigitado.trim()}
+            </OpcaoFlutuante>
           )}
-        </ul>
+        </ListaFlutuante>
       )}
 
       {localidadeNova && !aberto && (

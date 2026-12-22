@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Botao, Campo, formatarMoedaBrl, Modal, Selecao } from '../../../../design-system';
+import { Botao, Campo, formatarMoedaBrl, Modal, Selecao, Bloco } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import { ROTULO_TIPO_BOLETO, servicoCobrancaApi, type FichaCobranca, type TipoBoleto } from '../servicos/servicoCobrancaApi';
 
@@ -113,7 +113,7 @@ export function ModalGerarBoletos({
             />
           )}
         </div>
-        <ul className="divide-y divide-borda rounded-lg border border-borda">
+        <Bloco como="ul" disposicao="lista">
           {fila.map((t) => (
             <li
               key={t.tituloId}
@@ -136,7 +136,7 @@ export function ModalGerarBoletos({
               </div>
             </li>
           ))}
-        </ul>
+        </Bloco>
       </div>
     </Modal>
   );

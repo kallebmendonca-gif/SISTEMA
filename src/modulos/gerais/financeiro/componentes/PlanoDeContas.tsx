@@ -206,7 +206,7 @@ export function PlanoDeContas({ cfg, editando, salvando, erros: e, classeCartao,
                                 {aba === 'especial' && <span className="text-xs text-texto-suave">{TIPOS_LANCAMENTO[c.tipo]}</span>}
                                 {c.classificacao && <span className="text-xs text-texto-suave">{CLASSIFICACOES[c.classificacao]}</span>}
                                 {!c.resultado && (
-                                  <Selo tom="info" semIcone>
+                                  <Selo tom="info">
                                     Fora do resultado
                                   </Selo>
                                 )}

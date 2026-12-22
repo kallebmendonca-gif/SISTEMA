@@ -132,8 +132,8 @@ export default function TelaRelatorio() {
       ) : (
         <>
           <GradeKpis>
-            <Kpi rotulo="Senhas" valor={dados.total} descricao={dados.abertos ? `${dados.abertos} em aberto` : undefined} lingueta="primaria" />
-            <Kpi rotulo="Atendidos" valor={dados.concluidos} lingueta="sucesso" />
+            <Kpi rotulo="Senhas" valor={dados.total} descricao={dados.abertos ? `${dados.abertos} em aberto` : undefined} />
+            <Kpi rotulo="Atendidos" valor={dados.concluidos} />
             <Kpi rotulo="Ausentes e cancelados" valor={dados.ausentes} />
             <Kpi rotulo="Espera média" valor={formatarMinutos(dados.esperaMedia)} descricao={`Maior: ${formatarMinutos(dados.esperaMaior)}`} />
             <Kpi rotulo="Atendimento médio" valor={formatarMinutos(dados.duracaoMedia)} />

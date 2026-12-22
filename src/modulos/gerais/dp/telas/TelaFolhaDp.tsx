@@ -119,11 +119,11 @@ export default function TelaFolhaDp() {
 
       <div className="flex flex-wrap items-center gap-2">
         {aberta ? (
-          <Selo tom="alerta" semIcone>
+          <Selo tom="alerta">
             Aberta
           </Selo>
         ) : (
-          <Selo tom="sucesso" semIcone>
+          <Selo tom="sucesso">
             Paga em {formatarDataBr(folha.pagamentoEm ?? '')}
           </Selo>
         )}
@@ -133,7 +133,7 @@ export default function TelaFolhaDp() {
       </div>
 
       <GradeKpis>
-        <Kpi rotulo="Líquido" valor={formatarMoedaBrl(folha.totais.liquido)} lingueta="primaria" descricao={`${folha.totais.pessoas} pessoas`} />
+        <Kpi rotulo="Líquido" valor={formatarMoedaBrl(folha.totais.liquido)} descricao={`${folha.totais.pessoas} pessoas`} />
         <Kpi rotulo="Proventos" valor={formatarMoedaBrl(folha.totais.proventos)} />
         <Kpi rotulo="Descontos" valor={formatarMoedaBrl(folha.totais.descontos)} />
         <Kpi rotulo="INSS" valor={formatarMoedaBrl(folha.totais.inss)} />

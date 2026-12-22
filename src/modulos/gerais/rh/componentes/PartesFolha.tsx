@@ -10,6 +10,7 @@ import {
   Selo,
   Tabela,
   useAviso,
+  Mensagem,
 } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import {
@@ -268,7 +269,7 @@ const COLUNAS_HISTORICO: ColunaTabela<EventoFolhaEquipe>[] = [
     classeCabecalho: 'px-2.5',
     classeCelula: 'px-2.5 whitespace-nowrap',
     renderizar: (item) => (
-      <Selo tom={item.motivo === 'promocao' ? 'sucesso' : 'info'} semIcone>
+      <Selo tom={item.motivo === 'promocao' ? 'sucesso' : 'info'}>
         {formatarRotuloMotivoFolha(item.motivo)}
       </Selo>
     ),
@@ -472,12 +473,9 @@ export function ModalPromocao({
           </div>
         </div>
         {erroGeral && (
-          <p
-            role="alert"
-            className="rounded-padrao border border-perigo/30 bg-perigo-suave/50 px-3 py-2 text-sm text-perigo"
-          >
+          <Mensagem tom="perigo">
             {erroGeral}
-          </p>
+          </Mensagem>
         )}
       </form>
     </Modal>

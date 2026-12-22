@@ -106,7 +106,7 @@ export default function TelaRegras() {
             <li key={r.chave}>
               <Cartao>
                 <CorpoCartao className="flex gap-3">
-                  <span className="mt-7 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-superficie-elevada text-sm font-semibold text-primaria tabular-nums">
+                  <span className="mt-8 w-5 shrink-0 text-right text-sm text-texto-suave tabular-nums">
                     {i + 1}
                   </span>
                   <div className="min-w-0 flex-1 space-y-3">
@@ -220,7 +220,7 @@ export default function TelaRegras() {
         <Cartao>
           <CorpoCartao className="space-y-4">
             <div className="flex flex-wrap items-center gap-2 text-xs text-texto-suave">
-              <Selo tom={antiga ? 'alerta' : 'neutro'} semIcone>
+              <Selo tom={antiga ? 'alerta' : 'neutro'}>
                 Versão {vista.numero}
                 {antiga ? ' · anterior' : ''}
               </Selo>
@@ -232,7 +232,7 @@ export default function TelaRegras() {
             <ol className="divide-y divide-borda">
               {vista.itens.map((r, i) => (
                 <li key={i} className="flex gap-4 py-3 text-sm leading-relaxed">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-superficie-elevada font-semibold text-primaria tabular-nums">
+                  <span className="w-5 shrink-0 text-right text-texto-suave tabular-nums">
                     {i + 1}
                   </span>
                   <div className="min-w-0 flex-1">

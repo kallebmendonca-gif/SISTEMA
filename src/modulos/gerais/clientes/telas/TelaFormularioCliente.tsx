@@ -23,6 +23,8 @@ import {
   validarNomeCompleto,
   validarRg,
   validarTelefone,
+  Mensagem,
+  Opcao,
 } from '../../../../design-system';
 import type { ValorEndereco } from '../../../../design-system';
 import {
@@ -632,45 +634,38 @@ export default function TelaFormularioCliente() {
       />
 
       {erroGeral && (
-        <div
-          role="alert"
-          className="rounded-lg border border-perigo/40 bg-perigo-suave/60 px-4 py-3 text-sm font-medium text-perigo"
-        >
+        <Mensagem tom="perigo">
           {erroGeral}
-        </div>
+        </Mensagem>
       )}
 
       {cpfDuplicado && (
-        <div
+        <Mensagem
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-alerta/40 bg-alerta-suave px-4 py-3 text-sm"
+          acao={
+            cpfDuplicado.visivel && cpfDuplicado.id ? (
+              <Botao
+                variante="primaria"
+                tamanho="sm"
+                icone="arrow-right"
+                onClick={() => irPara(`/clientes/${cpfDuplicado.id}`)}
+              >
+                Abrir ficha
+              </Botao>
+            ) : undefined
+          }
         >
-          <p className="font-medium text-alerta">
-            {cpfDuplicado.nome
-              ? `Este CPF já é de ${cpfDuplicado.nome}`
-              : 'CPF já cadastrado'}
-          </p>
-          {cpfDuplicado.visivel && cpfDuplicado.id && (
-            <Botao
-              variante="primaria"
-              tamanho="sm"
-              icone="arrow-right"
-              onClick={() => irPara(`/clientes/${cpfDuplicado.id}`)}
-            >
-              Abrir ficha
-            </Botao>
-          )}
-        </div>
+          {cpfDuplicado.nome ? `Este CPF já é de ${cpfDuplicado.nome}` : 'CPF já cadastrado'}
+        </Mensagem>
       )}
 
       {!modoEdicao && escolheTipo && (
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Cadastro">
           {(['geral', 'closer'] as const).map((t) => (
-            <button
+            <Opcao
               key={t}
-              type="button"
               role="radio"
-              aria-checked={tipoCadastro === t}
+              selecionada={tipoCadastro === t}
               disabled={salvando}
               onClick={() => {
                 definirTipoCadastro(t);
@@ -678,14 +673,9 @@ export default function TelaFormularioCliente() {
                 definirVenda(VENDA_VAZIA);
                 limparErros(Object.keys(erros).filter((k) => k.startsWith('venda.') || ehErroDeServico(k)));
               }}
-              className={`rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors ${
-                tipoCadastro === t
-                  ? 'border-primaria bg-primaria-suave text-primaria'
-                  : 'border-borda text-texto hover:bg-superficie-elevada'
-              }`}
             >
               {t === 'geral' ? 'Geral' : 'Closer'}
-            </button>
+            </Opcao>
           ))}
         </div>
       )}
@@ -731,18 +721,12 @@ export default function TelaFormularioCliente() {
               />
 
               {reservaExpress && (
-                <div
-                  role="status"
-                  className="flex flex-wrap items-center gap-2 rounded-padrao border border-info/30 bg-info-suave px-3 py-2 text-xs text-info"
+                <Mensagem
+                  tom="info"
+                  acao={reservaExpress.emCadastroNoApp ? <Selo tom="info">Em edição no APP</Selo> : undefined}
                 >
-                  <span className="font-medium">
-                    Indicado por {reservaExpress.indicadoPorNome} em{' '}
-                    {formatarDataIsoBr(reservaExpress.respondidoEm)}
-                  </span>
-                  {reservaExpress.emCadastroNoApp && (
-                    <Selo tom="info">Em edição no APP</Selo>
-                  )}
-                </div>
+                  Indicado por {reservaExpress.indicadoPorNome} em {formatarDataIsoBr(reservaExpress.respondidoEm)}
+                </Mensagem>
               )}
             </div>
 

@@ -23,7 +23,7 @@ import {
 import { useConfiguracao } from "../../../../nucleo/configuracao";
 import { useUsuarioAtual } from "../../../../nucleo/acessos";
 import { SenhaGovCadastro } from "../../clientes/componentes/SenhaGovCadastro";
-import { ESTILO_SITUACAO_GOV } from "../../clientes/servicos/codigosClientes";
+import { ESTILO_SITUACAO_GOV, tituloAcaoHistorico } from "../../clientes/servicos/codigosClientes";
 import { ErroApi } from "../../../../nucleo/servicos/api/clienteApi";
 import { useNavegacao, useParametrosRota } from "../../../../nucleo/navegacao";
 import {
@@ -402,7 +402,7 @@ export default function TelaVendaCloser() {
                 <LinhaDoTempo
                   eventos={venda.historico.map((h) => ({
                     id: h.id,
-                    titulo: ROTULO_ACAO[h.acao] ?? h.acao,
+                    titulo: ROTULO_ACAO[h.acao] ?? tituloAcaoHistorico(h.acao),
                     autor: h.autor ?? undefined,
                     data: formatarDataHoraBr(h.em),
                   }))}

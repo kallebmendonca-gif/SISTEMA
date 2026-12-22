@@ -197,15 +197,15 @@ function CartaoIntegracao({ integracao, ufs, podeEditar, aoSalvar }: Propriedade
       titulo={NOME_INTEGRACAO[id]}
       acoesCabecalho={
         !c.ativo ? (
-          <Selo tom="neutro" semIcone>
+          <Selo tom="neutro">
             Desligada
           </Selo>
         ) : integracao.estado && !integracao.estado.ok ? (
-          <Selo tom="perigo" semIcone>
+          <Selo tom="perigo">
             Com erro
           </Selo>
         ) : (
-          <Selo tom="sucesso" semIcone>
+          <Selo tom="sucesso">
             Ligada
           </Selo>
         )

@@ -9,7 +9,7 @@ export interface PropriedadesTituloSecao {
 
 /** o título de uma parte dentro de um cartão, formulário ou modal */
 export function TituloSecao({ children, acoes, className }: PropriedadesTituloSecao) {
-  const titulo = <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">{children}</p>;
+  const titulo = <p className="text-sm font-semibold text-texto">{children}</p>;
   if (!acoes) return <div className={className}>{titulo}</div>;
   return (
     <div className={`flex items-center justify-between gap-3 ${className ?? ''}`}>

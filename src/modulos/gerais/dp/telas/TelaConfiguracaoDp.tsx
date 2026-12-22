@@ -21,6 +21,7 @@ import {
   useModoEdicao,
   Coluna,
   Colunas,
+  Bloco,
 } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useNavegacao } from '../../../../nucleo/navegacao';
@@ -282,7 +283,7 @@ export default function TelaConfiguracaoDp() {
                 ed ? (
                   <Alternador ariaLabel="Ponto" ligado={f.pontoAtivo} desabilitado={edicao.salvando} aoMudar={(v) => mudar('pontoAtivo', v)} />
                 ) : (
-                  <Selo tom={f.pontoAtivo ? 'sucesso' : 'neutro'} semIcone>
+                  <Selo tom={f.pontoAtivo ? 'sucesso' : 'neutro'}>
                     {f.pontoAtivo ? 'Ligado' : 'Desligado'}
                   </Selo>
                 )
@@ -324,7 +325,7 @@ export default function TelaConfiguracaoDp() {
                     aoMudar={(v) => mudar('adiantamentoAtivo', v)}
                   />
                 ) : (
-                  <Selo tom={f.adiantamentoAtivo ? 'sucesso' : 'neutro'} semIcone>
+                  <Selo tom={f.adiantamentoAtivo ? 'sucesso' : 'neutro'}>
                     {f.adiantamentoAtivo ? 'Ligado' : 'Desligado'}
                   </Selo>
                 )
@@ -376,7 +377,7 @@ export default function TelaConfiguracaoDp() {
             <p className="text-sm text-texto-suave">Nenhum benefício</p>
           ) : ed ? (
             f.beneficios.map((b, i) => (
-              <div key={b.chave} className="flex flex-wrap items-start gap-3 rounded-lg border border-borda px-3 py-2.5">
+              <Bloco key={b.chave} className="flex flex-wrap items-start gap-3">
                 <Campo
                   aria-label={`Nome do benefício ${i + 1}`}
                   placeholder="Nome do benefício"
@@ -429,25 +430,24 @@ export default function TelaConfiguracaoDp() {
                     onClick={() => removerLinha('beneficios', i)}
                   />
                 </div>
-              </div>
+              </Bloco>
             ))
           ) : (
             <ul className="space-y-2">
               {f.beneficios.map((b) => (
-                <li
-                  key={b.chave}
-                  className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border border-borda px-3 py-2 text-sm ${b.ativo ? '' : 'opacity-70'}`}
-                >
+                <Bloco key={b.chave}
+                  como="li" disposicao="linha" inativo={!b.ativo} className="flex-wrap"
+>
                   <span className="font-medium">{b.rotulo}</span>
                   <div className="flex items-center gap-3">
                     <span className="tabular-nums text-texto-suave">
                       {b.valor} · desconto {b.descontoTipo === 'valor' ? b.desconto : `${b.desconto}%`}
                     </span>
-                    <Selo tom={b.ativo ? 'sucesso' : 'neutro'} semIcone>
+                    <Selo tom={b.ativo ? 'sucesso' : 'neutro'}>
                       {b.ativo ? 'Ativo' : 'Inativo'}
                     </Selo>
                   </div>
-                </li>
+                </Bloco>
               ))}
             </ul>
           )}

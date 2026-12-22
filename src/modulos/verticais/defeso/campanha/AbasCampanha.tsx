@@ -63,27 +63,23 @@ export function ConteudoAbaCampanha({
             valor="134"
             variacao="+21,8%"
             tom="sucesso"
-            icone="trending-up"
           />
           <Kpi
             rotulo="Projeção do ciclo"
             valor="1.480"
             variacao="98,6%"
             tom="info"
-            icone="target"
           />
           <Kpi
             rotulo="Fila de validação"
             valor="18"
             tom="alerta"
-            icone="clock"
           />
           <Kpi
             rotulo="Líder do ranking"
             valor="Região 8"
             variacao="142"
             tom="marca"
-            icone="award"
           />
         </GradeKpis>
 

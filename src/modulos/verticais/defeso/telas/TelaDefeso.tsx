@@ -9,6 +9,7 @@ import {
   Selecao,
   Selo,
   Tabela,
+  Mensagem,
 } from '../../../../design-system';
 import type { ColunaTabela, ItemAba } from '../../../../design-system';
 import { useEscopoPermissao, useUsuarioAtual } from '../../../../nucleo/acessos';
@@ -324,12 +325,12 @@ function CelulaCliente({ s }: { s: ServicoDefeso }) {
       {(pend.length > 0 || semSenha) && (
         <div className="flex flex-wrap gap-1 pt-0.5">
           {pend.map((p) => (
-            <Selo key={p} tom="alerta" semIcone>
+            <Selo key={p} tom="alerta">
               Falta {p}
             </Selo>
           ))}
           {semSenha && (
-            <Selo tom="alerta" semIcone>
+            <Selo tom="alerta">
               Senha Gov
             </Selo>
           )}
@@ -373,16 +374,17 @@ function Aviso({
   aoAlternar: () => void;
   children: ReactNode;
 }) {
-  const cores =
-    tom === 'perigo'
-      ? 'border-perigo/40 bg-perigo-suave/60 text-perigo'
-      : 'border-alerta/40 bg-alerta-suave text-alerta';
   return (
-    <div className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-2 text-sm ${cores}`}>
-      <span className="font-medium">{children}</span>
-      <Botao variante="secundaria" tamanho="sm" onClick={aoAlternar}>
-        {ativo ? 'Mostrar todos' : 'Ver'}
-      </Botao>
-    </div>
+    <Mensagem
+      tom={tom}
+      role="status"
+      acao={
+        <Botao variante="secundaria" tamanho="sm" onClick={aoAlternar}>
+          {ativo ? 'Mostrar todos' : 'Ver'}
+        </Botao>
+      }
+    >
+      {children}
+    </Mensagem>
   );
 }

@@ -78,7 +78,7 @@ export default function TelaInadimplencia() {
       ) : (
         <>
           <GradeKpis>
-            <Kpi rotulo="Vencido" valor={formatarMoedaBrl(dados.total.valor)} descricao={contagem(dados.total)} lingueta="perigo" />
+            <Kpi rotulo="Vencido" valor={formatarMoedaBrl(dados.total.valor)} descricao={contagem(dados.total)} critico={dados.total.valor > 0} />
             {dados.faixas.map((f) => (
               <Kpi key={f.de} rotulo={rotuloFaixa(f)} valor={formatarMoedaBrl(f.valor)} descricao={contagem(f)} />
             ))}

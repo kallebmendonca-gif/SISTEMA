@@ -18,6 +18,8 @@ import {
   Selo,
   useAviso,
   useModoEdicao,
+  TabelaLivre,
+  Bloco,
 } from '../../../../design-system';
 import {
   formatarDataBr,
@@ -238,7 +240,7 @@ export default function TelaConfiguracaoDefeso() {
   return (
     <div className="space-y-6">
       <CabecalhoPagina
-        titulo={`${titulo} · Configuração`}
+        titulo="Configuração"
         trilha={['Início', titulo, 'Configuração']}
         aoVoltar={voltar}
         acoes={
@@ -368,15 +370,14 @@ export default function TelaConfiguracaoDefeso() {
           {ciclosOrdenados.length === 0 ? (
             <p className="text-sm text-texto-suave">Nenhum ciclo</p>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-borda">
-              <table className="w-full border-collapse text-sm [&>tbody+tbody]:border-t [&>tbody+tbody]:border-borda">
+            <TabelaLivre agrupada>
                 <thead>
-                  <tr className="border-b border-borda bg-superficie-elevada/60 text-left text-xs font-medium text-texto-suave">
-                    <th className="px-4 py-2.5">Ciclo</th>
-                    <th className="px-4 py-2.5">Janela</th>
-                    <th className="px-4 py-2.5">Situação</th>
-                    <th className="px-4 py-2.5">Metade</th>
-                    <th className="px-4 py-2.5">Aditivo/Manutenção</th>
+                  <tr>
+                    <th>Ciclo</th>
+                    <th>Janela</th>
+                    <th>Situação</th>
+                    <th>Metade</th>
+                    <th>Aditivo/Manutenção</th>
                     {edicao.editando && <th className="w-12" />}
                   </tr>
                 </thead>
@@ -404,7 +405,7 @@ export default function TelaConfiguracaoDefeso() {
                   return (
                     <tbody key={`${c.id}-${i}`}>
                       <tr className="align-top">
-                        <td className="px-4 py-3">
+                        <td>
                           <span className="text-base font-semibold tabular-nums text-texto">
                             {rotuloCiclo(c.id)}
                           </span>
@@ -414,7 +415,7 @@ export default function TelaConfiguracaoDefeso() {
                             </p>
                           )}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 tabular-nums text-texto">
+                        <td className="whitespace-nowrap tabular-nums text-texto">
                           {automatico && c.janelasPortarias && c.janelasPortarias.length > 0 ? (
                             <dl className="space-y-1">
                               {c.janelasPortarias.map((j) => {
@@ -437,12 +438,12 @@ export default function TelaConfiguracaoDefeso() {
                             <span className="text-texto-suave">—</span>
                           )}
                         </td>
-                        <td className="px-4 py-3">
-                          <Selo tom={situacao.tom} semIcone>
+                        <td>
+                          <Selo tom={situacao.tom}>
                             {situacao.texto}
                           </Selo>
                         </td>
-                        <td className="px-4 py-3">
+                        <td>
                           {edicao.editando ? (
                             <div className="flex w-52 flex-col gap-2">
                               <Selecao
@@ -482,7 +483,7 @@ export default function TelaConfiguracaoDefeso() {
                             />
                           )}
                         </td>
-                        <td className="px-4 py-3">
+                        <td>
                           {edicao.editando ? (
                             <div className="flex w-52 flex-col gap-2">
                               <div className="flex items-center gap-2">
@@ -516,7 +517,7 @@ export default function TelaConfiguracaoDefeso() {
                           )}
                         </td>
                         {edicao.editando && (
-                          <td className="px-2 py-3 text-right">
+                          <td className="text-right">
                             {!c.emUso && (
                               <Botao
                                 variante="fantasma"
@@ -540,7 +541,7 @@ export default function TelaConfiguracaoDefeso() {
                       </tr>
                       {(edicao.editando || c.honorarios.taxas.length > 0) && (
                         <tr>
-                          <td colSpan={colunas} className="px-4 pb-3">
+                          <td colSpan={colunas}>
                             <TaxasDoCiclo
                               taxas={c.honorarios.taxas}
                               ciclo={c.id}
@@ -555,7 +556,7 @@ export default function TelaConfiguracaoDefeso() {
                       )}
                       {previa.length > 0 && (
                         <tr>
-                          <td colSpan={colunas} className="px-4 pb-4">
+                          <td colSpan={colunas}>
                             <PreviaParcelas grupos={previa} />
                           </td>
                         </tr>
@@ -563,8 +564,7 @@ export default function TelaConfiguracaoDefeso() {
                     </tbody>
                   );
                 })}
-              </table>
-            </div>
+              </TabelaLivre>
           )}
         </CorpoCartao>
       </Cartao>
@@ -599,31 +599,30 @@ export default function TelaConfiguracaoDefeso() {
           {cfg.portarias.length === 0 ? (
             <p className="text-sm text-texto-suave">Nenhuma portaria</p>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-borda">
-              <table className="w-full border-collapse text-sm">
+            <TabelaLivre>
                 <thead>
-                  <tr className="border-b border-borda bg-superficie-elevada/60 text-left text-xs font-medium text-texto-suave">
-                    <th className="px-4 py-2.5">Portaria</th>
-                    <th className="px-4 py-2.5">Água</th>
-                    <th className="px-4 py-2.5">Período</th>
-                    <th className="px-4 py-2.5">Parcelas</th>
-                    <th className="px-4 py-2.5">1º recebimento</th>
-                    <th className="px-4 py-2.5">Ativa</th>
+                  <tr>
+                    <th>Portaria</th>
+                    <th>Água</th>
+                    <th>Período</th>
+                    <th>Parcelas</th>
+                    <th>1º recebimento</th>
+                    <th>Ativa</th>
                     {edicao.editando && <th className="w-12" />}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-borda">
+                <tbody>
                   {cfg.portarias.map((p, i) => {
                     const completa = Boolean(normalizarDiaMes(p.inicio) && normalizarDiaMes(p.fim));
                     const bienio = portariaBienio({ inicio: normalizarDiaMes(p.inicio), fim: normalizarDiaMes(p.fim) });
                     const tipo = completa ? (
-                      <Selo tom="info" semIcone>{bienio ? 'Biênio' : 'Ano único'}</Selo>
+                      <Selo tom="info">{bienio ? 'Biênio' : 'Ano único'}</Selo>
                     ) : (
-                      <Selo tom="alerta" semIcone>Falta início e fim</Selo>
+                      <Selo tom="alerta">Falta início e fim</Selo>
                     );
                     return edicao.editando ? (
                       <tr key={p.id ?? `nova-${i}`} className={`align-top ${p.ativa ? '' : 'opacity-60'}`}>
-                        <td className="px-4 py-3">
+                        <td>
                           <Campo
                             aria-label="Número da portaria"
                             caixa="livre"
@@ -636,7 +635,7 @@ export default function TelaConfiguracaoDefeso() {
                             erro={edicao.erros[`portarias.${i}.numero`]}
                           />
                         </td>
-                        <td className="px-4 py-3">
+                        <td>
                           <Selecao
                             aria-label="Água"
                             className="w-40"
@@ -650,7 +649,7 @@ export default function TelaConfiguracaoDefeso() {
                             erro={edicao.erros[`portarias.${i}.agua`]}
                           />
                         </td>
-                        <td className="px-4 py-3">
+                        <td>
                           <div className="flex items-start gap-1.5">
                             <CampoDiaMes
                               rotulo="Início"
@@ -669,7 +668,7 @@ export default function TelaConfiguracaoDefeso() {
                             />
                           </div>
                         </td>
-                        <td className="px-4 py-3">
+                        <td>
                           <Campo
                             aria-label="Parcelas"
                             caixa="livre"
@@ -682,7 +681,7 @@ export default function TelaConfiguracaoDefeso() {
                             erro={edicao.erros[`portarias.${i}.parcelas`]}
                           />
                         </td>
-                        <td className="px-4 py-3">
+                        <td>
                           <Periodos
                             portaria={p}
                             completa={completa}
@@ -692,7 +691,7 @@ export default function TelaConfiguracaoDefeso() {
                             aoMudar={(periodos) => mudarPortaria(i, { periodos })}
                           />
                         </td>
-                        <td className="px-4 py-3 pt-5">
+                        <td>
                           <Alternador
                             ariaLabel={`Portaria ${p.numero} ativa`}
                             ligado={p.ativa}
@@ -700,7 +699,7 @@ export default function TelaConfiguracaoDefeso() {
                             aoMudar={(ativa) => mudarPortaria(i, { ativa })}
                           />
                         </td>
-                        <td className="px-2 py-3 pt-4 text-right">
+                        <td className="text-right">
                           {!p.emUso && (
                             <Botao
                               variante="fantasma"
@@ -721,29 +720,28 @@ export default function TelaConfiguracaoDefeso() {
                       </tr>
                     ) : (
                       <tr key={p.id ?? `leitura-${i}`} className={`align-top ${p.ativa ? '' : 'opacity-60'}`}>
-                        <td className="px-4 py-3 font-semibold tabular-nums text-texto">{p.numero || '—'}</td>
-                        <td className="whitespace-nowrap px-4 py-3 text-texto">{ROTULO_AGUA[p.agua]}</td>
-                        <td className="whitespace-nowrap px-4 py-3 tabular-nums text-texto">
+                        <td className="font-semibold tabular-nums text-texto">{p.numero || '—'}</td>
+                        <td className="whitespace-nowrap text-texto">{ROTULO_AGUA[p.agua]}</td>
+                        <td className="whitespace-nowrap tabular-nums text-texto">
                           {completa ? `${p.inicio} – ${p.fim}` : '—'}
                         </td>
-                        <td className="px-4 py-3 tabular-nums text-texto">{p.parcelas || '—'}</td>
-                        <td className="px-4 py-3">
+                        <td className="tabular-nums text-texto">{p.parcelas || '—'}</td>
+                        <td>
                           <div className="flex flex-wrap items-center gap-1.5">
                             {tipo}
                             {[...p.periodos].sort().map((x) => (
-                              <Selo key={x} tom="neutro" semIcone>{x}</Selo>
+                              <Selo key={x} tom="neutro">{x}</Selo>
                             ))}
                           </div>
                         </td>
-                        <td className="px-4 py-3">
-                          <Selo tom={p.ativa ? 'sucesso' : 'neutro'} semIcone>{p.ativa ? 'Ativa' : 'Inativa'}</Selo>
+                        <td>
+                          <Selo tom={p.ativa ? 'sucesso' : 'neutro'}>{p.ativa ? 'Ativa' : 'Inativa'}</Selo>
                         </td>
                       </tr>
                     );
                   })}
                 </tbody>
-              </table>
-            </div>
+              </TabelaLivre>
           )}
           {edicao.editando && edicao.erros.portarias && (
             <p className="text-sm text-perigo">{edicao.erros.portarias}</p>
@@ -982,7 +980,7 @@ function PreviaParcelas({
   grupos: Array<{ titulo: string; n: number; metade: (number | null)[]; aditivo: number[] }>;
 }) {
   const soma = (xs: (number | null)[]) => xs.reduce<number>((a, b) => a + (b ?? 0), 0);
-  const celula = 'min-w-16 px-3 py-1.5 text-right tabular-nums';
+  const celula = 'min-w-16 text-right tabular-nums';
   return (
     <div className="flex flex-wrap items-start gap-3">
       {grupos.map((g, i) => {
@@ -991,25 +989,25 @@ function PreviaParcelas({
           { rotulo: 'Aditivo', valores: g.aditivo },
         ].filter((l) => l.valores.length > 0);
         return (
-          <div key={i} className="overflow-x-auto rounded-md border border-borda bg-superficie-elevada/50">
+          <Bloco key={i} disposicao="livre" suave className="overflow-x-auto">
             <p className="border-b border-borda px-3 py-2 text-xs">
               <span className="font-semibold text-texto">{g.titulo}</span>
               <span className="text-texto-suave"> · {g.n} {g.n === 1 ? 'parcela' : 'parcelas'}</span>
             </p>
-            <table className="border-collapse text-xs">
+            <TabelaLivre moldura={false} className="text-xs">
               <thead>
-                <tr className="border-b border-borda text-texto-suave">
-                  <th className="px-3 py-2" />
+                <tr>
+                  <th />
                   {Array.from({ length: g.n }, (_, k) => (
-                    <th key={k} className="px-3 py-2 text-right font-medium">{k + 1}ª</th>
+                    <th key={k} className="text-right">{k + 1}ª</th>
                   ))}
-                  <th className="px-3 py-2 text-right font-medium">Total</th>
+                  <th className="text-right">Total</th>
                 </tr>
               </thead>
               <tbody>
                 {linhas.map((l) => (
                   <tr key={l.rotulo}>
-                    <td className="px-3 py-1.5 text-texto-suave">{l.rotulo}</td>
+                    <td className="text-texto-suave">{l.rotulo}</td>
                     {Array.from({ length: g.n }, (_, c) => (
                       <td key={c} className={`${celula} text-texto`}>
                         {l.valores[c] === null || l.valores[c] === undefined ? '—' : formatoValor.format(l.valores[c] ?? 0)}
@@ -1019,8 +1017,8 @@ function PreviaParcelas({
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </TabelaLivre>
+          </Bloco>
         );
       })}
     </div>
@@ -1049,7 +1047,7 @@ function TaxasDoCiclo({
   const opcoesClassificacao = Object.entries(ROTULO_CLASSIFICACAO_TAXA).map(([valor, rotulo]) => ({ valor, rotulo }));
   if (!editando)
     return (
-      <div className="rounded-lg border border-borda px-3 py-2 text-sm">
+      <Bloco>
         <p className="mb-1 text-xs font-medium text-texto-suave">Taxas</p>
         <ul className="space-y-0.5">
           {taxas.map((t, k) => (
@@ -1062,10 +1060,10 @@ function TaxasDoCiclo({
             </li>
           ))}
         </ul>
-      </div>
+      </Bloco>
     );
   return (
-    <div className="space-y-2 rounded-lg border border-borda p-3">
+    <Bloco disposicao="pilha">
       <p className="text-xs font-medium text-texto-suave">Taxas</p>
       {taxas.map((t, k) => (
         <div key={k} className="grid grid-cols-1 items-start gap-2 sm:grid-cols-[1fr_9rem_11rem_9rem_2rem]">
@@ -1114,6 +1112,6 @@ function TaxasDoCiclo({
       <Botao variante="secundaria" tamanho="sm" icone="plus" disabled={salvando || taxas.length >= 10} onClick={() => aoMudar(taxas.length, {})}>
         Taxa
       </Botao>
-    </div>
+    </Bloco>
   );
 }

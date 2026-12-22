@@ -21,6 +21,7 @@ import {
   useModoEdicao,
   Coluna,
   Colunas,
+  Bloco,
 } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
@@ -30,6 +31,7 @@ import {
   formatarDataHoraBr,
   formatarDataIsoBr,
   formatarMoedaSimples,
+  tituloAcaoHistorico,
 } from '../../../gerais/clientes/servicos/codigosClientes';
 import {
   ETAPA_PEDE,
@@ -44,6 +46,7 @@ import {
   rotuloPortaria,
   type TipoRgp,
 } from '../servicos/codigosDefeso';
+import { formatarCpf } from '../../../gerais/clientes/servicos/regrasClientes';
 import { BotaoRecursoServico } from '../../../gerais/recursos/componentes/BotaoRecursoServico';
 import { CartaoParcelas } from '../componentes/CartaoParcelas';
 import { servicoDefesoApi } from '../servicos/servicoDefesoApi';
@@ -104,6 +107,7 @@ const ROTULO_CAMPO: Record<string, string> = {
   exigencia: 'Exigência',
   deferido_em: 'Deferimento',
   motivo: 'Motivo',
+  parcelas: 'Parcelas',
 };
 
 function valorLegivel(campo: string, v: unknown): string {
@@ -127,13 +131,17 @@ function descreverEvento(ev: EventoRequerimento): {
       ? 'Requerimento alterado'
       : ev.acao === 'abrir'
         ? 'Entrou no ciclo'
-        : ev.acao;
+        : tituloAcaoHistorico(ev.acao);
   const descricao = ev.dados
     ? Object.entries(ev.dados)
         .filter(([, d]) => d && typeof d === 'object' && 'para' in d)
         .map(
           ([k, d]) =>
-            `${ROTULO_CAMPO[k] ?? k}: ${valorLegivel(k, d.de)} → ${valorLegivel(k, d.para)}`,
+            {
+            const de = valorLegivel(k, d.de);
+            // preenchido pela primeira vez: só o valor novo
+            return `${ROTULO_CAMPO[k] ?? k}: ${de === '—' ? '' : `${de} → `}${valorLegivel(k, d.para)}`;
+          },
         )
         .join('\n')
     : undefined;
@@ -221,37 +229,36 @@ export default function TelaRequerimentoDefeso() {
     }
   }
 
-  const dadosFixos = (
-    <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-      <CampoLeitura
-        rotulo="Portaria"
-        valor={portaria ? rotuloPortaria(portaria) : req.portaria}
-      />
-      <CampoLeitura
-        rotulo="1º recebimento"
-        valor={req.primeiroRecebimento}
-        tabular
-      />
-      <div>
-        <dt className="text-xs font-medium text-texto-suave">RGP</dt>
-        <dd className="mt-1 space-y-0.5">
+  const campoRgp = (
+    <CampoLeitura
+      rotulo="RGP"
+      valor={
+        <span className="block space-y-0.5">
           {req.rgpSituacao ? (
-            <Selo tom={TOM_SITUACAO_RGP[req.rgpSituacao]}>
-              {ROTULO_SITUACAO_RGP[req.rgpSituacao]}
-            </Selo>
+            <Selo tom={TOM_SITUACAO_RGP[req.rgpSituacao]}>{ROTULO_SITUACAO_RGP[req.rgpSituacao]}</Selo>
           ) : (
             <span className="text-texto-suave">—</span>
           )}
           {req.rgpTipo && (
-            <p className="text-xs text-texto-suave">
+            <span className="block text-xs text-texto-suave">
               {ROTULO_TIPO_RGP[req.rgpTipo as TipoRgp] ?? req.rgpTipo}
               {req.rgpData ? ` · ${formatarDataIsoBr(req.rgpData)}` : ''}
-            </p>
+            </span>
           )}
-          {req.setor && <p className="text-xs text-texto-suave">{req.setor}</p>}
-        </dd>
-      </div>
-    </dl>
+          {req.setor && <span className="block text-xs text-texto-suave">{req.setor}</span>}
+        </span>
+      }
+    />
+  );
+  const camposEntrada = (
+    <>
+      <CampoLeitura rotulo="Portaria" valor={portaria ? rotuloPortaria(portaria) : req.portaria} />
+      <CampoLeitura rotulo="1º recebimento" valor={req.primeiroRecebimento} tabular />
+      {campoRgp}
+    </>
+  );
+  const dataLida = (rotulo: string, v: string | null) => (
+    <CampoLeitura rotulo={rotulo} valor={v ? formatarDataIsoBr(v) : null} tabular />
   );
 
   return (
@@ -267,7 +274,7 @@ export default function TelaRequerimentoDefeso() {
         aoVoltar={voltar}
       />
       <div className="flex flex-wrap items-center gap-2 text-sm text-texto-suave">
-        <span className="tabular-nums">{req.cpf}</span>
+        <span className="tabular-nums">{formatarCpf(req.cpf)}</span>
         <span>·</span>
         <span>{req.localidadeNome}</span>
         <span>·</span>
@@ -301,8 +308,9 @@ export default function TelaRequerimentoDefeso() {
         </div>
       </div>
 
+      {/* o trabalho (requerimento e parcelas) à esquerda; o histórico, só de consulta, ao lado */}
       <Colunas aPartirDe="xl">
-        <Coluna>
+        <Coluna peso={2}>
           <CartaoEditavel
             titulo="Requerimento e benefício"
             podeEditar={req.podeEditar}
@@ -315,96 +323,41 @@ export default function TelaRequerimentoDefeso() {
             aoCancelar={edicao.cancelar}
             aoSalvar={salvar}
             leitura={
-              <div className="space-y-4">
-                {dadosFixos}
-                <div className="border-t border-borda pt-4">
-                  <ListaCamposLeitura colunas={2}>
+              // situação e classificação já estão no alto da tela
+              <ListaCamposLeitura colunas={4} className="grid-cols-2">
+                {pedeLeitura.includes('requerimento') && (
+                  <>
+                    {dataLida('Requerimento', req.requerimentoEm)}
+                    <CampoLeitura rotulo="Protocolo" valor={req.protocolo} tabular />
+                  </>
+                )}
+                {pedeLeitura.includes('notificacao') && (
+                  <>
+                    {dataLida('Notificação', req.notificadoEm)}
                     <CampoLeitura
-                      rotulo="Situação"
+                      rotulo="Prazo"
                       valor={
-                        <Selo tom={SITUACOES_DEFESO[req.situacao].tom}>
-                          {SITUACOES_DEFESO[req.situacao].rotulo}
-                        </Selo>
+                        req.prazoNotificacao ? (
+                          <span className={vencida ? 'font-semibold text-perigo' : undefined}>
+                            {formatarDataIsoBr(req.prazoNotificacao)}
+                          </span>
+                        ) : null
                       }
+                      tabular
                     />
-                    <CampoLeitura
-                      rotulo="REAP / GPS"
-                      valor={`REAP: ${req.reap ? 'Sim' : 'Não'} · GPS: ${req.gps ? 'Sim' : 'Não'}`}
-                    />
-                    {pedeLeitura.includes('requerimento') && (
-                      <>
-                        <CampoLeitura
-                          rotulo="Data do requerimento"
-                          valor={
-                            req.requerimentoEm
-                              ? formatarDataIsoBr(req.requerimentoEm)
-                              : null
-                          }
-                          tabular
-                        />
-                        <CampoLeitura
-                          rotulo="Protocolo"
-                          valor={req.protocolo}
-                          tabular
-                        />
-                      </>
-                    )}
-                    {pedeLeitura.includes('notificacao') && (
-                      <>
-                        <CampoLeitura
-                          rotulo="Data da notificação"
-                          valor={
-                            req.notificadoEm
-                              ? formatarDataIsoBr(req.notificadoEm)
-                              : null
-                          }
-                          tabular
-                        />
-                        <CampoLeitura
-                          rotulo="Prazo"
-                          valor={
-                            req.prazoNotificacao ? (
-                              <span
-                                className={
-                                  vencida ? 'font-semibold text-perigo' : undefined
-                                }
-                              >
-                                {formatarDataIsoBr(req.prazoNotificacao)}
-                              </span>
-                            ) : null
-                          }
-                          tabular
-                        />
-                        <CampoLeitura
-                          rotulo="Exigência"
-                          valor={req.exigencia}
-                          preLinha
-                          className="sm:col-span-2"
-                        />
-                      </>
-                    )}
-                    {pedeLeitura.includes('deferimento') && (
-                      <CampoLeitura
-                        rotulo="Data do deferimento"
-                        valor={
-                          req.deferidoEm
-                            ? formatarDataIsoBr(req.deferidoEm)
-                            : null
-                        }
-                        tabular
-                      />
-                    )}
-                    {pedeLeitura.includes('motivo') && (
-                      <CampoLeitura
-                        rotulo="Motivo"
-                        valor={req.motivo}
-                        preLinha
-                        className="sm:col-span-2"
-                      />
-                    )}
-                  </ListaCamposLeitura>
-                </div>
-              </div>
+                    <CampoLeitura rotulo="Exigência" valor={req.exigencia} preLinha className="col-span-full" />
+                  </>
+                )}
+                {pedeLeitura.includes('deferimento') && dataLida('Deferimento', req.deferidoEm)}
+                {pedeLeitura.includes('motivo') && (
+                  <CampoLeitura rotulo="Motivo" valor={req.motivo} preLinha className="col-span-full" />
+                )}
+                {camposEntrada}
+                <CampoLeitura
+                  rotulo="REAP / GPS"
+                  valor={`REAP: ${req.reap ? 'Sim' : 'Não'} · GPS: ${req.gps ? 'Sim' : 'Não'}`}
+                />
+              </ListaCamposLeitura>
             }
             edicao={
               <div className="space-y-4">
@@ -451,7 +404,7 @@ export default function TelaRequerimentoDefeso() {
                     />
                   </div>
                 ) : (
-                  dadosFixos
+                  <ListaCamposLeitura colunas={3} className="grid-cols-2">{camposEntrada}</ListaCamposLeitura>
                 )}
                 <div className="grid grid-cols-1 gap-4 border-t border-borda pt-4 sm:grid-cols-2">
                   <Selecao
@@ -590,8 +543,6 @@ export default function TelaRequerimentoDefeso() {
               </div>
             }
           />
-        </Coluna>
-        <Coluna>
           {cobranca && cobranca.parcelas.length > 0 ? (
             <CartaoParcelas
               servicoId={req.id}
@@ -606,18 +557,19 @@ export default function TelaRequerimentoDefeso() {
               <Cartao>
                 <CabecalhoCartao titulo="Pagamento" />
                 <CorpoCartao>
-                  <dl className="divide-y divide-borda rounded-padrao border border-borda text-sm">
+                  <Bloco como="dl" disposicao="lista">
                     <LinhaValor
                       rotulo="Saldo de ciclos anteriores"
                       valor={formatarMoedaSimples(cobranca?.saldoAnterior ?? 0)}
                       tom="perigo"
                     />
-                  </dl>
+                  </Bloco>
                 </CorpoCartao>
               </Cartao>
             )
           )}
-
+        </Coluna>
+        <Coluna>
           <Cartao>
             <CabecalhoCartao titulo="Histórico" />
             <CorpoCartao>

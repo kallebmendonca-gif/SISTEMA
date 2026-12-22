@@ -8,6 +8,7 @@ import {
   Selo,
   Tabela,
   useAviso,
+  Mensagem,
 } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
@@ -145,11 +146,11 @@ export function AbaRegioes({ podeEditar }: PropriedadesAbaRegioes) {
         classeCelula: 'w-32',
         renderizar: (r) =>
           r.ativa ? (
-            <Selo tom="sucesso" semIcone>
+            <Selo tom="sucesso">
               Ativa
             </Selo>
           ) : (
-            <Selo tom="neutro" semIcone>
+            <Selo tom="neutro">
               Inativa
             </Selo>
           ),
@@ -268,12 +269,9 @@ export function AbaRegioes({ podeEditar }: PropriedadesAbaRegioes) {
           />
 
           {erroGeral && (
-            <p
-              role="alert"
-              className="rounded-padrao border border-perigo/30 bg-perigo-suave/50 px-3 py-2 text-sm text-perigo"
-            >
+            <Mensagem tom="perigo">
               {erroGeral}
-            </p>
+            </Mensagem>
           )}
         </form>
       </Modal>

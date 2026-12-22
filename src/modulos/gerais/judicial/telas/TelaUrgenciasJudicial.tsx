@@ -127,7 +127,7 @@ export default function TelaUrgenciasJudicial() {
               {l.hora ? ` · ${l.hora}` : ''}
             </p>
             {l.atrasado && (
-              <Selo tom="perigo" semIcone>
+              <Selo tom="perigo">
                 Atrasado
               </Selo>
             )}
@@ -138,7 +138,7 @@ export default function TelaUrgenciasJudicial() {
         id: 'tipo',
         cabecalho: 'Tipo',
         renderizar: (l) => (
-          <Selo tom={l.nova ? 'info' : 'neutro'} semIcone>
+          <Selo tom={l.nova ? 'info' : 'neutro'}>
             {l.tipo}
           </Selo>
         ),

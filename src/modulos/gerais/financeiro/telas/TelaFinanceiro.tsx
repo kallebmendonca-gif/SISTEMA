@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Botao,
   CabecalhoPagina,
   EstadoCarregando,
   EstadoErro,
@@ -26,9 +25,8 @@ const ABAS = {
 type AbaFinanceiro = keyof typeof ABAS;
 
 export default function TelaFinanceiro() {
-  const { irPara, buscaAtual } = useNavegacao();
+  const { buscaAtual } = useNavegacao();
   const podeEditar = usePermissao('financeiro:lancamento:editar');
-  const podeConfigurar = usePermissao('financeiro:config:editar');
   const [cfg, definirCfg] = useState<ConfiguracaoFinanceiro | null>(null);
   const [erro, definirErro] = useState<string | null>(null);
 
@@ -54,18 +52,6 @@ export default function TelaFinanceiro() {
       <CabecalhoPagina
         titulo={ABAS[aba]}
         trilha={['Início', 'Financeiro', ABAS[aba]]}
-        acoes={
-          podeConfigurar ? (
-            <Botao
-              variante="secundaria"
-              icone="settings"
-              apenasIcone
-              aria-label="Configuração"
-              title="Configuração"
-              onClick={() => irPara('/financeiro/configuracao')}
-            />
-          ) : undefined
-        }
       />
       {erro ? (
         <EstadoErro mensagem={erro} aoTentarNovamente={() => void carregar()} />

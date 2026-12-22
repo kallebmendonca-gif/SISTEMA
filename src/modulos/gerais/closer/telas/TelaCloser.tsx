@@ -180,7 +180,7 @@ export default function TelaCloser() {
         <GradeKpis>
           {veValores && (
             <>
-              <Kpi rotulo="Valor no setor" valor={formatarMoedaSimples(lista.totais.setor ?? 0)} lingueta="sucesso" />
+              <Kpi rotulo="Valor no setor" valor={formatarMoedaSimples(lista.totais.setor ?? 0)} />
               <Kpi rotulo="Valor no pós-venda" valor={formatarMoedaSimples(lista.totais.posVenda ?? 0)} />
             </>
           )}
@@ -189,7 +189,6 @@ export default function TelaCloser() {
               rotulo="Meta do mês"
               valor={`${percentualMeta}%`}
               descricao={`${realizadoMes.toLocaleString('pt-BR')}/${metaMes.toLocaleString('pt-BR')}`}
-              lingueta="primaria"
               aoClicar={() => irPara('/closer/metas')}
             />
           )}
@@ -206,9 +205,14 @@ export default function TelaCloser() {
           (podeVender || podeProdutos) && (
             <>
               {podeProdutos && (
-                <Botao variante="secundaria" icone="settings" onClick={() => irPara('/closer/configuracao')}>
-                  Configuração
-                </Botao>
+                <Botao
+                  variante="secundaria"
+                  icone="settings"
+                  apenasIcone
+                  aria-label="Configuração"
+                  title="Configuração"
+                  onClick={() => irPara('/closer/configuracao')}
+                />
               )}
               {podeVender && (
                 <Botao variante="primaria" icone="plus" onClick={() => irPara('/clientes/novo')}>

@@ -17,7 +17,7 @@ export function Quadro({ colunas, className }: { colunas: ColunaQuadro[]; classN
         <section
           key={c.id}
           aria-label={c.titulo}
-          className="flex min-w-[16rem] flex-1 snap-start flex-col gap-2 rounded-2xl border border-borda bg-superficie-elevada/40 p-2"
+          className="flex min-w-[16rem] flex-1 snap-start flex-col gap-2 rounded-lg border border-borda bg-superficie-elevada/40 p-2"
         >
           <h2 className="flex items-center justify-between px-2 pt-1 text-sm font-semibold text-texto">
             {c.titulo}
@@ -49,7 +49,7 @@ export function CartaoQuadro({
       {rodape && <div className="mt-2 flex flex-wrap items-center justify-between gap-2">{rodape}</div>}
     </>
   );
-  const classes = 'w-full rounded-xl border border-borda bg-superficie p-3 text-left text-sm shadow-sm';
+  const classes = 'w-full rounded-padrao border border-borda bg-superficie p-3 text-left text-sm';
   return aoClicar ? (
     <button
       type="button"

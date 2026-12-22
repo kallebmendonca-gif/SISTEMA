@@ -9,6 +9,7 @@ import {
   Selecao,
   Selo,
   useAviso,
+  Bloco,
 } from '../../../../design-system';
 import { formatarDataIsoBr } from '../../clientes/servicos/codigosClientes';
 import {
@@ -182,10 +183,9 @@ export function CartaoPrazosJudicial({
               const estilo = SITUACOES_PRAZO[sit];
               const ocup = ocupadoId === pr.id;
               return (
-                <li
-                  key={pr.id}
-                  className="rounded-lg border border-borda p-3 space-y-2"
-                >
+                <Bloco key={pr.id}
+                  como="li" disposicao="pilha"
+>
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -207,7 +207,7 @@ export function CartaoPrazosJudicial({
                         {pr.descricao}
                       </p>
                     </div>
-                    <Selo tom={estilo.tom} semIcone className="shrink-0">
+                    <Selo tom={estilo.tom} className="shrink-0">
                       {estilo.rotulo}
                     </Selo>
                   </div>
@@ -234,7 +234,7 @@ export function CartaoPrazosJudicial({
                       />
                     </div>
                   )}
-                </li>
+                </Bloco>
               );
             })}
           </ul>

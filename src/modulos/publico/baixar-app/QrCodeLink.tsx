@@ -1,3 +1,4 @@
+import { Bloco } from '../../../design-system';
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 
@@ -25,12 +26,13 @@ export function QrCodeLink({ link, tamanho = 176 }: { link: string; tamanho?: nu
     );
   }
   return (
-    <img
-      src={imagem}
-      width={tamanho}
-      height={tamanho}
-      alt={`QR code do link ${link}`}
-      className="rounded-padrao border border-borda bg-white p-1"
-    />
+    <Bloco disposicao="livre" className="w-fit bg-papel p-1">
+      <img
+        src={imagem}
+        width={tamanho}
+        height={tamanho}
+        alt={`QR code do link ${link}`}
+      />
+    </Bloco>
   );
 }

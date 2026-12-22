@@ -19,6 +19,8 @@ import {
   Selo,
   useAviso,
   useModoEdicao,
+  TituloSecao,
+  Bloco,
 } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useNavegacao } from '../../../../nucleo/navegacao';
@@ -145,7 +147,7 @@ export default function TelaConfiguracaoFinanceiro() {
             <p className="text-sm text-texto-suave">Nenhuma conta</p>
           ) : edicao.editando ? (
             cfg.contas.map((c, i) => (
-              <div key={c.chave} className="flex flex-wrap items-start gap-3 rounded-lg border border-borda px-3 py-2.5">
+              <Bloco key={c.chave} className="flex flex-wrap items-start gap-3">
                 <Campo
                   aria-label={`Nome da conta ${i + 1}`}
                   maxCaracteres={80}
@@ -196,23 +198,22 @@ export default function TelaConfiguracaoFinanceiro() {
                     />
                   )}
                 </div>
-              </div>
+              </Bloco>
             ))
           ) : (
             <ul className="space-y-2">
               {cfg.contas.map((c) => (
-                <li
-                  key={c.chave}
-                  className={`flex items-center justify-between gap-3 rounded-lg border border-borda px-3 py-2 text-sm ${c.ativo ? '' : 'opacity-70'}`}
-                >
+                <Bloco key={c.chave}
+                  como="li" disposicao="linha" inativo={!c.ativo}
+>
                   <span className="font-medium">{c.rotulo}</span>
                   <div className="flex items-center gap-2">
                     <span className="tabular-nums text-texto-suave">{formatarMoedaBrl(c.saldoInicial)}</span>
-                    <Selo tom={c.ativo ? 'sucesso' : 'neutro'} semIcone>
+                    <Selo tom={c.ativo ? 'sucesso' : 'neutro'}>
                       {c.ativo ? 'Ativa' : 'Inativa'}
                     </Selo>
                   </div>
-                </li>
+                </Bloco>
               ))}
             </ul>
           )}
@@ -252,7 +253,7 @@ export default function TelaConfiguracaoFinanceiro() {
         <CabecalhoCartao titulo="Lançamentos automáticos" />
         <CorpoCartao className="space-y-5">
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Recebimentos: conta pela forma</p>
+            <TituloSecao>Recebimentos: conta pela forma</TituloSecao>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {Object.entries(FORMAS_RECEBIMENTO).map(([forma, rotulo]) =>
                 edicao.editando ? (
@@ -277,7 +278,7 @@ export default function TelaConfiguracaoFinanceiro() {
             </div>
           </div>
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Recebimentos: tipo de receita pela origem</p>
+            <TituloSecao>Recebimentos: tipo de receita pela origem</TituloSecao>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {cfg.modulosRecebimento.map((m) =>
                 edicao.editando ? (
@@ -302,7 +303,7 @@ export default function TelaConfiguracaoFinanceiro() {
             </div>
           </div>
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Recebimentos: tipo de receita pela parte</p>
+            <TituloSecao>Recebimentos: tipo de receita pela parte</TituloSecao>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {cfg.partesRecebimento.map((m) =>
                 edicao.editando ? (
@@ -327,7 +328,7 @@ export default function TelaConfiguracaoFinanceiro() {
             </div>
           </div>
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Comissões fechadas</p>
+            <TituloSecao>Comissões fechadas</TituloSecao>
             {edicao.editando ? (
               <Selecao
                 aria-label="Tipo de gasto das comissões"
@@ -345,7 +346,7 @@ export default function TelaConfiguracaoFinanceiro() {
             )}
           </div>
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Folha de pagamento</p>
+            <TituloSecao>Folha de pagamento</TituloSecao>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {cfg.partesFolha.map((m) =>
                 edicao.editando ? (
@@ -370,7 +371,7 @@ export default function TelaConfiguracaoFinanceiro() {
             </div>
           </div>
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Gastos sem região: centro de custo</p>
+            <TituloSecao>Gastos sem região: centro de custo</TituloSecao>
             {edicao.editando ? (
               <Selecao
                 aria-label="Centro de custo dos gastos sem região"

@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Campo, Icone, juntarClasses } from "../../../../design-system";
+import { Campo, Icone, juntarClasses, ListaFlutuante, OpcaoFlutuante } from "../../../../design-system";
 import { normalizarTextoBusca } from "../servicos/codigosClientes";
 
 export interface PropriedadesSeletorProvas {
@@ -127,58 +127,35 @@ export function SeletorProvas({
         </button>
 
         {aberto && !desabilitado && (
-          <ul
-            role="listbox"
-            aria-multiselectable="true"
-            className="absolute left-0 right-0 top-full mt-1 z-30 max-h-64 overflow-y-auto rounded-padrao border border-borda bg-superficie py-1 shadow-md"
-          >
-            {filtradas.length === 0 && !podeIncluir && (
-              <li className="px-3 py-2 text-xs text-texto-suave">
-                Nenhuma prova
-              </li>
-            )}
+          <ListaFlutuante multipla mensagem={filtradas.length === 0 && !podeIncluir ? "Nenhuma prova" : undefined}>
             {filtradas.map((o) => {
               const sim = marcada(o);
               return (
-                <li key={o} role="option" aria-selected={sim}>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => alternar(o)}
-                    className={juntarClasses(
-                      "flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors cursor-pointer hover:bg-superficie-elevada",
-                      sim ? "font-medium text-primaria" : "text-texto",
-                    )}
-                  >
+                <OpcaoFlutuante
+                  key={o}
+                  selecionada={sim}
+                  aoEscolher={() => alternar(o)}
+                  antes={
                     <span
                       className={juntarClasses(
-                        "flex h-4 w-4 shrink-0 items-center justify-center rounded border",
-                        sim
-                          ? "border-primaria bg-primaria text-primaria-texto"
-                          : "border-borda",
+                        "flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border",
+                        sim ? "border-primaria bg-primaria text-primaria-texto" : "border-borda",
                       )}
                     >
                       {sim && <Icone nome="check" tamanho={12} />}
                     </span>
-                    <span className="truncate">{o}</span>
-                  </button>
-                </li>
+                  }
+                >
+                  {o}
+                </OpcaoFlutuante>
               );
             })}
             {podeIncluir && (
-              <li role="option" aria-selected={false}>
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={incluir}
-                  className="flex w-full items-center gap-2 border-t border-borda px-3 py-2 text-left text-sm font-medium text-primaria hover:bg-primaria-suave/40 transition-colors cursor-pointer"
-                >
-                  <Icone nome="plus" tamanho={14} />
-                  <span className="truncate">Outros: {limpo}</span>
-                </button>
-              </li>
+              <OpcaoFlutuante incluir aoEscolher={incluir}>
+                Outros: {limpo}
+              </OpcaoFlutuante>
             )}
-          </ul>
+          </ListaFlutuante>
         )}
       </div>
 

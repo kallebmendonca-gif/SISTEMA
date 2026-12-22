@@ -75,12 +75,12 @@ export default function TelaEquipe() {
               {(mostrarFolha || mostrarParceiro) && (
                 <div className="flex flex-wrap items-center gap-1">
                   {mostrarFolha && (
-                    <Selo tom="sucesso" semIcone>
+                    <Selo tom="sucesso">
                       Folha
                     </Selo>
                   )}
                   {mostrarParceiro && (
-                    <Selo tom="info" semIcone>
+                    <Selo tom="info">
                       Fora da folha
                     </Selo>
                   )}
@@ -145,7 +145,7 @@ export default function TelaEquipe() {
             ESTILO_SITUACAO_ACESSO[p.situacaoAcesso] ??
             ESTILO_SITUACAO_ACESSO.sem_acesso;
           return (
-            <Selo tom={estilo.tom} semIcone>
+            <Selo tom={estilo.tom}>
               {estilo.rotulo}
             </Selo>
           );

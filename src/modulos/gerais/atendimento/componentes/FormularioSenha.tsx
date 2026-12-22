@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   AreaTexto,
-  AvisoDestaque,
   Botao,
   CabecalhoCartao,
   Caixa,
@@ -11,6 +10,7 @@ import {
   cpfValido,
   Selecao,
   soDigitos,
+  Mensagem,
 } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import { PRIORIDADE_AGENDADO, PRIORIDADE_NORMAL, rotuloDe } from '../servicos/codigosAtendimento';
@@ -91,14 +91,14 @@ export function FormularioSenha({ dados, agir }: { dados: FilaDoDia; agir: Retur
           }}
         >
           {emitida && (
-            <div className="rounded-2xl bg-sucesso-suave px-4 py-3" role="status">
-              <p className="font-titulo text-3xl font-semibold tabular-nums text-sucesso">{emitida.codigo}</p>
+            <Mensagem tom="sucesso">
+              <p className="font-titulo text-3xl font-semibold tabular-nums">{emitida.codigo}</p>
               <p className="text-sm font-medium">{emitida.nome}</p>
-            </div>
+            </Mensagem>
           )}
           <Campo rotulo="CPF" tipo="cpf" inputRef={refCpf} valor={f.cpf} aoMudar={(v) => mudar('cpf', v)} erro={erros.cpf} />
           {marcado && (
-            <AvisoDestaque>
+            <Mensagem>
               <span className="flex flex-wrap items-center justify-between gap-2">
                 <span>
                   Agendado às {marcado.hora} · {rotuloDe(dados.setores, marcado.setor)}
@@ -107,7 +107,7 @@ export function FormularioSenha({ dados, agir }: { dados: FilaDoDia; agir: Retur
                   Confirmar chegada
                 </Botao>
               </span>
-            </AvisoDestaque>
+            </Mensagem>
           )}
           <Campo rotulo="Nome" tipo="nome" obrigatorio maxCaracteres={200} valor={f.nome} aoMudar={(v) => mudar('nome', v)} erro={erros.nome} />
           {setores.length > 1 && (
