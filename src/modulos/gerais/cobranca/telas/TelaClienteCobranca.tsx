@@ -25,6 +25,7 @@ import type { ColunaTabela, TomSemantico } from '../../../../design-system';
 import { ModalGerarBoletos, type TituloAGerar } from '../componentes/ModalGerarBoletos';
 import { ModalServicoAnterior } from '../componentes/ModalServicoAnterior';
 import { ModalVencimentoBoleto } from '../componentes/ModalVencimentoBoleto';
+import { CartaoImportacoes } from '../componentes/CartaoImportacoes';
 import { ServicosDaFicha } from '../componentes/ServicosDaFicha';
 import { useNavegacao, useParametrosRota } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
@@ -297,6 +298,8 @@ export default function TelaClienteCobranca() {
           )}
         </CorpoCartao>
       </Cartao>
+
+      {ficha.importacoes.length > 0 && <CartaoImportacoes ficha={ficha} aoMudar={definirFicha} />}
 
       <CartaoPagador ficha={ficha} aoMudar={definirFicha} />
 
@@ -634,6 +637,12 @@ export default function TelaClienteCobranca() {
           aoGerar={(quantos, nova, faltam) => {
             if (nova) definirFicha(nova);
             if (quantos) notificar({ tom: 'sucesso', titulo: quantos === 1 ? 'Boleto gerado' : `${quantos} boletos gerados` });
+            if (!faltam) definirGerar(null);
+            definirSelecionados([]);
+          }}
+          aoLigar={(nova, faltam) => {
+            definirFicha(nova);
+            notificar({ tom: 'sucesso', titulo: 'Boleto ligado ao título' });
             if (!faltam) definirGerar(null);
             definirSelecionados([]);
           }}

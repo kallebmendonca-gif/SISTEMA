@@ -4,7 +4,7 @@ export type SituacaoCobranca = 'atrasada' | 'a_vencer' | 'devendo' | 'aguardando
 export type SituacaoTitulo = 'aguardando' | 'a_vencer' | 'atrasada' | 'paga' | 'renegociada';
 export type MeioContato = 'whatsapp' | 'ligacao' | 'email' | 'sms' | 'presencial' | 'tarefa';
 export type CanalRegua = 'whatsapp' | 'email' | 'sms' | 'tarefa';
-export type FormaRecebimento = 'dinheiro' | 'pix' | 'boleto' | 'cartao';
+export type FormaRecebimento = 'dinheiro' | 'pix' | 'boleto' | 'cartao' | 'nao_informada';
 
 export const ROTULO_SITUACAO_COBRANCA: Record<SituacaoCobranca, string> = {
   atrasada: 'Atrasados',
@@ -36,6 +36,7 @@ export const ROTULO_FORMA: Record<FormaRecebimento, string> = {
   pix: 'Pix',
   boleto: 'Boleto',
   cartao: 'Cartão',
+  nao_informada: 'Forma não informada',
 };
 
 /** "3 dias antes", "No dia", "10 dias depois" */
@@ -65,6 +66,8 @@ export interface ClienteCobranca {
   semValor: boolean;
   deve: number;
   situacao: SituacaoCobranca;
+  /** lançamentos do ADVBOX que ainda não viraram título */
+  aConfirmar: number;
   ultimoContato: string | null;
   promessaEm: string | null;
 }
@@ -250,12 +253,49 @@ export interface ParcelaPedida {
   forma?: string;
 }
 
+export type MotivoImportacao =
+  | 'sem_cliente' | 'sem_ciclo' | 'sem_tipo' | 'ciclo_atual' | 'sem_boleto' | 'divergente' | 'repetido' | 'valor' | 'multa' | 'ja_existe';
+
+export const ROTULO_MOTIVO_IMPORTACAO: Record<MotivoImportacao, string> = {
+  sem_cliente: 'Sem cliente',
+  sem_ciclo: 'Sem ciclo',
+  sem_tipo: 'Sem classificação',
+  ciclo_atual: 'Ciclo em andamento',
+  sem_boleto: 'Sem boleto',
+  divergente: 'Difere do Asaas',
+  repetido: 'Repetido',
+  valor: 'Valor simbólico',
+  multa: 'Multa e juros',
+  ja_existe: 'Já existe',
+};
+
+/** o que veio do ADVBOX e espera a decisão de quem cobra */
+export interface ImportacaoPendente {
+  id: string;
+  descricao: string;
+  valor: number;
+  vencimento: string;
+  pagoEm: string | null;
+  motivo: MotivoImportacao | null;
+  podeConfirmar: boolean;
+}
+
+/** boleto aberto no Asaas que não saiu do sistema */
+export interface BoletoDeFora {
+  id: string;
+  valor: number;
+  vencimento: string | null;
+  descricao: string;
+  link: string | null;
+}
+
 export interface FichaCobranca {
   cliente: { id: string; nome: string; cpf: string; telefone: string | null };
   /** quem paga pelo cliente (ex.: o responsável de um menor): é quem o Asaas cobra */
   pagador: { nome: string; cpf: string } | null;
   servicos: ServicoCobranca[];
   opcoesServico: OpcaoServicoAnterior[];
+  importacoes: ImportacaoPendente[];
   titulos: TituloCobranca[];
   acordos: AcordoCobranca[];
   contatos: ContatoCobranca[];
@@ -340,6 +380,15 @@ const paraFicha = (r: Record<string, any>): FichaCobranca => ({
     podeExcluir: Boolean(s.pode_excluir),
   })),
   opcoesServico: r.opcoes_servico ?? [],
+  importacoes: (r.importacoes ?? []).map((i: Record<string, any>) => ({
+    id: i.id,
+    descricao: i.descricao,
+    valor: i.valor,
+    vencimento: i.vencimento,
+    pagoEm: i.pago_em ?? null,
+    motivo: i.motivo ?? null,
+    podeConfirmar: Boolean(i.pode_confirmar),
+  })),
   titulos: (r.titulos ?? []).map((t: Record<string, any>) => ({
     id: t.id,
     modulo: t.modulo,
@@ -422,6 +471,7 @@ export const servicoCobrancaApi = {
         maiorAtraso: c.maior_atraso,
         aVencer: c.a_vencer,
         semValor: Boolean(c.sem_valor),
+        aConfirmar: c.a_confirmar ?? 0,
         deve: Number(c.deve) || 0,
         situacao: c.situacao,
         ultimoContato: c.ultimo_contato ?? null,
@@ -496,8 +546,19 @@ export const servicoCobrancaApi = {
     );
   },
 
-  async emitirAsaas(tituloId: string, dados: { vencimento: string; tipo: TipoBoleto }) {
-    return paraFicha(await requisitarApi(`/cobranca/titulos/${tituloId}/asaas`, { metodo: 'POST', corpo: dados }));
+  /** outrasCobrancas: os boletos de fora que a pessoa viu e disse que são de outra cobrança */
+  async emitirAsaas(tituloId: string, dados: { vencimento: string; tipo: TipoBoleto; outrasCobrancas?: string[] }) {
+    const corpo = { vencimento: dados.vencimento, tipo: dados.tipo, outras_cobrancas: dados.outrasCobrancas ?? [] };
+    return paraFicha(await requisitarApi(`/cobranca/titulos/${tituloId}/asaas`, { metodo: 'POST', corpo }));
+  },
+
+  /** o boleto que já existe no Asaas passa a ser o do título */
+  async ligarAsaas(tituloId: string, asaasId: string) {
+    return paraFicha(await requisitarApi(`/cobranca/titulos/${tituloId}/asaas/ligar`, { metodo: 'POST', corpo: { asaas_id: asaasId } }));
+  },
+
+  async decidirImportacoes(clienteId: string, acao: 'confirmar' | 'descartar', ids: string[]) {
+    return paraFicha(await requisitarApi(`/cobranca/clientes/${clienteId}/importacoes`, { metodo: 'POST', corpo: { acao, ids } }));
   },
 
   async alterarVencimentoAsaas(id: string, vencimento: string) {

@@ -276,6 +276,12 @@ export default function TelaBoletos() {
             definirMarcados(new Map());
             void carregar();
           }}
+          aoLigar={(_ficha, faltam) => {
+            notificar({ tom: 'sucesso', titulo: 'Boleto ligado ao título' });
+            if (!faltam) definirGerar(null);
+            definirMarcados(new Map());
+            void carregar();
+          }}
         />
       )}
       {vencimento && (

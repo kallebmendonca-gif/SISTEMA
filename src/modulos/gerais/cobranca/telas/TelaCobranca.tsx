@@ -122,7 +122,12 @@ export default function TelaCobranca() {
       cabecalho: 'Parcelas',
       classeCabecalho: 'hidden sm:table-cell',
       classeCelula: 'hidden sm:table-cell tabular-nums',
-      renderizar: (c) => (c.parcelas ? `${c.pagas}/${c.parcelas} pagas` : <span className="text-texto-suave">—</span>),
+      renderizar: (c) => (
+        <>
+          {c.parcelas ? <span className="whitespace-nowrap">{`${c.pagas}/${c.parcelas} pagas`}</span> : !c.aConfirmar && <span className="text-texto-suave">—</span>}
+          {c.aConfirmar > 0 && <span className="block whitespace-nowrap text-xs text-texto-suave">{c.aConfirmar} a confirmar</span>}
+        </>
+      ),
     },
     {
       id: 'situacao',
