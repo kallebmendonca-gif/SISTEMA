@@ -93,6 +93,7 @@ export const manifestoJudicial: ManifestoModulo = {
           permissao: 'judicial:processo:criar',
           Contador: ContadorEncontradosJudicial,
         },
+        { id: 'configuracao', rotulo: 'Configuração', caminho: '/judicial/configuracao', permissao: 'judicial:config:editar', engrenagem: true },
       ],
     },
   ],

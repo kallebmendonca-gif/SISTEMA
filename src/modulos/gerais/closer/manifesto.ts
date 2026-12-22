@@ -61,6 +61,7 @@ export const manifestoCloser: ManifestoModulo = {
         { id: 'vendas', rotulo: 'Vendas', caminho: '/closer', permissao: 'closer:venda:ver' },
         { id: 'pos-venda', rotulo: 'Pós-venda', caminho: '/closer/pos-venda', permissao: 'closer:venda:ver' },
         { id: 'metas', rotulo: 'Metas', caminho: '/closer/metas', permissao: 'closer:venda:ver' },
+        { id: 'configuracao', rotulo: 'Configuração', caminho: '/closer/configuracao', permissao: 'closer:produto:editar', engrenagem: true },
       ],
     },
   ],

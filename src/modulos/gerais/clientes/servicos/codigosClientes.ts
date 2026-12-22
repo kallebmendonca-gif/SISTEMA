@@ -359,6 +359,14 @@ export function normalizarTextoBusca(texto: string): string {
 }
 
 const ROTULO_CAMPO_HISTORICO: Record<string, string> = {
+  servico: 'Serviço',
+  titulo: 'Título',
+  parcelas: 'Parcelas',
+  pagas: 'Pagas',
+  valor: 'Valor',
+  vencimento: 'Vencimento',
+  pago_em: 'Pago em',
+  forma: 'Forma',
   nome: 'Nome',
   cpf: 'CPF',
   rg: 'RG',
@@ -392,6 +400,7 @@ const ROTULO_CAMPO_HISTORICO: Record<string, string> = {
 };
 
 function formatarValorCampoHistorico(campo: string, valor: unknown): string {
+  if (campo === 'valor' && typeof valor === 'number') return formatarMoedaSimples(valor);
   if (valor === null || valor === undefined || valor === '') return '—';
   if (typeof valor === 'boolean') {
     if (campo === 'ativo') return valor ? 'Ativo' : 'Inativo';
@@ -524,7 +533,7 @@ export function formatarEventoHistorico(
       ? dados.texto.trim()
       : undefined;
 
-  let titulo = evento.acao.replace(/_/g, ' ');
+  let titulo = tituloAcaoHistorico(evento.acao);
   let icone = 'clock';
   let tom: EventoHistoricoCliente['tom'] = 'info';
   let detalhe: string | undefined;
@@ -622,6 +631,12 @@ export function formatarEventoHistorico(
 
 const TITULO_ACAO_COMUM: Record<string, string> = {
   abrir_servico: 'Serviço aberto',
+  registrar_servico_anterior: 'Serviço anterior cadastrado no Financeiro',
+  excluir_servico_anterior: 'Serviço anterior excluído do Financeiro',
+  incluir_parcelas: 'Parcelas incluídas',
+  criar_titulo: 'Título criado',
+  editar_titulo: 'Título alterado',
+  excluir_titulo: 'Título excluído',
   revelar_senha: 'Senha Gov visualizada',
   ver_senha_gov: 'Senha Gov visualizada',
 };

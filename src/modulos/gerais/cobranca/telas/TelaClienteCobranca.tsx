@@ -16,7 +16,6 @@ import {
   Modal,
   Selecao,
   Selo,
-  Tabela,
   useAviso,
   GradeKpis,
   Bloco,
@@ -24,7 +23,9 @@ import {
 } from '../../../../design-system';
 import type { ColunaTabela, TomSemantico } from '../../../../design-system';
 import { ModalGerarBoletos, type TituloAGerar } from '../componentes/ModalGerarBoletos';
+import { ModalServicoAnterior } from '../componentes/ModalServicoAnterior';
 import { ModalVencimentoBoleto } from '../componentes/ModalVencimentoBoleto';
+import { ServicosDaFicha } from '../componentes/ServicosDaFicha';
 import { useNavegacao, useParametrosRota } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
@@ -36,6 +37,7 @@ import {
   type FichaCobranca,
   type MeioContato,
   type ParteTitulo,
+  type ServicoCobranca,
   type SituacaoTitulo,
   type TipoItemTitulo,
   type TituloCobranca,
@@ -64,6 +66,12 @@ const moeda = (v: number | null) => (v === null ? '—' : formatarMoedaBrl(v));
 /** a parte do título em que cada item entra (o desconto sai dos honorários) */
 const PARTE_DO_ITEM: Record<TipoItemTitulo, ParteTitulo> = { taxa: 'taxa', adicional: 'adicional', encargos: 'encargos', desconto: 'honorarios' };
 const PARTES: ParteTitulo[] = ['honorarios', 'taxa', 'adicional', 'encargos'];
+/** o que a pessoa muda no título: o dia recebido (requerimento do Defeso), o vencimento (título livre) e os honorários */
+const paraAjuste = (t: TituloCobranca) => ({
+  recebidoEm: t.recebidoEm ?? '',
+  vencimento: t.vencimento ?? '',
+  valor: t.valor === null ? '' : formatarMoedaBrl(t.valor),
+});
 const ITEM_VAZIO = { tipo: 'taxa' as TipoItemTitulo, descricao: '', valor: '' };
 
 /** O que o cliente deve em todos os módulos: receber, negociar e registrar o contato. */
@@ -78,12 +86,15 @@ export default function TelaClienteCobranca() {
   const [modal, definirModal] = useState<'acordo' | 'contato' | 'titulo' | null>(null);
   const [gerar, definirGerar] = useState<TituloAGerar[] | null>(null);
   const [vencimento, definirVencimento] = useState<{ id: string; vencimento: string } | null>(null);
+  // o diálogo de serviço: sem serviço, é um novo
+  const [servico, definirServico] = useState<{ servico: ServicoCobranca | null } | null>(null);
+  const [excluirServico, definirExcluirServico] = useState<ServicoCobranca | null>(null);
   const [cancelarAcordo, definirCancelarAcordo] = useState<string | null>(null);
   const [salvando, definirSalvando] = useState(false);
   const [erros, definirErros] = useState<Record<string, string>>({});
   // formulários
   const [receber, definirReceber] = useState({ valor: '', pagoEm: hojeIso(), forma: 'pix' });
-  const [ajuste, definirAjuste] = useState({ recebidoEm: '', valor: '' });
+  const [ajuste, definirAjuste] = useState({ recebidoEm: '', vencimento: '', valor: '' });
   const [avulso, definirAvulso] = useState({ descricao: '', valor: '', vencimento: hojeIso() });
   const [item, definirItem] = useState<typeof ITEM_VAZIO | null>(null);
   const [acordo, definirAcordo] = useState({ valor: '', parcelas: '1', primeiroVencimento: somarDias(hojeIso(), 30), observacao: '' });
@@ -132,10 +143,7 @@ export default function TelaClienteCobranca() {
         id: 'titulo',
         cabecalho: 'Título',
         renderizar: (t) => (
-          <div className="min-w-0">
-            <p className="truncate font-medium text-texto">{t.descricao}</p>
-            <p className="text-xs text-texto-suave">{t.moduloNome}</p>
-          </div>
+          <span className="font-medium text-texto">{t.descricao}</span>
         ),
       },
       {
@@ -205,7 +213,7 @@ export default function TelaClienteCobranca() {
     <div className="space-y-4">
       <CabecalhoPagina
         titulo={ficha.cliente.nome}
-        trilha={['Início', 'Cobrança', ficha.cliente.nome]}
+        trilha={['Início', 'Clientes', ficha.cliente.nome]}
         aoVoltar={() => irPara('/cobranca')}
         acoes={
           <Botao variante="secundaria" icone="user" onClick={() => irPara(`/clientes/${ficha.cliente.id}`)}>
@@ -219,11 +227,9 @@ export default function TelaClienteCobranca() {
         <Kpi rotulo="Atrasado" valor={formatarMoedaBrl(atrasado)} critico={atrasado > 0} />
       </GradeKpis>
 
-      <CartaoPagador ficha={ficha} aoMudar={definirFicha} />
-
       <Cartao>
         <CabecalhoCartao
-          titulo="Títulos"
+          titulo="Serviços"
           acoes={
             <div className="flex flex-wrap items-center gap-2">
               {ficha.podeAsaas && semBoleto.length > 0 && (
@@ -246,6 +252,11 @@ export default function TelaClienteCobranca() {
                   Acordo
                 </Botao>
               )}
+              {ficha.opcoesServico.length > 0 && (
+                <Botao variante="secundaria" tamanho="sm" icone="plus" onClick={() => definirServico({ servico: null })}>
+                  Novo serviço
+                </Botao>
+              )}
               {ficha.podeBaixar && (
                 <Botao
                   variante="secundaria"
@@ -257,31 +268,37 @@ export default function TelaClienteCobranca() {
                     definirModal('titulo');
                   }}
                 >
-                  Título
+                  Título avulso
                 </Botao>
               )}
             </div>
           }
         />
-        <Tabela
-          contagem={false}
-          compacta
-          dados={ficha.titulos}
-          colunas={colunas}
-          obterChave={(t) => t.id}
-          selecionavel={selecionaveis.length > 0}
-          selecionados={selecionados}
-          aoMudarSelecao={(ids) => definirSelecionados(ids.filter((id) => selecionaveis.some((t) => t.id === id)))}
-          aoClicarLinha={(t) => {
-            definirReceber({ valor: t.saldo ? formatarMoedaBrl(t.saldo) : '', pagoEm: hojeIso(), forma: 'pix' });
-            definirAjuste({ recebidoEm: t.recebidoEm ?? '', valor: t.valor === null ? '' : formatarMoedaBrl(t.valor) });
-            definirErros({});
-            definirItem(null);
-            definirTituloAberto(t);
-          }}
-          vazioTitulo="Nenhum título"
-        />
+        <CorpoCartao>
+          {ficha.servicos.length === 0 && ficha.titulos.length === 0 ? (
+            <p className="text-sm text-texto-suave">Nenhum serviço</p>
+          ) : (
+            <ServicosDaFicha
+              ficha={ficha}
+              colunas={colunas}
+              selecionaveis={selecionaveis}
+              selecionados={selecionados}
+              aoMudarSelecao={definirSelecionados}
+              aoAbrirTitulo={(t) => {
+                definirReceber({ valor: t.saldo ? formatarMoedaBrl(t.saldo) : '', pagoEm: hojeIso(), forma: 'pix' });
+                definirAjuste(paraAjuste(t));
+                definirErros({});
+                definirItem(null);
+                definirTituloAberto(t);
+              }}
+              aoIncluirParcelas={(servico) => definirServico({ servico })}
+              aoExcluirServico={definirExcluirServico}
+            />
+          )}
+        </CorpoCartao>
       </Cartao>
+
+      <CartaoPagador ficha={ficha} aoMudar={definirFicha} />
 
       {ficha.acordos.length > 0 && (
         <Cartao>
@@ -374,19 +391,33 @@ export default function TelaClienteCobranca() {
         titulo={tituloAtual?.descricao ?? 'Título'}
         tamanho="md"
         rodape={
-          tituloAtual && ficha.podeBaixar && !tituloAtual.acordoId && (tituloAtual.saldo ?? 0) > 0 ? (
-            <Botao
-              icone="check"
-              carregando={salvando}
-              onClick={() =>
-                void executar(
-                  () => servicoCobrancaApi.registrarRecebimento(tituloAtual.id, { valor: converterMoedaBrl(receber.valor), pagoEm: receber.pagoEm, forma: receber.forma }),
-                  'Pagamento registrado',
-                )
-              }
-            >
-              Registrar pagamento
-            </Botao>
+          tituloAtual && ficha.podeBaixar && !tituloAtual.acordoId ? (
+            <>
+              {tituloAtual.livre && !tituloAtual.asaas && tituloAtual.recebimentos.length === 0 && (
+                <Botao
+                  variante="perigo"
+                  icone="trash"
+                  disabled={salvando}
+                  onClick={() => void executar(() => servicoCobrancaApi.excluirTitulo(tituloAtual.id), 'Título excluído', () => definirTituloAberto(null))}
+                >
+                  Excluir
+                </Botao>
+              )}
+              {(tituloAtual.saldo ?? 0) > 0 && (
+                <Botao
+                  icone="check"
+                  carregando={salvando}
+                  onClick={() =>
+                    void executar(
+                      () => servicoCobrancaApi.registrarRecebimento(tituloAtual.id, { valor: converterMoedaBrl(receber.valor), pagoEm: receber.pagoEm, forma: receber.forma }),
+                      'Pagamento registrado',
+                    )
+                  }
+                >
+                  Registrar pagamento
+                </Botao>
+              )}
+            </>
           ) : undefined
         }
       >
@@ -408,7 +439,7 @@ export default function TelaClienteCobranca() {
             </div>
             {ficha.podeBaixar && !tituloAtual.acordoId && (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                {tituloAtual.modulo === 'defeso' && (
+                {tituloAtual.modulo === 'defeso' && !tituloAtual.livre && (
                   <Campo
                     rotulo="Recebido em"
                     tipo="data"
@@ -416,6 +447,15 @@ export default function TelaClienteCobranca() {
                     valor={ajuste.recebidoEm}
                     aoMudar={(v) => definirAjuste((x) => ({ ...x, recebidoEm: v }))}
                     erro={erros.recebido_em}
+                  />
+                )}
+                {tituloAtual.livre && (
+                  <Campo
+                    rotulo="Vencimento"
+                    tipo="data"
+                    valor={ajuste.vencimento}
+                    aoMudar={(v) => definirAjuste((x) => ({ ...x, vencimento: v }))}
+                    erro={erros.vencimento}
                   />
                 )}
                 <Campo
@@ -429,16 +469,13 @@ export default function TelaClienteCobranca() {
                 <Botao
                   variante="secundaria"
                   carregando={salvando}
-                  disabled={
-                    ajuste.recebidoEm === (tituloAtual.recebidoEm ?? '') &&
-                    ajuste.valor === (tituloAtual.valor === null ? '' : formatarMoedaBrl(tituloAtual.valor))
-                  }
+                  disabled={JSON.stringify(ajuste) === JSON.stringify(paraAjuste(tituloAtual))}
                   onClick={() =>
                     void executar(
                       () =>
                         servicoCobrancaApi.salvarTitulo(tituloAtual.id, {
                           valor: ajuste.valor.trim() ? converterMoedaBrl(ajuste.valor) : null,
-                          ...(tituloAtual.modulo === 'defeso' ? { recebidoEm: ajuste.recebidoEm } : {}),
+                          ...(tituloAtual.livre ? { vencimento: ajuste.vencimento } : tituloAtual.modulo === 'defeso' ? { recebidoEm: ajuste.recebidoEm } : {}),
                         }),
                       'Título salvo',
                     )
@@ -613,6 +650,48 @@ export default function TelaClienteCobranca() {
         />
       )}
 
+      {servico && (
+        <ModalServicoAnterior
+          ficha={ficha}
+          servico={servico.servico}
+          aoFechar={() => definirServico(null)}
+          aoSalvar={(nova) => {
+            definirFicha(nova);
+            definirServico(null);
+          }}
+        />
+      )}
+
+      <Modal
+        aberto={Boolean(excluirServico)}
+        aoFechar={() => definirExcluirServico(null)}
+        titulo="Excluir serviço"
+        tamanho="sm"
+        rodape={
+          <>
+            <Botao variante="secundaria" onClick={() => definirExcluirServico(null)}>
+              Voltar
+            </Botao>
+            <Botao
+              variante="perigo"
+              carregando={salvando}
+              onClick={() =>
+                excluirServico &&
+                void executar(
+                  () => servicoCobrancaApi.excluirServico(ficha.cliente.id, excluirServico.id),
+                  'Serviço excluído',
+                  () => definirExcluirServico(null),
+                )
+              }
+            >
+              Excluir serviço
+            </Botao>
+          </>
+        }
+      >
+        <p className="text-sm font-medium text-texto">{excluirServico?.titulo}</p>
+      </Modal>
+
       <Modal
         aberto={modal === 'acordo'}
         aoFechar={() => definirModal(null)}
@@ -681,7 +760,7 @@ export default function TelaClienteCobranca() {
       <Modal
         aberto={modal === 'titulo'}
         aoFechar={() => definirModal(null)}
-        titulo="Título"
+        titulo="Título avulso"
         tamanho="md"
         rodape={
           <>

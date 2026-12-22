@@ -45,7 +45,7 @@ export const manifestoComissoes: ManifestoModulo = {
       subitens: [
         { id: 'ganhos', rotulo: 'Meus ganhos', caminho: '/comissoes', permissao: 'comissoes:ganho:ver' },
         { id: 'fechamento', rotulo: 'Fechamento do mês', caminho: '/comissoes/fechamento', permissao: 'comissoes:fechamento:autorizar' },
-        { id: 'configuracao', rotulo: 'Configuração', caminho: '/comissoes/configuracao', permissao: 'comissoes:regra:editar' },
+        { id: 'configuracao', rotulo: 'Configuração', caminho: '/comissoes/configuracao', permissao: 'comissoes:regra:editar', engrenagem: true },
       ],
     },
   ],

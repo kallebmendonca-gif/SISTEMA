@@ -63,6 +63,7 @@ interface ServicoClienteDto {
   aberto_em?: string | null;
   atualizado_em?: string | null;
   encerrado_em?: string | null;
+  do_financeiro?: boolean;
 }
 
 const TONS_SERVICO = ['neutro', 'info', 'sucesso', 'alerta', 'perigo'] as const;
@@ -523,6 +524,7 @@ function mapearServicos(lista?: ServicoClienteDto[]): ServicoClienteApiItem[] {
       abertoEm: s.aberto_em ?? undefined,
       atualizadoEm: s.atualizado_em ?? undefined,
       encerradoEm: s.encerrado_em ?? null,
+      doFinanceiro: Boolean(s.do_financeiro),
     };
   });
 }

@@ -1,4 +1,4 @@
-// o ciclo que a pessoa escolheu por último: o menu lateral leva a ele (/defeso?aba=tratar)
+// o ciclo que a pessoa escolheu por último: o menu leva a ele (/defeso?aba=tratar)
 const CHAVE = 'defeso:ciclo';
 
 export function lerCicloAtualDefeso(): string | null {

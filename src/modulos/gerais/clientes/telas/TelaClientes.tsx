@@ -36,7 +36,7 @@ export default function TelaClientes() {
     return lista;
   }, [podeValidar, podeConfigurar, total]);
 
-  // a seção vem do menu lateral (?aba=); um cadastro aberto pelo endereço é da Validação
+  // a função vem da linha do alto (?aba=); um cadastro aberto pelo endereço é da Validação
   const abaDaUrl = useMemo(() => {
     const params = new URLSearchParams(buscaAtual);
     if (params.get('cadastro')) return 'validacao';

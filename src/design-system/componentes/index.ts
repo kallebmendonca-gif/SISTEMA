@@ -71,6 +71,9 @@ export type { ColunaQuadro } from './Quadro';
 export { Etapas } from './Etapas';
 export type { ItemEtapa } from './Etapas';
 export { LinhaDoTempo } from './LinhaDoTempo';
+export { LinhaFuncoes } from './LinhaFuncoes';
+export type { ItemLinhaFuncoes, PropriedadesLinhaFuncoes } from './LinhaFuncoes';
+export { TituloModulo } from './CabecalhoPagina';
 export {
   CartaoListaEditavel,
   LinhaListaEditavel,

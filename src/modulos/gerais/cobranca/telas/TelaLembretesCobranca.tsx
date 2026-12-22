@@ -115,7 +115,7 @@ export default function TelaLembretesCobranca() {
     <div className="space-y-4">
       <CabecalhoPagina
         titulo="Lembretes"
-        trilha={['Início', 'Cobrança', 'Lembretes']}
+        trilha={['Início', 'Clientes', 'Lembretes']}
         aoVoltar={() => irPara('/cobranca')}
       />
 

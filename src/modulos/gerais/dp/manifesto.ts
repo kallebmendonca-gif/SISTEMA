@@ -34,7 +34,7 @@ export const manifestoDp: ManifestoModulo = {
       subitens: [
         { id: 'folhas', rotulo: 'Folha de pagamento', caminho: '/dp', permissao: 'dp:folha:ver' },
         { id: 'ferias', rotulo: 'Férias e afastamentos', caminho: '/dp?aba=pessoas', permissao: 'dp:folha:ver' },
-        { id: 'configuracao-dp', rotulo: 'Configuração da folha', caminho: '/dp/configuracao', permissao: 'dp:config:editar' },
+        { id: 'configuracao-dp', rotulo: 'Configuração da folha', caminho: '/dp/configuracao', permissao: 'dp:config:editar', engrenagem: true },
       ],
     },
   ],

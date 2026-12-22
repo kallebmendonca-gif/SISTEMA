@@ -63,7 +63,7 @@ export const manifestoClientes: ManifestoModulo = {
       subitens: [
         { id: 'lista', rotulo: 'Clientes', caminho: '/clientes' },
         { id: 'validacao', rotulo: 'Validação', caminho: '/clientes?aba=validacao', permissao: 'clientes:validacao-app:executar', Contador: ContadorValidacao },
-        { id: 'configuracoes', rotulo: 'Configurações', caminho: '/clientes?aba=configuracoes', permissao: 'clientes:configuracao:editar' },
+        { id: 'configuracoes', rotulo: 'Configuração', caminho: '/clientes?aba=configuracoes', permissao: 'clientes:configuracao:editar', engrenagem: true },
       ],
     },
   ],

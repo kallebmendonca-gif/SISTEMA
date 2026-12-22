@@ -1,6 +1,6 @@
 import { requisitarApi } from '../../../../nucleo/servicos/api/clienteApi';
 
-export type SituacaoCobranca = 'atrasada' | 'a_vencer' | 'devendo' | 'aguardando' | 'em_dia';
+export type SituacaoCobranca = 'atrasada' | 'a_vencer' | 'devendo' | 'aguardando' | 'em_dia' | 'sem_cobranca';
 export type SituacaoTitulo = 'aguardando' | 'a_vencer' | 'atrasada' | 'paga' | 'renegociada';
 export type MeioContato = 'whatsapp' | 'ligacao' | 'email' | 'sms' | 'presencial' | 'tarefa';
 export type CanalRegua = 'whatsapp' | 'email' | 'sms' | 'tarefa';
@@ -12,6 +12,7 @@ export const ROTULO_SITUACAO_COBRANCA: Record<SituacaoCobranca, string> = {
   devendo: 'Devendo',
   aguardando: 'Aguardando',
   em_dia: 'Em dia',
+  sem_cobranca: 'Sem cobrança',
 };
 
 export const ROTULO_MEIO: Record<MeioContato, string> = {
@@ -55,7 +56,7 @@ export interface ClienteCobranca {
   cpf: string;
   regiaoCodigo: number | null;
   localidadeNome: string;
-  modulos: string[];
+  servicos: Array<{ id: string; titulo: string }>;
   parcelas: number;
   pagas: number;
   atrasadas: number;
@@ -76,6 +77,8 @@ export interface ListaCobranca {
   contagem: Partial<Record<SituacaoCobranca, number>>;
   indicadores: { atrasados: number; aReceber: number; encargos: number; aVencer: number };
   modulos: Array<{ id: string; nome: string }>;
+  /** os ciclos do Defeso com clientes, do mais novo para o mais antigo */
+  ciclos: string[];
 }
 
 export interface FiltrosCobranca {
@@ -163,6 +166,11 @@ export interface TituloCobranca {
   id: string;
   modulo: string;
   moduloNome: string;
+  /** o serviço ou processo de onde veio; nulo: avulso ou acordo */
+  servicoId: string | null;
+  doAcordo: boolean;
+  /** a Cobrança muda o vencimento e exclui; as outras parcelas seguem o serviço de origem */
+  livre: boolean;
   numero: number;
   descricao: string;
   valor: number | null;
@@ -217,10 +225,37 @@ export interface ContatoCobranca {
   autor: string | null;
 }
 
+export interface ServicoCobranca {
+  id: string;
+  titulo: string;
+  /** o número do processo */
+  numero: string | null;
+  modulo: string;
+  moduloNome: string;
+  podeParcelas: boolean;
+  podeExcluir: boolean;
+}
+
+/** o que pode virar serviço de antes do sistema em cada módulo (o Defeso pede o biênio) */
+export interface OpcaoServicoAnterior {
+  modulo: string;
+  nome: string;
+  opcoes: Array<{ id: string; rotulo: string }>;
+}
+
+export interface ParcelaPedida {
+  valor: number | null;
+  vencimento: string;
+  pago_em?: string;
+  forma?: string;
+}
+
 export interface FichaCobranca {
   cliente: { id: string; nome: string; cpf: string; telefone: string | null };
   /** quem paga pelo cliente (ex.: o responsável de um menor): é quem o Asaas cobra */
   pagador: { nome: string; cpf: string } | null;
+  servicos: ServicoCobranca[];
+  opcoesServico: OpcaoServicoAnterior[];
   titulos: TituloCobranca[];
   acordos: AcordoCobranca[];
   contatos: ContatoCobranca[];
@@ -295,10 +330,23 @@ const texto = (v: number) => String(v).replace('.', ',');
 const paraFicha = (r: Record<string, any>): FichaCobranca => ({
   cliente: r.cliente,
   pagador: r.pagador ?? null,
+  servicos: (r.servicos ?? []).map((s: Record<string, any>) => ({
+    id: s.id,
+    titulo: s.titulo,
+    numero: s.numero ?? null,
+    modulo: s.modulo,
+    moduloNome: s.modulo_nome,
+    podeParcelas: Boolean(s.pode_parcelas),
+    podeExcluir: Boolean(s.pode_excluir),
+  })),
+  opcoesServico: r.opcoes_servico ?? [],
   titulos: (r.titulos ?? []).map((t: Record<string, any>) => ({
     id: t.id,
     modulo: t.modulo,
     moduloNome: t.modulo_nome,
+    servicoId: t.servico_id ?? null,
+    doAcordo: Boolean(t.do_acordo),
+    livre: Boolean(t.livre),
     numero: t.numero,
     recebidoEm: t.recebido_em ?? null,
     previstoEm: t.previsto_em ?? null,
@@ -367,7 +415,7 @@ export const servicoCobrancaApi = {
         cpf: c.cpf,
         regiaoCodigo: c.regiao_codigo ?? null,
         localidadeNome: c.localidade_nome ?? '',
-        modulos: c.modulos ?? [],
+        servicos: c.servicos ?? [],
         parcelas: c.parcelas,
         pagas: c.pagas,
         atrasadas: c.atrasadas,
@@ -390,6 +438,7 @@ export const servicoCobrancaApi = {
         aVencer: r.indicadores?.a_vencer ?? 0,
       },
       modulos: r.modulos ?? [],
+      ciclos: r.ciclos ?? [],
     };
   },
 
@@ -410,8 +459,30 @@ export const servicoCobrancaApi = {
     return paraFicha(await requisitarApi(`/cobranca/clientes/${clienteId}/titulos`, { metodo: 'POST', corpo: dados }));
   },
 
-  async salvarTitulo(tituloId: string, dados: { recebidoEm?: string | null; valor: number | null }) {
+  async registrarServico(
+    clienteId: string,
+    dados: { modulo: string; bienio?: string; classificacao?: string; servico?: string; parcelas: ParcelaPedida[] },
+  ) {
+    return paraFicha(await requisitarApi(`/cobranca/clientes/${clienteId}/servicos`, { metodo: 'POST', corpo: dados }));
+  },
+
+  async incluirParcelas(clienteId: string, servicoId: string, parcelas: ParcelaPedida[]) {
+    return paraFicha(
+      await requisitarApi(`/cobranca/clientes/${clienteId}/servicos/${servicoId}/parcelas`, { metodo: 'POST', corpo: { parcelas } }),
+    );
+  },
+
+  async excluirServico(clienteId: string, servicoId: string) {
+    return paraFicha(await requisitarApi(`/cobranca/clientes/${clienteId}/servicos/${servicoId}`, { metodo: 'DELETE' }));
+  },
+
+  async excluirTitulo(tituloId: string) {
+    return paraFicha(await requisitarApi(`/cobranca/titulos/${tituloId}`, { metodo: 'DELETE' }));
+  },
+
+  async salvarTitulo(tituloId: string, dados: { recebidoEm?: string | null; vencimento?: string; valor: number | null }) {
     const corpo: Record<string, unknown> = { valor: dados.valor };
+    if ('vencimento' in dados) corpo.vencimento = dados.vencimento;
     if ('recebidoEm' in dados) corpo.recebido_em = dados.recebidoEm || null;
     return paraFicha(await requisitarApi(`/cobranca/titulos/${tituloId}`, { metodo: 'PATCH', corpo }));
   },

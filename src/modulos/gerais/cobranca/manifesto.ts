@@ -12,7 +12,7 @@ export const manifestoCobranca: ManifestoModulo = {
   id: 'cobranca',
   tipo: 'geral',
   nome: 'Cobrança',
-  descricao: 'Títulos a receber de todos os módulos, pagamentos, acordos, contatos e lembretes.',
+  descricao: 'Clientes e títulos a receber de todos os módulos, pagamentos, acordos, contatos e lembretes.',
   icone: 'credit-card',
   dependeDe: ['clientes'],
   permissoes: [
@@ -57,15 +57,16 @@ export const manifestoCobranca: ManifestoModulo = {
   menu: () => [
     {
       id: 'cobranca',
-      rotulo: 'Cobrança',
+      rotulo: 'Clientes',
       caminho: '/cobranca',
       icone: 'credit-card',
       secao: 'operacao',
       permissao: 'cobranca:parcela:ver',
       dentroDe: { item: 'financeiro', depois: 'pagar' },
       subitens: [
-        { id: 'cobranca', rotulo: 'Cobrança', caminho: '/cobranca', permissao: 'cobranca:parcela:ver' },
+        { id: 'cobranca', rotulo: 'Clientes', caminho: '/cobranca', permissao: 'cobranca:parcela:ver' },
         { id: 'inadimplencia', rotulo: 'Inadimplência', caminho: '/cobranca/inadimplencia', permissao: 'cobranca:parcela:ver' },
+        { id: 'configuracao-cobranca', rotulo: 'Configuração da cobrança', caminho: '/cobranca/configuracao', permissao: 'cobranca:config:editar', engrenagem: true },
       ],
     },
   ],

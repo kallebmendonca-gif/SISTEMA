@@ -165,7 +165,7 @@ export default function TelaBoletos() {
 
   return (
     <div className="space-y-4">
-      <CabecalhoPagina titulo="Boletos" trilha={['Início', 'Cobrança', 'Boletos']} aoVoltar={() => irPara('/cobranca')} />
+      <CabecalhoPagina titulo="Boletos" trilha={['Início', 'Clientes', 'Boletos']} aoVoltar={() => irPara('/cobranca')} />
 
       <GradeKpis>
         <Kpi rotulo="A gerar" valor={formatarMoedaBrl(resumo?.a_gerar.valor ?? 0)} />

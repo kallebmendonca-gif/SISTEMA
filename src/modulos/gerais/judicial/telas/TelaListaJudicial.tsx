@@ -55,7 +55,6 @@ export default function TelaListaJudicial() {
 
   const podeCriar = usePermissao('judicial:processo:criar');
   const podeGerenciar = usePermissao('judicial:prazo:gerenciar');
-  const podeConfigurar = usePermissao('judicial:config:editar');
 
   const [aba, definirAba] = useState<AbaJudicial>('andamento');
   const [busca, definirBusca] = useState('');
@@ -638,16 +637,6 @@ export default function TelaListaJudicial() {
               >
                 Novo processo
               </Botao>
-            )}
-            {podeConfigurar && (
-              <Botao
-                variante="secundaria"
-                icone="settings"
-                apenasIcone
-                aria-label="Configuração"
-                title="Configuração"
-                onClick={() => irPara('/judicial/configuracao')}
-              />
             )}
           </>
         }

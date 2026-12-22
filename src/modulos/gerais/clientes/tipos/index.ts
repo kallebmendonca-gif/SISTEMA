@@ -85,6 +85,8 @@ export interface ServicoClienteApiItem {
   abertoEm?: string;
   atualizadoEm?: string;
   encerradoEm?: string | null;
+  /** cadastrado pelo Financeiro (antes do sistema): não abre no módulo */
+  doFinanceiro?: boolean;
 }
 
 export interface EventoHistoricoCliente {

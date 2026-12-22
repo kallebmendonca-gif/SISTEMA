@@ -16,7 +16,7 @@ export interface ItemMenu {
   icone: string;
   secao: SecaoMenu;
   permissao?: string;
-  // seções do módulo, mostradas abaixo dele no menu quando ele está aberto
+  // funções do módulo, mostradas numa linha no alto da página (LinhaFuncoes); a lateral só tem os módulos
   subitens?: SubitemMenu[];
   // o item entra como seções de outro item do menu (ex.: Cobrança dentro do Financeiro), logo depois da seção indicada;
   // sem o outro item no menu, aparece sozinho
@@ -29,8 +29,13 @@ export interface SubitemMenu {
   // o caminho pode levar a seção na busca: /clientes?aba=validacao
   caminho: string;
   permissao?: string;
-  // um número ao lado do rótulo (ex.: cadastros aguardando validação)
-  // pendências da seção: no menu, o número ao lado; no Início, um cartão (exibir recebe o total)
+  // a Configuração do módulo: vira a engrenagem no fim da linha
+  engrenagem?: boolean;
+  // as páginas abaixo do caminho também são da função (ex.: /defeso/2028 em /defeso)
+  comInternas?: boolean;
+  // o item de menu de onde a função veio; o motor preenche
+  origem?: string;
+  // pendências da função: número na linha e ao lado do módulo na lateral; no Início, um cartão (exibir recebe o total)
   Contador?: ComponentType<PropriedadesContador>;
 }
 

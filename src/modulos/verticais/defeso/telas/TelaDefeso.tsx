@@ -47,7 +47,6 @@ export default function TelaDefeso() {
   const { config } = useConfiguracao();
   const { irPara, buscaAtual } = useNavegacao();
   const { abrir } = useServicoAberto();
-  const podeConfigurar = usePermissao('defeso:config:editar');
   const parametros = useParametrosRota<{ ciclo: string }>();
   const usuario = useUsuarioAtual();
   const escopo = useEscopoPermissao('defeso:cliente:ver');
@@ -68,7 +67,7 @@ export default function TelaDefeso() {
     if (parametros.ciclo !== ciclo.id) irPara(`/defeso/${ciclo.id}${buscaAtual}`, { substituir: true });
   }, [ciclo, parametros.ciclo, irPara, buscaAtual]);
 
-  // "A tratar" é uma seção do menu lateral (?aba=tratar); as abas filtram por situação
+  // "A tratar" é uma função na linha do alto (?aba=tratar); as abas filtram por situação
   const secao = new URLSearchParams(buscaAtual).get('aba');
   const naAbaTratar = secao === ID_ABA_TRATAR;
   const [abaSituacao, definirAbaSituacao] = useState<SituacaoDefeso | ''>('');
@@ -263,18 +262,6 @@ export default function TelaDefeso() {
             busca={busca}
             aoMudarBusca={definirBusca}
             placeholderBusca="Nome, CPF ou protocolo"
-            acoes={
-              podeConfigurar ? (
-                <Botao
-                  variante="secundaria"
-                  icone="settings"
-                  apenasIcone
-                  aria-label="Configuração"
-                  title="Configuração"
-                  onClick={() => irPara('/defeso/configuracao')}
-                />
-              ) : undefined
-            }
             temFiltroAtivo={temFiltro}
             aoLimpar={() => {
               definirRegiaoId('');

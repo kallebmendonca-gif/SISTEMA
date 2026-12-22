@@ -1,7 +1,13 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { juntarClasses } from '../utilitarios/classes';
 import { Botao } from './Botao';
 import { NoTopo } from './NoTopo';
+
+/**
+ * Com a linha de funções na página, o topo diz só o módulo: a função já está marcada na linha.
+ * A Configuração é só uma engrenagem lá, então o nome dela vem para o topo.
+ */
+export const TituloModulo = createContext<{ modulo: string; configuracao?: string } | null>(null);
 
 export interface PropriedadesCabecalhoPagina {
   titulo: string;
@@ -57,6 +63,7 @@ export function TrilhaTopo({ trilha, titulo, comoTitulo = true, aoVoltar, rotulo
 }
 
 export function CabecalhoPagina({ titulo, descricao, trilha, aoVoltar, seletores, acoes, className }: PropriedadesCabecalhoPagina) {
+  const daLinha = useContext(TituloModulo);
   return (
     <>
       <NoTopo
@@ -71,7 +78,11 @@ export function CabecalhoPagina({ titulo, descricao, trilha, aoVoltar, seletores
           </div>
         }
       >
-        <TrilhaTopo trilha={trilha} titulo={titulo} aoVoltar={aoVoltar} />
+        {daLinha ? (
+          <TrilhaTopo trilha={daLinha.configuracao ? [daLinha.modulo] : []} titulo={daLinha.configuracao ?? daLinha.modulo} />
+        ) : (
+          <TrilhaTopo trilha={trilha} titulo={titulo} aoVoltar={aoVoltar} />
+        )}
       </NoTopo>
       {seletores && (
         <NoTopo lugar="seletores">

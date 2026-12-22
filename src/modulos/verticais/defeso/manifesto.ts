@@ -3,8 +3,9 @@ import type {
   ConfigEscritorio,
   ItemMenu,
   ManifestoModulo,
+  SubitemMenu,
 } from '../../../nucleo/tipos';
-import { ContadorTratarDefeso } from './componentes/ContadorTratarDefeso';
+import { contadorTratarDefeso } from './componentes/ContadorTratarDefeso';
 import { ID_ABA_METAS, ROTULO_ABA_METAS, rotuloCicloDefeso, SITUACOES_DEFESO } from './servicos/codigosDefeso';
 import { descreverEventoDefeso } from './servicos/historicoDefeso';
 
@@ -13,12 +14,22 @@ const TelaConfiguracaoDefeso = lazy(() => import('./telas/TelaConfiguracaoDefeso
 const DialogoServicoDefeso = lazy(() => import('./componentes/DialogoServicoDefeso'));
 const CartaoInicioDefeso = lazy(() => import('./componentes/CartaoInicioDefeso'));
 
-// seções do Defeso no menu lateral; `base` é o ciclo (ou /defeso, que abre o último escolhido)
-function secoesDefeso(base: string, metas: boolean) {
+// funções do Defeso no alto da página; sem ciclo, /defeso abre o último escolhido
+function funcoesDefeso(metas: boolean, ciclo?: string): SubitemMenu[] {
+  const base = ciclo ? `/defeso/${ciclo}` : '/defeso';
+  const comInternas = !ciclo;
   return [
-    { id: 'requerimentos', rotulo: 'Requerimentos', caminho: base },
-    { id: 'tratar', rotulo: 'A tratar', caminho: `${base}?aba=tratar`, Contador: ContadorTratarDefeso },
-    ...(metas ? [{ id: 'metas', rotulo: ROTULO_ABA_METAS, caminho: `${base}?aba=${ID_ABA_METAS}` }] : []),
+    { id: 'requerimentos', rotulo: 'Requerimentos', caminho: base, comInternas },
+    { id: 'tratar', rotulo: 'A tratar', caminho: `${base}?aba=tratar`, comInternas, Contador: contadorTratarDefeso(ciclo) },
+    ...(metas ? [{ id: 'metas', rotulo: ROTULO_ABA_METAS, caminho: `${base}?aba=${ID_ABA_METAS}`, comInternas }] : []),
+    {
+      id: 'configuracao',
+      rotulo: 'Configuração',
+      // a tela é a mesma; o ciclo diz a que item do menu voltar
+      caminho: `/defeso/configuracao${ciclo ? `?ciclo=${ciclo}` : ''}`,
+      permissao: 'defeso:config:editar',
+      engrenagem: true,
+    },
   ];
 }
 
@@ -36,7 +47,7 @@ export function gerarMenuDefeso(config: ConfigEscritorio): ItemMenu[] {
         icone: 'waves',
         secao: 'verticais',
         permissao: 'defeso:cliente:ver',
-        subitens: secoesDefeso('/defeso', config.defeso.ciclos.some((c) => c.metasAtivas)),
+        subitens: funcoesDefeso(config.defeso.ciclos.some((c) => c.metasAtivas)),
       },
     ];
   }
@@ -48,7 +59,7 @@ export function gerarMenuDefeso(config: ConfigEscritorio): ItemMenu[] {
     icone: 'waves',
     secao: 'verticais',
     permissao: 'defeso:cliente:ver',
-    subitens: secoesDefeso(`/defeso/${ciclo.id}`, Boolean(ciclo.metasAtivas)),
+    subitens: funcoesDefeso(Boolean(ciclo.metasAtivas), ciclo.id),
   }));
 }
 

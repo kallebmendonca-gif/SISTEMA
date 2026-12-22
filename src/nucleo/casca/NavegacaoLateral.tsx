@@ -7,6 +7,9 @@ import { SECAO_INICIO, agruparItensMenuPorSecoes } from './agruparMenu';
 
 export interface PropriedadesNavegacaoLateral {
   itens: ItemMenu[];
+  itemAtivo?: string;
+  /** a página mostra a linha de funções do módulo aberto */
+  comLinha: boolean;
   recolhida: boolean;
   aoAlternarRecolhida: () => void;
   gavetaMobileAberta: boolean;
@@ -19,13 +22,15 @@ export interface PropriedadesNavegacaoLateral {
  */
 export function NavegacaoLateral({
   itens,
+  itemAtivo,
+  comLinha,
   recolhida,
   aoAlternarRecolhida,
   gavetaMobileAberta,
   aoFecharGavetaMobile,
 }: PropriedadesNavegacaoLateral) {
   const { config, tema } = useConfiguracao();
-  const { caminhoAtual, buscaAtual, irPara } = useNavegacao();
+  const { caminhoAtual, irPara } = useNavegacao();
 
   const grupos = useMemo(
     () => agruparItensMenuPorSecoes(itens, config.casca.secoes ?? []),
@@ -59,7 +64,7 @@ export function NavegacaoLateral({
                   key={item.id}
                   rotulo={item.rotulo}
                   icone={item.icone}
-                  ativo={caminhoAtual === item.caminho || caminhoAtual.startsWith(`${item.caminho}/`)}
+                  ativo={item.id === itemAtivo}
                   compacto={compacto}
                   aoClicar={() => navegarPara(item.caminho)}
                 />
@@ -76,42 +81,18 @@ export function NavegacaoLateral({
                 </p>
               )}
               {grupo.itens.map((item) => {
-                const dentro = (c: string) => caminhoAtual === c || (c !== '/' && caminhoAtual.startsWith(`${c}/`));
-                // aberto também nas seções que vêm de outro módulo (ex.: Cobrança dentro do Financeiro)
-                const ativo = dentro(item.caminho) || Boolean(item.subitens?.some((s) => dentro(s.caminho.split('?')[0])));
-                const secoes = ativo && !compacto ? item.subitens : undefined;
-                const secaoAtiva = secoes ? secaoAtual(secoes, caminhoAtual, buscaAtual) : undefined;
+                const ativo = item.id === itemAtivo;
                 return (
-                  <div key={item.id} className="space-y-1">
-                    <BotaoItemMenu
-                      rotulo={item.rotulo}
-                      icone={item.icone}
-                      ativo={ativo}
-                      compacto={compacto}
-                      aoClicar={() => navegarPara(item.caminho)}
-                    />
-                    {secoes && (
-                      <div className="space-y-0.5 rounded-lg bg-lateral-texto/8 p-1.5">
-                        {secoes.map((s) => (
-                          <button
-                            key={s.id}
-                            type="button"
-                            onClick={() => navegarPara(s.caminho)}
-                            aria-current={s.id === secaoAtiva ? 'page' : undefined}
-                            className={juntarClasses(
-                              'flex w-full items-center justify-between gap-2 rounded-full py-1.5 pl-[2.625rem] pr-3 text-left text-sm transition-colors cursor-pointer',
-                              s.id === secaoAtiva
-                                ? 'font-semibold text-lateral-texto'
-                                : 'text-lateral-texto/70 hover:bg-lateral-texto/10 hover:text-lateral-texto',
-                            )}
-                          >
-                            <span className="truncate">{s.rotulo}</span>
-                            {s.Contador && <s.Contador />}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  <BotaoItemMenu
+                    key={item.id}
+                    rotulo={item.rotulo}
+                    icone={item.icone}
+                    ativo={ativo}
+                    compacto={compacto}
+                    // com a linha de funções aberta, o número já está nela
+                    contadores={ativo && comLinha ? undefined : item.subitens?.filter((s) => s.Contador)}
+                    aoClicar={() => navegarPara(item.caminho)}
+                  />
                 );
               })}
             </div>
@@ -165,19 +146,21 @@ function BotaoItemMenu({
   icone,
   ativo,
   compacto,
+  contadores,
   aoClicar,
 }: {
   rotulo: string;
   icone: string;
   ativo: boolean;
   compacto: boolean;
+  contadores?: SubitemMenu[];
   aoClicar: () => void;
 }) {
   // o item aberto fica à vista, mesmo no fim do menu
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!ativo) return;
-    // depois de o menu montar e abrir as seções
+    // depois de o menu montar
     const t = window.setTimeout(() => ref.current?.scrollIntoView({ block: 'center' }), 50);
     return () => window.clearTimeout(t);
   }, [ativo]);
@@ -189,7 +172,7 @@ function BotaoItemMenu({
       title={compacto ? rotulo : undefined}
       aria-current={ativo ? 'page' : undefined}
       className={juntarClasses(
-        'flex w-full items-center rounded-full text-sm font-medium transition-colors duration-150 cursor-pointer',
+        'relative flex w-full items-center rounded-full text-sm font-medium transition-colors duration-150 cursor-pointer',
         compacto ? 'h-10 justify-center px-0' : 'gap-3 px-3 py-2.5',
         ativo
           ? 'bg-lateral-ativo text-lateral-ativo-texto'
@@ -197,24 +180,27 @@ function BotaoItemMenu({
       )}
     >
       <Icone nome={icone} tamanho={18} className="shrink-0" />
-      {!compacto && <span className="truncate">{rotulo}</span>}
+      {!compacto && <span className="min-w-0 flex-1 truncate text-left">{rotulo}</span>}
+      {contadores?.map(
+        (s) =>
+          s.Contador && (
+            <s.Contador
+              key={s.id}
+              exibir={(n) => (
+                <span
+                  title={s.rotulo}
+                  className={juntarClasses(
+                    'shrink-0 text-xs font-semibold tabular-nums',
+                    !ativo && 'text-lateral-ativo',
+                    compacto && 'absolute top-0.5 right-0.5 text-[0.625rem] leading-none',
+                  )}
+                >
+                  {n > 999 ? '999+' : n}
+                </span>
+              )}
+            />
+          ),
+      )}
     </button>
   );
-}
-
-// a seção aberta: a que tem o mesmo caminho e a mesma ?aba=; sem aba na busca, a seção sem aba
-function secaoAtual(secoes: SubitemMenu[], caminho: string, busca: string): string | undefined {
-  const aba = new URLSearchParams(busca).get('aba');
-  const partes = secoes.map((s) => {
-    const [base, consulta = ''] = s.caminho.split('?');
-    return { id: s.id, base, aba: new URLSearchParams(consulta).get('aba') };
-  });
-  const mesmoCaminho = partes.filter((p) => caminho === p.base || caminho.startsWith(`${p.base}/`));
-  // o caminho mais longo ganha (/financeiro/lancamentos antes de /financeiro)
-  mesmoCaminho.sort((a, b) => b.base.length - a.base.length);
-  return (
-    (aba ? mesmoCaminho.find((p) => p.aba === aba) : undefined) ??
-    mesmoCaminho.find((p) => p.base === caminho && !p.aba) ??
-    mesmoCaminho.find((p) => !p.aba)
-  )?.id;
 }

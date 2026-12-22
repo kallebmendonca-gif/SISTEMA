@@ -27,7 +27,8 @@ export function ListaServicos({
   aoVerArquivos,
 }: PropriedadesListaServicos) {
   const { modulosAtivos } = useModulos();
-  const { podeAbrir } = useServicoAberto();
+  const servicoAberto = useServicoAberto();
+  const podeAbrir = (s: ServicoClienteApiItem) => !s.doFinanceiro && servicoAberto.podeAbrir(s.modulo);
   const [verEncerrados, definirVerEncerrados] = useState(false);
 
   const modulos = useMemo(() => new Map(modulosAtivos.map((m) => [m.id, m])), [modulosAtivos]);
@@ -102,9 +103,9 @@ export function ListaServicos({
           itensPorPagina={50}
           compacta
           aoClicarLinha={
-            linhas.some((s) => podeAbrir(s.modulo))
+            linhas.some(podeAbrir)
               ? (s) => {
-                  if (podeAbrir(s.modulo)) aoAbrir(s);
+                  if (podeAbrir(s)) aoAbrir(s);
                 }
               : undefined
           }

@@ -45,7 +45,7 @@ export default function TelaGestor() {
     return lista;
   }, [podeVerAcessos, podeVerAuditoria, podeEditarValidacao]);
 
-  // a seção vem do menu lateral (?aba=)
+  // a função vem da linha do alto (?aba=)
   const { buscaAtual } = useNavegacao();
   const abaDaUrl = new URLSearchParams(buscaAtual).get('aba');
   const abaAtiva = (abas.find((a) => a.id === abaDaUrl) ?? abas[0])?.id as AbaGestorId | undefined;

@@ -23,7 +23,7 @@ import {
 } from '../servicos/servicoCobrancaApi';
 import { rotuloCiclo } from '../../../verticais/defeso/servicos/codigosDefeso';
 
-const ORDEM: SituacaoCobranca[] = ['atrasada', 'a_vencer', 'devendo', 'aguardando', 'em_dia'];
+const ORDEM: SituacaoCobranca[] = ['atrasada', 'a_vencer', 'devendo', 'aguardando', 'em_dia', 'sem_cobranca'];
 const VAZIA: ListaCobranca = {
   clientes: [],
   total: 0,
@@ -32,24 +32,20 @@ const VAZIA: ListaCobranca = {
   contagem: {},
   indicadores: { atrasados: 0, aReceber: 0, encargos: 0, aVencer: 0 },
   modulos: [],
+  ciclos: [],
 };
 const formatarCpf = (cpf: string) =>
   cpf.length === 11 ? `${cpf.slice(0, 3)}.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-${cpf.slice(9)}` : cpf;
 
-/** A fila da Cobrança: clientes com títulos de todos os módulos, quem está atrasado primeiro. */
+/** Todos os clientes pelo lado do dinheiro: quem está atrasado primeiro, quem não tem cobrança por último. */
 export default function TelaCobranca() {
   const { config } = useConfiguracao();
   const { irPara } = useNavegacao();
   const usuario = useUsuarioAtual();
   const escopo = useEscopoPermissao('cobranca:parcela:ver');
-  const podeConfigurar = usePermissao('cobranca:config:editar');
 
-  const ciclos = useMemo(
-    () => [...config.defeso.ciclos].sort((a, b) => b.id.localeCompare(a.id)),
-    [config.defeso.ciclos],
-  );
   const [modulo, definirModulo] = useState('');
-  const [ciclo, definirCiclo] = useState(ciclos[0]?.id ?? '');
+  const [ciclo, definirCiclo] = useState('');
   const [situacao, definirSituacao] = useState<SituacaoCobranca | ''>('');
   const [regiaoId, definirRegiaoId] = useState('');
   const [busca, definirBusca] = useState('');
@@ -88,7 +84,8 @@ export default function TelaCobranca() {
   const total = ORDEM.reduce((n, s) => n + (lista.contagem[s] ?? 0), 0);
   const abas: ItemAba[] = [
     { id: '', rotulo: 'Todos', contador: total },
-    ...ORDEM.map((s) => ({ id: s, rotulo: ROTULO_SITUACAO_COBRANCA[s], contador: lista.contagem[s] ?? 0 })),
+    // situação sem ninguém não ocupa a barra
+    ...ORDEM.filter((s) => s === situacao || (lista.contagem[s] ?? 0) > 0).map((s) => ({ id: s, rotulo: ROTULO_SITUACAO_COBRANCA[s], contador: lista.contagem[s] ?? 0 })),
   ];
 
   const colunas: ColunaTabela<ClienteCobranca>[] = [
@@ -101,17 +98,31 @@ export default function TelaCobranca() {
           <p className="text-xs text-texto-suave">
             {formatarCpf(c.cpf)} · {c.localidadeNome}
             {c.regiaoCodigo ? ` (${c.regiaoCodigo})` : ''}
-            {!modulo && c.modulos.length ? ` · ${c.modulos.join(', ')}` : ''}
           </p>
         </div>
       ),
+    },
+    {
+      id: 'servicos',
+      cabecalho: 'Serviços',
+      classeCabecalho: 'hidden md:table-cell',
+      classeCelula: 'hidden md:table-cell',
+      renderizar: (c) =>
+        c.servicos.length ? (
+          <span className="text-texto-suave">
+            {c.servicos.slice(0, 2).map((s) => s.titulo).join(', ')}
+            {c.servicos.length > 2 ? ` e mais ${c.servicos.length - 2}` : ''}
+          </span>
+        ) : (
+          <span className="text-texto-suave">—</span>
+        ),
     },
     {
       id: 'parcelas',
       cabecalho: 'Parcelas',
       classeCabecalho: 'hidden sm:table-cell',
       classeCelula: 'hidden sm:table-cell tabular-nums',
-      renderizar: (c) => `${c.pagas}/${c.parcelas} pagas`,
+      renderizar: (c) => (c.parcelas ? `${c.pagas}/${c.parcelas} pagas` : <span className="text-texto-suave">—</span>),
     },
     {
       id: 'situacao',
@@ -153,22 +164,11 @@ export default function TelaCobranca() {
     },
   ];
 
-  const botaoConfiguracao = podeConfigurar && (
-    <Botao
-      variante="secundaria"
-      icone="settings"
-      apenasIcone
-      aria-label="Configuração"
-      title="Configuração"
-      onClick={() => irPara('/cobranca/configuracao')}
-    />
-  );
-
   const { indicadores } = lista;
   return (
     <div className="space-y-4">
       <CabecalhoPagina
-        titulo="Cobrança"
+        titulo="Clientes"
       />
 
       {/* quantos estão atrasados já aparece na aba Atrasados */}
@@ -192,7 +192,6 @@ export default function TelaCobranca() {
             <Botao variante="secundaria" icone="bell" onClick={() => irPara('/cobranca/lembretes')}>
               Lembretes
             </Botao>
-            {botaoConfiguracao}
           </>
         }
         temFiltroAtivo={Boolean(regiaoId || busca || modulo)}
@@ -200,27 +199,30 @@ export default function TelaCobranca() {
           definirRegiaoId('');
           definirBusca('');
           definirModulo('');
+          definirCiclo('');
         }}
         selecoes={[
           {
             id: 'modulo',
             rotulo: 'Todos os módulos',
             valor: modulo,
-            aoMudar: definirModulo,
+            aoMudar: (v) => {
+              definirModulo(v);
+              definirCiclo('');
+            },
             opcoes: lista.modulos.map((m) => ({
               valor: m.id,
               rotulo: m.id === 'defeso' ? (config.escritorio.rotulos.defeso ?? m.nome) : m.nome,
             })),
           },
-          ...(modulo === 'defeso' && ciclos.length > 1
+          ...(modulo === 'defeso' && lista.ciclos.length > 1
             ? [
                 {
                   id: 'ciclo',
-                  rotulo: 'Ciclo',
-                  padrao: ciclos[0].id,
+                  rotulo: 'Todos os ciclos',
                   valor: ciclo,
                   aoMudar: definirCiclo,
-                  opcoes: ciclos.map((c) => ({ valor: c.id, rotulo: rotuloCiclo(c.id) })),
+                  opcoes: lista.ciclos.map((c) => ({ valor: c, rotulo: rotuloCiclo(c) })),
                 },
               ]
             : []),
@@ -248,7 +250,7 @@ export default function TelaCobranca() {
         aoTentarNovamente={() => definirRecarga((n) => n + 1)}
         paginacaoExterna={{ pagina: lista.pagina, porPagina: lista.porPagina, total: lista.total, aoMudarPagina: definirPagina }}
         aoClicarLinha={(c) => irPara(`/cobranca/clientes/${c.id}`)}
-        vazioTitulo={total === 0 && !regiaoId && !busca ? 'Nenhum cliente com títulos' : 'Nenhum cliente encontrado'}
+        vazioTitulo="Nenhum cliente encontrado"
         compacta
       />
     </div>

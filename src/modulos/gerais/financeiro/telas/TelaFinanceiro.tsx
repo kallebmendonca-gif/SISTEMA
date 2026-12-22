@@ -30,7 +30,7 @@ export default function TelaFinanceiro() {
   const [cfg, definirCfg] = useState<ConfiguracaoFinanceiro | null>(null);
   const [erro, definirErro] = useState<string | null>(null);
 
-  // a seção vem do menu lateral (?aba=)
+  // a função vem da linha do alto (?aba=)
   const daUrl = new URLSearchParams(buscaAtual).get('aba');
   const aba: AbaFinanceiro = daUrl && daUrl in ABAS ? (daUrl as AbaFinanceiro) : 'receber';
 

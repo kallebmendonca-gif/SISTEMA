@@ -173,8 +173,8 @@ test('gerarMenuDefeso alterna entre um item por ciclo e item unico unificado', (
   // o ciclo fora do menu não aparece; sem nenhum, volta o item único
   // a seção Metas só aparece no ciclo com as metas ligadas
   assert.deepEqual(gerarMenuDefeso(config).map((i) => i.subitens?.map((x) => x.id)), [
-    ['requerimentos', 'tratar'],
-    ['requerimentos', 'tratar', 'metas'],
+    ['requerimentos', 'tratar', 'configuracao'],
+    ['requerimentos', 'tratar', 'metas', 'configuracao'],
   ]);
 
   config.defeso.ciclos[0].itemDeMenuProprio = false;
@@ -242,6 +242,8 @@ test('o item que vai dentro de outro vira seções dele, na posição indicada; 
   const menu = gerarMenuPorManifestos([financeiro, cobranca], config, USUARIO_GESTOR);
   assert.deepEqual(menu.map((i) => i.id), ['financeiro']);
   assert.deepEqual(menu[0].subitens?.map((s) => s.id), ['receber', 'pagar', 'cobranca', 'inadimplencia', 'fluxo']);
+  // cada função guarda de que módulo veio: a engrenagem é a dele
+  assert.deepEqual(menu[0].subitens?.map((s) => s.origem), ['financeiro', 'financeiro', 'cobranca', 'cobranca', 'financeiro']);
 
   // sem o Financeiro, a Cobrança fica sozinha; a seção que o usuário não alcança some e, com uma só, não há seções
   config.escritorio.modulosAtivos = ['cobranca'];

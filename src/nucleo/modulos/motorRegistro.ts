@@ -34,7 +34,9 @@ export function gerarMenuPorManifestos(
     if (!modulo.paraTodos && !usuarioTemAlgumaPermissaoNoModulo(usuario, modulo.id)) continue;
     for (const item of modulo.menu(config)) {
       // seções que o usuário não alcança somem
-      const subitens = item.subitens?.filter((s) => !s.permissao || usuarioTemPermissao(usuario, s.permissao));
+      const subitens = item.subitens
+        ?.filter((s) => !s.permissao || usuarioTemPermissao(usuario, s.permissao))
+        .map((s) => ({ ...s, origem: item.id }));
       // sem a permissão do item, ele ainda aparece se alguma seção for alcançável, e leva à primeira delas
       const podeItem = !item.permissao || usuarioTemPermissao(usuario, item.permissao);
       if (!podeItem && !subitens?.length) continue;
@@ -47,10 +49,10 @@ export function gerarMenuPorManifestos(
     if (!pai) return true;
     const secoes = item.subitens?.length
       ? item.subitens
-      : [{ id: item.id, rotulo: item.rotulo, caminho: item.caminho, permissao: item.permissao }];
+      : [{ id: item.id, rotulo: item.rotulo, caminho: item.caminho, permissao: item.permissao, origem: item.id }];
     const lista = pai.subitens?.length
       ? [...pai.subitens]
-      : [{ id: pai.id, rotulo: pai.rotulo, caminho: pai.caminho, permissao: pai.permissao }];
+      : [{ id: pai.id, rotulo: pai.rotulo, caminho: pai.caminho, permissao: pai.permissao, origem: pai.id }];
     const depois = lista.findIndex((s) => s.id === item.dentroDe!.depois);
     lista.splice(depois < 0 ? lista.length : depois + 1, 0, ...secoes);
     pai.subitens = lista;

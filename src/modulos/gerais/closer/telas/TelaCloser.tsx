@@ -42,7 +42,6 @@ const diaHora = (iso: string) => (iso.length >= 16 ? `${iso.slice(8, 10)}/${iso.
 /** Vendas do Canal Closer: o closer vê as dele; o gestor e o head veem todas. */
 export default function TelaCloser() {
   const { irPara } = useNavegacao();
-  const podeProdutos = usePermissao('closer:produto:editar');
   const podeVender = usePermissao('closer:venda:registrar');
   const veTodas = useEscopoPermissao('closer:venda:ver') !== 'proprios';
   const meses = ultimosMeses();
@@ -202,24 +201,10 @@ export default function TelaCloser() {
         aoMudarBusca={definirBusca}
         placeholderBusca="Nome ou CPF"
         acoes={
-          (podeVender || podeProdutos) && (
-            <>
-              {podeProdutos && (
-                <Botao
-                  variante="secundaria"
-                  icone="settings"
-                  apenasIcone
-                  aria-label="Configuração"
-                  title="Configuração"
-                  onClick={() => irPara('/closer/configuracao')}
-                />
-              )}
-              {podeVender && (
-                <Botao variante="primaria" icone="plus" onClick={() => irPara('/clientes/novo')}>
-                  Nova venda
-                </Botao>
-              )}
-            </>
+          podeVender && (
+            <Botao variante="primaria" icone="plus" onClick={() => irPara('/clientes/novo')}>
+              Nova venda
+            </Botao>
           )
         }
         temFiltroAtivo={Boolean(closerId || busca)}
