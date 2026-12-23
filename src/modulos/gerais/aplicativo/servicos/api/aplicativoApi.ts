@@ -10,6 +10,8 @@ export interface VersaoAplicativo {
   /** APK de 32 bits, para celulares mais antigos */
   apkUrl32: string;
   novidades: string;
+  /** o aplicativo oferece fotografar o contrato assinado em papel */
+  contratoPapel: boolean;
 }
 
 export interface AvisoAplicativo {
@@ -43,6 +45,7 @@ interface VersaoDto {
   apk_url?: string;
   apk_url_32?: string;
   novidades?: string;
+  contrato_papel?: boolean;
 }
 
 interface AvisoDto {
@@ -66,6 +69,7 @@ function mapearVersao(dto: VersaoDto | undefined): VersaoAplicativo {
     apkUrl: dto?.apk_url ?? '',
     apkUrl32: dto?.apk_url_32 ?? '',
     novidades: dto?.novidades ?? '',
+    contratoPapel: dto?.contrato_papel === true,
   };
 }
 
@@ -119,6 +123,15 @@ export const aplicativoApi = {
         },
       }),
     );
+  },
+
+  /** muda só esta opção: a versão publicada fica como está */
+  async salvarContratoPapel(ligado: boolean): Promise<boolean> {
+    const dto = await requisitarApi<VersaoDto>('/configuracao/aplicativo', {
+      metodo: 'PUT',
+      corpo: { contrato_papel: ligado },
+    });
+    return mapearVersao(dto).contratoPapel;
   },
 
   async listarAvisos(): Promise<AvisoAplicativo[]> {

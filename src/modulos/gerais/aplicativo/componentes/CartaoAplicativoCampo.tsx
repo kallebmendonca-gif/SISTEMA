@@ -36,6 +36,7 @@ const VERSAO_VAZIA: VersaoAplicativo = {
   apkUrl: '',
   apkUrl32: '',
   novidades: '',
+  contratoPapel: false,
 };
 
 function mensagemDe(e: unknown, padrao: string) {
