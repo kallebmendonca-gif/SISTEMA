@@ -164,7 +164,7 @@ export default function TelaEncontradosJudicial() {
 
   return (
     <div className="space-y-4">
-      <CabecalhoPagina titulo="Processos encontrados" trilha={['Início', 'Judicial', 'Processos encontrados']} />
+      <CabecalhoPagina titulo="Processos encontrados" />
 
       <Filtros
         busca={busca}

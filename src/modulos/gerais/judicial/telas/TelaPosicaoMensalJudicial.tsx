@@ -15,7 +15,6 @@ import {
 } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
-import { useNavegacao } from '../../../../nucleo/navegacao';
 import { formatarDataIsoBr } from '../../clientes/servicos/codigosClientes';
 import {
   formatarCpfBr,
@@ -55,7 +54,6 @@ function opcoesMesesRecentes(): Array<{ valor: string; rotulo: string }> {
 }
 
 export default function TelaPosicaoMensalJudicial() {
-  const { irPara } = useNavegacao();
   const { notificar } = useAviso();
 
   const podeEditar =
@@ -223,8 +221,6 @@ export default function TelaPosicaoMensalJudicial() {
     <div className="space-y-4">
       <CabecalhoPagina
         titulo="Posição mensal"
-        trilha={['Início', 'Judicial', 'Posição mensal']}
-        aoVoltar={() => irPara('/judicial')}
         seletores={
           <Selecao
             aria-label="Mês de referência"

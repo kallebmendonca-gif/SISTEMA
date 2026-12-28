@@ -602,3 +602,61 @@ export function TrilhaPontos({ parte, rotulo }: { parte: number; rotulo: string 
     </div>
   );
 }
+
+export interface PontoOnda {
+  id: string;
+  rotulo: string;
+  /** o nome por extenso, para quem ouve a tela */
+  nome: string;
+  valor: number;
+}
+
+const ALTURA_ONDA = 200;
+/** a onda de um ponto: sobe em sino e se mistura com as vizinhas */
+function sino(centro: number, passo: number, altura: number) {
+  const pontos = Array.from({ length: 33 }, (_, i) => {
+    const t = (i - 16) / 16;
+    return `${(centro + t * passo * 1.25).toFixed(1)},${(ALTURA_ONDA - altura * Math.exp(-7 * t * t)).toFixed(1)}`;
+  });
+  return `M${pontos.join('L')}`;
+}
+
+/** ondas de luz ao longo do tempo: a altura é a quantidade; escolher uma filtra, escolher de novo desfaz */
+export function Ondas({ pontos, ativo, rotulo, aoEscolher }: { pontos: PontoOnda[]; ativo: string; rotulo: string; aoEscolher: (id: string) => void }) {
+  const maior = Math.max(1, ...pontos.map((p) => p.valor));
+  const passo = 1000 / Math.max(1, pontos.length);
+  const altura = (valor: number) => (valor / maior) * (ALTURA_ONDA - 16);
+  return (
+    <div className="nova-ondas" role="group" aria-label={rotulo} data-escolhida={ativo ? true : undefined} style={{ gridTemplateColumns: `repeat(${pontos.length}, minmax(0, 1fr))` }}>
+      <svg viewBox={`0 0 1000 ${ALTURA_ONDA}`} preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="nova-onda" x1="0" y1="0" x2="0" y2={ALTURA_ONDA} gradientUnits="userSpaceOnUse">
+            <stop offset="0" className="alto" />
+            <stop offset="1" className="baixo" />
+          </linearGradient>
+          <linearGradient id="nova-onda-fio" x1="0" y1={ALTURA_ONDA * 0.72} x2="0" y2={ALTURA_ONDA - 1} gradientUnits="userSpaceOnUse">
+            <stop offset="0" className="fio" />
+            <stop offset="1" className="sem-fio" />
+          </linearGradient>
+        </defs>
+        {pontos.map((p, i) => p.valor > 0 && <path key={p.id} d={sino((i + 0.5) * passo, passo, altura(p.valor))} data-ativa={p.id === ativo || undefined} />)}
+      </svg>
+      {pontos.map((p) => (
+        <button
+          key={p.id}
+          type="button"
+          aria-pressed={p.id === ativo}
+          aria-label={`${p.nome}: ${p.valor.toLocaleString('pt-BR')}`}
+          disabled={p.valor === 0}
+          onClick={() => aoEscolher(p.id === ativo ? '' : p.id)}
+        >
+          <i style={{ bottom: `calc(var(--pe) + ${(altura(p.valor) / ALTURA_ONDA).toFixed(4)} * 9rem)` }} />
+          <span>
+            <b>{p.valor.toLocaleString('pt-BR')}</b>
+            {p.rotulo}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
