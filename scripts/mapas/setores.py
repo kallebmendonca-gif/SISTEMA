@@ -2,7 +2,8 @@
 
 Uso: python -I scripts/mapas/setores.py <UF_setores_CD2022.zip> <pasta de saída> "Bragança" "Cametá" ...
 A malha: geoftp.ibge.gov.br, malhas de setores censitários, censo 2022, setores/shp/UF.
-Cada município vira um arquivo: { lugares: [nome], setores: [{ u: urbano, l: [lugares], aneis }] }, em milésimos de grau.
+Cada município vira um arquivo: { lugares: [nome], setores: [{ u: urbano, l: [lugares], aneis }] }.
+Cada anel guarda o primeiro ponto e, dali em diante, só a diferença para o ponto anterior, em quartos de milésimo de grau.
 """
 import json, os, re, struct, sys, unicodedata, zipfile
 
@@ -40,9 +41,9 @@ def aneis(shp, desloc):
     for a, z in zip(inicio, inicio[1:]):
         anel, ultimo = [], None
         for i in range(a, z):
-            p = tuple(round(round(v * 1000 / PASSO) * PASSO, 2) for v in xy[i * 2:i * 2 + 2])
+            p = tuple(round(v * 1000 / PASSO) for v in xy[i * 2:i * 2 + 2])
             if p != ultimo:
-                anel += [int(v) if v == int(v) else v for v in p]
+                anel += [v - u for v, u in zip(p, ultimo or (0, 0))]
                 ultimo = p
         if len(anel) >= 8:
             saida.append(anel)

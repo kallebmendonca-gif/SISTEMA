@@ -4,6 +4,29 @@ export interface Municipio {
   aneis: number[][];
 }
 
+/**
+ * Os arquivos guardam o primeiro ponto do anel e, dali em diante, só a diferença para o anterior: um terço do
+ * tamanho. `passo` é a unidade, em milésimos de grau.
+ */
+export function abrirAneis<T extends { aneis: number[][] }>(formas: T[], passo = 1): T[] {
+  return formas.map((f) => ({
+    ...f,
+    aneis: f.aneis.map((a) => {
+      const saida = new Array<number>(a.length);
+      let x = 0;
+      let y = 0;
+      for (let i = 0; i < a.length; i += 2) {
+        saida[i] = (x += a[i]) * passo;
+        saida[i + 1] = (y += a[i + 1]) * passo;
+      }
+      return saida;
+    }),
+  }));
+}
+
+/** a unidade das malhas de public/mapas/setores */
+export const PASSO_SETORES = 0.25;
+
 const simples = (t: string) =>
   t
     .normalize('NFD')
@@ -101,18 +124,6 @@ export function centroDe(municipios: Municipio[]): [number, number] {
   return melhor;
 }
 
-/** as linhas de grau que cabem nos limites, de 3 a 6 em cada sentido */
-export function linhasDeGrau(l: Limites, folga = 1): { passo: number; longitudes: number[]; latitudes: number[] } {
-  const maior = Math.max(l.x1 - l.x0, l.y1 - l.y0) / 1000;
-  const passo = [0.1, 0.25, 0.5, 1, 2, 5, 10, 20].find((p) => maior / p <= 6) ?? 20;
-  const entre = (de: number, ate: number) => {
-    const saida: number[] = [];
-    for (let g = Math.ceil(de / 1000 / passo - folga * 6); g <= ate / 1000 / passo + folga * 6; g++) saida.push(g * passo);
-    return saida;
-  };
-  return { passo, longitudes: entre(l.x0, l.x1), latitudes: entre(l.y0, l.y1) };
-}
-
 /** "MA - ALCÂNTARA" → a sigla do estado e o município, sem acento */
 export function lerLocalidade(nome: string): { uf: string; municipio: string } | null {
   const m = /^\s*([A-Z]{2})\s*-\s*(.+)$/.exec(nome);
@@ -177,7 +188,7 @@ export interface LugarAchado {
 
 /**
  * Onde fica a localidade do cadastro dentro da malha. Na dúvida entre dois lugares, nenhum: um ponto no
- * lugar errado é pior que a localidade na lista das que faltam.
+ * lugar errado é pior que a localidade sem ponto.
  */
 export function acharLugar(localidade: string, malhas: Malha[]): LugarAchado | null {
   const lida = lerLocalidade(localidade);

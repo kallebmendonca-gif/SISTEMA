@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { AreaNoMapa, LuzNoMapa } from '../../design-system';
-import { lerLocalidade, mesmoLugar, municipiosDaRegiao, nomeDeArquivo } from '../../design-system/utilitarios/mapa';
+import { PASSO_SETORES, abrirAneis, lerLocalidade, mesmoLugar, municipiosDaRegiao, nomeDeArquivo } from '../../design-system/utilitarios/mapa';
 import type { Malha, Municipio } from '../../design-system/utilitarios/mapa';
 import { requisitarApi } from '../servicos/api/clienteApi';
 import type { Unidade } from '../tipos';
@@ -12,28 +12,34 @@ interface Brasil {
   lugares: Record<string, Array<[string, number, number]>>;
 }
 
-function useArquivo<T>(endereco: string | null): T | null {
-  const [conteudo, definir] = useState<T | null>(null);
+const SEM_TERRA: Municipio[] = [];
+
+/** `falhou` é diferente de ainda não ter chegado */
+function useArquivo<T>(endereco: string | null, tentativa: number): { conteudo: T | null; falhou: boolean } {
+  const [estado, definir] = useState<{ conteudo: T | null; falhou: boolean }>({ conteudo: null, falhou: false });
   useEffect(() => {
     if (!endereco) return;
     let cancelado = false;
+    definir((e) => ({ ...e, falhou: false }));
     fetch(endereco)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((c) => !cancelado && definir(c))
-      .catch(() => undefined);
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((c) => !cancelado && definir({ conteudo: c, falhou: false }))
+      .catch(() => !cancelado && definir({ conteudo: null, falhou: true }));
     return () => {
       cancelado = true;
     };
-  }, [endereco]);
-  return conteudo;
+  }, [endereco, tentativa]);
+  return estado;
 }
 
 /**
  * Orgânico: as bases, nos municípios que o nome de cada região cita. Digital: as regiões sem lugar no mapa
  * cujas localidades são municípios ("MA - ALCÂNTARA"), uma luz onde há cliente.
  */
-export function useMapaInicio(unidades: Unidade[], mapa?: string, escolhida: string | null = null) {
-  const estado = useArquivo<Municipio[]>(mapa ? `/mapas/${mapa}.json` : null);
+export function useMapaInicio(unidades: Unidade[], mapa: string | undefined, escolhida: string | null, verDigital: boolean) {
+  const [tentativa, definirTentativa] = useState(0);
+  const doEstado = useArquivo<Municipio[]>(mapa ? `/mapas/${mapa}.json` : null, tentativa);
+  const estado = useMemo(() => (doEstado.conteudo ? abrirAneis(doEstado.conteudo) : null), [doEstado.conteudo]);
   const [localidades, definirLocalidades] = useState<Array<{ regiaoId: string; nome: string }>>([]);
 
   const organico = useMemo(
@@ -57,7 +63,10 @@ export function useMapaInicio(unidades: Unidade[], mapa?: string, escolhida: str
     };
   }, [semLugar]);
 
-  const brasil = useArquivo<Brasil>(localidades.length ? '/mapas/brasil.json' : null);
+  // só pesa para quem abre o Digital
+  const temDigital = localidades.length > 0;
+  const doBrasil = useArquivo<Brasil>(temDigital && verDigital ? '/mapas/brasil.json' : null, tentativa);
+  const brasil = useMemo(() => (doBrasil.conteudo ? { ...doBrasil.conteudo, estados: abrirAneis(doBrasil.conteudo.estados) } : null), [doBrasil.conteudo]);
   const digital = useMemo(() => {
     if (!brasil) return null;
     const luzes = localidades.flatMap(({ nome }): LuzNoMapa[] => {
@@ -70,7 +79,6 @@ export function useMapaInicio(unidades: Unidade[], mapa?: string, escolhida: str
     return luzes.length ? { terra: brasil.estados as Municipio[], areas, luzes } : null;
   }, [brasil, localidades]);
 
-  const digitais = useMemo(() => new Set(localidades.map((x) => x.regiaoId)), [localidades]);
   // o interior da região escolhida: os setores de cada município e as localidades com clientes
   const [interior, definirInterior] = useState<{ regiaoId: string; malhas: Malha[]; localidades: string[] } | null>(null);
   const municipios = organico.find((o) => o.id === escolhida)?.formas.map((m) => m.nome).join('|') ?? '';
@@ -81,7 +89,7 @@ export function useMapaInicio(unidades: Unidade[], mapa?: string, escolhida: str
       municipios.split('|').map((nome) =>
         fetch(`/mapas/setores/${nomeDeArquivo(nome)}.json`)
           .then((r) => (r.ok ? r.json() : null))
-          .then((m): Malha | null => (m ? { ...m, nome } : null))
+          .then((m): Malha | null => (m ? { ...m, nome, setores: abrirAneis(m.setores, PASSO_SETORES) } : null))
           .catch(() => null),
       ),
     );
@@ -96,5 +104,13 @@ export function useMapaInicio(unidades: Unidade[], mapa?: string, escolhida: str
     };
   }, [escolhida, municipios]);
 
-  return { interior, terra: estado ?? [], organico, digital, digitais };
+  return {
+    interior,
+    terra: estado ?? SEM_TERRA,
+    organico,
+    digital,
+    temDigital,
+    falhou: doEstado.falhou || doBrasil.falhou,
+    tentarDeNovo: () => definirTentativa((n) => n + 1),
+  };
 }

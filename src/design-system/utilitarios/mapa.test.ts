@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { acharLugar, aproximacao, arrumarEtiquetas, centroDe, lerLocalidade, limitesDe, linhasDeGrau, mesmoLugar, municipiosDaRegiao, nomeDeArquivo, projetar } from './mapa';
+import { PASSO_SETORES, abrirAneis, acharLugar, aproximacao, arrumarEtiquetas, centroDe, lerLocalidade, limitesDe, mesmoLugar, municipiosDaRegiao, nomeDeArquivo, projetar } from './mapa';
 import type { Municipio } from './mapa';
 
-const para: Municipio[] = JSON.parse(readFileSync('public/mapas/pa.json', 'utf8'));
+const para: Municipio[] = abrirAneis(JSON.parse(readFileSync('public/mapas/pa.json', 'utf8')));
 const nomes = (r: string) => municipiosDaRegiao(r, para).map((m) => m.nome);
 
 test('a região acende os municípios que o nome cita', () => {
@@ -38,14 +38,11 @@ test('a localidade do digital vira estado e município', () => {
   assert.ok(brasil.lugares.MA.some(([n]: [string]) => mesmoLugar(n, 'ALCANTARA')));
 });
 
-test('as linhas de grau são poucas', () => {
-  const g = linhasDeGrau({ x0: -50000, x1: -46000, y0: -3000, y1: -500 }, 0);
-  assert.equal(g.passo, 1);
-  assert.deepEqual(g.longitudes, [-50, -49, -48, -47, -46]);
-});
-
 test('a localidade do cadastro acha o lugar na malha; na dúvida, nenhum', () => {
-  const ler = (nome: string) => ({ nome, ...JSON.parse(readFileSync(`public/mapas/setores/${nomeDeArquivo(nome)}.json`, 'utf8')) });
+  const ler = (nome: string) => {
+    const m = JSON.parse(readFileSync(`public/mapas/setores/${nomeDeArquivo(nome)}.json`, 'utf8'));
+    return { ...m, nome, setores: abrirAneis(m.setores, PASSO_SETORES) };
+  };
   const braganca = [ler('Bragança')];
   const onde = (l: string) => acharLugar(l, braganca)?.nome ?? null;
   assert.equal(onde('TAMATATEUA'), 'Tamatateua');

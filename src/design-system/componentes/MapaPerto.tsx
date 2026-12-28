@@ -6,6 +6,8 @@ import type { Malha, Municipio, Projecao } from '../utilitarios/mapa';
 export interface PropriedadesMapaPerto {
   largura: number;
   altura: number;
+  /** até onde vai o cabeçalho da página: nenhum nome fica atrás dele */
+  topo: number;
   projecao: Projecao;
   /** de onde o desenho parte e para onde volta: o lugar dele no mapa inteiro */
   origem: string;
@@ -30,7 +32,7 @@ interface Ponto {
 }
 
 /** o interior de uma área: os setores censitários e uma luz em cada localidade com cliente */
-export function MapaPerto({ largura, altura, projecao: inteira, origem, saindo, aoSair, terra, formas, malhas, localidades }: PropriedadesMapaPerto) {
+export function MapaPerto({ largura, altura, topo, projecao: inteira, origem, saindo, aoSair, terra, formas, malhas, localidades }: PropriedadesMapaPerto) {
   const chave = useId().replace(/:/g, '');
   const [apontado, definirApontado] = useState<Ponto | null>(null);
   const estreito = largura < 640;
@@ -64,23 +66,19 @@ export function MapaPerto({ largura, altura, projecao: inteira, origem, saindo, 
 
   const fundo = useMemo(() => ({ terra: tracado(terra, projecao), contorno: tracado(formas, projecao) }), [terra, formas, projecao]);
 
-  const { pontos, acesos, faltam } = useMemo(() => {
+  const { pontos, acesos } = useMemo(() => {
     const achados = new Map<string, Ponto>();
     const doLugar = new Set<object>();
-    const semLugar: string[] = [];
     for (const nome of malhas.length ? localidades : []) {
       const lugar = acharLugar(nome, malhas);
-      if (!lugar) {
-        semLugar.push(nome);
-        continue;
-      }
+      if (!lugar) continue;
       const id = `${lugar.municipio}|${lugar.nome}`;
       if (achados.has(id)) continue;
       const [x, y] = projecao(...meioDoLugar(lugar.setores));
       achados.set(id, { chave: id, nome: lugar.nome, x, y });
       lugar.setores.forEach((s) => doLugar.add(s));
     }
-    return { pontos: [...achados.values()], acesos: doLugar, faltam: semLugar };
+    return { pontos: [...achados.values()], acesos: doLugar };
   }, [malhas, localidades, projecao]);
 
   const setores = useMemo(
@@ -106,7 +104,7 @@ export function MapaPerto({ largura, altura, projecao: inteira, origem, saindo, 
       const l = p.nome.length * (estreito ? 6 : 7) + 20;
       const x = Math.min(largura - l / 2 - 8, Math.max(l / 2 + 8, p.x));
       for (const y of [p.y - 40, p.y + 20]) {
-        if (y < 76 || y > altura - 20 || p.x < 0 || p.x > largura) continue;
+        if (y < topo || y > altura - 20 || p.x < 0 || p.x > largura) continue;
         if (postos.some((o) => Math.abs(o.x - x) < (o.l + l) / 2 + 4 && Math.abs(o.y - y) < 28)) continue;
         if (pontos.some((o) => o !== p && Math.abs(o.x - x) < l / 2 && Math.abs(o.y - 3 - y) < 14)) continue;
         postos.push({ ...p, x, y, l });
@@ -114,23 +112,20 @@ export function MapaPerto({ largura, altura, projecao: inteira, origem, saindo, 
       }
     }
     return postos;
-  }, [pontos, estreito, largura, altura]);
+  }, [pontos, estreito, largura, altura, topo]);
 
   return (
     <div className="perto" data-saindo={saindo || undefined}>
       <div key={foco ? 'lupa' : 'inteira'} className="desenho" data-lupa={jaFocou ? true : undefined} data-focada={foco ? true : undefined} style={{ '--origem': saindo ? origem : partida } as CSSProperties}>
         <svg width={largura} height={altura} onClick={foco ? aoClicar : aoSair} role="img" aria-label={`Localidades com clientes: ${pontos.map((p) => p.nome).join(', ')}`}>
           <defs>
-            <pattern id={`${chave}-pontos`} width="6" height="5" patternUnits="userSpaceOnUse">
-              <circle cx="1.5" cy="1.5" r="0.85" />
-              <circle cx="4.5" cy="4" r="0.85" />
-            </pattern>
             <linearGradient id={`${chave}-feixe`} x1="0" y1="1" x2="0" y2="0">
               <stop offset="0" className="aceso" />
               <stop offset="1" className="apagado" />
             </linearGradient>
           </defs>
-          <path className="terra" d={fundo.terra} fill={`url(#${chave}-pontos)`} />
+          <path className="litoral" d={fundo.terra} />
+          <path className="terra" d={fundo.terra} />
           <path className="espessura" d={fundo.contorno} transform="translate(0 14)" />
           <path className="chao" d={fundo.contorno} />
           <g className="setores" key={malhas.length ? 'com' : 'sem'} onClick={(e) => { e.stopPropagation(); aoClicar(e); }} onMouseLeave={() => definirApontado(null)}>
@@ -162,16 +157,6 @@ export function MapaPerto({ largura, altura, projecao: inteira, origem, saindo, 
           </span>
         )}
       </div>
-      {faltam.length > 0 && (
-        <details className="nova-vidro faltam">
-          <summary>Sem lugar no mapa</summary>
-          <ul>
-            {faltam.map((f) => (
-              <li key={f}>{f}</li>
-            ))}
-          </ul>
-        </details>
-      )}
     </div>
   );
 }
