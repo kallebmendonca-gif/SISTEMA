@@ -12,23 +12,22 @@ import {
   Numero,
   Painel,
   Progresso,
-  Selo,
   Seta,
 } from '../../../../design-system';
 import type { BarraFina } from '../../../../design-system';
 import { corPrazo, diasAtePrazo, textoPrazo } from '../../../../design-system/utilitarios/prazos';
-import { usePermissao } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { useServicoAberto } from '../../../../nucleo/servico';
 import { useMudancaServico } from '../../../../nucleo/servico/mudanca';
 import type { CicloDefesoConfig } from '../../../../nucleo/tipos';
-import { ID_ABA_REQUERIMENTOS, ID_ABA_TRATAR, ORDEM_SITUACOES, ROTULO_ABA_TRATAR, SITUACOES_DEFESO, SITUACOES_META } from '../servicos/codigosDefeso';
+import { ID_ABA_REQUERIMENTOS, ID_ABA_TRATAR, ORDEM_SITUACOES, ROTULO_ABA_TRATAR, SITUACOES_DEFESO } from '../servicos/codigosDefeso';
 import { deferidosPorSemana } from '../servicos/resumoDefeso';
 import { servicoDefesoApi } from '../servicos/servicoDefesoApi';
 import { useCicloDefeso } from '../servicos/useCicloDefeso';
 import { useTratamentoDefeso } from '../servicos/useTratamentoDefeso';
 import type { PainelMetasDefeso, SituacaoDefeso } from '../tipos';
+import { MetasDefeso } from './MetasDefeso';
 
 const n = (v: number) => v.toLocaleString('pt-BR');
 const pct = (parte: number) => `${(parte * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
@@ -71,7 +70,6 @@ export function VisaoGeralDefeso({ ciclo }: { ciclo: CicloDefesoConfig }) {
   const { config } = useConfiguracao();
   const { irPara } = useNavegacao();
   const { abrirNaFicha } = useServicoAberto();
-  const podeValidar = usePermissao('clientes:validacao-app:executar');
   const metas = useMetas(ciclo);
   const lista = useCicloDefeso({ ciclo: ciclo.id });
   const tratamento = useTratamentoDefeso({ ciclo: ciclo.id, busca: '', regiaoId: '' });
@@ -98,21 +96,9 @@ export function VisaoGeralDefeso({ ciclo }: { ciclo: CicloDefesoConfig }) {
   const { vencidos } = lista.avisos;
   const abrirFila = (etapa: string) => irPara(`/defeso/${ciclo.id}?aba=${ID_ABA_REQUERIMENTOS}&etapa=${etapa}`);
 
-  const total = metas.painel?.total;
-  const pronto = metas.ligadas ? Boolean(total) : temLista;
-  const feito = !pronto ? null : metas.ligadas ? total!.validados : q('deferido');
-  const de = metas.ligadas ? (total?.meta ?? 0) : clientes;
-  const parte = feito !== null && de > 0 ? feito / de : null;
-
-  const caminho = metas.painel?.caminho ?? [];
-  const barras: BarraFina[] = metas.ligadas
-    ? caminho.map((p) => ({ rotulo: diaMes(p.semana), feito: p.realizado, previsto: p.necessario, ritmo: p.ritmo }))
-    : deferidosPorSemana(lista.servicos).map((p) => ({ rotulo: diaMes(p.semana), feito: p.total }));
-  const agora = metas.ligadas ? caminho.filter((p) => p.realizado !== undefined).length - 1 : undefined;
-
-  const comMeta = (metas.painel?.regioes ?? []).filter((r) => r.meta || r.validados || r.emValidacao);
-  const necessario = comMeta.reduce((t, r) => t + (r.meta ? (r.necessario ?? 0) : 0), 0);
-  const media = Math.round(comMeta.reduce((t, r) => t + r.media, 0) * 10) / 10;
+  const feito = temLista ? q('deferido') : null;
+  const parte = feito !== null && clientes > 0 ? feito / clientes : null;
+  const barras: BarraFina[] = deferidosPorSemana(lista.servicos).map((p) => ({ rotulo: diaMes(p.semana), feito: p.total }));
 
   // sem metas, cada região mostra quantos dos seus clientes já foram deferidos; com uma região só, as localidades dela
   const umaRegiao = new Set([...lista.servicos.map((s) => s.regiaoNome), ...tratamento.itens.map((t) => t.regiao?.nome ?? '')]).size === 1;
@@ -134,55 +120,39 @@ export function VisaoGeralDefeso({ ciclo }: { ciclo: CicloDefesoConfig }) {
 
   return (
     <div className="flex flex-col gap-3.5">
-      <div className="nova-abertura">
-        <Painel heroi>
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="rotulo">{metas.ligadas ? 'Clientes validados' : 'Requerimentos deferidos'}</p>
-              <p className="mt-2 flex flex-wrap items-baseline gap-x-3">
-                <Numero valor={feito} tamanho="xl" />
-                {feito !== null && <span className="fraco text-sm">de {n(de)}</span>}
-              </p>
+      {metas.ligadas ? (
+        <MetasDefeso painel={metas.painel} aoAbrirTratar={() => abrirFila(ID_ABA_TRATAR)} />
+      ) : (
+        <div className="nova-abertura">
+          <Painel heroi>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <p className="rotulo">Requerimentos deferidos</p>
+                <p className="mt-2 flex flex-wrap items-baseline gap-x-3">
+                  <Numero valor={feito} tamanho="xl" />
+                  {feito !== null && <span className="fraco text-sm">de {n(clientes)}</span>}
+                </p>
+              </div>
+              <BotaoPilula tom="papel" onClick={() => abrirFila('')}>
+                Ver requerimentos
+              </BotaoPilula>
             </div>
-            <BotaoPilula tom="papel" onClick={() => abrirFila('')}>
-              Ver requerimentos
-            </BotaoPilula>
-          </div>
-          {barras.length > 1 && (
-            <BarrasFinas
-              dados={barras}
-              marcada={agora}
-              rotuloMarcada="Esta semana"
-              nomes={metas.ligadas ? { feito: 'Validados', previsto: 'Necessário até o prazo', ritmo: 'No ritmo atual' } : { feito: 'Deferidos' }}
-            />
-          )}
-        </Painel>
+            {barras.length > 1 && <BarrasFinas dados={barras} nomes={{ feito: 'Deferidos' }} />}
+          </Painel>
 
-        <Painel titulo={metas.ligadas ? 'Meta do ciclo' : 'Resultado do ciclo'}>
-          <div className="my-auto pt-4">
-            <MedidorGomos parte={parte} rotulo={parte === null ? 'Sem número' : pct(parte)}>
-              <span className="nova-dinheiro t-lg">{parte === null ? '—' : pct(parte)}</span>
-              <p className="mt-1 text-xs text-texto-suave">{metas.ligadas ? 'da meta' : 'deferidos'}</p>
-            </MedidorGomos>
-          </div>
-          <div className="mt-4">
-            {metas.ligadas ? (
-              <>
-                <LinhaItem icone="target" titulo="Falta" valor={total ? n(total.falta) : '—'} />
-                <LinhaItem icone="calendar" titulo="Necessário por semana" valor={total ? n(necessario) : '—'} valorApoio={total ? `média ${n(media)}` : undefined} />
-                <LinhaItem
-                  icone="user-check"
-                  titulo="Em validação"
-                  valor={total ? n(total.emValidacao) : '—'}
-                  aoClicar={podeValidar && total?.emValidacao ? () => irPara('/clientes?aba=validacao') : undefined}
-                />
-              </>
-            ) : (
+          <Painel titulo="Resultado do ciclo">
+            <div className="my-auto pt-4">
+              <MedidorGomos parte={parte} rotulo={parte === null ? 'Sem número' : pct(parte)}>
+                <span className="nova-dinheiro t-lg">{parte === null ? '—' : pct(parte)}</span>
+                <p className="mt-1 text-xs text-texto-suave">deferidos</p>
+              </MedidorGomos>
+            </div>
+            <div className="mt-4">
               <LinhaItem icone="clock" titulo="Em andamento" valor={temLista ? n(clientes - q('deferido') - q('indeferido')) : '—'} />
-            )}
-          </div>
-        </Painel>
-      </div>
+            </div>
+          </Painel>
+        </div>
+      )}
 
       <Fluxo
         rotulo="Caminho dos clientes no ciclo"
@@ -199,8 +169,8 @@ export function VisaoGeralDefeso({ ciclo }: { ciclo: CicloDefesoConfig }) {
         ]}
       />
 
-      <div className={prazos.length ? 'nova-colunas duas' : undefined}>
-        {!metas.ligadas && umaRegiao ? (
+      <div className={prazos.length && !metas.ligadas ? 'nova-colunas duas' : undefined}>
+        {metas.ligadas ? null : umaRegiao ? (
           <Painel titulo="Localidades" quantos={lugares.length}>
             <ul className="nova-lugares">
               {lugares.map(([nome, r]) => (
@@ -216,26 +186,9 @@ export function VisaoGeralDefeso({ ciclo }: { ciclo: CicloDefesoConfig }) {
           </Painel>
         ) : (
           <div className="nova-medidas">
-            {metas.ligadas
-              ? comMeta.map((r) => (
-                  <CartaoMedida
-                    key={r.id}
-                    titulo={r.nome}
-                    selo={<Selo tom={SITUACOES_META[r.situacao].tom}>{SITUACOES_META[r.situacao].rotulo}</Selo>}
-                    feito={r.validados}
-                    de={r.meta || null}
-                    dados={[
-                      { rotulo: 'Falta', valor: r.meta ? n(r.falta) : '—' },
-                      { rotulo: 'Prazo', valor: r.prazo ? formatarDataBr(r.prazo) : '—' },
-                      { rotulo: 'Por semana', valor: r.meta && r.necessario !== null ? n(r.necessario) : '—' },
-                      { rotulo: 'Média', valor: n(r.media) },
-                      ...(r.emValidacao ? [{ rotulo: 'Em validação', valor: n(r.emValidacao) }] : []),
-                    ]}
-                  />
-                ))
-              : lugares.map(([nome, r]) => (
+            {lugares.map(([nome, r]) => (
                     <CartaoMedida key={nome} titulo={nome} feito={r.feito} de={r.de} dados={r.notificados ? [{ rotulo: 'Notificados', valor: n(r.notificados) }] : undefined} />
-                  ))}
+            ))}
           </div>
         )}
         {prazos.length > 0 && (

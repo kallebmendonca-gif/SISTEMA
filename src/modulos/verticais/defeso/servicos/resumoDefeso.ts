@@ -29,3 +29,6 @@ export const PARADA_DA_SITUACAO: Record<SituacaoDefeso, number> = {
   deferido: 4,
   indeferido: 4,
 };
+
+/** o primeiro lugar do nome, para o arco: "São Miguel / Irituia" → "São Miguel"; "Santa Bárbara (Genipaúba)" → "Santa Bárbara" */
+export const nomeCurtoRegiao = (nome: string) => nome.split('/')[0].replace(/\(.*$/, '').trim() || nome;

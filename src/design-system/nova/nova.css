@@ -215,6 +215,40 @@ button.nova-linha:hover .nova-bola { background: var(--nova-leve); }
 .nova-abertura { display: grid; gap: 0.875rem; grid-template-columns: minmax(0, 2.35fr) minmax(17rem, 1fr); }
 .nova-abertura > .heroi { min-height: 23rem; overflow: visible; }
 
+/* fora do destaque, as barras finas usam a cor da marca */
+.nova-painel:not(.heroi) > .nova-finas { --nova-sobre: var(--nova-forte); }
+.nova-painel:not(.heroi) > .nova-finas :is(p, .legenda) { color: var(--cor-texto-suave); }
+
+/* metas: o arco de todas as regiões, com a local de um lado e a global do outro */
+.nova-metas { display: grid; grid-template-columns: minmax(9rem, 1fr) minmax(0, 40rem) minmax(9rem, 1fr); align-items: end; gap: 1rem; }
+.nova-metas > div:not(.nova-arco) { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+.nova-metas > div:last-child { align-items: flex-end; text-align: right; }
+.nova-arco { position: relative; }
+.nova-arco svg { display: block; width: 100%; overflow: visible; }
+.nova-arco circle { fill: color-mix(in srgb, var(--nova-sobre) 24%, transparent); transition: fill 0.2s; }
+/* a faixa inteira responde ao mouse, não só os pontos */
+.nova-arco path { fill: none; stroke: transparent; stroke-width: 44; pointer-events: stroke; }
+.nova-arco circle.cheio { fill: var(--nova-sobre); }
+.nova-arco g[data-completa] circle { fill: color-mix(in oklab, var(--cor-lateral-logo) 82%, var(--nova-sobre)); }
+.nova-arco text { font-size: 12px; fill: color-mix(in srgb, var(--nova-sobre) 72%, transparent); }
+.nova-arco g[data-ativa] text { fill: var(--nova-sobre); font-weight: 600; }
+.nova-arco:has(g[data-ativa]) g:not([data-ativa]) { opacity: 0.45; }
+.nova-arco > div { position: absolute; inset: auto 28% 0; text-align: center; pointer-events: none; }
+.nova-premio { display: inline-flex; align-items: center; gap: 0.4375rem; height: 2rem; padding: 0 0.875rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 500; white-space: nowrap; background: color-mix(in srgb, currentColor 15%, transparent); }
+.nova-premio[data-ganho] { background: var(--nova-sobre); color: var(--cinza-950); }
+
+.nova-trilha { width: round(down, 100%, 0.5rem); height: 1rem; background: var(--nova-leve); mask: radial-gradient(circle, #000 0.17rem, transparent 0.19rem) 0 0 / 0.5rem 0.5rem; }
+.nova-trilha > span { display: block; height: 100%; background: var(--nova-forte); }
+
+.nova-regioes { margin-top: 0.5rem; }
+.nova-regioes > * { display: grid; grid-template-columns: minmax(9rem, 2fr) minmax(8rem, 3fr) 5.5rem 4rem 7rem 5.5rem 6.5rem; align-items: center; gap: 1.125rem; }
+.nova-regioes > p { padding-bottom: 0.375rem; font-size: 0.75rem; color: var(--cor-texto-suave); }
+.nova-regioes > p > :nth-child(n + 3), .nova-regioes > div > :nth-child(n + 3) { text-align: right; }
+.nova-regioes > div { margin-inline: -0.625rem; padding: 0.625rem; border-radius: 0.875rem; font-size: 0.875rem; font-variant-numeric: tabular-nums; transition: background 0.15s; }
+.nova-regioes > div[data-ativa] { background: var(--nova-toque); }
+.nova-regioes small { font-size: inherit; color: var(--cor-texto-suave); }
+.nova-regioes > div > [data-rotulo]::before { content: none; }
+
 /* etapas em sequência */
 .nova-fluxo { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(8.75rem, 1fr); gap: 0.875rem; overflow-x: auto; scrollbar-width: none; padding-bottom: 0.5rem; margin-bottom: -0.5rem; }
 .nova-fluxo::-webkit-scrollbar { display: none; }
@@ -454,6 +488,17 @@ html[data-visual='novo'] {
   .mesa-detalhe { margin-left: 0.875rem; }
   .mesa-voltar { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-left: -0.5rem; border-radius: 999px; }
 }
+@media (max-width: 75rem) {
+  .nova-metas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nova-metas > .nova-arco { grid-column: 1 / -1; order: -1; }
+  .nova-regioes > p { display: none; }
+  .nova-regioes > div { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem 0.75rem; }
+  .nova-regioes > div > :first-child { grid-column: 1 / 4; }
+  .nova-regioes > div > :last-child { grid-area: 1 / 4; }
+  .nova-regioes > div > .nova-trilha { grid-column: 1 / -1; }
+  .nova-regioes > div > [data-rotulo] { text-align: left; }
+  .nova-regioes > div > [data-rotulo]::before { content: attr(data-rotulo); display: block; font-size: 0.75rem; color: var(--cor-texto-suave); }
+}
 @media (max-width: 60rem) {
   .nova-mesa { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .mesa-secoes { flex-direction: row; gap: 0.25rem; overflow: auto hidden; scrollbar-width: none; padding: 0.625rem; border-right: 0; border-bottom: 1px solid var(--cor-borda); }
@@ -486,6 +531,14 @@ html[data-visual='novo'] {
   .nova-cabecalho h1 { font-size: 1.75rem; }
   .nova-pessoa .rosto { height: 15rem; }
   .nova-numeros { gap: 0.25rem 1.75rem; }
+  .nova-arco svg { width: 160%; margin-inline: -30%; }
+  .nova-arco text { display: none; }
+  .nova-regioes > div { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+  .nova-regioes > div > :first-child { grid-column: 1 / 3; }
+  .nova-regioes > div > :last-child { grid-area: 1 / 3; }
+  .nova-regioes > div > [data-rotulo='Falta'] { grid-column: 2 / 4; }
+  .nova-regioes > div > [data-rotulo='Prazo'] { grid-column: 2 / 4; }
+  .nova-arco > div { inset-inline: 15%; }
   .nova-cartoes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .nova-mesa { height: calc(100dvh - 2rem); }
   .mesa-lista { padding: 1rem 0.5rem 0; }

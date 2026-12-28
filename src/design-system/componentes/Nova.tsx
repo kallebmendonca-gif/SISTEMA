@@ -543,3 +543,62 @@ export function PontosCaminho({ total, feitos, tom, rotulo }: { total: number; f
     </span>
   );
 }
+
+export interface ParteArco {
+  id: string;
+  nome: string;
+  /** de 0 a 1 */
+  parte: number;
+}
+
+/** arco de pontos dividido em partes iguais, cada uma enchendo pela sua própria medida: só se completa quando todas se completam */
+export function ArcoPartes({ partes, ativa, aoApontar, rotulo, children }: { partes: ParteArco[]; ativa: string | null; aoApontar: (id: string | null) => void; rotulo: string; children: ReactNode }) {
+  const folga = 5;
+  const largura = (180 - folga * (partes.length - 1)) / Math.max(1, partes.length);
+  const colunas = Math.max(2, Math.round(largura / 2.4));
+  const ponto = (graus: number, raio: number) => {
+    const a = (graus * Math.PI) / 180;
+    return { x: 310 - Math.cos(a) * raio, y: 212 - Math.sin(a) * raio };
+  };
+  return (
+    <div className="nova-arco">
+      <svg viewBox="0 0 620 220" role="img" aria-label={rotulo}>
+        {partes.map((p, i) => {
+          const inicio = i * (largura + folga);
+          const cheios = p.parte >= 1 ? colunas : Math.min(colunas - 1, Math.ceil(Math.max(0, p.parte) * colunas));
+          const meio = inicio + largura / 2;
+          const nome = ponto(meio, 196);
+          const de = ponto(inicio, 165);
+          const ate = ponto(inicio + largura, 165);
+          return (
+            <g key={p.id} data-ativa={p.id === ativa || undefined} data-completa={p.parte >= 1 || undefined} onMouseEnter={() => aoApontar(p.id)} onMouseLeave={() => aoApontar(null)}>
+              <path d={`M${de.x} ${de.y} A165 165 0 0 1 ${ate.x} ${ate.y}`} />
+              {[150, 160, 170, 180].map((raio) =>
+                Array.from({ length: colunas }, (_, c) => {
+                  const { x, y } = ponto(inicio + (largura * (c + 0.5)) / colunas, raio);
+                  return <circle key={`${raio}-${c}`} cx={x} cy={y} r="2.7" className={c < cheios ? 'cheio' : undefined} />;
+                }),
+              )}
+              {p.nome && (
+                <text x={nome.x} y={nome.y + 3} textAnchor={Math.abs(meio - 90) < 1 ? 'middle' : meio < 90 ? 'end' : 'start'}>
+                  {p.nome}
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+      <div>{children}</div>
+    </div>
+  );
+}
+
+/** quanto de quanto numa trilha de pontos */
+export function TrilhaPontos({ parte, rotulo }: { parte: number; rotulo: string }) {
+  const p = Math.min(1, Math.max(0, parte));
+  return (
+    <div className="nova-trilha" role="progressbar" aria-label={rotulo} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p * 100)}>
+      <span style={{ width: `${p * 100}%` }} />
+    </div>
+  );
+}

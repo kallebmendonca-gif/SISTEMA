@@ -109,7 +109,6 @@ export interface CicloEditavel {
 export interface MetaRegiaoEditavel {
   regiaoId: string;
   meta: string;
-  saldoInicial: string;
   /** AAAA-MM-DD */
   prazo: string;
 }
@@ -129,7 +128,10 @@ export interface MetaRegiao {
   nome: string;
   meta: number;
   prazo: string | null;
+  /** clientes que contam para a meta */
   validados: number;
+  /** validados que ainda não contam por causa do RGP; null: a API não informa */
+  semRgp: number | null;
   emValidacao: number;
   falta: number;
   percentual: number | null;
@@ -140,7 +142,9 @@ export interface MetaRegiao {
 }
 
 export interface PainelMetasDefeso {
-  total: { meta: number; validados: number; emValidacao: number; falta: number; percentual: number | null };
+  total: { meta: number; validados: number; semRgp: number | null; emValidacao: number; falta: number; percentual: number | null };
+  /** todas as regiões com meta do escritório, mesmo as que a pessoa não vê; batida: todas alcançaram a sua */
+  global: { regioes: number; batidas: number; batida: boolean };
   regioes: MetaRegiao[];
   caminho: Array<{ semana: string; realizado?: number; necessario?: number; ritmo?: number }>;
 }

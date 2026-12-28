@@ -128,7 +128,7 @@ interface ConfiguracaoDto {
       taxas?: Array<{ descricao: string; valor: number; classificacao: 'metade' | 'manutencao' | 'todas'; parcela: number }>;
     };
     metas_ativas?: boolean;
-    metas?: Array<{ regiao_id: string; meta: number; saldo_inicial: number; prazo: string | null }>;
+    metas?: Array<{ regiao_id: string; meta: number; prazo: string | null }>;
     em_uso?: boolean;
     abertura?: string | null;
     fechamento?: string | null;
@@ -165,7 +165,6 @@ export function mapearConfiguracaoDefeso(r: ConfiguracaoDto): ConfiguracaoDefeso
       metas: (c.metas ?? []).map((m) => ({
         regiaoId: m.regiao_id,
         meta: m.meta ? String(m.meta) : '',
-        saldoInicial: m.saldo_inicial ? String(m.saldo_inicial) : '',
         prazo: m.prazo ?? '',
       })),
       emUso: Boolean(c.em_uso),
@@ -344,8 +343,11 @@ export function mapearCobranca(c: Record<string, any> | undefined): CobrancaServ
 
 export function mapearMetasDefeso(r: Record<string, any>): PainelMetasDefeso {
   const t = r.total ?? {};
+  const comMeta = (r.regioes ?? []).filter((x: Record<string, any>) => x.meta > 0);
+  const batidas = comMeta.filter((x: Record<string, any>) => x.falta === 0).length;
   return {
-    total: { meta: t.meta ?? 0, validados: t.validados ?? 0, emValidacao: t.em_validacao ?? 0, falta: t.falta ?? 0, percentual: t.percentual ?? null },
+    global: r.global ?? { regioes: comMeta.length, batidas, batida: comMeta.length > 0 && batidas === comMeta.length },
+    total: { meta: t.meta ?? 0, validados: t.validados ?? 0, semRgp: t.sem_rgp ?? null, emValidacao: t.em_validacao ?? 0, falta: t.falta ?? 0, percentual: t.percentual ?? null },
     regioes: (r.regioes ?? []).map((x: Record<string, any>) => ({
       id: x.id,
       codigo: x.codigo,
@@ -353,6 +355,7 @@ export function mapearMetasDefeso(r: Record<string, any>): PainelMetasDefeso {
       meta: x.meta,
       prazo: x.prazo ?? null,
       validados: x.validados,
+      semRgp: x.sem_rgp ?? null,
       emValidacao: x.em_validacao,
       falta: x.falta,
       percentual: x.percentual ?? null,
@@ -379,7 +382,6 @@ export const servicoDefesoApi = {
           metas: metas.map((m) => ({
             regiao_id: m.regiaoId,
             meta: Number(m.meta) || 0,
-            saldo_inicial: Number(m.saldoInicial) || 0,
             prazo: m.prazo || null,
           })),
           honorarios: {

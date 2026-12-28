@@ -62,17 +62,17 @@ export function CartaoMetasDefeso({
   if (!ciclo) return null;
 
   const daRegiao = (regiaoId: string) => ciclo.metas.find((m) => m.regiaoId === regiaoId);
-  const soma = (k: 'meta' | 'saldoInicial') => ciclo.metas.reduce((n, m) => n + (Number(m[k]) || 0), 0).toLocaleString('pt-BR');
-  const linhas = editando ? unidades : unidades.filter((u) => Number(daRegiao(u.id)?.meta) > 0 || Number(daRegiao(u.id)?.saldoInicial) > 0);
+  const soma = ciclo.metas.reduce((n, m) => n + (Number(m.meta) || 0), 0).toLocaleString('pt-BR');
+  const linhas = editando ? unidades : unidades.filter((u) => Number(daRegiao(u.id)?.meta) > 0);
 
   function mudar(regiaoId: string, m: Partial<MetaRegiaoEditavel>) {
     const k = ciclo.metas.findIndex((x) => x.regiaoId === regiaoId);
     const metas =
       k >= 0
         ? ciclo.metas.map((x, n) => (n === k ? { ...x, ...m } : x))
-        : [...ciclo.metas, { regiaoId, meta: '', saldoInicial: '', prazo: '', ...m }];
+        : [...ciclo.metas, { regiaoId, meta: '', prazo: '', ...m }];
     aoMudarCiclo(ciclo.id, { metas });
-    limparErro(`ciclos.${i}.metas`, ...['meta', 'saldo_inicial', 'prazo'].map((c) => `ciclos.${i}.metas.${k}.${c}`));
+    limparErro(`ciclos.${i}.metas`, ...['meta', 'prazo'].map((c) => `ciclos.${i}.metas.${k}.${c}`));
   }
 
   return (
@@ -154,7 +154,6 @@ export function CartaoMetasDefeso({
             <tr>
               <th>Região</th>
               <th className="text-right">Meta</th>
-              <th className="text-right">Saldo inicial</th>
               <th>Prazo</th>
             </tr>
           </thead>
@@ -178,17 +177,6 @@ export function CartaoMetasDefeso({
                   </td>
                   <td>
                     <Campo
-                      aria-label={`Saldo inicial ${u.nome}`}
-                      tipo="numero"
-                      className="ml-auto w-24"
-                      disabled={salvando}
-                      valor={m?.saldoInicial ?? ''}
-                      aoMudar={(v) => mudar(u.id, { saldoInicial: digitos(v) })}
-                      erro={erro('saldo_inicial')}
-                    />
-                  </td>
-                  <td>
-                    <Campo
                       aria-label={`Prazo ${u.nome}`}
                       tipo="data"
                       className="w-40"
@@ -203,15 +191,13 @@ export function CartaoMetasDefeso({
                 <tr key={u.id}>
                   <td className="text-texto">{u.nome}</td>
                   <td className="text-right tabular-nums text-texto">{numero(m?.meta ?? '')}</td>
-                  <td className="text-right tabular-nums text-texto">{numero(m?.saldoInicial ?? '')}</td>
                   <td className="whitespace-nowrap tabular-nums text-texto">{m?.prazo ? formatarDataBr(m.prazo) : '—'}</td>
                 </tr>
               );
             })}
             <tr className="font-semibold text-texto">
               <td>Total</td>
-              <td className="text-right tabular-nums">{soma('meta')}</td>
-              <td className="text-right tabular-nums">{soma('saldoInicial')}</td>
+              <td className="text-right tabular-nums">{soma}</td>
               <td />
             </tr>
           </tbody>
