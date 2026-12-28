@@ -5,6 +5,7 @@ import {
   formatarDataBr,
   formatarMoedaBrl,
   Kpi,
+  NoTopo,
   Selecao,
   Selo,
   Tabela,
@@ -148,6 +149,9 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
 
   return (
     <div className="space-y-4">
+      <NoTopo lugar="seletores">
+        <Selecao aria-label="Mês" className="w-44" valor={mes} aoMudar={definirMes} opcoes={[{ valor: '', rotulo: 'Todos os meses' }, ...opcoesMeses()]} />
+      </NoTopo>
       <GradeKpis>
         {tipo === 'receita' ? (
           <>
@@ -168,14 +172,13 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
         busca={busca}
         aoMudarBusca={definirBusca}
         placeholderBusca={tipo === 'receita' ? 'Descrição, pagador ou processo' : 'Descrição, beneficiário ou processo'}
-        temFiltroAtivo={Boolean(busca || situacao !== 'em_aberto' || conta || categoria || onde || mes)}
+        temFiltroAtivo={Boolean(busca || situacao !== 'em_aberto' || conta || categoria || onde)}
         aoLimpar={() => {
           definirBusca('');
           definirSituacao('em_aberto');
           definirConta('');
           definirCategoria('');
           definirOnde('');
-          definirMes('');
         }}
         selecoes={[
           {
@@ -210,20 +213,11 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
           },
         ]}
         acoes={
-          <>
-            <Selecao
-              aria-label="Mês"
-              className="w-44"
-              valor={mes}
-              aoMudar={definirMes}
-              opcoes={[{ valor: '', rotulo: 'Todos os meses' }, ...opcoesMeses()]}
-            />
-            {podeEditar && (
-              <Botao icone="plus" onClick={() => definirNovo(tipo)}>
-                {tipo === 'receita' ? 'Receita' : 'Despesa'}
-              </Botao>
-            )}
-          </>
+          podeEditar && (
+            <Botao icone="plus" onClick={() => definirNovo(tipo)}>
+              {tipo === 'receita' ? 'Receita' : 'Despesa'}
+            </Botao>
+          )
         }
       />
 

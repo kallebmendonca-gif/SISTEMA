@@ -1,35 +1,29 @@
-import { LinhaFuncoes } from '../../design-system';
+import { Abas } from '../../design-system';
 import { useNavegacao } from '../navegacao';
 import type { FuncaoAberta } from './funcaoAtual';
 
-/** as funções do módulo aberto, no alto da página; a engrenagem é a do módulo da função aberta */
+/** as funções do módulo aberto, em abas no alto da página; a Configuração é a última, a do módulo da função aberta */
 export function FuncoesModulo({ aberta }: { aberta: FuncaoAberta }) {
   const { irPara } = useNavegacao();
   const { item, funcao } = aberta;
   const todas = item.subitens ?? [];
-  const engrenagem = todas.find((s) => s.engrenagem && s.origem === funcao.origem);
+  const configuracao = todas.find((s) => s.engrenagem && s.origem === funcao.origem);
+  const visiveis = [...todas.filter((s) => !s.engrenagem), ...(configuracao ? [configuracao] : [])];
+  // uma só função: o título do topo já diz onde se está
+  if (visiveis.length < 2) return null;
 
   return (
-    <LinhaFuncoes
-      rotulo={item.rotulo}
-      ativa={funcao.id}
-      itens={todas
-        .filter((s) => !s.engrenagem)
-        .map((s) => ({
+    <nav aria-label={item.rotulo} className="mb-5">
+      <Abas
+        ativa={funcao.id}
+        aoSelecionar={(id) => irPara(visiveis.find((s) => s.id === id)!.caminho)}
+        itens={visiveis.map((s) => ({
           id: s.id,
           rotulo: s.rotulo,
-          contador: s.Contador && (
-            <s.Contador exibir={(n) => <span className="text-xs font-normal tabular-nums">{n.toLocaleString('pt-BR')}</span>} />
-          ),
+          icone: s.engrenagem ? 'settings' : undefined,
+          contador: s.Contador && <s.Contador exibir={(n) => <>{n.toLocaleString('pt-BR')}</>} />,
         }))}
-      aoSelecionar={(id) => irPara(todas.find((s) => s.id === id)!.caminho)}
-      engrenagem={
-        engrenagem && {
-          rotulo: engrenagem.rotulo,
-          ativa: engrenagem.id === funcao.id,
-          aoClicar: () => irPara(engrenagem.caminho),
-        }
-      }
-    />
+      />
+    </nav>
   );
 }

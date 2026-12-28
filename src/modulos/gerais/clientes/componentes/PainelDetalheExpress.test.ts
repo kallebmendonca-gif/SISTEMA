@@ -81,7 +81,7 @@ describe('PainelDetalheExpress — análise do cadastro do APP', () => {
     assert.match(html, />Respondido</);
     assert.equal(/>Reservado</.test(html), false);
     assert.match(html, />Análise</);
-    assert.match(html, />v2</);
+    assert.match(html, />Versão 2</);
     assert.match(html, /ANA VALIDADORA/);
     assert.match(html, /Faltou assinatura no contrato/);
     // devolvido e em edição no APP: Validar aparece travado até o reenvio
@@ -115,7 +115,7 @@ describe('PainelDetalheExpress — análise do cadastro do APP', () => {
 
     // o cadastro chegou: disponível para validar
     assert.match(html, />Disponível</);
-    assert.equal(/>v1</.test(html), false);
+    assert.equal(/>Versão 1</.test(html), false);
     assert.equal(html.match(/>Editar</g)?.length, 1);
     assert.equal(/>Concluir cadastro</.test(html), false);
   });

@@ -1,3 +1,5 @@
+import { SECAO_INICIO, SECOES_PADRAO } from '../casca/agruparMenu';
+import { MANIFESTOS_MODULOS } from './registro';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gerarMenuDefeso } from '../../modulos/verticais/defeso/manifesto';
@@ -39,13 +41,11 @@ function criarConfigBase(): ConfigEscritorio {
         {
           id: '2027',
           campos: ['tipoCobranca'],
-          itemDeMenuProprio: true,
         },
         {
           id: '2028',
           metasAtivas: true,
           campos: ['portaria'],
-          itemDeMenuProprio: true,
         },
       ],
     },
@@ -138,8 +138,7 @@ test('usuario Base nao enxerga Financeiro no menu nem nas rotas', () => {
 
   assert.equal(menu.some((i) => i.id === 'financeiro'), false);
   assert.equal(rotas.some((r) => r.caminho === '/financeiro'), false);
-  assert.equal(menu.some((i) => i.id === 'defeso-2027'), true);
-  assert.equal(menu.some((i) => i.id === 'defeso-2028'), true);
+  assert.equal(menu.some((i) => i.id === 'defeso'), true);
 });
 
 test('desativar um modulo na configuracao remove menu, rotas e contribuicoes', () => {
@@ -162,37 +161,25 @@ test('desativar um modulo na configuracao remove menu, rotas e contribuicoes', (
   assert.equal(origens.length, 0);
 });
 
-test('gerarMenuDefeso alterna entre um item por ciclo e item unico unificado', () => {
+test('o Defeso aparece uma vez no menu, com quantos ciclos houver; Metas só com algum ciclo de metas ligadas', () => {
   const config = criarConfigBase();
-  const separados = gerarMenuDefeso(config);
-  assert.equal(separados.length, 2);
-  assert.equal(separados[0].caminho, '/defeso/2027');
-  assert.equal(separados[0].rotulo, 'Defeso 2026-2027');
-  assert.equal(separados[1].caminho, '/defeso/2028');
+  const [item, ...outros] = gerarMenuDefeso(config);
+  assert.equal(outros.length, 0);
+  assert.equal(item.caminho, '/defeso');
+  assert.equal(item.rotulo, 'Defeso');
+  assert.deepEqual(item.subitens?.map((x) => x.id), ['requerimentos', 'metas', 'configuracao']);
 
-  // o ciclo fora do menu não aparece; sem nenhum, volta o item único
-  // a seção Metas só aparece no ciclo com as metas ligadas
-  assert.deepEqual(gerarMenuDefeso(config).map((i) => i.subitens?.map((x) => x.id)), [
-    ['requerimentos', 'tratar', 'configuracao'],
-    ['requerimentos', 'tratar', 'metas', 'configuracao'],
-  ]);
+  config.defeso.ciclos[1].metasAtivas = false;
+  assert.deepEqual(gerarMenuDefeso(config)[0].subitens?.map((x) => x.id), ['requerimentos', 'configuracao']);
+});
 
-  config.defeso.ciclos[0].itemDeMenuProprio = false;
-  assert.deepEqual(gerarMenuDefeso(config).map((i) => i.caminho), ['/defeso/2028']);
-  config.defeso.ciclos[1].itemDeMenuProprio = false;
-  const unificado = gerarMenuDefeso(config);
-  assert.equal(unificado.length, 1);
-  assert.equal(unificado[0].id, 'defeso-unificado');
-
-  for (const c of config.defeso.ciclos) c.itemDeMenuProprio = true;
-  config.defeso.ciclos.push({
-    id: '2029',
-    campos: ['portaria'],
-    itemDeMenuProprio: true,
-  });
-  const com2029 = gerarMenuDefeso(config);
-  assert.equal(com2029.length, 3);
-  assert.equal(com2029[2].caminho, '/defeso/2029');
+test('todo módulo do menu está num grupo que existe', () => {
+  const config = criarConfigBase();
+  config.escritorio.modulosAtivos = [];
+  const grupos = new Set([SECAO_INICIO, ...SECOES_PADRAO.map((x) => x.id)]);
+  for (const item of gerarMenuPorManifestos(MANIFESTOS_MODULOS, config, USUARIO_GESTOR)) {
+    assert.ok(grupos.has(item.secao), `${item.id} em ${item.secao}`);
+  }
 });
 
 test('o item que vai dentro de outro vira seções dele, na posição indicada; sem o outro, aparece sozinho', () => {

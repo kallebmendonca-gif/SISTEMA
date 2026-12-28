@@ -4,6 +4,7 @@ import {
   Botao,
   Campo,
   CampoLeitura,
+  Filtros,
   Modal,
   Selo,
   Tabela,
@@ -15,11 +16,15 @@ import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import type { RegiaoApi } from '../../../../nucleo/tipos';
 import { useRegioesGestor } from '../servicos/useGestor';
 
+/** a busca não liga para acento */
+const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 interface PropriedadesAbaRegioes {
   podeEditar: boolean;
 }
 
 export function AbaRegioes({ podeEditar }: PropriedadesAbaRegioes) {
+  const [busca, definirBusca] = useState('');
   const { notificar } = useAviso();
   const {
     regioes,
@@ -136,24 +141,11 @@ export function AbaRegioes({ podeEditar }: PropriedadesAbaRegioes) {
         ordenavel: true,
         valorOrdenacao: (r) => r.nome,
         renderizar: (r) => (
-          <span className="font-medium text-texto">{r.nome}</span>
+          <span className="flex flex-wrap items-center gap-2 font-medium text-texto">
+            {r.nome}
+            {!r.ativa && <Selo tom="neutro">Inativa</Selo>}
+          </span>
         ),
-      },
-      {
-        id: 'ativa',
-        cabecalho: 'Situação',
-        classeCabecalho: 'w-32',
-        classeCelula: 'w-32',
-        renderizar: (r) =>
-          r.ativa ? (
-            <Selo tom="sucesso">
-              Ativa
-            </Selo>
-          ) : (
-            <Selo tom="neutro">
-              Inativa
-            </Selo>
-          ),
       },
       ...(podeEditar
         ? [
@@ -192,16 +184,21 @@ export function AbaRegioes({ podeEditar }: PropriedadesAbaRegioes) {
 
   return (
     <div className="space-y-4">
-      {podeEditar && (
-        <div className="flex justify-end">
-          <Botao variante="primaria" icone="plus" onClick={abrirNova}>
-            Nova região
-          </Botao>
-        </div>
-      )}
+      <Filtros
+        busca={busca}
+        aoMudarBusca={definirBusca}
+        placeholderBusca="Buscar região"
+        acoes={
+          podeEditar && (
+            <Botao icone="plus" onClick={abrirNova}>
+              Nova região
+            </Botao>
+          )
+        }
+      />
 
       <Tabela
-        dados={regioes}
+        dados={regioes.filter((x) => semAcento(x.nome).includes(semAcento(busca.trim())))}
         colunas={colunas}
         obterChave={(r) => r.id}
         itensPorPagina={50}
@@ -209,13 +206,6 @@ export function AbaRegioes({ podeEditar }: PropriedadesAbaRegioes) {
         erro={erro}
         aoTentarNovamente={() => void recarregar()}
         vazioTitulo="Nenhuma região"
-        vazioAcao={
-          podeEditar ? (
-            <Botao variante="primaria" icone="plus" onClick={abrirNova}>
-              Nova região
-            </Botao>
-          ) : undefined
-        }
       />
 
       <Modal

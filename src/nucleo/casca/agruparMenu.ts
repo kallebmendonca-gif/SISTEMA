@@ -8,6 +8,15 @@ export interface GrupoMenuSecao {
 
 export const SECAO_INICIO = 'inicio';
 
+/** os grupos do menu, pelo trabalho que reúnem; grupo sem módulo some */
+export const SECOES_PADRAO: SecaoMenuConfig[] = [
+  { id: 'casos', rotulo: 'Casos', ordem: 1 },
+  { id: 'conferencia', rotulo: 'Conferência', ordem: 2 },
+  { id: 'relacionamento', rotulo: 'Relacionamento', ordem: 3 },
+  { id: 'financeiro', rotulo: 'Financeiro', ordem: 4 },
+  { id: 'escritorio', rotulo: 'Escritório', ordem: 5 },
+];
+
 export function agruparItensMenuPorSecoes(
   itens: ItemMenu[],
   secoes: SecaoMenuConfig[],

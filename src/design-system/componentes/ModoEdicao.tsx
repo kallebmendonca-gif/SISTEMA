@@ -23,6 +23,7 @@ import {
   valoresIguaisEdicao,
   type ComparadorEdicao,
 } from '../utilitarios/estadoModoEdicao';
+import { erroDoCartao, type CartaoDaPagina } from '../utilitarios/cartoesEdicao';
 import { Botao } from './Botao';
 import { CabecalhoCartao, Cartao, CorpoCartao } from './Cartao';
 import { Modal } from './Modal';
@@ -372,22 +373,57 @@ export function useModoEdicao<T>(
   };
 }
 
-export interface PropriedadesCartaoEditavel {
-  titulo: ReactNode;
-  acoesCabecalho?: ReactNode;
+/** o que faz um cartão editar: o botão Editar, Cancelar, Salvar e o erro do rodapé */
+export interface EdicaoCartao {
   podeEditar: boolean;
   editando: boolean;
   outroEmEdicao?: boolean;
   mudou: boolean;
   salvando?: boolean;
   erroGeral?: string | null;
-  rotuloEditar?: string;
-  iconeEditar?: string;
   aoEditar: () => void;
   aoCancelar: () => void;
   aoSalvar: () => void | Promise<void>;
-  leitura: ReactNode;
-  edicao: ReactNode;
+}
+
+/**
+ * Página de vários cartões salvos juntos (as Configurações): cada cartão tem o seu Editar e
+ * só um abre por vez. `cartao('contas')` devolve o que o CartaoEditavel daquele cartão precisa.
+ */
+export function useCartoesEdicao<T, Id extends string>(
+  edicao: RetornoUseModoEdicao<T>,
+  cartoes: Record<Id, CartaoDaPagina>,
+  { podeEditar, aoSalvar }: { podeEditar: boolean; aoSalvar: () => void | Promise<void> },
+): (id: Id) => EdicaoCartao {
+  const [ativo, definirAtivo] = useState<Id | null>(null);
+  return (id) => {
+    const editando = edicao.editando && ativo === id;
+    return {
+      podeEditar,
+      editando,
+      outroEmEdicao: edicao.outroEmEdicao || (edicao.editando && !editando),
+      mudou: edicao.mudou,
+      salvando: edicao.salvando,
+      erroGeral: editando ? erroDoCartao(edicao.erros, edicao.erroGeral, cartoes, id) : null,
+      aoEditar: () => {
+        definirAtivo(id);
+        edicao.editar();
+      },
+      aoCancelar: edicao.cancelar,
+      aoSalvar,
+    };
+  };
+}
+
+export interface PropriedadesCartaoEditavel extends EdicaoCartao {
+  titulo: ReactNode;
+  acoesCabecalho?: ReactNode;
+  rotuloEditar?: string;
+  iconeEditar?: string;
+  leitura?: ReactNode;
+  edicao?: ReactNode;
+  /** no lugar de leitura e edicao, quando o mesmo conteúdo serve às duas */
+  children?: ReactNode;
   acoesRodapeEdicao?: ReactNode;
   rodapeExtra?: ReactNode;
   className?: string;
@@ -410,6 +446,7 @@ export function CartaoEditavel({
   aoSalvar,
   leitura,
   edicao,
+  children,
   acoesRodapeEdicao,
   rodapeExtra,
   className,
@@ -421,13 +458,15 @@ export function CartaoEditavel({
     void aoSalvar();
   }
 
+  const conteudo = children ? <div className={classNameCorpo}>{children}</div> : null;
+  const lendo = leitura ?? conteudo;
   const mostrarBotaoEditar = podeEditar && !editando;
   const temAcoesCabecalho = Boolean(acoesCabecalho || mostrarBotaoEditar);
 
   return (
     <Cartao
       className={juntarClasses(
-        editando && 'border-primaria ring-1 ring-primaria/20',
+        editando && 'ring-2 ring-primaria',
         className,
       )}
     >
@@ -453,10 +492,11 @@ export function CartaoEditavel({
         }
       />
 
-      <CorpoCartao className={juntarClasses('space-y-4', classNameCorpo)}>
+      {(editando || lendo || rodapeExtra) && (
+      <CorpoCartao className={juntarClasses('space-y-4', !children && classNameCorpo)}>
         {editando ? (
           <form onSubmit={aoSubmeter} noValidate className="space-y-4">
-            {edicao}
+            {edicao ?? conteudo}
 
             {erroGeral && (
               <Mensagem tom="perigo">
@@ -494,11 +534,12 @@ export function CartaoEditavel({
             </div>
           </form>
         ) : (
-          leitura
+          lendo
         )}
 
         {rodapeExtra}
       </CorpoCartao>
+      )}
     </Cartao>
   );
 }
@@ -569,74 +610,5 @@ export function ListaCamposLeitura({
     >
       {children}
     </dl>
-  );
-}
-
-export function BotaoEditarPagina({
-  podeEditar,
-  editando,
-  outroEmEdicao = false,
-  aoEditar,
-}: {
-  podeEditar: boolean;
-  editando: boolean;
-  outroEmEdicao?: boolean;
-  aoEditar: () => void;
-}) {
-  if (!podeEditar || editando) return null;
-  return (
-    <Botao
-      variante="primaria"
-      icone="edit"
-      disabled={outroEmEdicao}
-      onClick={aoEditar}
-    >
-      Editar
-    </Botao>
-  );
-}
-
-export function RodapeEdicaoPagina({
-  editando,
-  mudou,
-  salvando = false,
-  erroGeral,
-  aoCancelar,
-  aoSalvar,
-}: {
-  editando: boolean;
-  mudou: boolean;
-  salvando?: boolean;
-  erroGeral?: string | null;
-  aoCancelar: () => void;
-  aoSalvar: () => void | Promise<void>;
-}) {
-  if (!editando) return null;
-  return (
-    <div className="space-y-3 border-t border-borda pt-4">
-      {erroGeral && (
-        <Mensagem tom="perigo">
-          {erroGeral}
-        </Mensagem>
-      )}
-      <div className="flex items-center justify-end gap-2">
-        <Botao
-          variante="secundaria"
-          disabled={salvando}
-          onClick={aoCancelar}
-        >
-          Cancelar
-        </Botao>
-        <Botao
-          variante="primaria"
-          icone="save"
-          carregando={salvando}
-          disabled={!mudou || salvando}
-          onClick={() => void aoSalvar()}
-        >
-          Salvar
-        </Botao>
-      </div>
-    </div>
   );
 }

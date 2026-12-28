@@ -48,15 +48,12 @@ import {
   BarraDecisao,
   CabecalhoDestaque,
   CartaoDestaque,
-  ColunaFila,
   DadoRotulado,
   ItemConferencia,
-  ItemFila,
   MarcaSituacao,
-  PainelMarca,
+  PainelItemAberto,
+  navegacaoNaFila,
   Pilula,
-  TituloPainelMarca,
-  filaNoTopo,
 } from './index';
 import { useConfiguracao } from '../nucleo/configuracao';
 
@@ -648,8 +645,8 @@ export default function TelaCatalogoDesignSystem() {
         </Cartao>
       </div>
 
-      {/* Painel da marca: fila e item aberto (Validação, Express) */}
-      <DemoPainelMarca />
+      {/* Item aberto a partir de uma lista (Validação, Express) */}
+      <DemoItemAberto />
 
       {/* Modal, Gaveta e Avisos */}
       <Cartao>
@@ -769,14 +766,13 @@ export default function TelaCatalogoDesignSystem() {
 }
 
 const FILA_DEMO = [
-  { id: '1', nome: 'MARIA DAS GRAÇAS LIMA', apoio: 'Bragança · 2 h', pilula: 'Em análise' },
-  { id: '2', nome: 'JOÃO PEDRO SANTOS', apoio: 'Augusto Corrêa · 1 dia · v2', pilula: 'Em análise' },
-  { id: '3', nome: 'ANA CLÁUDIA FERREIRA', apoio: 'Viseu · 3 dias', pilula: 'Devolvido' },
+  { id: '1', nome: 'MARIA DAS GRAÇAS LIMA', pilula: 'Em análise' },
+  { id: '2', nome: 'JOÃO PEDRO SANTOS', pilula: 'Em análise' },
+  { id: '3', nome: 'ANA CLÁUDIA FERREIRA', pilula: 'Devolvido' },
 ];
 
-function DemoPainelMarca() {
+function DemoItemAberto() {
   const [ativo, definirAtivo] = useState('1');
-  const [aba, definirAba] = useState('formulario');
   const [marcas, definirMarcas] = useState<Record<string, 'aprovado' | 'reprovado' | 'pendente'>>({
     doc: 'aprovado',
     video: 'pendente',
@@ -796,28 +792,7 @@ function DemoPainelMarca() {
 
   return (
     <div className="@container">
-      <PainelMarca
-        abas={
-          <Abas
-            ativa={aba}
-            aoSelecionar={definirAba}
-            itens={[
-              { id: 'formulario', rotulo: 'Formulário', icone: 'file-text', contador: 3 },
-              { id: 'express', rotulo: 'Express', icone: 'link', contador: 1 },
-            ]}
-          />
-        }
-        titulo={<TituloPainelMarca contagem={FILA_DEMO.length}>Em análise</TituloPainelMarca>}
-        acoes={<Botao variante="secundaria" tamanho="sm" icone="filter">Filtros</Botao>}
-        lateral={
-          <ColunaFila emGrade={filaNoTopo(FILA_DEMO.length)}>
-            {FILA_DEMO.map((f) => (
-              <ItemFila key={f.id} nome={f.nome} apoio={f.apoio} pilula={f.pilula} ativo={f.id === ativo} aoClicar={() => definirAtivo(f.id)} />
-            ))}
-          </ColunaFila>
-        }
-        lateralNoTopo={filaNoTopo(FILA_DEMO.length)}
-      >
+      <PainelItemAberto rotuloVoltar="Validação" aoVoltar={() => definirAtivo('1')} navegacao={navegacaoNaFila(FILA_DEMO, ativo, definirAtivo)}>
         <CartaoDestaque>
           <CabecalhoDestaque
             rotulo="Cadastro"
@@ -841,7 +816,7 @@ function DemoPainelMarca() {
                   titulo={c.rotulo}
                   situacao={m}
                   acoes={
-                    <div className="flex gap-2">
+                    <>
                       {m !== 'reprovado' && (
                         <Botao variante="secundaria" icone="x" onClick={() => marcar(c.id, 'reprovado')}>
                           Reprovar
@@ -852,7 +827,7 @@ function DemoPainelMarca() {
                           Aprovar
                         </Botao>
                       )}
-                    </div>
+                    </>
                   }
                 />
               );
@@ -873,7 +848,7 @@ function DemoPainelMarca() {
             )}
           </BarraDecisao>
         </CartaoDestaque>
-      </PainelMarca>
+      </PainelItemAberto>
     </div>
   );
 }

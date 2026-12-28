@@ -2,20 +2,17 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Alternador,
   Botao,
-  BotaoEditarPagina,
-  CabecalhoCartao,
   CartaoListaEditavel,
   CabecalhoPagina,
   Campo,
-  Cartao,
-  CorpoCartao,
+  CartaoEditavel,
   EstadoCarregando,
   EstadoErro,
   EstadoVazio,
-  RodapeEdicaoPagina,
   Selecao,
   Selo,
   useAviso,
+  useCartoesEdicao,
   useModoEdicao,
   Bloco,
 } from '../../../../design-system';
@@ -49,6 +46,11 @@ const CONFIG_VAZIA: ConfiguracaoRecursoModulo = {
   criterios: [],
 };
 
+const CARTOES = {
+  notificacoes: { titulo: 'Notificações', erros: /^notificacoes/ },
+  criterios: { titulo: 'Critérios da quebra', erros: /^criterios/ },
+};
+
 /** Configuração de notificações e critérios de quebra de Recursos e acertos, parametrizada por vertical. */
 export function ConfiguracaoRecurso({
   modulo,
@@ -68,6 +70,7 @@ export function ConfiguracaoRecurso({
   const [erroCarga, definirErroCarga] = useState<string | null>(null);
 
   const edicao = useModoEdicao(original ?? CONFIG_VAZIA);
+  const cartao = useCartoesEdicao(edicao, CARTOES, { podeEditar, aoSalvar: salvar });
 
   const carregar = useCallback(async () => {
     definirCarregando(true);
@@ -102,9 +105,6 @@ export function ConfiguracaoRecurso({
   if (!original) return null;
 
   const dados = edicao.editando ? edicao.rascunho : original;
-  const classeCartao = edicao.editando
-    ? 'border-primaria ring-1 ring-primaria/20'
-    : undefined;
 
   function adicionarNotificacao() {
     edicao.atualizar((atual) => ({
@@ -205,155 +205,127 @@ export function ConfiguracaoRecurso({
         titulo="Configuração"
         trilha={['Início', 'Recursos e acertos', rotuloVertical, 'Configuração']}
         aoVoltar={() => irPara(`/recursos/${modulo}`)}
-        acoes={
-          <BotaoEditarPagina
-            podeEditar={podeEditar}
-            editando={edicao.editando}
-            outroEmEdicao={edicao.outroEmEdicao}
-            aoEditar={edicao.editar}
-          />
-        }
       />
 
       <div className="space-y-5">
         {/* Notificações */}
-        <Cartao className={classeCartao}>
-          <CabecalhoCartao
-            titulo="Notificações"
-            acoes={
-              edicao.editando ? (
-                <Botao
-                  variante="secundaria"
-                  tamanho="sm"
-                  icone="plus"
-                  disabled={edicao.salvando}
-                  onClick={adicionarNotificacao}
-                >
-                  Notificação
-                </Botao>
-              ) : undefined
-            }
-          />
-          <CorpoCartao className="space-y-3">
-            {dados.notificacoes.length === 0 ? (
-              <EstadoVazio icone="list" titulo="Nenhuma notificação" />
-            ) : edicao.editando ? (
-              dados.notificacoes.map((notificacao, indice) => (
-                <Bloco key={notificacao.id}
-                  className="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-[13.5rem_minmax(0,1fr)_auto]"
+        <CartaoEditavel
+          {...cartao('notificacoes')}
+          titulo="Notificações"
+          acoesCabecalho={
+            cartao('notificacoes').editando ? (
+              <Botao
+                variante="secundaria"
+                tamanho="sm"
+                icone="plus"
+                disabled={edicao.salvando}
+                onClick={adicionarNotificacao}
+              >
+                Notificação
+              </Botao>
+            ) : undefined
+          }
+          classNameCorpo="space-y-3"
+        >
+          {dados.notificacoes.length === 0 ? (
+            <EstadoVazio icone="list" titulo="Nenhuma notificação" />
+          ) : cartao('notificacoes').editando ? (
+            dados.notificacoes.map((notificacao, indice) => (
+              <Bloco key={notificacao.id}
+                className="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-[13.5rem_minmax(0,1fr)_auto]"
 >
-                  <Selecao
-                    aria-label={`Grupo da notificação ${indice + 1}`}
-                    disabled={edicao.salvando}
-                    valor={notificacao.grupo}
-                    aoMudar={(v) =>
-                      atualizarNotificacao(indice, {
-                        grupo: v as GrupoNotificacaoRecurso,
-                      })
+                <Selecao
+                  aria-label={`Grupo da notificação ${indice + 1}`}
+                  disabled={edicao.salvando}
+                  valor={notificacao.grupo}
+                  aoMudar={(v) =>
+                    atualizarNotificacao(indice, {
+                      grupo: v as GrupoNotificacaoRecurso,
+                    })
+                  }
+                  opcoes={OPCOES_GRUPO}
+                  erro={edicao.erros[`notificacoes.${indice}.grupo`]}
+                />
+                <Campo
+                  aria-label={`Rótulo da notificação ${indice + 1}`}
+                  maxCaracteres={LIMITE_ROTULO_NOTIFICACAO}
+                  placeholder="Rótulo da notificação"
+                  disabled={edicao.salvando}
+                  valor={notificacao.rotulo}
+                  aoMudar={(v) => atualizarNotificacao(indice, { rotulo: v })}
+                  erro={edicao.erros[`notificacoes.${indice}.rotulo`]}
+                />
+                <div className="flex h-campo items-center justify-end gap-2">
+                  <Alternador
+                    ligado={notificacao.ativo}
+                    desabilitado={edicao.salvando}
+                    ariaLabel={`Ativar notificação ${notificacao.rotulo || indice + 1}`}
+                    aoMudar={(ativo) =>
+                      atualizarNotificacao(indice, { ativo })
                     }
-                    opcoes={OPCOES_GRUPO}
-                    erro={edicao.erros[`notificacoes.${indice}.grupo`]}
                   />
-                  <Campo
-                    aria-label={`Rótulo da notificação ${indice + 1}`}
-                    maxCaracteres={LIMITE_ROTULO_NOTIFICACAO}
-                    placeholder="Rótulo da notificação"
-                    disabled={edicao.salvando}
-                    valor={notificacao.rotulo}
-                    aoMudar={(v) => atualizarNotificacao(indice, { rotulo: v })}
-                    erro={edicao.erros[`notificacoes.${indice}.rotulo`]}
-                  />
-                  <div className="flex h-campo items-center justify-end gap-2">
-                    <Alternador
-                      ligado={notificacao.ativo}
-                      desabilitado={edicao.salvando}
-                      ariaLabel={`Ativar notificação ${notificacao.rotulo || indice + 1}`}
-                      aoMudar={(ativo) =>
-                        atualizarNotificacao(indice, { ativo })
-                      }
+                  {!notificacao.emUso ? (
+                    <Botao
+                      variante="fantasma"
+                      tamanho="sm"
+                      icone="trash-2"
+                      apenasIcone
+                      disabled={edicao.salvando}
+                      aria-label={`Remover notificação ${notificacao.rotulo || indice + 1}`}
+                      onClick={() => removerNotificacao(indice)}
                     />
-                    {!notificacao.emUso ? (
-                      <Botao
-                        variante="fantasma"
-                        tamanho="sm"
-                        icone="trash-2"
-                        apenasIcone
-                        disabled={edicao.salvando}
-                        aria-label={`Remover notificação ${notificacao.rotulo || indice + 1}`}
-                        onClick={() => removerNotificacao(indice)}
-                      />
-                    ) : (
-                      <span className="w-8 shrink-0" aria-hidden="true" />
-                    )}
+                  ) : (
+                    <span className="w-8 shrink-0" aria-hidden="true" />
+                  )}
+                </div>
+              </Bloco>
+            ))
+          ) : (
+            <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 md:[&>:last-child:nth-child(odd)]:col-span-2">
+              {dados.notificacoes.map((notificacao) => (
+                <Bloco key={notificacao.id}
+                  como="li" disposicao="linha" inativo={!notificacao.ativo} className="flex-wrap"
+>
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <Selo
+                      tom={GRUPO_NOTIFICACAO_META[notificacao.grupo].tom}
+                    >
+                      {GRUPO_NOTIFICACAO_META[notificacao.grupo].rotulo}
+                    </Selo>
+                    <span className="truncate">
+                      {notificacao.rotulo || '—'}
+                    </span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {!notificacao.ativo && <Selo tom="neutro">Inativo</Selo>}
                   </div>
                 </Bloco>
-              ))
-            ) : (
-              <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 md:[&>:last-child:nth-child(odd)]:col-span-2">
-                {dados.notificacoes.map((notificacao) => (
-                  <Bloco key={notificacao.id}
-                    como="li" disposicao="linha" inativo={!notificacao.ativo} className="flex-wrap"
->
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <Selo
-                        tom={GRUPO_NOTIFICACAO_META[notificacao.grupo].tom}
-                      >
-                        {GRUPO_NOTIFICACAO_META[notificacao.grupo].rotulo}
-                      </Selo>
-                      <span className="truncate">
-                        {notificacao.rotulo || '—'}
-                      </span>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      {notificacao.emUso && (
-                        <Selo tom="neutro">
-                          Em uso
-                        </Selo>
-                      )}
-                      <Selo
-                        tom={notificacao.ativo ? 'sucesso' : 'neutro'}
-                      >
-                        {notificacao.ativo ? 'Ativo' : 'Inativo'}
-                      </Selo>
-                    </div>
-                  </Bloco>
-                ))}
-              </ul>
-            )}
-            {edicao.editando && edicao.erros.notificacoes && (
-              <p className="text-xs font-medium text-perigo">
-                {edicao.erros.notificacoes}
-              </p>
-            )}
-          </CorpoCartao>
-        </Cartao>
+              ))}
+            </ul>
+          )}
+          {cartao('notificacoes').editando && edicao.erros.notificacoes && (
+            <p className="text-xs font-medium text-perigo">
+              {edicao.erros.notificacoes}
+            </p>
+          )}
+        </CartaoEditavel>
 
         {/* Critérios da quebra */}
         <CartaoListaEditavel
+          {...cartao('criterios')}
           titulo="Critérios da quebra"
           duasColunas
           rotuloItem="Critério"
           placeholder="Rótulo do critério"
           itens={dados.criterios.map((c) => ({ ...c, chave: c.id }))}
-          editando={edicao.editando}
-          salvando={edicao.salvando}
           erroItem={(indice) => edicao.erros[`criterios.${indice}.rotulo`]}
-          erroLista={edicao.editando ? edicao.erros.criterios : undefined}
+          erroLista={edicao.erros.criterios}
           aoAdicionar={adicionarCriterio}
           aoMudarRotulo={(indice, rotulo) => atualizarCriterio(indice, { rotulo })}
           aoMudarAtivo={(indice, ativo) => atualizarCriterio(indice, { ativo })}
           aoRemover={removerCriterio}
         />
       </div>
-
-      <RodapeEdicaoPagina
-        editando={edicao.editando}
-        mudou={edicao.mudou}
-        salvando={edicao.salvando}
-        erroGeral={edicao.erroGeral}
-        aoCancelar={edicao.cancelar}
-        aoSalvar={salvar}
-      />
     </div>
   );
 }

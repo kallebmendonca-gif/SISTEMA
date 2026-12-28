@@ -19,27 +19,30 @@ import { manifestoPrevidenciario } from '../../modulos/verticais/previdenciario/
 import type { ManifestoModulo } from '../tipos';
 
 // Unico arquivo do sistema que lista todos os modulos disponiveis.
-// Menu, rotas, cartoes do Inicio e catalogo de permissoes sao gerados a partir daqui.
+// Menu, rotas, dados do Inicio e catalogo de permissoes sao gerados a partir daqui.
+// A ordem e a do menu, dentro de cada grupo.
 export const MANIFESTOS_MODULOS: ManifestoModulo[] = [
-  // Verticais
+  manifestoClientes,
+  // Casos
   manifestoDefeso,
   manifestoPrevidenciario,
-  // Operacao (Gerais)
-  manifestoAplicativo,
-  manifestoAtendimento,
-  manifestoClientes,
-  manifestoControladoria,
-  manifestoRecursos,
   manifestoJudicial,
-  manifestoCloser,
+  manifestoRecursos,
+  // Conferencia
+  manifestoControladoria,
+  // Relacionamento
+  manifestoAtendimento,
   manifestoCrm,
+  manifestoCloser,
   manifestoEquipe,
-  manifestoCobranca,
-  // Gestao (Gerais)
-  manifestoComissoes,
+  // Financeiro
   manifestoFinanceiro,
+  manifestoCobranca,
+  manifestoComissoes,
+  // Escritorio
   manifestoRh,
   manifestoDp,
   manifestoRegras,
+  manifestoAplicativo,
   manifestoGestor,
 ];

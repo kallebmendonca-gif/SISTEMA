@@ -52,7 +52,10 @@ function tipoVisual(tipo: string): 'imagem' | 'video' | 'audio' | 'pdf' | 'outro
   return 'outro';
 }
 
-const ICONE_TIPO = { imagem: 'file', video: 'video', audio: 'volume', pdf: 'file-text', outro: 'file' } as const;
+/** o visualizador do navegador já traz o botão de baixar */
+const visualizadorBaixa = (a: ArquivoAcervo) => ['pdf', 'outro'].includes(tipoVisual(a.tipo));
+
+const ICONE_TIPO = { imagem: 'image', video: 'video', audio: 'volume', pdf: 'file-text', outro: 'file' } as const;
 
 export interface PropriedadesAcervo {
   origem: OrigemAcervo;
@@ -67,10 +70,12 @@ export interface PropriedadesAcervo {
   envio?: { clienteId: string; subpastas: string[] };
   /** sem a barra da pasta: os arquivos em etiquetas e o visualizador alto */
   enxuto?: boolean;
+  /** documentos novos na pasta */
+  aoEnviar?: () => void;
 }
 
 /** Arquivos do cliente lidos direto do servidor de arquivos: lista à esquerda, visualizador à direita. */
-export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, enxuto, envio }: PropriedadesAcervo) {
+export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, enxuto, envio, aoEnviar }: PropriedadesAcervo) {
   const { notificar } = useAviso();
   const [acesso, definirAcesso] = useState<AcessoAcervo | null>(null);
   const [lista, definirLista] = useState<ListaAcervo | null>(null);
@@ -162,7 +167,7 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
     if (!focar || focar.documentos.length === 0) return;
     const alvo = ordem.find((a) => focar.documentos.some((d) => nomeSemExtensao(a.nome).startsWith(d)));
     if (alvo) definirSelecionado(alvo.caminho);
-  }, [focar?.pedido]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [focar?.pedido, lista]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     definirZoom(false);
@@ -203,6 +208,21 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
     }
   }
 
+  async function alternarTelaCheia() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await raiz.current?.requestFullscreen();
+    } catch {
+      notificar({ tom: 'alerta', titulo: 'Tela cheia indisponível' });
+    }
+  }
+
+  // o diálogo abre fora da tela cheia, que o esconderia
+  async function abrirEnvio() {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    definirEnviando(true);
+  }
+
   const pasta = lista?.pasta ?? acesso?.pasta;
 
   // conferência de um item: os arquivos dele em etiquetas, o visualizador grande e nada da pasta
@@ -217,7 +237,7 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
         onKeyDown={aoTeclar}
         className="flex min-w-0 flex-col overflow-hidden bg-superficie outline-none focus-visible:ring-2 focus-visible:ring-primaria/40"
       >
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-borda px-2.5 py-2">
+        <div className={juntarClasses('flex flex-wrap items-center gap-1.5 px-2.5 py-2', !documentos && ordem.length === 0 && 'hidden')}>
           {ordem.map((a) => {
             const ativo = a.caminho === selecionado;
             return (
@@ -228,7 +248,7 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
                 onClick={() => definirSelecionado(a.caminho)}
                 className="flex max-w-[14rem] items-center gap-1.5"
               >
-                <Icone nome={ICONE_TIPO[tipoVisual(a.tipo)]} tamanho={14} className="shrink-0 text-texto-suave" />
+                <Icone nome={ICONE_TIPO[tipoVisual(a.tipo)]} tamanho={14} className="shrink-0 opacity-70" />
                 <span className="truncate">{a.nome}</span>
               </Opcao>
             );
@@ -242,7 +262,7 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
             {ehImagem && (
               <Botao variante="fantasma" tamanho="sm" icone="rotate-cw" apenasIcone aria-label="Girar" onClick={() => definirGiro((g) => (g + 90) % 360)} />
             )}
-            {atual && (
+            {atual && !visualizadorBaixa(atual) && (
               <BotaoLink href={urlDe(atual)} download={atual.nome} externo variante="fantasma" tamanho="sm" icone="download" apenasIcone aria-label="Baixar" />
             )}
           </span>
@@ -279,132 +299,123 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
     );
   }
 
+  const comArquivos = Boolean(lista?.existe) && !falha && ordem.length > 0;
+  const recorte = (
+    <>
+      {subpasta && <Selo tom="info">{subpasta}</Selo>}
+      {subpasta && aoLimparSubpasta && (
+        <Botao variante="fantasma" tamanho="sm" icone="x" onClick={aoLimparSubpasta}>
+          Todas
+        </Botao>
+      )}
+      {lista?.cortado && <Selo tom="alerta">Lista parcial</Selo>}
+    </>
+  );
+
+  // a lista já diz qual arquivo está aberto: o documento ocupa o resto, sem cabeçalho próprio
   return (
-    <div className="space-y-3">
-      <div className="barra-ferramentas flex flex-wrap items-center justify-end gap-2">
-        <Botao variante="secundaria" tamanho="sm" icone="copy" disabled={!pasta} onClick={() => void copiarCaminho()}>
-          Copiar caminho
-        </Botao>
-        <Botao variante="secundaria" tamanho="sm" icone="refresh" carregando={carregando} onClick={() => void carregar()}>
-          Atualizar
-        </Botao>
-        {envio && (
-          <Botao tamanho="sm" icone="upload" disabled={!lista || Boolean(falha)} onClick={() => definirEnviando(true)}>
-            Enviar documentos
-          </Botao>
+    <div
+      ref={raiz}
+      tabIndex={0}
+      onKeyDown={aoTeclar}
+      className="@container rounded-lg bg-superficie outline-none focus-visible:ring-2 focus-visible:ring-primaria/40 [&:fullscreen>div]:h-dvh! [&:fullscreen>div]:rounded-none"
+    >
+      {envio && enviando && (
+        <ModalEnviarDocumentos
+          clienteId={envio.clienteId}
+          subpastas={lista?.subpastas ? [...envio.subpastas, ...lista.subpastas] : null}
+          subpastaInicial={subpasta ?? ''}
+          aoFechar={() => definirEnviando(false)}
+          aoEnviar={() => {
+            definirEnviando(false);
+            void carregar();
+            aoEnviar?.();
+          }}
+        />
+      )}
+      <div
+        className={juntarClasses(
+          'flex flex-col overflow-hidden rounded-lg @2xl:flex-row',
+          comArquivos && '@2xl:h-[max(32rem,calc(100dvh-var(--spacing-topo)-2rem))]',
         )}
-      </div>
-      <Bloco
-        ref={raiz}
-        disposicao="livre"
-        tabIndex={0}
-        onKeyDown={aoTeclar}
-        className="@container bg-superficie outline-none focus-visible:ring-2 focus-visible:ring-primaria/40"
       >
-        <div className="border-b border-borda px-3 py-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <Icone nome="folder" tamanho={16} className="text-texto-suave" />
-            <span className="truncate font-mono text-xs text-texto">{pasta ?? '—'}</span>
-            {subpasta && (
-              <Selo tom="info">
-                {subpasta}
-              </Selo>
-            )}
-            {subpasta && aoLimparSubpasta && (
-              <Botao variante="fantasma" tamanho="sm" icone="x" onClick={aoLimparSubpasta}>
-                Todas
+        <div className="flex shrink-0 flex-col gap-2 p-3 @2xl:w-72">
+          <div className="flex items-center gap-1">
+            {envio && (
+              <Botao tamanho="sm" icone="upload" className="flex-1" disabled={!lista || Boolean(falha)} onClick={() => void abrirEnvio()}>
+                Enviar
               </Botao>
             )}
-            {lista?.cortado && <Selo tom="alerta">Lista parcial</Selo>}
-          </div>
-        </div>
-
-        {envio && enviando && (
-          <ModalEnviarDocumentos
-            clienteId={envio.clienteId}
-            subpastas={lista?.subpastas ? [...envio.subpastas, ...lista.subpastas] : null}
-            subpastaInicial={subpasta ?? ''}
-            aoFechar={() => definirEnviando(false)}
-            aoEnviar={() => {
-              definirEnviando(false);
-              void carregar();
-            }}
-          />
-        )}
-
-        {carregando && !lista ? (
-          <div className="p-4">
-            <EstadoCarregando variante="linhas" quantidade={4} />
-          </div>
-        ) : falha ? (
-          <div className="p-4">
-            {falha.tipo === 'indisponivel' ? (
-              <EstadoErro mensagem="Servidor de arquivos indisponível" aoTentarNovamente={() => void carregar()} />
-            ) : (
-              <Mensagem tom="perigo">
-                {falha.texto}
-              </Mensagem>
+            <Botao variante="fantasma" tamanho="sm" icone="copy" apenasIcone aria-label="Copiar caminho da pasta" title="Copiar caminho da pasta" disabled={!pasta} onClick={() => void copiarCaminho()} />
+            <Botao variante="fantasma" tamanho="sm" icone="refresh" apenasIcone aria-label="Atualizar" title="Atualizar" carregando={carregando} onClick={() => void carregar()} />
+            {comArquivos && (
+              <Botao variante="fantasma" tamanho="sm" icone="expand" apenasIcone aria-label="Tela cheia" title="Tela cheia" onClick={() => void alternarTelaCheia()} />
             )}
           </div>
-        ) : !lista?.existe ? (
-          <EstadoVazio icone="folder" titulo="Pasta não encontrada no servidor" />
-        ) : ordem.length === 0 ? (
-          <EstadoVazio icone="folder" titulo="Pasta vazia" />
-        ) : (
-          <div className="flex flex-col @2xl:h-[34rem] @2xl:flex-row">
-            <ul className="shrink-0 space-y-1 border-b border-borda p-2 @2xl:w-64 @2xl:space-y-0 @2xl:overflow-y-auto @2xl:border-b-0 @2xl:border-r @2xl:p-0">
+          {(subpasta || lista?.cortado) && <div className="flex flex-wrap items-center gap-1.5">{recorte}</div>}
+          {comArquivos && (
+            <div className="flex min-h-0 flex-1 flex-col gap-3 @2xl:overflow-y-auto">
               {grupos.map(([grupo, itens]) => (
-                <li key={grupo || '__raiz'}>
-                  <p className="px-1 py-0.5 text-xs font-medium text-texto-suave @2xl:sticky @2xl:top-0 @2xl:bg-superficie-elevada @2xl:px-3 @2xl:py-1">
-                    {grupo || 'Pasta do cliente'}
-                  </p>
-                  <ul className="flex flex-wrap gap-1.5 @2xl:block">
-                    {itens.map((a) => {
-                      const ativo = a.caminho === selecionado;
-                      return (
-                        <li key={a.caminho}>
-                          <Opcao
-                            forma="pilula"
-                            selecionada={ativo}
-                            onClick={() => definirSelecionado(a.caminho)}
-                            className="flex max-w-[14rem] items-center gap-1.5 text-left @2xl:w-full @2xl:max-w-none @2xl:items-start @2xl:gap-2 @2xl:rounded-none @2xl:border-0 @2xl:px-3 @2xl:py-2 @2xl:text-sm"
-                          >
-                            <Icone nome={ICONE_TIPO[tipoVisual(a.tipo)]} tamanho={15} className="mt-0.5 shrink-0 text-texto-suave" />
-                            <span className="min-w-0 flex-1">
-                              <span className={`block truncate ${ativo ? 'font-medium' : ''}`}>{a.nome}</span>
-                              <span className="hidden text-xs tabular-nums text-texto-suave @2xl:block">
-                                {formatarTamanho(a.tamanho)} · {formatarDataHoraBr(a.modificado)}
-                              </span>
-                            </span>
-                          </Opcao>
-                        </li>
-                      );
-                    })}
+                <div key={grupo || '__raiz'}>
+                  {grupo && grupo !== subpasta && <p className="px-3 pb-1 text-xs font-medium text-texto-suave">{grupo}</p>}
+                  <ul className="flex flex-wrap gap-1.5 @2xl:flex-col @2xl:gap-0.5">
+                    {itens.map((a) => (
+                      <li key={a.caminho} className="max-w-full">
+                        <Opcao
+                          forma="pilula"
+                          selecionada={a.caminho === atual?.caminho}
+                          onClick={() => definirSelecionado(a.caminho)}
+                          title={a.nome}
+                          className="flex max-w-full items-center gap-2 text-left @2xl:w-full @2xl:rounded-padrao @2xl:border-0 @2xl:px-3 @2xl:py-2 @2xl:text-sm"
+                        >
+                          <Icone nome={ICONE_TIPO[tipoVisual(a.tipo)]} tamanho={16} className="shrink-0 opacity-70" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-medium">{a.nome.replace(/\.[^.]+$/, '')}</span>
+                            <span className="hidden text-xs tabular-nums opacity-70 @2xl:block">{formatarTamanho(a.tamanho)} · {formatarDataHoraBr(a.modificado)}</span>
+                          </span>
+                        </Opcao>
+                      </li>
+                    ))}
                   </ul>
-                </li>
+                </div>
               ))}
-            </ul>
+            </div>
+          )}
+        </div>
 
-            <div className="flex min-h-[26rem] min-w-0 flex-1 flex-col">
-              {atual && (
-                <>
-                  <div className="flex items-center justify-between gap-2 border-b border-borda px-3 py-1.5">
-                    <span className="truncate text-xs text-texto-suave">{atual.caminho}</span>
-                    <div className="flex items-center gap-1">
-                      <Botao variante="fantasma" tamanho="sm" icone="chevron-left" apenasIcone aria-label="Anterior" disabled={ordem.indexOf(atual) === 0} onClick={() => mover(-1)} />
-                      <Botao variante="fantasma" tamanho="sm" icone="chevron-right" apenasIcone aria-label="Seguinte" disabled={ordem.indexOf(atual) === ordem.length - 1} onClick={() => mover(1)} />
-                      <BotaoLink href={urlDe(atual)} download={atual.nome} externo variante="fantasma" tamanho="sm" icone="download">
-                        Baixar
-                      </BotaoLink>
-                    </div>
-                  </div>
-                  <PilhaVisualizador atual={atual} url={urlDe(atual)} zoom={zoom} aoAlternarZoom={() => definirZoom((z) => !z)} />
-                </>
+        <div className={juntarClasses('relative flex min-w-0 flex-1 flex-col', comArquivos && 'h-[75dvh] bg-superficie-elevada @2xl:h-auto')}>
+          {carregando && !lista ? (
+            <div className="p-4">
+              <EstadoCarregando variante="linhas" quantidade={4} />
+            </div>
+          ) : falha ? (
+            <div className="p-4">
+              {falha.tipo === 'indisponivel' ? (
+                <EstadoErro mensagem="Servidor de arquivos indisponível" aoTentarNovamente={() => void carregar()} />
+              ) : (
+                <Mensagem tom="perigo">{falha.texto}</Mensagem>
               )}
             </div>
-          </div>
-        )}
-      </Bloco>
+          ) : !lista?.existe ? (
+            <EstadoVazio icone="folder" titulo="Pasta não encontrada no servidor" />
+          ) : !atual ? (
+            <EstadoVazio icone="folder" titulo="Pasta vazia" />
+          ) : (
+            <>
+              <PilhaVisualizador atual={atual} url={urlDe(atual)} zoom={zoom} giro={giro} aoAlternarZoom={() => definirZoom((z) => !z)} />
+              {/* PDF já tem estes botões no visualizador do navegador */}
+              {!visualizadorBaixa(atual) && (
+                <div className="absolute top-3 right-3 flex gap-1 rounded-padrao bg-superficie p-1">
+                  {tipoVisual(atual.tipo) === 'imagem' && (
+                    <Botao variante="fantasma" tamanho="sm" icone="rotate-cw" apenasIcone aria-label="Girar" title="Girar" onClick={() => definirGiro((g) => (g + 90) % 360)} />
+                  )}
+                  <BotaoLink href={urlDe(atual)} download={atual.nome} externo variante="fantasma" tamanho="sm" icone="download" apenasIcone aria-label="Baixar" />
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -511,7 +522,7 @@ function Visualizador({
     );
   }
   if (tipo === 'pdf') {
-    return <iframe key={url} src={url} title={arquivo.nome} className="min-h-80 w-full flex-1 bg-papel" />;
+    return <iframe key={url} src={`${url}#view=FitH&navpanes=0`} title={arquivo.nome} className="min-h-80 w-full flex-1 bg-papel" />;
   }
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-sm text-texto-suave">

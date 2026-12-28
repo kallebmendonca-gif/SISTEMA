@@ -18,8 +18,7 @@ export function CascaAplicacao({ children }: { children: ReactNode }) {
   // numa ficha ou formulário a linha sai: a seta do topo leva de volta
   const linha = aberta?.naFuncao ? aberta : null;
   const modulo = linha?.item.rotulo;
-  const configuracao = linha?.funcao.engrenagem ? linha.funcao.rotulo : undefined;
-  const titulo = useMemo(() => (modulo ? { modulo, configuracao } : null), [modulo, configuracao]);
+  const titulo = useMemo(() => (modulo ? { modulo } : null), [modulo]);
 
   // No tablet (768px-1023px) comeca recolhida; no desktop expandida
   const [recolhida, definirRecolhida] = useState<boolean>(() => {
@@ -41,25 +40,21 @@ export function CascaAplicacao({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    // fundo do cabeçalho atrás da barra lateral: o canto arredondado dela "sai" do cabeçalho
-    <div className="flex min-h-screen flex-col bg-lateral text-texto">
-      <BarraSuperior
-        aoAbrirMenuMobile={() => definirGavetaMobileAberta(true)}
-        menuRecolhido={recolhida}
-      />
-      <div className="flex min-h-0 flex-1">
-        {config.casca.navegacao === 'lateral' && (
-          <NavegacaoLateral
-            itens={itensMenu}
-            itemAtivo={acharItem(itensMenu, caminhoAtual, buscaAtual)?.id}
-            comLinha={Boolean(linha)}
-            recolhida={recolhida}
-            aoAlternarRecolhida={() => definirRecolhida((atual) => !atual)}
-            gavetaMobileAberta={gavetaMobileAberta}
-            aoFecharGavetaMobile={() => definirGavetaMobileAberta(false)}
-          />
-        )}
-        <main className="fora-da-marca w-full min-w-0 flex-1 overflow-x-clip bg-fundo px-4 pt-6 pb-8 md:rounded-tl-painel lg:px-8">
+    <div className="flex min-h-screen bg-fundo text-texto">
+      {config.casca.navegacao === 'lateral' && (
+        <NavegacaoLateral
+          itens={itensMenu}
+          itemAtivo={acharItem(itensMenu, caminhoAtual, buscaAtual)?.id}
+          comLinha={Boolean(linha)}
+          recolhida={recolhida}
+          aoAlternarRecolhida={() => definirRecolhida((atual) => !atual)}
+          gavetaMobileAberta={gavetaMobileAberta}
+          aoFecharGavetaMobile={() => definirGavetaMobileAberta(false)}
+        />
+      )}
+      <div className="min-w-0 flex-1">
+        <BarraSuperior aoAbrirMenuMobile={() => definirGavetaMobileAberta(true)} />
+        <main className="overflow-x-clip px-4 pt-2 pb-8 lg:px-8">
           {linha && <FuncoesModulo aberta={linha} />}
           <TituloModulo.Provider value={titulo}>
             <Suspense fallback={<EstadoCarregando variante="cartoes" quantidade={4} />}>

@@ -15,6 +15,11 @@ export const manifestoCobranca: ManifestoModulo = {
   descricao: 'Clientes e títulos a receber de todos os módulos, pagamentos, acordos, contatos e lembretes.',
   icone: 'credit-card',
   dependeDe: ['clientes'],
+  inicio: {
+    rotulo: 'Financeiro',
+    permissao: 'cobranca:parcela:ver',
+    buscar: async () => (await import('./servicos/inicioCobranca')).buscarInicioCobranca(),
+  },
   permissoes: [
     { chave: 'cobranca:parcela:ver', rotulo: 'Visualizar parcelas a receber' },
     { chave: 'cobranca:parcela:baixar', rotulo: 'Lançar pagamentos e valores das parcelas' },
@@ -60,7 +65,7 @@ export const manifestoCobranca: ManifestoModulo = {
       rotulo: 'Clientes',
       caminho: '/cobranca',
       icone: 'credit-card',
-      secao: 'operacao',
+      secao: 'financeiro',
       permissao: 'cobranca:parcela:ver',
       dentroDe: { item: 'financeiro', depois: 'pagar' },
       subitens: [

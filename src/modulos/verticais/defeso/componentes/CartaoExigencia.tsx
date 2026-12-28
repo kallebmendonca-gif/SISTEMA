@@ -11,7 +11,7 @@ interface Props {
   hoje: string;
   podeEditar: boolean;
   aoSalvar: () => Promise<void>;
-  /** o prazo, embaixo da exigência */
+  /** a data da notificação, embaixo da exigência */
   children?: ReactNode;
 }
 
@@ -44,7 +44,7 @@ export function CartaoExigencia({ servicoId, etapa, hoje, podeEditar, aoSalvar, 
 
   return (
     <CartaoEditavel
-      titulo="Exigência"
+      titulo="O que aconteceu"
       podeEditar={podeEditar}
       editando={edicao.editando}
       outroEmEdicao={edicao.outroEmEdicao}
@@ -55,8 +55,8 @@ export function CartaoExigencia({ servicoId, etapa, hoje, podeEditar, aoSalvar, 
       aoCancelar={edicao.cancelar}
       aoSalvar={salvar}
       leitura={
-        <div className="space-y-5">
-          <p className="text-base whitespace-pre-line text-texto">{etapa.exigencia || 'Não informada'}</p>
+        <div className="space-y-3">
+          <p className="text-lg leading-snug whitespace-pre-line text-texto">{etapa.exigencia || 'Não informada'}</p>
           {children}
         </div>
       }

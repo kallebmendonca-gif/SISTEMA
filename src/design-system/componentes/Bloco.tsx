@@ -25,16 +25,15 @@ const CLASSES_DISPOSICAO = {
   livre: '',
 };
 
-/** caixa com borda dentro de um cartão, modal ou formulário; sobre o fundo da página, usar Cartao */
+/** caixa de um tom acima dentro de um cartão, modal ou formulário; sobre o fundo da página, usar Cartao */
 export function Bloco({ como = 'div', disposicao, suave, destaque, inativo, className, children, ...resto }: PropriedadesBloco) {
   const Elemento = como as 'div';
   return (
     <Elemento
       className={juntarClasses(
-        'rounded-padrao border text-sm',
-        destaque ? 'border-primaria bg-primaria-suave' : 'border-borda',
+        'rounded-padrao text-sm',
+        destaque ? 'bg-superficie-elevada ring-2 ring-texto' : suave ? 'bg-superficie-elevada/40' : 'bg-superficie-elevada/70',
         disposicao ? CLASSES_DISPOSICAO[disposicao] : 'px-3 py-2.5',
-        suave && 'bg-superficie-elevada/40',
         inativo && 'opacity-70',
         className,
       )}

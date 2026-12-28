@@ -1,3 +1,4 @@
+import { ordenarFila } from '../../../../design-system/utilitarios/prazos';
 import { escaparCsv } from '../../../../nucleo/servicos/exportarTabela';
 import type { TomSemantico } from '../../../../design-system';
 import { formatarDataIsoBr } from '../../clientes/servicos/codigosClientes';
@@ -74,6 +75,17 @@ export const SITUACOES_NOTIFICACAO: Record<
   lida: { rotulo: 'Lida', tom: 'neutro' },
   tratada: { rotulo: 'Tratada', tom: 'sucesso' },
 };
+
+/** o DataJud às vezes manda o nome do campo no lugar do valor ("Certidão: tipo_de_documento"): fica só o que diz algo */
+export function limparTextoNotificacao(texto: string): string {
+  return texto.replace(/:\s*[a-z]+(?:_[a-z]+)+(?=\s*(?:[;,.\n]|$))/g, '').trim();
+}
+
+/** com link, só o começo: o texto inteiro está lá */
+export function previaNotificacao({ texto, link }: { texto: string; link: string | null }): string {
+  const limpo = limparTextoNotificacao(texto);
+  return link && limpo.length > 501 ? `${limpo.slice(0, 500).replace(/\s+\S*$/, '')}…` : limpo;
+}
 
 export const MEIOS_CONTATO: Record<MeioContatoJudicial, string> = {
   whatsapp: 'WhatsApp',
@@ -176,15 +188,8 @@ export function ordenarListaJudicial(
     );
   }
   if (aba === 'andamento') {
-    return copia.sort((a, b) => {
-      const aAtraso = a.atrasados > 0 ? 0 : 1;
-      const bAtraso = b.atrasados > 0 ? 0 : 1;
-      if (aAtraso !== bAtraso) return aAtraso - bAtraso;
-      const dataA = a.proximoPrazo?.data ?? '9999-12-31';
-      const dataB = b.proximoPrazo?.data ?? '9999-12-31';
-      if (dataA !== dataB) return dataA.localeCompare(dataB);
-      return a.clienteNome.localeCompare(b.clienteNome, 'pt-BR');
-    });
+    // sem prazo, o que está parado na fase há mais tempo
+    return ordenarFila(copia, (i) => ({ nome: i.clienteNome, prazo: i.proximoPrazo?.data, espera: i.faseDesde }));
   }
   if (aba === 'exito') {
     const peso: Record<SituacaoExito, number> = {

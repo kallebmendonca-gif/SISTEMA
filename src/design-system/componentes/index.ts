@@ -66,13 +66,11 @@ export type { PontoGrafico, SerieGrafico, TipoGrafico } from './Grafico';
 export { Icone } from './Icone';
 export { Kpi } from './Kpi';
 export type { PropriedadesKpi } from './Kpi';
-export { Quadro, CartaoQuadro } from './Quadro';
-export type { ColunaQuadro } from './Quadro';
+export { PrazoDestaque } from './PrazoDestaque';
+export type { PropriedadesPrazoDestaque } from './PrazoDestaque';
 export { Etapas } from './Etapas';
 export type { ItemEtapa } from './Etapas';
 export { LinhaDoTempo } from './LinhaDoTempo';
-export { LinhaFuncoes } from './LinhaFuncoes';
-export type { ItemLinhaFuncoes, PropriedadesLinhaFuncoes } from './LinhaFuncoes';
 export { TituloModulo } from './CabecalhoPagina';
 export {
   CartaoListaEditavel,
@@ -93,16 +91,16 @@ export { MenuAcoes } from './MenuAcoes';
 export type { ItemMenuAcoes, PropriedadesMenuAcoes } from './MenuAcoes';
 export { Modal } from './Modal';
 export {
-  BotaoEditarPagina,
   CampoLeitura,
   CartaoEditavel,
   ListaCamposLeitura,
   ProvedorModoEdicao,
-  RodapeEdicaoPagina,
   useGuardaEdicao,
+  useCartoesEdicao,
   useModoEdicao,
 } from './ModoEdicao';
 export type {
+  EdicaoCartao,
   OpcoesUseModoEdicao,
   PropriedadesCampoLeitura,
   PropriedadesCartaoEditavel,
@@ -123,16 +121,16 @@ export {
   BarraDecisao,
   CabecalhoDestaque,
   CartaoDestaque,
-  ColunaFila,
   DadoRotulado,
-  DestaqueVazio,
-  ItemFila,
   MarcaSituacao,
-  PainelMarca,
+  PainelItemAberto,
+  PassosFila,
   Pilula,
-  TituloPainelMarca,
   navegacaoNaFila,
-  LIMITE_FILA_NO_TOPO,
-  filaNoTopo,
 } from './PainelMarca';
-export type { ItemPlacar, NavegacaoFila, PropriedadesItemFila, PropriedadesPainelMarca } from './PainelMarca';
+export type { ItemPlacar, NavegacaoFila, PropriedadesPainelItemAberto } from './PainelMarca';
+export * from './CelulasFila';
+export { ListaDados } from './ListaDados';
+export type { DadoLista } from './ListaDados';
+export { Retrato } from './Retrato';
+export type { PropriedadesRetrato } from './Retrato';

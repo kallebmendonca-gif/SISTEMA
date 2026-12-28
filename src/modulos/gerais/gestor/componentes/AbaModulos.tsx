@@ -49,7 +49,12 @@ export function AbaModulos({ podeEditar }: PropriedadesAbaModulos) {
         cabecalho: 'Módulo',
         ordenavel: true,
         valorOrdenacao: (m) => m.nome,
-        renderizar: (m) => <span className="font-medium text-texto">{m.nome}</span>,
+        renderizar: (m) => (
+          <span className="flex flex-wrap items-center gap-2 font-medium text-texto">
+            {m.nome}
+            {!m.essencial && !ativos.includes(m.id) && <Selo tom="neutro">Desligado</Selo>}
+          </span>
+        ),
       },
       {
         id: 'tipo',
@@ -62,22 +67,6 @@ export function AbaModulos({ podeEditar }: PropriedadesAbaModulos) {
         id: 'depende',
         cabecalho: 'Depende de',
         renderizar: (m) => nomesDependencias(m, MANIFESTOS_MODULOS) || '—',
-      },
-      {
-        id: 'situacao',
-        cabecalho: 'Situação',
-        classeCabecalho: 'w-32',
-        classeCelula: 'w-32',
-        renderizar: (m) =>
-          m.essencial ? null : ativos.includes(m.id) ? (
-            <Selo tom="sucesso">
-              Ligado
-            </Selo>
-          ) : (
-            <Selo tom="neutro">
-              Desligado
-            </Selo>
-          ),
       },
       ...(podeEditar
         ? [

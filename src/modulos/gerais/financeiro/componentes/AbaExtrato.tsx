@@ -128,6 +128,7 @@ export function AbaExtrato({ configuracao }: { configuracao: ConfiguracaoFinance
   return (
     <div className="space-y-4">
       <Abas
+        variante="internas"
         itens={(Object.keys(ABAS) as SituacaoExtrato[]).map((id) => ({
           id,
           rotulo: ABAS[id],
@@ -138,12 +139,16 @@ export function AbaExtrato({ configuracao }: { configuracao: ConfiguracaoFinance
       />
 
       <Filtros
-        temFiltroAtivo={Boolean(conta)}
-        aoLimpar={() => definirConta('')}
-        selecoes={
-          contas.length > 1
-            ? [{ id: 'conta', rotulo: 'Todas as contas', valor: conta, aoMudar: definirConta, opcoes: contas.map((c) => ({ valor: c.id ?? c.chave, rotulo: c.rotulo })) }]
-            : []
+        recorte={
+          contas.length > 1 && (
+            <Selecao
+              aria-label="Conta"
+              className="w-full max-w-sm"
+              valor={conta}
+              aoMudar={definirConta}
+              opcoes={[{ valor: '', rotulo: 'Todas as contas' }, ...contas.map((c) => ({ valor: c.id ?? c.chave, rotulo: c.rotulo }))]}
+            />
+          )
         }
         importar={
           podeEditar

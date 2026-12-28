@@ -81,7 +81,6 @@ export default function TelaProcessoJudicial() {
       key={processo.id}
       clienteId={processo.clienteId}
       abaInicial="processo"
-      trilha={['Início', 'Judicial', processo.clienteNome]}
       aoVoltar={() => irPara('/judicial')}
       rotuloVoltar="Judicial"
       resumoFallback={{

@@ -1,8 +1,11 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { Botao, EstadoCarregando, EstadoErro, Modal } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { formatarCpf } from '../servicos/regrasClientes';
+
+/** verdadeiro quando o serviço está aberto dentro da ficha do cliente, e não num diálogo */
+export const ServicoNaFicha = createContext(false);
 
 export interface PropriedadesModalServico {
   /** null enquanto o serviço carrega */
@@ -19,11 +22,20 @@ export interface PropriedadesModalServico {
   children: ReactNode;
 }
 
-/** O serviço de um cliente num diálogo: quem é o cliente em cima, o módulo preenche o meio. */
+/** O serviço de um cliente: dentro da ficha, só o conteúdo; fora dela, num diálogo com quem é o cliente em cima. */
 export function ModalServico({ servico, erro, aoTentarNovamente, aoFechar, children }: PropriedadesModalServico) {
   const { caminhoAtual, irPara } = useNavegacao();
   const veCliente = usePermissao('clientes:cliente:ver');
+  const naFicha = useContext(ServicoNaFicha);
   const ficha = servico && `/clientes/${servico.clienteId}`;
+  const conteudo = erro ? (
+    <EstadoErro mensagem={erro} aoTentarNovamente={aoTentarNovamente} />
+  ) : servico ? (
+    <div className="space-y-5">{children}</div>
+  ) : (
+    <EstadoCarregando variante="cartoes" quantidade={2} />
+  );
+  if (naFicha) return conteudo;
   return (
     <Modal
       aberto
@@ -43,13 +55,7 @@ export function ModalServico({ servico, erro, aoTentarNovamente, aoFechar, child
         ) : undefined
       }
     >
-      {erro ? (
-        <EstadoErro mensagem={erro} aoTentarNovamente={aoTentarNovamente} />
-      ) : servico ? (
-        <div className="space-y-4">{children}</div>
-      ) : (
-        <EstadoCarregando variante="cartoes" quantidade={2} />
-      )}
+      {conteudo}
     </Modal>
   );
 }

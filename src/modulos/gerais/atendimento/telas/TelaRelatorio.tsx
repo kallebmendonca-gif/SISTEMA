@@ -95,15 +95,8 @@ export default function TelaRelatorio() {
     <div className="space-y-5">
       <CabecalhoAtendimento titulo="Relatório" />
       <Filtros
-        className="justify-end"
-        acoes={
+        recorte={
           <>
-            {periodo === 'outro' && (
-              <>
-                <Campo aria-label="De" tipo="data" className="w-40" valor={outro.de} aoMudar={(v) => definirOutro((o) => ({ ...o, de: v }))} />
-                <Campo aria-label="Até" tipo="data" className="w-40" valor={outro.ate} aoMudar={(v) => definirOutro((o) => ({ ...o, ate: v }))} />
-              </>
-            )}
             <Selecao
               aria-label="Período"
               className="w-44"
@@ -111,6 +104,12 @@ export default function TelaRelatorio() {
               aoMudar={(v) => definirPeriodo(v as PeriodoRelatorio)}
               opcoes={(['hoje', '7', '30', 'mes', 'outro'] as const).map((valor) => ({ valor, rotulo: PERIODOS[valor] }))}
             />
+            {periodo === 'outro' && (
+              <>
+                <Campo aria-label="De" tipo="data" className="w-40" valor={outro.de} aoMudar={(v) => definirOutro((o) => ({ ...o, de: v }))} />
+                <Campo aria-label="Até" tipo="data" className="w-40" valor={outro.ate} aoMudar={(v) => definirOutro((o) => ({ ...o, ate: v }))} />
+              </>
+            )}
           </>
         }
         exportar={

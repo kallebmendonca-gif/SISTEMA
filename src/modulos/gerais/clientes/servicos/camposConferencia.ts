@@ -50,6 +50,13 @@ export function camposDoItem(item: Pick<ItemListaValidacao, 'id' | 'rotulo' | 'd
   return item.campos ?? camposPadrao(item);
 }
 
+/** o valor em linhas: um telefone por linha; o endereço por parte, com o CEP junto do município */
+export function linhasCampo(cadastro: CadastroApp, campo: string): string[] | undefined {
+  const partes = valorCampo(cadastro, campo)?.split(' · ');
+  if (campo !== 'endereco' || !partes || !cadastro.endereco?.cep || partes.length < 2) return partes;
+  return [...partes.slice(0, -2), partes.slice(-2).join(' · ')];
+}
+
 /** o valor do campo como o cadastro chegou */
 export function valorCampo(cadastro: CadastroApp, campo: string): string | undefined {
   switch (campo) {
@@ -80,7 +87,7 @@ export function valorCampo(cadastro: CadastroApp, campo: string): string | undef
     case 'endereco': {
       const e = cadastro.endereco;
       if (!e) return undefined;
-      return [[e.logradouro, e.numero].filter(Boolean).join(', '), e.complemento, e.bairro, [e.cidade, e.uf].filter(Boolean).join('/'), e.cep]
+      return [[e.logradouro, e.numero].filter(Boolean).join(', '), e.complemento, e.bairro, [e.uf, e.cidade].filter(Boolean).join(' - '), e.cep]
         .filter(Boolean)
         .join(' · ');
     }

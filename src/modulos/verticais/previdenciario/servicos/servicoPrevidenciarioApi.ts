@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useMudancaServico } from '../../../../nucleo/servico/mudanca';
 import { requisitarApi } from '../../../../nucleo/servicos/api/clienteApi';
 import type { TomSemantico } from '../../../../design-system';
+import { diaLocal, ordenarFila } from '../../../../design-system/utilitarios/prazos';
 
 export type SituacaoPrev =
   | 'em_preparacao'
@@ -89,13 +90,14 @@ export interface ListaPrev {
 }
 
 export interface FiltrosPrev {
-  situacao: SituacaoPrev | '';
-  beneficio: string;
-  categoria: string;
-  regiaoId: string;
-  vencidos: boolean;
-  busca: string;
-  pagina: number;
+  situacao?: SituacaoPrev | '';
+  beneficio?: string;
+  categoria?: string;
+  regiaoId?: string;
+  vencidos?: boolean;
+  busca?: string;
+  pagina?: number;
+  porPagina?: number;
 }
 
 /** a etapa como a tela edita */
@@ -152,7 +154,38 @@ export const etapaDe = (b: BeneficioPrev): EtapaPrev => ({
   motivo: b.motivo ?? '',
 });
 
+const ORDEM_ESPERA: Record<SituacaoPrev, number> = {
+  em_preparacao: 0,
+  exigencia: 1,
+  pendente_cliente: 1,
+  em_analise: 2,
+  em_recurso: 3,
+  indeferido: 4,
+  concedido: 5,
+};
+
+/** a requerer pelo prazo, depois o que depende de resposta e o que aguarda o INSS há mais tempo; concluídos por último */
+export function ordenarFilaPrev<T extends Pick<BeneficioPrev, 'situacao' | 'nome' | 'prazoRequerimento' | 'requerimentoEm'>>(itens: T[]): T[] {
+  return ordenarFila(itens, (b) => ({
+    nome: b.nome,
+    prazo: b.situacao === 'em_preparacao' ? diaLocal(b.prazoRequerimento) : null,
+    espera: b.requerimentoEm,
+  })).sort((a, b) => ORDEM_ESPERA[a.situacao] - ORDEM_ESPERA[b.situacao]);
+}
+
 export const servicoPrevidenciarioApi = {
+  /** a lista inteira em ordem de trabalho */
+  async listarFila(filtros: FiltrosPrev): Promise<ListaPrev> {
+    const porPagina = 200;
+    const primeira = await servicoPrevidenciarioApi.listar({ ...filtros, pagina: 1, porPagina });
+    const outras = await Promise.all(
+      Array.from({ length: Math.max(0, Math.ceil(primeira.total / porPagina) - 1) }, (_, i) =>
+        servicoPrevidenciarioApi.listar({ ...filtros, pagina: i + 2, porPagina }),
+      ),
+    );
+    return { ...primeira, servicos: ordenarFilaPrev([primeira, ...outras].flatMap((p) => p.servicos)) };
+  },
+
   async listar(f: FiltrosPrev): Promise<ListaPrev> {
     const p = new URLSearchParams();
     if (f.situacao) p.set('situacao', f.situacao);
@@ -160,8 +193,9 @@ export const servicoPrevidenciarioApi = {
     if (f.categoria) p.set('categoria', f.categoria);
     if (f.regiaoId) p.set('regiao_id', f.regiaoId);
     if (f.vencidos) p.set('vencidos', '1');
-    if (f.busca.trim()) p.set('busca', f.busca.trim());
-    p.set('pagina', String(f.pagina));
+    if (f.busca?.trim()) p.set('busca', f.busca.trim());
+    p.set('pagina', String(f.pagina ?? 1));
+    if (f.porPagina) p.set('por_pagina', String(f.porPagina));
     const r = await requisitarApi<{
       servicos?: Record<string, unknown>[];
       total?: number;
@@ -207,7 +241,7 @@ export const servicoPrevidenciarioApi = {
 const VAZIA: ListaPrev = { servicos: [], total: 0, pagina: 1, porPagina: 50, contagem: {}, avisos: { vencidos: 0, exigencias: 0 } };
 
 /** benefícios em andamento, com contagem por situação e avisos; a busca espera o usuário parar de digitar */
-export function useListaPrev(filtros: FiltrosPrev) {
+export function useListaPrev(filtros: FiltrosPrev & { busca: string }) {
   const [lista, definirLista] = useState<ListaPrev>(VAZIA);
   const [carregando, definirCarregando] = useState(true);
   const [erro, definirErro] = useState<string | null>(null);
@@ -218,13 +252,13 @@ export function useListaPrev(filtros: FiltrosPrev) {
     return () => window.clearTimeout(t);
   }, [filtros.busca]);
 
-  const { situacao, beneficio, categoria, regiaoId, vencidos, pagina } = filtros;
+  const { situacao, beneficio, categoria, regiaoId, vencidos } = filtros;
   const carregar = useCallback(
     async (sinal?: { cancelado: boolean }) => {
       definirCarregando(true);
       definirErro(null);
       try {
-        const r = await servicoPrevidenciarioApi.listar({ situacao, beneficio, categoria, regiaoId, vencidos, busca, pagina });
+        const r = await servicoPrevidenciarioApi.listarFila({ situacao, beneficio, categoria, regiaoId, vencidos, busca });
         if (!sinal?.cancelado) definirLista(r);
       } catch (e) {
         if (!sinal?.cancelado) definirErro(e instanceof Error ? e.message : 'Erro ao carregar');
@@ -232,7 +266,7 @@ export function useListaPrev(filtros: FiltrosPrev) {
         if (!sinal?.cancelado) definirCarregando(false);
       }
     },
-    [situacao, beneficio, categoria, regiaoId, vencidos, busca, pagina],
+    [situacao, beneficio, categoria, regiaoId, vencidos, busca],
   );
 
   useEffect(() => {

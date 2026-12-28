@@ -138,13 +138,6 @@ export default function TelaFechamentoComissoes() {
         titulo="Fechamento do mês"
         trilha={['Início', 'Comissões', 'Fechamento do mês']}
         seletores={<Selecao aria-label="Mês" className="w-36" valor={mes} aoMudar={definirMes} opcoes={meses} />}
-        acoes={
-          dados?.situacao === 'pode_fechar' && (
-            <Botao icone="check" onClick={() => definirConfirmando(true)} disabled={!itens.length}>
-              Autorizar pagamento
-            </Botao>
-          )
-        }
       />
 
       <GradeKpis>
@@ -171,7 +164,16 @@ export default function TelaFechamentoComissoes() {
       </GradeKpis>
 
       <Cartao>
-        <CabecalhoCartao titulo="Pessoas" />
+        <CabecalhoCartao
+          titulo="Pessoas"
+          acoes={
+            dados?.situacao === 'pode_fechar' && (
+              <Botao icone="check" onClick={() => definirConfirmando(true)} disabled={!itens.length}>
+                Autorizar pagamento
+              </Botao>
+            )
+          }
+        />
         <Tabela
           dados={itens}
           colunas={colunas}

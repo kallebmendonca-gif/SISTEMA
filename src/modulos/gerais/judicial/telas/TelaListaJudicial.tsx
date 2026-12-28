@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Abas,
   AreaTexto,
   Botao,
+  COLUNA_CLIENTE_FILA,
+  COLUNA_FILA,
   CabecalhoPagina,
+  ClienteFila,
   Dica,
   Filtros,
   Modal,
+  PrazoFila,
   Selo,
   Tabela,
   useAviso,
@@ -19,16 +23,16 @@ import type {
 } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useNavegacao } from '../../../../nucleo/navegacao';
+import { useEtapaPedida } from '../../../../nucleo/navegacao/etapaPedida';
+import { useEstadoGuardado, useRolagemGuardada } from '../../../../nucleo/navegacao/estadoGuardado';
 import { baixarArquivoTexto, imprimirTabelaHtml } from '../../../../nucleo/servicos/exportarTabela';
 import { formatarDataIsoBr } from '../../clientes/servicos/codigosClientes';
 import {
-  calcularSituacaoPrazo,
-  diasDesde,
   formatarCpfBr,
-  formatarHaDias,
   formatarMoedaBr,
   gerarCsvJudicial,
   hojeIsoLocal,
+  ordenarListaJudicial,
   ORIGENS_JUDICIAL,
   SITUACOES_EXITO,
   TIPOS_PRAZO,
@@ -40,6 +44,7 @@ import type {
   ContagemAbasJudicial,
   FiltroPrazoJudicial,
   ItemListaJudicial,
+  NotificacaoUrgente,
   OpcaoAdvogado,
 } from '../tipos';
 
@@ -49,6 +54,11 @@ const REGIOES_FILTRO = [
   { valor: 'reg-3', rotulo: 'Região 3 · Marajó' },
 ];
 
+/** as abas da API e, à parte, os processos com movimentação por ler */
+type EtapaJudicial = AbaJudicial | 'nao_lidas';
+const POR_PAGINA = 50;
+const TIPOS_NOTIFICACAO: Record<string, string> = { publicacao: 'Publicação', intimacao: 'Intimação', movimentacao: 'Movimentação' };
+
 export default function TelaListaJudicial() {
   const { irPara } = useNavegacao();
   const { notificar } = useAviso();
@@ -56,23 +66,20 @@ export default function TelaListaJudicial() {
   const podeCriar = usePermissao('judicial:processo:criar');
   const podeGerenciar = usePermissao('judicial:prazo:gerenciar');
 
-  const [aba, definirAba] = useState<AbaJudicial>('andamento');
-  const [busca, definirBusca] = useState('');
-  const [fase, definirFase] = useState('');
-  const [origem, definirOrigem] = useState('');
-  const [regiao, definirRegiao] = useState('');
-  const [advogado, definirAdvogado] = useState('');
-  const [prazo, definirPrazo] = useState<FiltroPrazoJudicial>('');
-  const [pagina, definirPagina] = useState(1);
+  const [etapa, definirEtapa] = useEstadoGuardado<EtapaJudicial>('judicial.etapa', 'andamento');
+  const naoLidas = etapa === 'nao_lidas';
+  const aba: AbaJudicial = naoLidas ? 'andamento' : etapa;
+  const [busca, definirBusca] = useEstadoGuardado('judicial.busca', '');
+  const [fase, definirFase] = useEstadoGuardado('judicial.fase', '');
+  const [origem, definirOrigem] = useEstadoGuardado('judicial.origem', '');
+  const [regiao, definirRegiao] = useEstadoGuardado('judicial.regiao', '');
+  const [advogado, definirAdvogado] = useEstadoGuardado('judicial.advogado', '');
+  const [prazo, definirPrazo] = useEstadoGuardado<FiltroPrazoJudicial>('judicial.prazo', '');
+  const [pagina, definirPagina] = useEstadoGuardado('judicial.pagina', 1);
 
   const [itens, definirItens] = useState<ItemListaJudicial[]>([]);
-  const [total, definirTotal] = useState(0);
-  const [contagem, definirContagem] = useState<ContagemAbasJudicial>({
-    a_receber: 0,
-    andamento: 0,
-    exito: 0,
-    encerrado: 0,
-  });
+  const [contagem, definirContagem] = useState<ContagemAbasJudicial | null>(null);
+  const [novas, definirNovas] = useState<NotificacaoUrgente[] | null>(null);
   const [carregando, definirCarregando] = useState(true);
   const [erro, definirErro] = useState<string | null>(null);
   const [recebendoId, definirRecebendoId] = useState<string | null>(null);
@@ -94,37 +101,64 @@ export default function TelaListaJudicial() {
     });
   }, []);
 
-  useEffect(() => {
-    definirPagina(1);
-  }, [aba, busca, fase, origem, regiao, advogado, prazo]);
+  const limparFiltros = () => {
+    definirBusca('');
+    definirFase('');
+    definirOrigem('');
+    definirRegiao('');
+    definirAdvogado('');
+    definirPrazo('');
+  };
+  useEtapaPedida((pedida) => {
+    limparFiltros();
+    definirEtapa(pedida as EtapaJudicial);
+  });
 
+  // trocar etapa ou filtro volta para a primeira página
+  const recorte = [etapa, busca, fase, origem, regiao, advogado, prazo].join('|');
+  const [recorteDaPagina, definirRecorteDaPagina] = useEstadoGuardado('judicial.recorte', recorte);
+  useEffect(() => {
+    if (recorte === recorteDaPagina) return;
+    definirRecorteDaPagina(recorte);
+    definirPagina(1);
+  }, [recorte, recorteDaPagina, definirRecorteDaPagina, definirPagina]);
+
+  // a última movimentação por ler de cada processo
+  useEffect(() => {
+    servicoJudicialApi
+      .listarUrgencias(1)
+      .then((r) => definirNovas(r.notificacoes))
+      .catch(() => definirNovas([]));
+  }, []);
+  const novaDoProcesso = useMemo(() => new Map((novas ?? []).map((n) => [n.processoId, n])), [novas]);
+
+  // a busca espera a pessoa parar de digitar; só a resposta mais nova vale
+  const pedido = useRef(0);
   const carregar = useCallback(async () => {
+    const este = ++pedido.current;
     definirCarregando(true);
     definirErro(null);
     try {
-      const res = await servicoJudicialApi.listarProcessos({
-        aba,
-        busca,
-        fase,
-        origem,
-        regiao,
-        advogado,
-        prazo,
-        pagina,
-      });
-      definirItens(res.itens);
-      definirTotal(res.total);
+      const filtros = { busca, fase, origem, regiao, advogado, prazo };
+      const [res, exito] = await Promise.all([
+        servicoJudicialApi.listarFila({ ...filtros, aba }),
+        naoLidas ? servicoJudicialApi.listarFila({ ...filtros, aba: 'exito' }) : null,
+      ]);
+      if (este !== pedido.current) return;
+      definirItens(naoLidas ? ordenarListaJudicial([...res.itens, ...(exito?.itens ?? [])].filter((i) => i.notificacoesNovas > 0), 'andamento') : res.itens);
       definirContagem(res.contagem);
     } catch (e) {
-      definirErro(e instanceof Error ? e.message : 'Erro ao carregar processos');
+      if (este === pedido.current) definirErro(e instanceof Error ? e.message : 'Erro ao carregar processos');
     } finally {
-      definirCarregando(false);
+      if (este === pedido.current) definirCarregando(false);
     }
-  }, [aba, busca, fase, origem, regiao, advogado, prazo, pagina]);
+  }, [aba, naoLidas, busca, fase, origem, regiao, advogado, prazo]);
 
   useEffect(() => {
-    void carregar();
+    const t = window.setTimeout(() => void carregar(), 250);
+    return () => window.clearTimeout(t);
   }, [carregar]);
+  const guardarRolagem = useRolagemGuardada('judicial', !carregando);
 
   async function receberEncaminhamento(item: ItemListaJudicial) {
     if (!item.encaminhamentoId) return;
@@ -169,12 +203,13 @@ export default function TelaListaJudicial() {
 
   const abas = useMemo<ItemAba[]>(
     () => [
-      { id: 'a_receber', rotulo: 'A receber', contador: contagem.a_receber },
-      { id: 'andamento', rotulo: 'Em andamento', contador: contagem.andamento },
-      { id: 'exito', rotulo: 'Êxito', contador: contagem.exito },
-      { id: 'encerrado', rotulo: 'Encerrados', contador: contagem.encerrado },
+      { id: 'a_receber', rotulo: 'A receber', contador: contagem?.a_receber },
+      { id: 'andamento', rotulo: 'Em andamento', contador: contagem?.andamento },
+      { id: 'exito', rotulo: 'Êxito', contador: contagem?.exito },
+      { id: 'encerrado', rotulo: 'Encerrados', contador: contagem?.encerrado },
+      { id: 'nao_lidas', rotulo: 'Movimentação não lida', contador: novas ? novaDoProcesso.size : undefined },
     ],
-    [contagem],
+    [contagem, novas, novaDoProcesso],
   );
 
   const selecoes = useMemo<FiltroSelecao[]>(
@@ -313,13 +348,9 @@ export default function TelaListaJudicial() {
         },
         {
           id: 'encaminhado',
-          cabecalho: 'Encaminhado há',
+          cabecalho: 'Espera',
           renderizar: (item) => (
-            <span className="text-sm tabular-nums text-texto-suave">
-              {item.encaminhadoEm
-                ? formatarHaDias(diasDesde(item.encaminhadoEm, hoje))
-                : '—'}
-            </span>
+            <PrazoFila data={item.encaminhadoEm} tipo="espera" />
           ),
         },
         {
@@ -480,109 +511,81 @@ export default function TelaListaJudicial() {
       ];
     }
 
-    // Em andamento
     return [
       {
         id: 'cliente',
         cabecalho: 'Cliente',
+        classeCelula: COLUNA_CLIENTE_FILA,
         renderizar: (item) => (
-          <div className="min-w-0 space-y-0.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <p
-                className={`truncate font-medium ${
-                  item.atrasados > 0 ? 'text-perigo' : 'text-texto'
-                }`}
-              >
-                {item.clienteNome}
-              </p>
-              {item.notificacoesNovas > 0 && (
-                <Selo tom="alerta">
-                  {item.notificacoesNovas === 1
-                    ? '1 nova'
-                    : `${item.notificacoesNovas} novas`}
-                </Selo>
-              )}
-            </div>
-            <p className="truncate text-xs tabular-nums text-texto-suave">
-              {formatarCpfBr(item.clienteCpf)}
-            </p>
-          </div>
-        ),
-      },
-      {
-        id: 'numero',
-        cabecalho: 'Nº do processo',
-        renderizar: (item) => (
-          <div className="space-y-0.5">
-            {item.numero ? (
-              <p className="whitespace-nowrap text-sm tabular-nums text-texto">{item.numero}</p>
-            ) : (
-              <Selo tom="neutro">A ajuizar</Selo>
-            )}
-            <p className="text-xs text-texto-suave">{item.tipoAcaoRotulo}</p>
-          </div>
+          <ClienteFila
+            nome={item.clienteNome}
+            apoio={item.numero ?? 'A ajuizar'}
+            noCelular={
+              <>
+                <Selo tom="info">{item.faseRotulo}</Selo>
+                <PrazoProcesso item={item} curto />
+              </>
+            }
+          />
         ),
       },
       {
         id: 'fase',
-        cabecalho: 'Fase',
+        cabecalho: 'Etapa',
+        classeCabecalho: COLUNA_FILA,
+        classeCelula: `${COLUNA_FILA} min-w-44`,
         renderizar: (item) => (
-          <div className="space-y-0.5">
-            <Selo tom="info">
-              {item.faseRotulo}
-            </Selo>
-            <p className="text-xs tabular-nums text-texto-suave">
-              {formatarHaDias(diasDesde(item.faseDesde, hoje))}
+          <div className="space-y-1">
+            <Selo tom="info">{item.faseRotulo}</Selo>
+            <p className="text-xs text-texto-suave">
+              {/* o cadastro direto é o comum: só a origem diferente aparece */}
+              {[item.tipoAcaoRotulo, item.origem !== 'manual' && ORIGENS_JUDICIAL[item.origem].rotulo].filter(Boolean).join(' · ')}
             </p>
           </div>
         ),
       },
       {
-        id: 'proximoPrazo',
-        cabecalho: 'Próximo prazo / audiência',
+        id: 'prazo',
+        cabecalho: 'Prazo',
+        classeCabecalho: COLUNA_FILA,
+        classeCelula: COLUNA_FILA,
+        renderizar: (item) => <PrazoProcesso item={item} />,
+      },
+      {
+        id: 'falta',
+        cabecalho: 'O que falta',
+        classeCabecalho: 'hidden lg:table-cell',
+        classeCelula: 'hidden lg:table-cell w-1/4',
         renderizar: (item) => {
-          if (!item.proximoPrazo) {
-            return <span className="text-texto-suave">—</span>;
-          }
-          const sit = calcularSituacaoPrazo(
-            { data: item.proximoPrazo.data, cumprido: false },
-            hoje,
-          );
-          const cor =
-            item.atrasados > 0 || sit === 'atrasado'
-              ? 'font-medium text-perigo'
-              : sit === 'hoje' || sit === 'em_7_dias'
-                ? 'font-medium text-alerta'
-                : 'text-texto';
+          const nova = novaDoProcesso.get(item.id);
+          const prazoTexto = item.proximoPrazo
+            ? [TIPOS_PRAZO[item.proximoPrazo.tipo], item.proximoPrazo.descricao].filter(Boolean).join(' · ')
+            : null;
+          const tipoNova = nova && (TIPOS_NOTIFICACAO[nova.tipo] ?? 'Movimentação');
+          // o título às vezes já começa pelo tipo
+          const novaTexto = nova ? `${tipoNova} não lida · ${nova.titulo.replace(new RegExp(`^${tipoNova}\\s*·\\s*`, 'i'), '')}` : null;
+          if (!prazoTexto && !novaTexto) return <span className="text-texto-suave">—</span>;
           return (
-            <div className={`text-xs tabular-nums ${cor}`}>
-              <p>
-                {formatarDataIsoBr(item.proximoPrazo.data)} ·{' '}
-                {TIPOS_PRAZO[item.proximoPrazo.tipo]}
-              </p>
-              <p className="line-clamp-1 font-normal text-texto-suave">
-                {item.proximoPrazo.descricao}
-              </p>
+            <div className="space-y-0.5">
+              <p className="line-clamp-2 text-texto">{prazoTexto ?? novaTexto}</p>
+              {prazoTexto && novaTexto && <p className="line-clamp-1 text-xs text-texto-suave">{novaTexto}</p>}
             </div>
           );
         },
       },
-      {
-        id: 'origem',
-        cabecalho: 'Origem',
-        classeCabecalho: 'hidden xl:table-cell',
-        classeCelula: 'hidden xl:table-cell',
-        renderizar: (item) => {
-          const meta = ORIGENS_JUDICIAL[item.origem];
-          return (
-            <Selo tom={meta.tom}>
-              {meta.rotulo}
-            </Selo>
-          );
-        },
-      },
+      ...(itens.some((i) => i.advogadoNome)
+        ? [
+            {
+              id: 'responsavel',
+              cabecalho: 'Responsável',
+              classeCabecalho: 'hidden xl:table-cell',
+              classeCelula: 'hidden xl:table-cell whitespace-nowrap',
+              renderizar: (item: ItemListaJudicial) => <span className="text-texto-suave">{item.advogadoNome ?? '—'}</span>,
+            },
+          ]
+        : []),
     ];
-  }, [aba, hoje, podeCriar, podeGerenciar, recebendoId]);
+  }, [aba, itens, novaDoProcesso, podeCriar, podeGerenciar, recebendoId]);
 
   const temFiltroAtivo = Boolean(
     busca || fase || origem || regiao || advogado || prazo,
@@ -593,9 +596,10 @@ export default function TelaListaJudicial() {
       <CabecalhoPagina titulo="Judicial" />
 
       <Abas
+        variante="etapas"
         itens={abas}
-        ativa={aba}
-        aoSelecionar={(id) => definirAba(id as AbaJudicial)}
+        ativa={etapa}
+        aoSelecionar={(id) => definirEtapa(id as EtapaJudicial)}
       />
 
       <Filtros
@@ -605,30 +609,9 @@ export default function TelaListaJudicial() {
         selecoes={selecoes}
         exportar={exportar}
         temFiltroAtivo={temFiltroAtivo}
-        aoLimpar={() => {
-          definirBusca('');
-          definirFase('');
-          definirOrigem('');
-          definirRegiao('');
-          definirAdvogado('');
-          definirPrazo('');
-        }}
+        aoLimpar={limparFiltros}
         acoes={
           <>
-            <Botao
-              variante="secundaria"
-              icone="alert-triangle"
-              onClick={() => irPara('/judicial/urgencias')}
-            >
-              Urgências
-            </Botao>
-            <Botao
-              variante="secundaria"
-              icone="send"
-              onClick={() => irPara('/judicial/posicao-mensal')}
-            >
-              Posição mensal
-            </Botao>
             {podeCriar && (
               <Botao
                 variante="primaria"
@@ -644,8 +627,7 @@ export default function TelaListaJudicial() {
 
       <Tabela
         contagem={false}
-        compacta
-        dados={itens}
+        dados={itens.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA)}
         colunas={colunas}
         obterChave={(i) => i.id}
         carregando={carregando}
@@ -653,14 +635,17 @@ export default function TelaListaJudicial() {
         aoTentarNovamente={() => void carregar()}
         paginacaoExterna={{
           pagina,
-          porPagina: 15,
-          total,
+          porPagina: POR_PAGINA,
+          total: itens.length,
           aoMudarPagina: definirPagina,
         }}
         aoClicarLinha={
           aba === 'a_receber'
             ? undefined
-            : (item) => irPara(`/judicial/${item.id}`)
+            : (item) => {
+                guardarRolagem();
+                irPara(`/judicial/${item.id}`);
+              }
         }
         vazioTitulo="Nenhum processo"
       />
@@ -690,4 +675,10 @@ export default function TelaListaJudicial() {
       </Modal>
     </div>
   );
+}
+
+/** o prazo do processo; sem prazo, há quanto tempo está na fase */
+function PrazoProcesso({ item, curto }: { item: ItemListaJudicial; curto?: boolean }) {
+  if (item.proximoPrazo) return <PrazoFila data={item.proximoPrazo.data} hora={item.proximoPrazo.hora} proximo={7} curto={curto} />;
+  return <PrazoFila data={item.faseDesde} tipo="espera" curto={curto} />;
 }

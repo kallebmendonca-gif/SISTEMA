@@ -1,10 +1,10 @@
 /* Camada 2: Semanticos — papeis de cor, espaco, raio e tipografia */
 :root {
-  --cor-fundo: var(--cinza-50);
+  --cor-fundo: var(--cinza-150);
   --cor-superficie: var(--cinza-0);
   --cor-superficie-elevada: var(--cinza-100);
   --cor-texto: var(--cinza-900);
-  --cor-texto-suave: var(--cinza-500);
+  --cor-texto-suave: var(--cinza-600);
   --cor-borda: var(--cinza-200);
   --cor-borda-forte: var(--cinza-300);
 
@@ -82,12 +82,12 @@
 
 .escuro {
   --cor-fundo: var(--cinza-950);
-  --cor-superficie: var(--cinza-900);
-  --cor-superficie-elevada: var(--cinza-800);
+  --cor-superficie: var(--cinza-850);
+  --cor-superficie-elevada: var(--cinza-750);
   --cor-texto: var(--cinza-50);
-  --cor-texto-suave: var(--cinza-400);
-  --cor-borda: var(--cinza-800);
-  --cor-borda-forte: var(--cinza-700);
+  --cor-texto-suave: var(--cinza-350);
+  --cor-borda: var(--cinza-725);
+  --cor-borda-forte: var(--cinza-650);
 
   --cor-primaria: var(--azul-400);
   --cor-primaria-hover: var(--azul-300);

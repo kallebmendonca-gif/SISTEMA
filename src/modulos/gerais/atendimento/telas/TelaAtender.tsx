@@ -10,6 +10,7 @@ import {
   Selecao,
 } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
+import { useEstadoGuardado } from '../../../../nucleo/navegacao/estadoGuardado';
 import { CabecalhoAtendimento } from '../componentes/CabecalhoAtendimento';
 import { ModalSetor } from '../componentes/ModalSetor';
 import { NomeCliente, TabelaSenhas } from '../componentes/TabelaSenhas';
@@ -20,8 +21,8 @@ import type { FilaDoDia, SenhaAtendimento } from '../tipos';
 
 export default function TelaAtender() {
   const { dados, erro, ocupado, carregar, agir } = useFila();
-  const [setor, definirSetor] = useState('');
-  const [aba, definirAba] = useState<'fila' | 'ausentes'>('fila');
+  const [setor, definirSetor] = useEstadoGuardado('atendimento.atender.setor', '');
+  const [aba, definirAba] = useEstadoGuardado<'fila' | 'ausentes'>('atendimento.atender.etapa', 'fila');
 
   if (erro) return <EstadoErro mensagem={erro} aoTentarNovamente={() => void carregar()} />;
   if (!dados?.eu) return <EstadoCarregando />;
@@ -34,31 +35,34 @@ export default function TelaAtender() {
 
   return (
     <div className="space-y-5">
-      <CabecalhoAtendimento titulo="Atender" />
+      <CabecalhoAtendimento
+        titulo="Atender"
+        seletores={
+          eu.guiche && meus.length > 1 ? (
+            <Selecao
+              aria-label="Setor"
+              className="w-56"
+              valor={escolhido}
+              aoMudar={definirSetor}
+              opcoes={[{ valor: '', rotulo: 'Todos os meus setores' }, ...meus.map((s) => ({ valor: s.id, rotulo: s.rotulo }))]}
+            />
+          ) : undefined
+        }
+      />
       {!meus.length || !eu.guiche ? (
-        <EstadoVazio icone="headset" titulo="Você está sem setor ou guichê" descricao="Fale com o gestor." />
+        <EstadoVazio icone="headset" titulo="Você está sem setor ou guichê" />
       ) : (
         <>
           <PainelAtual dados={dados} atual={eu.atual} guiche={rotuloDe(dados.guiches, eu.guiche)} naFila={listas.fila.length} setor={escolhido} ocupado={ocupado} agir={agir} />
-            <Abas
-              itens={[
-                { id: 'fila', rotulo: 'Fila', contador: listas.fila.length },
-                { id: 'ausentes', rotulo: 'Ausentes', contador: listas.ausentes.length },
-              ]}
-              ativa={aba}
-              aoSelecionar={(id) => definirAba(id as typeof aba)}
-            />
-            {meus.length > 1 && (
-              <div className="barra-ferramentas flex justify-end">
-              <Selecao
-                aria-label="Setor"
-                className="w-56"
-                valor={escolhido}
-                aoMudar={definirSetor}
-                opcoes={[{ valor: '', rotulo: 'Todos os meus setores' }, ...meus.map((s) => ({ valor: s.id, rotulo: s.rotulo }))]}
-              />
-              </div>
-            )}
+          <Abas
+            variante="etapas"
+            itens={[
+              { id: 'fila', rotulo: 'Fila', contador: listas.fila.length },
+              { id: 'ausentes', rotulo: 'Ausentes', contador: listas.ausentes.length },
+            ]}
+            ativa={aba}
+            aoSelecionar={(id) => definirAba(id as typeof aba)}
+          />
           <TabelaSenhas key={aba} dados={dados} lista={aba} itens={listas[aba]} ocupado={ocupado} agir={agir} />
         </>
       )}
@@ -123,7 +127,7 @@ function PainelAtual({
 
   const desde = atual && (atual.iniciadoEm ?? atual.chamadoEm);
   return (
-    <Cartao variante="marca" className="flex flex-col justify-between gap-4 p-5">
+    <Cartao className="flex flex-col justify-between gap-4 p-5">
       <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
         <div className="min-w-0 space-y-1">
           <p className="text-sm text-texto-suave">{guiche}</p>
@@ -183,20 +187,18 @@ function PainelAtual({
       </div>
 
       {atual && encaminhando && (
-        <div className="fora-da-marca">
-          <ModalSetor
-            senha={atual}
-            titulo="Encaminhar"
-            setores={dados.setores}
-            ocupado={ocupado}
-            aoFechar={() => definirEncaminhando(false)}
-            aoConfirmar={(destino) =>
-              void agir(() => servicoAtendimentoApi.agirNoAtual('encaminhar', destino), `Encaminhado para ${rotuloDe(dados.setores, destino)}`).then(
-                (certo) => certo && definirEncaminhando(false),
-              )
-            }
-          />
-        </div>
+        <ModalSetor
+          senha={atual}
+          titulo="Encaminhar"
+          setores={dados.setores}
+          ocupado={ocupado}
+          aoFechar={() => definirEncaminhando(false)}
+          aoConfirmar={(destino) =>
+            void agir(() => servicoAtendimentoApi.agirNoAtual('encaminhar', destino), `Encaminhado para ${rotuloDe(dados.setores, destino)}`).then(
+              (certo) => certo && definirEncaminhando(false),
+            )
+          }
+        />
       )}
       {atual && (
         <Modal

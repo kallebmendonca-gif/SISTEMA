@@ -1,7 +1,9 @@
-import { useParametrosRota } from '../../../../nucleo/navegacao';
+import { useNavegacao, useParametrosRota } from '../../../../nucleo/navegacao';
 import { FichaCliente } from '../componentes/FichaCliente';
 
 export default function TelaFichaCliente() {
   const { clienteId } = useParametrosRota<{ clienteId: string }>();
-  return <FichaCliente clienteId={clienteId} />;
+  const { buscaAtual } = useNavegacao();
+  // outro cliente, serviço ou aba no endereço: a ficha recomeça
+  return <FichaCliente key={`${clienteId}${buscaAtual}`} clienteId={clienteId} />;
 }

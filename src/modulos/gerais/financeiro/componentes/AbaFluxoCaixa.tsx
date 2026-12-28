@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  CabecalhoCartao,
   Caixa,
+  Cartao,
   EstadoCarregando,
   EstadoErro,
   formatarDataBr,
   formatarMoedaBrl,
   Kpi,
+  NoTopo,
   Selecao,
   Tabela,
   GradeKpis,
@@ -89,10 +92,9 @@ export function AbaFluxoCaixa() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        <Caixa rotulo="Só dias com movimento" marcado={soMovimento} aoMudar={definirSoMovimento} />
+      <NoTopo lugar="seletores">
         <Selecao aria-label="Mês" className="w-44" valor={mes} aoMudar={definirMes} opcoes={opcoesMeses()} />
-      </div>
+      </NoTopo>
 
       {!dados ? (
         <EstadoCarregando />
@@ -105,15 +107,21 @@ export function AbaFluxoCaixa() {
             <Kpi rotulo="Saldo previsto" valor={formatarMoedaBrl(ultimo?.saldoPrevisto ?? dados.saldoInicial)} />
           </GradeKpis>
 
-          <Tabela
-            contagem={false}
-            compacta
-            itensPorPagina={31}
-            dados={dias}
-            colunas={colunas}
-            obterChave={(d) => d.data}
-            vazioTitulo="Sem movimento"
-          />
+          <Cartao>
+            <CabecalhoCartao
+              titulo="Dia a dia"
+              acoes={<Caixa rotulo="Só dias com movimento" marcado={soMovimento} aoMudar={definirSoMovimento} />}
+            />
+            <Tabela
+              contagem={false}
+              compacta
+              itensPorPagina={31}
+              dados={dias}
+              colunas={colunas}
+              obterChave={(d) => d.data}
+              vazioTitulo="Sem movimento"
+            />
+          </Cartao>
         </>
       )}
     </div>

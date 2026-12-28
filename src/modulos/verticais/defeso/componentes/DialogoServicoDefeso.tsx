@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   AreaTexto,
   CabecalhoCartao,
@@ -43,9 +43,10 @@ import {
   rotuloPortaria,
   type TipoRgp,
 } from '../servicos/codigosDefeso';
-import { ModalServico } from '../../../gerais/clientes/componentes/ModalServico';
+import { ModalServico, ServicoNaFicha } from '../../../gerais/clientes/componentes/ModalServico';
 import { BotaoRecursoServico } from '../../../gerais/recursos/componentes/BotaoRecursoServico';
 import { CartaoExigencia } from './CartaoExigencia';
+import { CartaoOQueFazer } from './CartaoOQueFazer';
 import { CartaoParcelas } from './CartaoParcelas';
 import { TratamentoRgp } from './TratamentoRgp';
 import { descreverEventoDefeso } from '../servicos/historicoDefeso';
@@ -93,21 +94,12 @@ const etapaDe = (r: RequerimentoDefeso | null): EtapaRequerimento =>
       }
     : ETAPA_VAZIA;
 
-/** prazo da notificação: a partir daqui ele fica vermelho */
-const DIAS_PRAZO_PROXIMO = 30;
-
-function textoPrazo(dias: number): string {
-  const n = Math.abs(dias);
-  const txt = `${n} ${n === 1 ? 'dia' : 'dias'}`;
-  if (dias === 0) return 'Vence hoje';
-  return dias < 0 ? `Vencido há ${txt}` : `${n === 1 ? 'Falta' : 'Faltam'} ${txt}`;
-}
-
 const hojeIso = () => new Date().toISOString().slice(0, 10);
 
 /** O Defeso de um cliente: o RGP a tratar ou o requerimento do ciclo, com parcelas e andamento. */
 export default function DialogoServicoDefeso({ servicoId, aoFechar }: { servicoId: string; aoFechar: () => void }) {
   const { irPara } = useNavegacao();
+  const naFicha = useContext(ServicoNaFicha);
   const { config } = useConfiguracao();
   const { notificar } = useAviso();
   const veDinheiro = usePermissao('defeso:pagamento:ver');
@@ -255,8 +247,6 @@ export default function DialogoServicoDefeso({ servicoId, aoFechar }: { servicoI
   else etapas.push({ id: 'resultado', rotulo: 'Resultado' });
 
   const temParcelas = Boolean(cobranca && cobranca.parcelas.length > 0);
-  // exigência ou motivo: o que decide o próximo passo, ao lado dos dados
-  const temDestaque = req.situacao === 'notificado' || req.situacao === 'indeferido';
   const cartaoDados = (
       <CartaoEditavel
         titulo="Dados do requerimento"
@@ -271,16 +261,16 @@ export default function DialogoServicoDefeso({ servicoId, aoFechar }: { servicoI
         aoSalvar={salvar}
         leitura={
           temParcelas ? (
-            <dl className="-my-2.5 divide-y divide-borda text-sm">
+            <dl className="-my-2 text-sm">
               {dados.map(([rotulo, valor]) => (
-                <div key={rotulo} className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 py-2.5">
+                <div key={rotulo} className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-3 py-2">
                   <dt className="text-texto-suave">{rotulo}</dt>
                   <dd className="whitespace-pre-line text-texto tabular-nums">{valor}</dd>
                 </div>
               ))}
             </dl>
           ) : (
-            <dl className={`grid grid-cols-2 gap-4 ${temDestaque ? '' : 'sm:grid-cols-3'}`}>
+            <dl className={`grid grid-cols-2 gap-5 sm:grid-cols-3`}>
               {dados.map(([rotulo, valor]) => (
                 <CampoLeitura
                   key={rotulo}
@@ -507,42 +497,29 @@ export default function DialogoServicoDefeso({ servicoId, aoFechar }: { servicoI
           </Cartao>
         )
       );
-  const corPrazo = diasPrazo !== null && diasPrazo <= DIAS_PRAZO_PROXIMO ? 'text-perigo' : 'text-alerta';
-  const passados = diasPrazo !== null && req.notificadoEm ? -diasAtePrazo(req.notificadoEm) : 0;
-  const cartaoDestaque =
+  const botaoRecurso = (
+    <BotaoRecursoServico
+      modulo="defeso"
+      servicoId={req.id}
+      situacao={req.situacao}
+      situacaoElegivel="notificado"
+      recursoId={req.recursoId}
+      podeEditarServico={req.podeEditar}
+    />
+  );
+  const cartaoAconteceu =
     req.situacao === 'indeferido' ? (
       <Cartao>
-        <CabecalhoCartao titulo="Motivo do indeferimento" />
+        <CabecalhoCartao titulo="O que aconteceu" />
         <CorpoCartao>
-          <p className="text-base whitespace-pre-line text-texto">{req.motivo || 'Não informado'}</p>
+          <p className="text-lg leading-snug whitespace-pre-line text-texto">{req.motivo || 'Motivo não informado'}</p>
         </CorpoCartao>
       </Cartao>
-    ) : (
-      <CartaoExigencia
-        servicoId={req.id}
-        etapa={valorSalvo}
-        hoje={hojeIso()}
-        podeEditar={req.podeEditar}
-        aoSalvar={recarregar}
-      >
-          {diasPrazo !== null && req.prazoNotificacao && (
-            <div>
-              <p className={`font-titulo text-2xl font-semibold tabular-nums ${corPrazo}`}>{textoPrazo(diasPrazo)}</p>
-              {/* quanto do prazo já correu */}
-              <div aria-hidden="true" className="mt-3 h-1.5 overflow-hidden rounded-full bg-superficie-elevada">
-                <div
-                  className={`h-full rounded-full bg-current ${corPrazo}`}
-                  style={{ width: `${Math.min(100, Math.max(2, (passados / Math.max(1, passados + diasPrazo)) * 100))}%` }}
-                />
-              </div>
-              <p className="mt-2 flex flex-wrap justify-between gap-x-4 text-xs text-texto-suave tabular-nums">
-                <span>Notificado em {data(req.notificadoEm)}</span>
-                <span>Prazo {formatarDataIsoBr(req.prazoNotificacao)}</span>
-              </p>
-            </div>
-          )}
+    ) : req.situacao === 'notificado' ? (
+      <CartaoExigencia servicoId={req.id} etapa={valorSalvo} hoje={hojeIso()} podeEditar={req.podeEditar} aoSalvar={recarregar}>
+        <p className="text-sm text-texto-suave tabular-nums">Notificado em {data(req.notificadoEm)}</p>
       </CartaoExigencia>
-    );
+    ) : null;
   const cartaoHistorico = (
     <Cartao>
       <CabecalhoCartao titulo="Andamento" />
@@ -570,20 +547,7 @@ export default function DialogoServicoDefeso({ servicoId, aoFechar }: { servicoI
   return moldura(
     <>
       <Cartao>
-        <CabecalhoCartao
-          titulo={`Requerimento ${rotuloCiclo(req.ciclo)}`}
-          acoes={
-            <BotaoRecursoServico
-              modulo="defeso"
-              servicoId={req.id}
-              situacao={req.situacao}
-              situacaoElegivel="notificado"
-              recursoId={req.recursoId}
-              podeEditarServico={req.podeEditar}
-              tamanho="sm"
-            />
-          }
-        />
+        <CabecalhoCartao titulo={`Requerimento ${rotuloCiclo(req.ciclo)}`} />
         <CorpoCartao>
           <Etapas
             itens={etapas}
@@ -592,30 +556,30 @@ export default function DialogoServicoDefeso({ servicoId, aoFechar }: { servicoI
           />
         </CorpoCartao>
       </Cartao>
-      {edicao.editando ? (
-        // o formulário traz a exigência e o motivo, e pede a largura toda
-        <>
-          {cartaoDados}
-          {cartaoPagamento}
-        </>
-      ) : temParcelas ? (
+      {/* em edição, o formulário traz a exigência e o motivo, e pede a largura toda */}
+      {!edicao.editando && (cartaoAconteceu || req.situacao !== 'deferido') && (
+        <Colunas>
+          {cartaoAconteceu && <Coluna>{cartaoAconteceu}</Coluna>}
+          {req.situacao !== 'indeferido' && (
+            <Coluna>
+              <CartaoOQueFazer requerimento={req} ligado={Boolean(cartaoAconteceu)} acao={botaoRecurso} />
+            </Coluna>
+          )}
+        </Colunas>
+      )}
+      {!edicao.editando && temParcelas ? (
         <Colunas aPartirDe="xl">
-          <Coluna peso={2}>
-            {temDestaque && cartaoDestaque}
-            {cartaoPagamento}
-          </Coluna>
+          <Coluna peso={2}>{cartaoPagamento}</Coluna>
           <Coluna>{cartaoDados}</Coluna>
         </Colunas>
       ) : (
         <>
-          <Colunas>
-            {temDestaque && <Coluna>{cartaoDestaque}</Coluna>}
-            <Coluna>{cartaoDados}</Coluna>
-          </Colunas>
+          {cartaoDados}
           {cartaoPagamento}
         </>
       )}
-      {cartaoHistorico}
+      {/* na ficha, o andamento está na aba História */}
+      {!naFicha && cartaoHistorico}
     </>,
   );
 }

@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { useAcessos } from '../acessos';
 import { useConfiguracao } from '../configuracao';
 import type {
-  DefinicaoCartaoInicio,
   DefinicaoRota,
   ItemMenu,
   ManifestoModulo,
@@ -11,8 +10,8 @@ import type {
   PontoExtensao,
 } from '../tipos';
 import {
-  coletarCartoesInicio,
   coletarContribuicoes,
+  coletarInicio,
   gerarMenuPorManifestos,
   gerarRotasPorManifestos,
   obterModulosAtivos,
@@ -24,7 +23,8 @@ interface ValorContextoModulos {
   modulosAtivos: ManifestoModulo[];
   itensMenu: ItemMenu[];
   rotasAtivas: DefinicaoRota[];
-  cartoesInicio: DefinicaoCartaoInicio[];
+  /** os módulos que têm o que dizer no Início */
+  modulosInicio: ManifestoModulo[];
 }
 
 const ContextoModulos = createContext<ValorContextoModulos | null>(null);
@@ -47,7 +47,7 @@ export function ProvedorModulos({ children }: { children: ReactNode }) {
         config,
         usuarioAtual,
       ),
-      cartoesInicio: coletarCartoesInicio(
+      modulosInicio: coletarInicio(
         MANIFESTOS_MODULOS,
         config,
         usuarioAtual,

@@ -14,6 +14,10 @@ export const manifestoPrevidenciario: ManifestoModulo = {
   descricao: 'Gestão de benefícios no INSS.',
   icone: 'scale',
   dependeDe: ['clientes', 'rh'],
+  inicio: {
+    permissao: 'previdenciario:beneficio:ver',
+    buscar: async (config) => (await import('./servicos/inicioPrevidenciario')).buscarInicioPrevidenciario(config),
+  },
   permissoes: [
     { chave: 'previdenciario:beneficio:ver', rotulo: 'Consultar benefícios previdenciários' },
     { chave: 'previdenciario:beneficio:editar', rotulo: 'Atualizar requerimento, exigências e decisão no INSS' },
@@ -37,8 +41,12 @@ export const manifestoPrevidenciario: ManifestoModulo = {
       rotulo: 'Previdenciário',
       caminho: '/previdenciario',
       icone: 'scale',
-      secao: 'verticais',
+      secao: 'casos',
       permissao: 'previdenciario:beneficio:ver',
+      subitens: [
+        { id: 'beneficios', rotulo: 'Benefícios', caminho: '/previdenciario', permissao: 'previdenciario:beneficio:ver' },
+        { id: 'configuracao', rotulo: 'Configuração', caminho: '/previdenciario/configuracao', permissao: 'previdenciario:config:editar', engrenagem: true },
+      ],
     },
   ],
   servicoCliente: {

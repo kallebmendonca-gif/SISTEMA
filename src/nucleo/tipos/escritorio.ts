@@ -11,8 +11,6 @@ export interface CicloDefesoConfig {
   /** o ano em que o ciclo termina; o nome é o biênio (rotuloCiclo: 2027 → 2026-2027) */
   id: string;
   campos: string[];
-  /** o ciclo tem o próprio item no menu */
-  itemDeMenuProprio: boolean;
   /** metas por região ligadas: aparece a seção Metas */
   metasAtivas?: boolean;
 }

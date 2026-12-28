@@ -277,6 +277,9 @@ export interface ProcessoJudicialDetalhe {
   comarca: string;
   tribunal: string;
   distribuidoEm: string | null;
+  /** como o tribunal classifica o processo (vem do DataJud, não se edita) */
+  classe?: string | null;
+  assuntos?: string[];
   advogadoId: string | null;
   advogadoNome: string | null;
   valorCausa: number | null;

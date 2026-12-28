@@ -3,20 +3,17 @@ import type { ReactNode } from 'react';
 import {
   Alternador,
   Botao,
-  BotaoEditarPagina,
-  CabecalhoCartao,
   CabecalhoPagina,
   Campo,
+  CartaoEditavel,
   CampoLeitura,
-  Cartao,
-  CorpoCartao,
   EstadoCarregando,
   EstadoErro,
   ListaCamposLeitura,
-  RodapeEdicaoPagina,
   Selecao,
   Selo,
   useAviso,
+  useCartoesEdicao,
   useModoEdicao,
   TabelaLivre,
   Bloco,
@@ -85,10 +82,16 @@ const OPCOES_COBRANCA_MANUTENCAO = [
   { valor: 'dividir', rotulo: ROTULO_COBRANCA_MANUTENCAO.dividir },
 ];
 
+const CARTOES = {
+  ciclos: { titulo: 'Ciclos', erros: /^ciclos(?!\.\d+\.metas)|^(abrir_dias|fechar_dias|prazo_notificacao_dias|ciclo_atual|ciclo_entrada)/ },
+  portarias: { titulo: 'Portarias', erros: /^portarias/ },
+  metas: { titulo: 'Metas', erros: /^ciclos\.\d+\.metas|^metas_limites/ },
+};
+
 /** Ciclos e portarias do Defeso. Abre em leitura; edita após clicar em Editar. */
 export default function TelaConfiguracaoDefeso() {
   const { config } = useConfiguracao();
-  const { irPara, voltar } = useNavegacao();
+  const { voltar } = useNavegacao();
   const { recarregarSessao } = useAcessos();
   const podeEditar = usePermissao('defeso:config:editar');
   const { notificar } = useAviso();
@@ -98,6 +101,7 @@ export default function TelaConfiguracaoDefeso() {
   const [erroCarga, definirErroCarga] = useState<string | null>(null);
 
   const edicao = useModoEdicao(original ?? CONFIG_VAZIA);
+  const cartao = useCartoesEdicao(edicao, CARTOES, { podeEditar, aoSalvar: salvar });
 
   async function carregar() {
     definirErroCarga(null);
@@ -125,9 +129,6 @@ export default function TelaConfiguracaoDefeso() {
 
   const cfg = edicao.editando ? edicao.rascunho : original;
   const titulo = config.escritorio.rotulos.defeso ?? 'Defeso';
-  const classeCartao = edicao.editando
-    ? 'border-primaria ring-1 ring-primaria/20'
-    : undefined;
 
   const novoCiclo = () => {
     edicao.atualizar((atual) => {
@@ -153,7 +154,7 @@ export default function TelaConfiguracaoDefeso() {
         ...atual,
         ciclos: [
           ...atual.ciclos,
-          { id, honorarios, noMenu: true, metasAtivas: false, metas: [], emUso: false },
+          { id, honorarios, metasAtivas: false, metas: [], emUso: false },
         ],
       };
     });
@@ -245,564 +246,512 @@ export default function TelaConfiguracaoDefeso() {
         titulo="Configuração"
         trilha={['Início', titulo, 'Configuração']}
         aoVoltar={voltar}
-        acoes={
-          <BotaoEditarPagina
-            podeEditar={podeEditar}
-            editando={edicao.editando}
-            outroEmEdicao={edicao.outroEmEdicao}
-            aoEditar={edicao.editar}
-          />
-        }
       />
 
       {/* Ciclos: prazos da janela e um ciclo por linha, do mais novo ao mais antigo */}
-      <Cartao className={classeCartao}>
-        <CabecalhoCartao
-          titulo="Ciclos"
-          acoes={
-            edicao.editando ? (
-              <Botao
-                variante="secundaria"
-                tamanho="sm"
-                icone="plus"
-                onClick={novoCiclo}
-                disabled={edicao.salvando}
-              >
-                Ciclo
-              </Botao>
-            ) : undefined
-          }
-        />
-        <CorpoCartao className="space-y-5">
-          {edicao.editando ? (
-            <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
-              <CampoPrazo
-                rotulo="Abertura"
-                sufixo="antes do início"
-                valor={cfg.abrirDias}
-                desabilitado={edicao.salvando}
-                erro={edicao.erros.abrir_dias}
-                aoMudar={(v) => {
-                  edicao.atualizar((atual) => ({ ...atual, abrirDias: v }));
-                  edicao.limparErro('abrir_dias');
-                }}
-              />
-              <CampoPrazo
-                rotulo="Fechamento"
-                sufixo="depois do início"
-                valor={cfg.fecharDias}
-                desabilitado={edicao.salvando}
-                erro={edicao.erros.fechar_dias}
-                aoMudar={(v) => {
-                  edicao.atualizar((atual) => ({ ...atual, fecharDias: v }));
-                  edicao.limparErro('fechar_dias');
-                }}
-              />
-              <CampoPrazo
-                rotulo="Prazo da notificação"
-                sufixo="da notificação"
-                valor={cfg.prazoNotificacaoDias}
-                desabilitado={edicao.salvando}
-                erro={edicao.erros.prazo_notificacao_dias}
-                aoMudar={(v) => {
-                  edicao.atualizar((atual) => ({ ...atual, prazoNotificacaoDias: v }));
-                  edicao.limparErro('prazo_notificacao_dias');
-                }}
-              />
-              {!automatico && (
-                <>
-                  <Selecao
-                    rotulo="Em andamento"
-                    placeholder="O mais antigo"
-                    className="w-48"
-                    disabled={edicao.salvando}
-                    valor={cfg.cicloAtual}
-                    aoMudar={(v) => {
-                      edicao.atualizar((atual) => ({ ...atual, cicloAtual: v }));
-                      edicao.limparErro('ciclo_atual');
-                    }}
-                    opcoes={ciclosOrdenados.map(({ c }) => ({
-                      valor: c.id,
-                      rotulo: rotuloCiclo(c.id),
-                    }))}
-                    erro={edicao.erros.ciclo_atual}
-                  />
-                  <Selecao
-                    rotulo="Recebe novos"
-                    placeholder="Nenhum"
-                    className="w-48"
-                    disabled={edicao.salvando}
-                    valor={cfg.cicloEntrada}
-                    aoMudar={(v) => {
-                      edicao.atualizar((atual) => ({ ...atual, cicloEntrada: v }));
-                      edicao.limparErro('ciclo_entrada');
-                    }}
-                    opcoes={ciclosOrdenados.map(({ c }) => ({
-                      valor: c.id,
-                      rotulo: rotuloCiclo(c.id),
-                    }))}
-                    erro={edicao.erros.ciclo_entrada}
-                  />
-                </>
-              )}
-            </div>
-          ) : (
-            <ListaCamposLeitura colunas={3}>
-              <CampoLeitura
-                rotulo="Abertura"
-                valor={textoPrazo(cfg.abrirDias, 'antes do início')}
-              />
-              <CampoLeitura
-                rotulo="Fechamento"
-                valor={textoPrazo(cfg.fecharDias, 'depois do início')}
-              />
-              <CampoLeitura
-                rotulo="Prazo da notificação"
-                valor={textoPrazo(cfg.prazoNotificacaoDias, 'da notificação')}
-              />
-            </ListaCamposLeitura>
-          )}
+      <CartaoEditavel
+        {...cartao('ciclos')}
+        titulo="Ciclos"
+        acoesCabecalho={
+          cartao('ciclos').editando ? (
+            <Botao
+              variante="secundaria"
+              tamanho="sm"
+              icone="plus"
+              onClick={novoCiclo}
+              disabled={edicao.salvando}
+            >
+              Ciclo
+            </Botao>
+          ) : undefined
+        }
+        classNameCorpo="space-y-5"
+      >
+        {cartao('ciclos').editando ? (
+          <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
+            <CampoPrazo
+              rotulo="Abertura"
+              sufixo="antes do início"
+              valor={cfg.abrirDias}
+              desabilitado={edicao.salvando}
+              erro={edicao.erros.abrir_dias}
+              aoMudar={(v) => {
+                edicao.atualizar((atual) => ({ ...atual, abrirDias: v }));
+                edicao.limparErro('abrir_dias');
+              }}
+            />
+            <CampoPrazo
+              rotulo="Fechamento"
+              sufixo="depois do início"
+              valor={cfg.fecharDias}
+              desabilitado={edicao.salvando}
+              erro={edicao.erros.fechar_dias}
+              aoMudar={(v) => {
+                edicao.atualizar((atual) => ({ ...atual, fecharDias: v }));
+                edicao.limparErro('fechar_dias');
+              }}
+            />
+            <CampoPrazo
+              rotulo="Prazo da notificação"
+              sufixo="da notificação"
+              valor={cfg.prazoNotificacaoDias}
+              desabilitado={edicao.salvando}
+              erro={edicao.erros.prazo_notificacao_dias}
+              aoMudar={(v) => {
+                edicao.atualizar((atual) => ({ ...atual, prazoNotificacaoDias: v }));
+                edicao.limparErro('prazo_notificacao_dias');
+              }}
+            />
+            {!automatico && (
+              <>
+                <Selecao
+                  rotulo="Em andamento"
+                  placeholder="O mais antigo"
+                  className="w-48"
+                  disabled={edicao.salvando}
+                  valor={cfg.cicloAtual}
+                  aoMudar={(v) => {
+                    edicao.atualizar((atual) => ({ ...atual, cicloAtual: v }));
+                    edicao.limparErro('ciclo_atual');
+                  }}
+                  opcoes={ciclosOrdenados.map(({ c }) => ({
+                    valor: c.id,
+                    rotulo: rotuloCiclo(c.id),
+                  }))}
+                  erro={edicao.erros.ciclo_atual}
+                />
+                <Selecao
+                  rotulo="Recebe novos"
+                  placeholder="Nenhum"
+                  className="w-48"
+                  disabled={edicao.salvando}
+                  valor={cfg.cicloEntrada}
+                  aoMudar={(v) => {
+                    edicao.atualizar((atual) => ({ ...atual, cicloEntrada: v }));
+                    edicao.limparErro('ciclo_entrada');
+                  }}
+                  opcoes={ciclosOrdenados.map(({ c }) => ({
+                    valor: c.id,
+                    rotulo: rotuloCiclo(c.id),
+                  }))}
+                  erro={edicao.erros.ciclo_entrada}
+                />
+              </>
+            )}
+          </div>
+        ) : (
+          <ListaCamposLeitura colunas={3}>
+            <CampoLeitura
+              rotulo="Abertura"
+              valor={textoPrazo(cfg.abrirDias, 'antes do início')}
+            />
+            <CampoLeitura
+              rotulo="Fechamento"
+              valor={textoPrazo(cfg.fecharDias, 'depois do início')}
+            />
+            <CampoLeitura
+              rotulo="Prazo da notificação"
+              valor={textoPrazo(cfg.prazoNotificacaoDias, 'da notificação')}
+            />
+          </ListaCamposLeitura>
+        )}
 
-          {edicao.erros.ciclos && (
-            <p role="alert" className="text-sm text-perigo">
-              {edicao.erros.ciclos}
-            </p>
-          )}
+        {edicao.erros.ciclos && (
+          <p role="alert" className="text-sm text-perigo">
+            {edicao.erros.ciclos}
+          </p>
+        )}
 
-          {ciclosOrdenados.length === 0 ? (
-            <p className="text-sm text-texto-suave">Nenhum ciclo</p>
-          ) : (
-            <TabelaLivre agrupada>
-                <thead>
-                  <tr>
-                    <th>Ciclo</th>
-                    <th>Janela</th>
-                    <th>Situação</th>
-                    <th>Metade</th>
-                    <th>Aditivo/Manutenção</th>
-                    <th>No menu</th>
-                    {edicao.editando && <th className="w-12" />}
-                  </tr>
-                </thead>
-                {ciclosOrdenados.map(({ c, i }) => {
-                  const parcelaBeneficio = c.honorarios.parcelaBeneficio.trim()
-                    ? parsearMoedaBrl(c.honorarios.parcelaBeneficio)
-                    : 0;
-                  const percentual = Number(c.honorarios.metadePercentual.replace(',', '.')) || 0;
-                  const valorMetade = Math.round(parcelaBeneficio * percentual) / 100;
-                  const valorManutencao = c.honorarios.manutencao.trim()
-                    ? parsearMoedaBrl(c.honorarios.manutencao)
-                    : 0;
-                  const previa = portariasComParcelas
-                    .map(({ titulo, n }) => ({
-                      titulo,
-                      n,
-                      metade: c.honorarios.metadeCobranca === 'dividir'
-                        ? valorMetade > 0 ? Array.from({ length: n }, () => valorMetade) : []
-                        : calcularParcelasHonorario('metade', valorMetade, 'primeira', n),
-                      aditivo: calcularParcelasHonorario('manutencao', valorManutencao, c.honorarios.manutencaoCobranca, n),
-                    }))
-                    .filter((x) => x.metade.length > 0 || x.aditivo.length > 0);
-                  const situacao = situacaoDoCiclo(c);
-                  const colunas = edicao.editando ? 7 : 6;
-                  return (
-                    <tbody key={`${c.id}-${i}`}>
-                      <tr className="align-top">
-                        <td>
-                          <span className="text-base font-semibold tabular-nums text-texto">
-                            {rotuloCiclo(c.id)}
-                          </span>
-                          {edicao.erros[`ciclos.${i}.id`] && (
-                            <p className="mt-1 text-xs text-perigo">
-                              {edicao.erros[`ciclos.${i}.id`]}
-                            </p>
-                          )}
-                        </td>
-                        <td className="whitespace-nowrap tabular-nums text-texto">
-                          {automatico && c.janelasPortarias && c.janelasPortarias.length > 0 ? (
-                            <dl className="space-y-1">
-                              {c.janelasPortarias.map((j) => {
-                                const portaria = cfg.portarias.find((p) => p.id === j.portaria);
-                                return (
-                                  <div key={j.portaria} className="flex items-baseline gap-2">
-                                    <dt className="w-9 text-xs font-medium text-texto-suave">
-                                      {portaria?.numero ?? j.portaria}
-                                    </dt>
-                                    <dd>
-                                      {formatarDataBr(j.abertura)} – {formatarDataBr(j.fechamento)}
-                                    </dd>
-                                  </div>
-                                );
-                              })}
-                            </dl>
-                          ) : automatico && c.abertura && c.fechamento ? (
-                            `${formatarDataBr(c.abertura)} – ${formatarDataBr(c.fechamento)}`
-                          ) : (
-                            <span className="text-texto-suave">—</span>
-                          )}
-                        </td>
-                        <td>
-                          <Selo tom={situacao.tom}>
-                            {situacao.texto}
-                          </Selo>
-                        </td>
-                        <td>
-                          {edicao.editando ? (
-                            <div className="flex w-52 flex-col gap-2">
-                              <Selecao
-                                aria-label={`Cobrança Metade ciclo ${c.id}`}
-                                disabled={edicao.salvando}
-                                valor={c.honorarios.metadeCobranca}
-                                aoMudar={(v) => mudarHonorarios(i, { metadeCobranca: v === 'primeira' ? 'primeira' : 'dividir' })}
-                                opcoes={OPCOES_COBRANCA_METADE}
-                              />
+        {ciclosOrdenados.length === 0 ? (
+          <p className="text-sm text-texto-suave">Nenhum ciclo</p>
+        ) : (
+          <TabelaLivre agrupada>
+              <thead>
+                <tr>
+                  <th>Ciclo</th>
+                  <th>Janela</th>
+                  <th>Situação</th>
+                  <th>Metade</th>
+                  <th>Aditivo/Manutenção</th>
+                  {cartao('ciclos').editando && <th className="w-12" />}
+                </tr>
+              </thead>
+              {ciclosOrdenados.map(({ c, i }) => {
+                const parcelaBeneficio = c.honorarios.parcelaBeneficio.trim()
+                  ? parsearMoedaBrl(c.honorarios.parcelaBeneficio)
+                  : 0;
+                const percentual = Number(c.honorarios.metadePercentual.replace(',', '.')) || 0;
+                const valorMetade = Math.round(parcelaBeneficio * percentual) / 100;
+                const valorManutencao = c.honorarios.manutencao.trim()
+                  ? parsearMoedaBrl(c.honorarios.manutencao)
+                  : 0;
+                const previa = portariasComParcelas
+                  .map(({ titulo, n }) => ({
+                    titulo,
+                    n,
+                    metade: c.honorarios.metadeCobranca === 'dividir'
+                      ? valorMetade > 0 ? Array.from({ length: n }, () => valorMetade) : []
+                      : calcularParcelasHonorario('metade', valorMetade, 'primeira', n),
+                    aditivo: calcularParcelasHonorario('manutencao', valorManutencao, c.honorarios.manutencaoCobranca, n),
+                  }))
+                  .filter((x) => x.metade.length > 0 || x.aditivo.length > 0);
+                const situacao = situacaoDoCiclo(c);
+                const colunas = cartao('ciclos').editando ? 6 : 5;
+                return (
+                  <tbody key={`${c.id}-${i}`}>
+                    <tr className="align-top">
+                      <td>
+                        <span className="whitespace-nowrap text-base font-semibold tabular-nums text-texto">
+                          {rotuloCiclo(c.id)}
+                        </span>
+                        {edicao.erros[`ciclos.${i}.id`] && (
+                          <p className="mt-1 text-xs text-perigo">
+                            {edicao.erros[`ciclos.${i}.id`]}
+                          </p>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap tabular-nums text-texto">
+                        {automatico && c.janelasPortarias && c.janelasPortarias.length > 0 ? (
+                          <dl className="space-y-1">
+                            {c.janelasPortarias.map((j) => {
+                              const portaria = cfg.portarias.find((p) => p.id === j.portaria);
+                              return (
+                                <div key={j.portaria} className="flex items-baseline gap-2">
+                                  <dt className="w-9 text-xs font-medium text-texto-suave">
+                                    {portaria?.numero ?? j.portaria}
+                                  </dt>
+                                  <dd>
+                                    {formatarDataBr(j.abertura)} – {formatarDataBr(j.fechamento)}
+                                  </dd>
+                                </div>
+                              );
+                            })}
+                          </dl>
+                        ) : automatico && c.abertura && c.fechamento ? (
+                          `${formatarDataBr(c.abertura)} – ${formatarDataBr(c.fechamento)}`
+                        ) : (
+                          <span className="text-texto-suave">—</span>
+                        )}
+                      </td>
+                      <td>
+                        <Selo tom={situacao.tom}>
+                          {situacao.texto}
+                        </Selo>
+                      </td>
+                      <td>
+                        {cartao('ciclos').editando ? (
+                          <div className="flex w-52 flex-col gap-2">
+                            <Selecao
+                              aria-label={`Cobrança Metade ciclo ${c.id}`}
+                              disabled={edicao.salvando}
+                              valor={c.honorarios.metadeCobranca}
+                              aoMudar={(v) => mudarHonorarios(i, { metadeCobranca: v === 'primeira' ? 'primeira' : 'dividir' })}
+                              opcoes={OPCOES_COBRANCA_METADE}
+                            />
+                            <Campo
+                              rotulo="Parcela do benefício"
+                              tipo="moeda"
+                              className="w-32"
+                              disabled={edicao.salvando}
+                              valor={c.honorarios.parcelaBeneficio}
+                              aoMudar={(v) => mudarHonorarios(i, { parcelaBeneficio: v })}
+                              erro={edicao.erros[`ciclos.${i}.honorarios.parcela_beneficio`]}
+                            />
+                            <div className="flex items-center gap-2">
                               <Campo
-                                rotulo="Parcela do benefício"
+                                aria-label={`Percentual Metade ciclo ${c.id}`}
+                                tipo="numero"
+                                className="w-20"
+                                disabled={edicao.salvando}
+                                valor={c.honorarios.metadePercentual}
+                                aoMudar={(v) => mudarHonorarios(i, { metadePercentual: v.replace(/[^\d,]/g, '').slice(0, 6) })}
+                                erro={edicao.erros[`ciclos.${i}.honorarios.metade_percentual`]}
+                              />
+                              <span className="whitespace-nowrap text-xs text-texto-suave">% da parcela</span>
+                            </div>
+                          </div>
+                        ) : (
+                          <ValorHonorario
+                            valor={valorMetade}
+                            sufixo="por parcela"
+                            cobranca={`${c.honorarios.metadePercentual}% de ${formatarMoedaBrl(parcelaBeneficio)} · ${ROTULO_COBRANCA_METADE[c.honorarios.metadeCobranca]}`}
+                          />
+                        )}
+                      </td>
+                      <td>
+                        {cartao('ciclos').editando ? (
+                          <div className="flex w-52 flex-col gap-2">
+                            <div className="flex items-center gap-2">
+                              <Campo
+                                aria-label={`Valor Aditivo/Manutenção ciclo ${c.id}`}
                                 tipo="moeda"
                                 className="w-32"
                                 disabled={edicao.salvando}
-                                valor={c.honorarios.parcelaBeneficio}
-                                aoMudar={(v) => mudarHonorarios(i, { parcelaBeneficio: v })}
-                                erro={edicao.erros[`ciclos.${i}.honorarios.parcela_beneficio`]}
+                                valor={c.honorarios.manutencao}
+                                aoMudar={(v) => mudarHonorarios(i, { manutencao: v })}
+                                erro={edicao.erros[`ciclos.${i}.honorarios.manutencao`]}
                               />
-                              <div className="flex items-center gap-2">
-                                <Campo
-                                  aria-label={`Percentual Metade ciclo ${c.id}`}
-                                  tipo="numero"
-                                  className="w-20"
-                                  disabled={edicao.salvando}
-                                  valor={c.honorarios.metadePercentual}
-                                  aoMudar={(v) => mudarHonorarios(i, { metadePercentual: v.replace(/[^\d,]/g, '').slice(0, 6) })}
-                                  erro={edicao.erros[`ciclos.${i}.honorarios.metade_percentual`]}
-                                />
-                                <span className="whitespace-nowrap text-xs text-texto-suave">% da parcela</span>
-                              </div>
+                              <span className="whitespace-nowrap text-xs text-texto-suave">no ciclo</span>
                             </div>
-                          ) : (
-                            <ValorHonorario
-                              valor={valorMetade}
-                              sufixo="por parcela"
-                              cobranca={`${c.honorarios.metadePercentual}% de ${formatarMoedaBrl(parcelaBeneficio)} · ${ROTULO_COBRANCA_METADE[c.honorarios.metadeCobranca]}`}
-                            />
-                          )}
-                        </td>
-                        <td>
-                          {edicao.editando ? (
-                            <div className="flex w-52 flex-col gap-2">
-                              <div className="flex items-center gap-2">
-                                <Campo
-                                  aria-label={`Valor Aditivo/Manutenção ciclo ${c.id}`}
-                                  tipo="moeda"
-                                  className="w-32"
-                                  disabled={edicao.salvando}
-                                  valor={c.honorarios.manutencao}
-                                  aoMudar={(v) => mudarHonorarios(i, { manutencao: v })}
-                                  erro={edicao.erros[`ciclos.${i}.honorarios.manutencao`]}
-                                />
-                                <span className="whitespace-nowrap text-xs text-texto-suave">no ciclo</span>
-                              </div>
-                              <Selecao
-                                aria-label={`Cobrança Aditivo/Manutenção ciclo ${c.id}`}
-                                disabled={edicao.salvando}
-                                valor={c.honorarios.manutencaoCobranca}
-                                aoMudar={(v) =>
-                                  mudarHonorarios(i, { manutencaoCobranca: v === 'dividir' ? 'dividir' : 'primeira' })
-                                }
-                                opcoes={OPCOES_COBRANCA_MANUTENCAO}
-                              />
-                            </div>
-                          ) : (
-                            <ValorHonorario
-                              valor={valorManutencao}
-                              sufixo="no ciclo"
-                              cobranca={ROTULO_COBRANCA_MANUTENCAO[c.honorarios.manutencaoCobranca]}
-                            />
-                          )}
-                        </td>
-                        <td className="text-texto">
-                          {edicao.editando ? (
-                            <Alternador
-                              ariaLabel={`Ciclo ${rotuloCiclo(c.id)} no menu`}
-                              ligado={c.noMenu}
-                              desabilitado={edicao.salvando}
-                              aoMudar={(noMenu) =>
-                                edicao.atualizar((atual) => ({
-                                  ...atual,
-                                  ciclos: atual.ciclos.map((x, k) => (k === i ? { ...x, noMenu } : x)),
-                                }))
+                            <Selecao
+                              aria-label={`Cobrança Aditivo/Manutenção ciclo ${c.id}`}
+                              disabled={edicao.salvando}
+                              valor={c.honorarios.manutencaoCobranca}
+                              aoMudar={(v) =>
+                                mudarHonorarios(i, { manutencaoCobranca: v === 'dividir' ? 'dividir' : 'primeira' })
                               }
-                            />
-                          ) : c.noMenu ? (
-                            'Sim'
-                          ) : (
-                            'Não'
-                          )}
-                        </td>
-                        {edicao.editando && (
-                          <td className="text-right">
-                            {!c.emUso && (
-                              <Botao
-                                variante="fantasma"
-                                tamanho="sm"
-                                icone="trash"
-                                apenasIcone
-                                aria-label={`Remover ciclo ${c.id}`}
-                                disabled={edicao.salvando}
-                                onClick={() =>
-                                  edicao.atualizar((atual) => ({
-                                    ...atual,
-                                    ciclos: atual.ciclos.filter((_, k) => k !== i),
-                                    cicloEntrada: atual.cicloEntrada === c.id ? '' : atual.cicloEntrada,
-                                    cicloAtual: atual.cicloAtual === c.id ? '' : atual.cicloAtual,
-                                  }))
-                                }
-                              />
-                            )}
-                          </td>
-                        )}
-                      </tr>
-                      {(edicao.editando || c.honorarios.taxas.length > 0) && (
-                        <tr>
-                          <td colSpan={colunas}>
-                            <TaxasDoCiclo
-                              taxas={c.honorarios.taxas}
-                              ciclo={c.id}
-                              maxParcelas={Math.max(1, maxParcelas)}
-                              editando={edicao.editando}
-                              salvando={edicao.salvando}
-                              erro={(k, campo) => edicao.erros[`ciclos.${i}.honorarios.taxas.${k}.${campo}`]}
-                              aoMudar={(k, m) => mudarTaxa(i, k, m)}
-                            />
-                          </td>
-                        </tr>
-                      )}
-                      {previa.length > 0 && (
-                        <tr>
-                          <td colSpan={colunas}>
-                            <PreviaParcelas grupos={previa} />
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  );
-                })}
-              </TabelaLivre>
-          )}
-        </CorpoCartao>
-      </Cartao>
-
-      {/* Portarias: uma por linha */}
-      <Cartao className={classeCartao}>
-        <CabecalhoCartao
-          titulo="Portarias"
-          acoes={
-            edicao.editando ? (
-              <Botao
-                variante="secundaria"
-                tamanho="sm"
-                icone="plus"
-                disabled={edicao.salvando}
-                onClick={() =>
-                  edicao.atualizar((atual) => ({
-                    ...atual,
-                    portarias: [
-                      ...atual.portarias,
-                      { numero: '', agua: 'doce', inicio: '', fim: '', ativa: true, periodos: [], parcelas: '', emUso: false },
-                    ],
-                  }))
-                }
-              >
-                Portaria
-              </Botao>
-            ) : undefined
-          }
-        />
-        <CorpoCartao className="space-y-3">
-          {cfg.portarias.length === 0 ? (
-            <p className="text-sm text-texto-suave">Nenhuma portaria</p>
-          ) : (
-            <TabelaLivre>
-                <thead>
-                  <tr>
-                    <th>Portaria</th>
-                    <th>Água</th>
-                    <th>Período</th>
-                    <th>Parcelas</th>
-                    <th>1º recebimento</th>
-                    <th>Ativa</th>
-                    {edicao.editando && <th className="w-12" />}
-                  </tr>
-                </thead>
-                <tbody>
-                  {cfg.portarias.map((p, i) => {
-                    const completa = Boolean(normalizarDiaMes(p.inicio) && normalizarDiaMes(p.fim));
-                    const bienio = portariaBienio({ inicio: normalizarDiaMes(p.inicio), fim: normalizarDiaMes(p.fim) });
-                    const tipo = completa ? (
-                      <Selo tom="info">{bienio ? 'Biênio' : 'Ano único'}</Selo>
-                    ) : (
-                      <Selo tom="alerta">Falta início e fim</Selo>
-                    );
-                    return edicao.editando ? (
-                      <tr key={p.id ?? `nova-${i}`} className={`align-top ${p.ativa ? '' : 'opacity-60'}`}>
-                        <td>
-                          <Campo
-                            aria-label="Número da portaria"
-                            caixa="livre"
-                            inputMode="numeric"
-                            maxCaracteres={4}
-                            className="w-20"
-                            disabled={edicao.salvando}
-                            valor={p.numero}
-                            aoMudar={(v) => mudarPortaria(i, { numero: v.replace(/\D/g, '') })}
-                            erro={edicao.erros[`portarias.${i}.numero`]}
-                          />
-                        </td>
-                        <td>
-                          <Selecao
-                            aria-label="Água"
-                            className="w-40"
-                            disabled={edicao.salvando}
-                            valor={p.agua}
-                            aoMudar={(v) => mudarPortaria(i, { agua: v as PortariaEditavel['agua'] })}
-                            opcoes={[
-                              { valor: 'doce', rotulo: ROTULO_AGUA.doce },
-                              { valor: 'salgada', rotulo: ROTULO_AGUA.salgada },
-                            ]}
-                            erro={edicao.erros[`portarias.${i}.agua`]}
-                          />
-                        </td>
-                        <td>
-                          <div className="flex items-start gap-1.5">
-                            <CampoDiaMes
-                              rotulo="Início"
-                              valor={p.inicio}
-                              desabilitado={edicao.salvando}
-                              aoMudar={(v) => mudarPortaria(i, { inicio: v })}
-                              erro={edicao.erros[`portarias.${i}.inicio`]}
-                            />
-                            <span className="pt-2.5 text-texto-suave">–</span>
-                            <CampoDiaMes
-                              rotulo="Fim"
-                              valor={p.fim}
-                              desabilitado={edicao.salvando}
-                              aoMudar={(v) => mudarPortaria(i, { fim: v })}
-                              erro={edicao.erros[`portarias.${i}.fim`]}
+                              opcoes={OPCOES_COBRANCA_MANUTENCAO}
                             />
                           </div>
-                        </td>
-                        <td>
-                          <Campo
-                            aria-label="Parcelas"
-                            caixa="livre"
-                            inputMode="numeric"
-                            maxCaracteres={2}
-                            className="w-16"
-                            disabled={edicao.salvando}
-                            valor={p.parcelas}
-                            aoMudar={(v) => mudarPortaria(i, { parcelas: v.replace(/\D/g, '') })}
-                            erro={edicao.erros[`portarias.${i}.parcelas`]}
+                        ) : (
+                          <ValorHonorario
+                            valor={valorManutencao}
+                            sufixo="no ciclo"
+                            cobranca={ROTULO_COBRANCA_MANUTENCAO[c.honorarios.manutencaoCobranca]}
                           />
-                        </td>
-                        <td>
-                          <Periodos
-                            portaria={p}
-                            completa={completa}
-                            tipo={tipo}
-                            desabilitado={edicao.salvando}
-                            erro={edicao.erros[`portarias.${i}.periodos`]}
-                            aoMudar={(periodos) => mudarPortaria(i, { periodos })}
-                          />
-                        </td>
-                        <td>
-                          <Alternador
-                            ariaLabel={`Portaria ${p.numero} ativa`}
-                            ligado={p.ativa}
-                            desabilitado={edicao.salvando}
-                            aoMudar={(ativa) => mudarPortaria(i, { ativa })}
-                          />
-                        </td>
+                        )}
+                      </td>
+                      {cartao('ciclos').editando && (
                         <td className="text-right">
-                          {!p.emUso && (
+                          {!c.emUso && (
                             <Botao
                               variante="fantasma"
                               tamanho="sm"
                               icone="trash"
                               apenasIcone
-                              aria-label={`Remover portaria ${p.numero}`}
+                              aria-label={`Remover ciclo ${c.id}`}
                               disabled={edicao.salvando}
                               onClick={() =>
                                 edicao.atualizar((atual) => ({
                                   ...atual,
-                                  portarias: atual.portarias.filter((_, k) => k !== i),
+                                  ciclos: atual.ciclos.filter((_, k) => k !== i),
+                                  cicloEntrada: atual.cicloEntrada === c.id ? '' : atual.cicloEntrada,
+                                  cicloAtual: atual.cicloAtual === c.id ? '' : atual.cicloAtual,
                                 }))
                               }
                             />
                           )}
                         </td>
-                      </tr>
-                    ) : (
-                      <tr key={p.id ?? `leitura-${i}`} className={`align-top ${p.ativa ? '' : 'opacity-60'}`}>
-                        <td className="font-semibold tabular-nums text-texto">{p.numero || '—'}</td>
-                        <td className="whitespace-nowrap text-texto">{ROTULO_AGUA[p.agua]}</td>
-                        <td className="whitespace-nowrap tabular-nums text-texto">
-                          {completa ? `${p.inicio} – ${p.fim}` : '—'}
-                        </td>
-                        <td className="tabular-nums text-texto">{p.parcelas || '—'}</td>
-                        <td>
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {tipo}
-                            {[...p.periodos].sort().map((x) => (
-                              <Selo key={x} tom="neutro">{x}</Selo>
-                            ))}
-                          </div>
-                        </td>
-                        <td>
-                          <Selo tom={p.ativa ? 'sucesso' : 'neutro'}>{p.ativa ? 'Ativa' : 'Inativa'}</Selo>
+                      )}
+                    </tr>
+                    {(cartao('ciclos').editando || c.honorarios.taxas.length > 0) && (
+                      <tr>
+                        <td colSpan={colunas}>
+                          <TaxasDoCiclo
+                            taxas={c.honorarios.taxas}
+                            ciclo={c.id}
+                            maxParcelas={Math.max(1, maxParcelas)}
+                            editando={cartao('ciclos').editando}
+                            salvando={edicao.salvando}
+                            erro={(k, campo) => edicao.erros[`ciclos.${i}.honorarios.taxas.${k}.${campo}`]}
+                            aoMudar={(k, m) => mudarTaxa(i, k, m)}
+                          />
                         </td>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </TabelaLivre>
-          )}
-          {edicao.editando && edicao.erros.portarias && (
-            <p className="text-sm text-perigo">{edicao.erros.portarias}</p>
-          )}
-        </CorpoCartao>
-      </Cartao>
+                    )}
+                    {previa.length > 0 && (
+                      <tr>
+                        <td colSpan={colunas}>
+                          <PreviaParcelas grupos={previa} />
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                );
+              })}
+            </TabelaLivre>
+        )}
+      </CartaoEditavel>
+
+      {/* Portarias: uma por linha */}
+      <CartaoEditavel
+        {...cartao('portarias')}
+        titulo="Portarias"
+        acoesCabecalho={
+          cartao('portarias').editando ? (
+            <Botao
+              variante="secundaria"
+              tamanho="sm"
+              icone="plus"
+              disabled={edicao.salvando}
+              onClick={() =>
+                edicao.atualizar((atual) => ({
+                  ...atual,
+                  portarias: [
+                    ...atual.portarias,
+                    { numero: '', agua: 'doce', inicio: '', fim: '', ativa: true, periodos: [], parcelas: '', emUso: false },
+                  ],
+                }))
+              }
+            >
+              Portaria
+            </Botao>
+          ) : undefined
+        }
+        classNameCorpo="space-y-3"
+      >
+        {cfg.portarias.length === 0 ? (
+          <p className="text-sm text-texto-suave">Nenhuma portaria</p>
+        ) : (
+          <TabelaLivre>
+              <thead>
+                <tr>
+                  <th>Portaria</th>
+                  <th>Água</th>
+                  <th>Período</th>
+                  <th>Parcelas</th>
+                  <th>1º recebimento</th>
+                  {cartao('portarias').editando && <th>Ativa</th>}
+                  {cartao('portarias').editando && <th className="w-12" />}
+                </tr>
+              </thead>
+              <tbody>
+                {cfg.portarias.map((p, i) => {
+                  const completa = Boolean(normalizarDiaMes(p.inicio) && normalizarDiaMes(p.fim));
+                  const bienio = portariaBienio({ inicio: normalizarDiaMes(p.inicio), fim: normalizarDiaMes(p.fim) });
+                  const tipo = completa ? (
+                    <Selo tom="info">{bienio ? 'Biênio' : 'Ano único'}</Selo>
+                  ) : (
+                    <Selo tom="alerta">Falta início e fim</Selo>
+                  );
+                  return cartao('portarias').editando ? (
+                    <tr key={p.id ?? `nova-${i}`} className={`align-top ${p.ativa ? '' : 'opacity-60'}`}>
+                      <td>
+                        <Campo
+                          aria-label="Número da portaria"
+                          caixa="livre"
+                          inputMode="numeric"
+                          maxCaracteres={4}
+                          className="w-20"
+                          disabled={edicao.salvando}
+                          valor={p.numero}
+                          aoMudar={(v) => mudarPortaria(i, { numero: v.replace(/\D/g, '') })}
+                          erro={edicao.erros[`portarias.${i}.numero`]}
+                        />
+                      </td>
+                      <td>
+                        <Selecao
+                          aria-label="Água"
+                          className="w-40"
+                          disabled={edicao.salvando}
+                          valor={p.agua}
+                          aoMudar={(v) => mudarPortaria(i, { agua: v as PortariaEditavel['agua'] })}
+                          opcoes={[
+                            { valor: 'doce', rotulo: ROTULO_AGUA.doce },
+                            { valor: 'salgada', rotulo: ROTULO_AGUA.salgada },
+                          ]}
+                          erro={edicao.erros[`portarias.${i}.agua`]}
+                        />
+                      </td>
+                      <td>
+                        <div className="flex items-start gap-1.5">
+                          <CampoDiaMes
+                            rotulo="Início"
+                            valor={p.inicio}
+                            desabilitado={edicao.salvando}
+                            aoMudar={(v) => mudarPortaria(i, { inicio: v })}
+                            erro={edicao.erros[`portarias.${i}.inicio`]}
+                          />
+                          <span className="pt-2.5 text-texto-suave">–</span>
+                          <CampoDiaMes
+                            rotulo="Fim"
+                            valor={p.fim}
+                            desabilitado={edicao.salvando}
+                            aoMudar={(v) => mudarPortaria(i, { fim: v })}
+                            erro={edicao.erros[`portarias.${i}.fim`]}
+                          />
+                        </div>
+                      </td>
+                      <td>
+                        <Campo
+                          aria-label="Parcelas"
+                          caixa="livre"
+                          inputMode="numeric"
+                          maxCaracteres={2}
+                          className="w-16"
+                          disabled={edicao.salvando}
+                          valor={p.parcelas}
+                          aoMudar={(v) => mudarPortaria(i, { parcelas: v.replace(/\D/g, '') })}
+                          erro={edicao.erros[`portarias.${i}.parcelas`]}
+                        />
+                      </td>
+                      <td>
+                        <Periodos
+                          portaria={p}
+                          completa={completa}
+                          tipo={tipo}
+                          desabilitado={edicao.salvando}
+                          erro={edicao.erros[`portarias.${i}.periodos`]}
+                          aoMudar={(periodos) => mudarPortaria(i, { periodos })}
+                        />
+                      </td>
+                      <td>
+                        <Alternador
+                          ariaLabel={`Portaria ${p.numero} ativa`}
+                          ligado={p.ativa}
+                          desabilitado={edicao.salvando}
+                          aoMudar={(ativa) => mudarPortaria(i, { ativa })}
+                        />
+                      </td>
+                      <td className="text-right">
+                        {!p.emUso && (
+                          <Botao
+                            variante="fantasma"
+                            tamanho="sm"
+                            icone="trash"
+                            apenasIcone
+                            aria-label={`Remover portaria ${p.numero}`}
+                            disabled={edicao.salvando}
+                            onClick={() =>
+                              edicao.atualizar((atual) => ({
+                                ...atual,
+                                portarias: atual.portarias.filter((_, k) => k !== i),
+                              }))
+                            }
+                          />
+                        )}
+                      </td>
+                    </tr>
+                  ) : (
+                    <tr key={p.id ?? `leitura-${i}`} className={`align-top ${p.ativa ? '' : 'opacity-60'}`}>
+                      <td className="whitespace-nowrap font-semibold tabular-nums text-texto">
+                        {p.numero || '—'}
+                        {!p.ativa && <Selo tom="neutro" className="ml-2">Inativa</Selo>}
+                      </td>
+                      <td className="whitespace-nowrap text-texto">{ROTULO_AGUA[p.agua]}</td>
+                      <td className="whitespace-nowrap tabular-nums text-texto">
+                        {completa ? `${p.inicio} – ${p.fim}` : '—'}
+                      </td>
+                      <td className="tabular-nums text-texto">{p.parcelas || '—'}</td>
+                      <td>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {tipo}
+                          {[...p.periodos].sort().map((x) => (
+                            <Selo key={x} tom="neutro">{x}</Selo>
+                          ))}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </TabelaLivre>
+        )}
+        {cartao('portarias').editando && edicao.erros.portarias && (
+          <p className="text-sm text-perigo">{edicao.erros.portarias}</p>
+        )}
+      </CartaoEditavel>
 
       <CartaoMetasDefeso
-        className={classeCartao}
+        cartao={cartao('metas')}
         cfg={cfg}
         cicloPadrao={cfg.cicloEntrada || cicloEmAndamentoId}
         unidades={config.unidades}
-        editando={edicao.editando}
-        salvando={edicao.salvando}
         erros={edicao.erros}
         aoMudarCiclo={(id, m) => edicao.atualizar((atual) => ({ ...atual, ciclos: atual.ciclos.map((c) => (c.id === id ? { ...c, ...m } : c)) }))}
         aoMudarLimites={(m) => edicao.atualizar((atual) => ({ ...atual, metasLimites: { ...atual.metasLimites, ...m } }))}
         limparErro={edicao.limparErro}
       />
-
-      <RodapeEdicaoPagina
-        editando={edicao.editando}
-        mudou={edicao.mudou}
-        salvando={edicao.salvando}
-        erroGeral={edicao.erroGeral}
-        aoCancelar={edicao.cancelar}
-        aoSalvar={salvar}
-      />
-
-      {!edicao.editando && (
-        <div className="flex justify-end">
-          <Botao
-            variante="fantasma"
-            onClick={() => irPara(`/defeso/${config.defeso.cicloEntrada ?? ''}`)}
-          >
-            Ir para o ciclo
-          </Botao>
-        </div>
-      )}
     </div>
   );
 }

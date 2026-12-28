@@ -1,0 +1,81 @@
+import { Suspense, useRef, useState } from 'react';
+import { Botao, CabecalhoCartao, Cartao, EstadoCarregando, EstadoVazio, useAviso, useGuardaEdicao } from '../../../../design-system';
+import { useServicoAberto } from '../../../../nucleo/servico';
+import { ordenarServicos } from '../servicos/ordenarServicos';
+import type { ServicoClienteApiItem } from '../tipos';
+import { ListaServicos } from './ListaServicos';
+import { ModalNovoServico } from './ModalNovoServico';
+import { ServicoNaFicha } from './ModalServico';
+
+export interface PropriedadesSituacaoFichaCliente {
+  clienteId: string;
+  servicos: ServicoClienteApiItem[];
+  podeAbrirNovo: boolean;
+  aoVerArquivos: (subpasta: string) => void;
+}
+
+/** O que está acontecendo com o cliente: o serviço que pede atenção, inteiro, e embaixo todos os outros. */
+export function SituacaoFichaCliente({ clienteId, servicos, podeAbrirNovo, aoVerArquivos }: PropriedadesSituacaoFichaCliente) {
+  const { aberto, podeAbrir, moduloDe } = useServicoAberto();
+  const { confirmarSaidaSeAlterado } = useGuardaEdicao();
+  const { notificar } = useAviso();
+  const [escolhido, definirEscolhido] = useState(aberto?.id ?? null);
+  const [novoAberto, definirNovoAberto] = useState(false);
+  const [versao, definirVersao] = useState(0);
+  const topo = useRef<HTMLDivElement>(null);
+
+  const abre = (s: ServicoClienteApiItem) => !s.doFinanceiro && podeAbrir(s.modulo);
+  const ordenados = ordenarServicos(servicos);
+  const atual = ordenados.find((s) => s.id === escolhido && abre(s)) ?? ordenados.find(abre);
+  const Conteudo = atual && moduloDe(atual.modulo)?.Dialogo;
+
+  const botaoNovo = podeAbrirNovo && (
+    <Botao variante="secundaria" icone="plus" onClick={() => definirNovoAberto(true)}>
+      Novo serviço
+    </Botao>
+  );
+
+  return (
+    <div ref={topo} className="scroll-mt-24 space-y-5">
+      {atual && Conteudo && (
+        <ServicoNaFicha.Provider value>
+          <Suspense fallback={<EstadoCarregando variante="cartoes" quantidade={2} />}>
+            <Conteudo key={`${atual.id}-${versao}`} servicoId={atual.id} aoFechar={() => definirVersao((v) => v + 1)} />
+          </Suspense>
+        </ServicoNaFicha.Provider>
+      )}
+
+      {servicos.length === 0 ? (
+        <EstadoVazio icone="briefcase" titulo="Nenhum serviço" acao={botaoNovo} />
+      ) : (
+        <Cartao>
+          <CabecalhoCartao titulo="Todos os serviços" acoes={botaoNovo} />
+          <ListaServicos
+            servicos={ordenados}
+            atualId={atual?.id}
+            podeAbrir={abre}
+            aoAbrir={(s) =>
+              confirmarSaidaSeAlterado(() => {
+                definirEscolhido(s.id);
+                topo.current?.scrollIntoView({ block: 'start' });
+              })
+            }
+            aoVerArquivos={aoVerArquivos}
+          />
+        </Cartao>
+      )}
+
+      {podeAbrirNovo && (
+        <ModalNovoServico
+          aberto={novoAberto}
+          clienteId={clienteId}
+          aoFechar={() => definirNovoAberto(false)}
+          aoEnviar={() => {
+            definirNovoAberto(false);
+            notificar({ tom: 'sucesso', titulo: 'Enviado para validação' });
+          }}
+        />
+      )}
+    </div>
+  );
+}

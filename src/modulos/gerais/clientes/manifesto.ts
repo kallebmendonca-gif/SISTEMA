@@ -16,6 +16,10 @@ export const manifestoClientes: ManifestoModulo = {
   icone: 'user-check',
   essencial: true,
   dependeDe: [],
+  inicio: {
+    permissao: 'clientes:validacao-app:executar',
+    buscar: async (config) => (await import('./servicos/inicioClientes')).buscarInicioClientes(config),
+  },
   permissoes: [
     { chave: 'clientes:cliente:ver', rotulo: 'Consultar clientes' },
     { chave: 'clientes:cliente:criar', rotulo: 'Cadastrar clientes' },
@@ -58,11 +62,11 @@ export const manifestoClientes: ManifestoModulo = {
       rotulo: 'Clientes',
       caminho: '/clientes',
       icone: 'user-check',
-      secao: 'clientes',
+      secao: 'inicio',
       permissao: 'clientes:cliente:ver',
       subitens: [
         { id: 'lista', rotulo: 'Clientes', caminho: '/clientes' },
-        { id: 'validacao', rotulo: 'Validação', caminho: '/clientes?aba=validacao', permissao: 'clientes:validacao-app:executar', Contador: ContadorValidacao },
+        { id: 'validacao', rotulo: 'Validação', caminho: '/clientes?aba=validacao', permissao: 'clientes:validacao-app:executar', fichaPor: 'cadastro', Contador: ContadorValidacao },
         { id: 'configuracoes', rotulo: 'Configuração', caminho: '/clientes?aba=configuracoes', permissao: 'clientes:configuracao:editar', engrenagem: true },
       ],
     },

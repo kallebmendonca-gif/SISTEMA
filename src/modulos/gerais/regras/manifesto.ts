@@ -27,7 +27,7 @@ export const manifestoRegras: ManifestoModulo = {
       rotulo: 'Regras',
       caminho: '/regras',
       icone: 'book-open',
-      secao: 'gestao',
+      secao: 'escritorio',
     },
   ],
 };

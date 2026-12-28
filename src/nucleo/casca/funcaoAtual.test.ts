@@ -15,13 +15,21 @@ const ITENS: ItemMenu[] = [
       { id: 'configuracao', rotulo: 'Configuração', caminho: '/financeiro/configuracao', engrenagem: true },
     ],
   },
-  ...['2027', '2028'].map((c) => ({
-    ...base, id: `defeso-${c}`, rotulo: c, caminho: `/defeso/${c}`,
+  {
+    ...base, id: 'defeso', rotulo: 'Defeso', caminho: '/defeso',
     subitens: [
-      { id: 'requerimentos', rotulo: 'Requerimentos', caminho: `/defeso/${c}` },
-      { id: 'configuracao', rotulo: 'Configuração', caminho: `/defeso/configuracao?ciclo=${c}`, engrenagem: true },
+      { id: 'requerimentos', rotulo: 'Requerimentos', caminho: '/defeso', comInternas: true },
+      { id: 'metas', rotulo: 'Metas', caminho: '/defeso?aba=metas', comInternas: true },
+      { id: 'configuracao', rotulo: 'Configuração', caminho: '/defeso/configuracao', engrenagem: true },
     ],
-  })),
+  },
+  {
+    ...base, id: 'clientes', rotulo: 'Clientes', caminho: '/clientes',
+    subitens: [
+      { id: 'lista', rotulo: 'Clientes', caminho: '/clientes' },
+      { id: 'validacao', rotulo: 'Validação', caminho: '/clientes?aba=validacao', fichaPor: 'cadastro' },
+    ],
+  },
   { ...base, id: 'previdenciario', rotulo: 'Previdenciário', caminho: '/previdenciario' },
 ];
 const funcao = (caminho: string, busca = '') => {
@@ -39,11 +47,14 @@ test('a função aberta sai do caminho e da busca', () => {
 
 test('ficha dentro da função não é a página da função', () => {
   assert.deepEqual(funcao('/cobranca/clientes/1'), ['financeiro', 'cobranca', false]);
+  assert.deepEqual(funcao('/clientes', '?aba=validacao'), ['clientes', 'validacao', true]);
+  assert.deepEqual(funcao('/clientes', '?aba=validacao&cadastro=1'), ['clientes', 'validacao', false]);
 });
 
-test('a Configuração do Defeso fica no ciclo de onde a pessoa veio', () => {
-  assert.deepEqual(funcao('/defeso/configuracao', '?ciclo=2028'), ['defeso-2028', 'configuracao', true]);
-  assert.equal(funcao('/defeso/configuracao'), null);
+test('no Defeso, o ciclo no endereço não muda a função', () => {
+  assert.deepEqual(funcao('/defeso/2028'), ['defeso', 'requerimentos', true]);
+  assert.deepEqual(funcao('/defeso/2028', '?aba=metas'), ['defeso', 'metas', true]);
+  assert.deepEqual(funcao('/defeso/configuracao'), ['defeso', 'configuracao', true]);
 });
 
 test('módulo sem funções também fica marcado na lateral', () => {

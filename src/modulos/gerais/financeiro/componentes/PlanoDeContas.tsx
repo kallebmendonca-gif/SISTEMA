@@ -2,31 +2,28 @@ import { useState } from 'react';
 import {
   Abas,
   Botao,
-  CabecalhoCartao,
-  Cartao,
-  CorpoCartao,
+  CartaoEditavel,
   LinhaListaEditavel,
   LinhaListaLeitura,
-  RodapeCartao,
   Selecao,
   Selo,
 } from '../../../../design-system';
+import type { EdicaoCartao } from '../../../../design-system';
 import { CLASSIFICACOES, GRUPOS_PLANO, nomeConta, TIPOS_LANCAMENTO } from '../servicos/codigosFinanceiro';
 import type { CategoriaFinanceiro, ClasseFinanceiro, ClassificacaoContabil, ConfiguracaoFinanceiro, GrupoFinanceiro, TipoLancamento } from '../tipos';
 
 export interface PropriedadesPlanoDeContas {
   cfg: ConfiguracaoFinanceiro;
-  editando: boolean;
-  salvando: boolean;
+  cartao: EdicaoCartao;
   erros: Record<string, string | undefined>;
-  classeCartao?: string;
   atualizar: (f: (a: ConfiguracaoFinanceiro) => ConfiguracaoFinanceiro) => void;
   limparErro: (chave: string) => void;
   chaveNova: (prefixo: string) => string;
 }
 
 /** o plano de contas: receitas, gastos e operações especiais; cada grupo abre as suas contas */
-export function PlanoDeContas({ cfg, editando, salvando, erros: e, classeCartao, atualizar, limparErro, chaveNova }: PropriedadesPlanoDeContas) {
+export function PlanoDeContas({ cfg, cartao, erros: e, atualizar, limparErro, chaveNova }: PropriedadesPlanoDeContas) {
+  const { editando, salvando } = cartao;
   const [aba, definirAba] = useState<GrupoFinanceiro>('receita');
   const [abertos, definirAbertos] = useState<Record<string, boolean>>({});
 
@@ -121,122 +118,120 @@ export function PlanoDeContas({ cfg, editando, salvando, erros: e, classeCartao,
   );
 
   return (
-    <Cartao className={classeCartao}>
-      <CabecalhoCartao
-        titulo="Plano de contas"
-        acoes={
-          editando ? (
-            <Botao variante="secundaria" tamanho="sm" icone="plus" disabled={salvando} onClick={incluirClasse}>
-              Grupo
-            </Botao>
-          ) : undefined
-        }
+    <CartaoEditavel
+      {...cartao}
+      titulo="Plano de contas"
+      acoesCabecalho={
+        editando ? (
+          <Botao variante="secundaria" tamanho="sm" icone="plus" disabled={salvando} onClick={incluirClasse}>
+            Grupo
+          </Botao>
+        ) : undefined
+      }
+      classNameCorpo="space-y-4"
+    >
+      <Abas
+        variante="internas"
+        itens={(Object.keys(GRUPOS_PLANO) as GrupoFinanceiro[]).map((id) => ({
+          id,
+          rotulo: GRUPOS_PLANO[id],
+          contador: cfg.categorias.filter((c) => cfg.classes.find((k) => k.chave === c.classe)?.grupo === id).length,
+        }))}
+        ativa={aba}
+        aoSelecionar={(id) => definirAba(id as GrupoFinanceiro)}
       />
-      <CorpoCartao className="space-y-4">
-        <Abas
-          itens={(Object.keys(GRUPOS_PLANO) as GrupoFinanceiro[]).map((id) => ({
-            id,
-            rotulo: GRUPOS_PLANO[id],
-            contador: cfg.categorias.filter((c) => cfg.classes.find((k) => k.chave === c.classe)?.grupo === id).length,
-          }))}
-          ativa={aba}
-          aoSelecionar={(id) => definirAba(id as GrupoFinanceiro)}
-        />
-        {classes.length === 0 && <p className="text-sm text-texto-suave">Nenhum grupo</p>}
-        <ul className="space-y-2">
-          {classes.map(({ k, i }) => {
-            const categorias = cfg.categorias.map((c, ci) => ({ c, ci })).filter(({ c }) => c.classe === k.chave);
-            const aberto = Boolean(abertos[k.chave]) || temErro(k, i);
-            return (
-              <li key={k.chave} className="space-y-2">
-                <Botao
-                  variante="fantasma"
-                  className="w-full justify-start"
-                  icone={aberto ? 'chevron-down' : 'chevron-right'}
-                  aria-expanded={aberto}
-                  onClick={() => definirAbertos((x) => ({ ...x, [k.chave]: !aberto }))}
-                >
-                  <span className={`truncate ${k.ativo ? 'text-texto' : 'text-texto-suave'}`}>{nomeConta(k) || 'Grupo novo'}</span>
-                  <span className="ml-2 text-xs font-normal tabular-nums text-texto-suave">{categorias.length}</span>
-                </Botao>
-                {aberto && (
-                  <div className="space-y-2 pl-4">
-                    {editando && (
-                      <LinhaListaEditavel
-                        item={{ ...k, emUso: categorias.length > 0 }}
-                        rotuloItem="Grupo"
-                        placeholder="Nome do grupo"
-                        salvando={salvando}
-                        erro={e[`classes.${i}.rotulo`]}
-                        aoMudarRotulo={(rotulo) => {
-                          mudarClasse(i, { rotulo });
-                          limparErro(`classes.${i}.rotulo`);
-                        }}
-                        aoMudarAtivo={(ativo) => mudarClasse(i, { ativo })}
-                        aoRemover={() => atualizar((a) => ({ ...a, classes: a.classes.filter((_, idx) => idx !== i) }))}
-                      />
-                    )}
-                    <ul className="space-y-2 border-l border-borda pl-4">
-                      {categorias.map(({ c, ci }) =>
-                        editando ? (
-                          <li key={c.chave}>
-                            <LinhaListaEditavel
-                              item={c}
-                              rotuloItem="Conta"
-                              genero="f"
-                              placeholder="Nome da conta"
-                              salvando={salvando}
-                              erro={erroDaCategoria(ci)}
-                              aoMudarRotulo={(rotulo) => {
-                                mudarCategoria(ci, { rotulo });
-                                limparErro(`categorias.${ci}.rotulo`);
-                              }}
-                              aoMudarAtivo={(ativo) => mudarCategoria(ci, { ativo })}
-                              aoRemover={() => atualizar((a) => ({ ...a, categorias: a.categorias.filter((_, idx) => idx !== ci) }))}
-                              extras={extrasEdicao(c, ci)}
-                            />
-                          </li>
-                        ) : (
-                          <LinhaListaLeitura
-                            key={c.chave}
-                            item={{ ...c, rotulo: nomeConta(c) }}
+      {classes.length === 0 && <p className="text-sm text-texto-suave">Nenhum grupo</p>}
+      <ul className="space-y-2">
+        {classes.map(({ k, i }) => {
+          const categorias = cfg.categorias.map((c, ci) => ({ c, ci })).filter(({ c }) => c.classe === k.chave);
+          const aberto = Boolean(abertos[k.chave]) || temErro(k, i);
+          return (
+            <li key={k.chave} className="space-y-2">
+              <Botao
+                variante="fantasma"
+                className="w-full justify-start"
+                icone={aberto ? 'chevron-down' : 'chevron-right'}
+                aria-expanded={aberto}
+                onClick={() => definirAbertos((x) => ({ ...x, [k.chave]: !aberto }))}
+              >
+                <span className={`truncate ${k.ativo ? 'text-texto' : 'text-texto-suave'}`}>{nomeConta(k) || 'Grupo novo'}</span>
+                <span className="ml-2 text-xs font-normal tabular-nums text-texto-suave">{categorias.length}</span>
+              </Botao>
+              {aberto && (
+                <div className="space-y-2 pl-4">
+                  {editando && (
+                    <LinhaListaEditavel
+                      item={{ ...k, emUso: categorias.length > 0 }}
+                      rotuloItem="Grupo"
+                      placeholder="Nome do grupo"
+                      salvando={salvando}
+                      erro={e[`classes.${i}.rotulo`]}
+                      aoMudarRotulo={(rotulo) => {
+                        mudarClasse(i, { rotulo });
+                        limparErro(`classes.${i}.rotulo`);
+                      }}
+                      aoMudarAtivo={(ativo) => mudarClasse(i, { ativo })}
+                      aoRemover={() => atualizar((a) => ({ ...a, classes: a.classes.filter((_, idx) => idx !== i) }))}
+                    />
+                  )}
+                  <ul className="space-y-2 border-l border-borda pl-4">
+                    {categorias.map(({ c, ci }) =>
+                      editando ? (
+                        <li key={c.chave}>
+                          <LinhaListaEditavel
+                            item={c}
+                            rotuloItem="Conta"
                             genero="f"
-                            extras={
-                              <>
-                                {aba === 'especial' && <span className="text-xs text-texto-suave">{TIPOS_LANCAMENTO[c.tipo]}</span>}
-                                {c.classificacao && <span className="text-xs text-texto-suave">{CLASSIFICACOES[c.classificacao]}</span>}
-                                {!c.resultado && (
-                                  <Selo tom="info">
-                                    Fora do resultado
-                                  </Selo>
-                                )}
-                              </>
-                            }
+                            placeholder="Nome da conta"
+                            salvando={salvando}
+                            erro={erroDaCategoria(ci)}
+                            aoMudarRotulo={(rotulo) => {
+                              mudarCategoria(ci, { rotulo });
+                              limparErro(`categorias.${ci}.rotulo`);
+                            }}
+                            aoMudarAtivo={(ativo) => mudarCategoria(ci, { ativo })}
+                            aoRemover={() => atualizar((a) => ({ ...a, categorias: a.categorias.filter((_, idx) => idx !== ci) }))}
+                            extras={extrasEdicao(c, ci)}
                           />
-                        ),
-                      )}
-                      {editando && (
-                        <li>
-                          <Botao variante="fantasma" tamanho="sm" icone="plus" disabled={salvando} onClick={() => incluirCategoria(k.chave)}>
-                            Conta
-                          </Botao>
                         </li>
-                      )}
-                    </ul>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </CorpoCartao>
+                      ) : (
+                        <LinhaListaLeitura
+                          key={c.chave}
+                          item={{ ...c, rotulo: nomeConta(c) }}
+                          genero="f"
+                          extras={
+                            <>
+                              {aba === 'especial' && <span className="text-xs text-texto-suave">{TIPOS_LANCAMENTO[c.tipo]}</span>}
+                              {c.classificacao && <span className="text-xs text-texto-suave">{CLASSIFICACOES[c.classificacao]}</span>}
+                              {!c.resultado && (
+                                <Selo tom="info">
+                                  Fora do resultado
+                                </Selo>
+                              )}
+                            </>
+                          }
+                        />
+                      ),
+                    )}
+                    {editando && (
+                      <li>
+                        <Botao variante="fantasma" tamanho="sm" icone="plus" disabled={salvando} onClick={() => incluirCategoria(k.chave)}>
+                          Conta
+                        </Botao>
+                      </li>
+                    )}
+                  </ul>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
       {e.categorias && (
-        <RodapeCartao>
-          <p role="alert" className="text-sm text-perigo">
-            {e.categorias}
-          </p>
-        </RodapeCartao>
+      <p role="alert" className="text-sm text-perigo">
+          {e.categorias}
+        </p>
       )}
-    </Cartao>
+    </CartaoEditavel>
   );
 }

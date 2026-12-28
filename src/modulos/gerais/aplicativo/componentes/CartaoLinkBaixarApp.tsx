@@ -26,9 +26,6 @@ export function CartaoLinkBaixarApp() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <QrCodeLink link={link} tamanho={136} />
           <div className="min-w-0 flex-1 space-y-3">
-            <p className="text-sm text-texto-suave">
-              Página pública, sem login, sempre com a versão publicada.
-            </p>
             <Bloco como="p" suave className="truncate font-mono select-all">
               {link}
             </Bloco>

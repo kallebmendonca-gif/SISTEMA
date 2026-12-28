@@ -13,6 +13,7 @@ import {
   ESTILO_SITUACAO_GOV,
   ROTULO_CANAL,
   formatarDataIsoBr,
+  pastaRepeteCliente,
   rotuloEscolaridade,
   rotuloEstadoCivil,
   rotuloSexo,
@@ -116,12 +117,8 @@ export function DadosPessoaisFichaCliente({
               />
               <CampoDado rotulo="Bairro" valor={cliente.endereco?.bairro} />
               <CampoDado
-                rotulo="Cidade / UF"
-                valor={
-                  cliente.endereco?.cidade
-                    ? `${cliente.endereco.cidade}${cliente.endereco.uf ? ` / ${cliente.endereco.uf}` : ''}`
-                    : cliente.endereco?.uf
-                }
+                rotulo="Município"
+                valor={[cliente.endereco?.uf, cliente.endereco?.cidade].filter(Boolean).join(' - ')}
               />
             </dl>
           </CorpoCartao>
@@ -131,59 +128,34 @@ export function DadosPessoaisFichaCliente({
         <Cartao>
           <CabecalhoCartao titulo="Vínculo" />
           <CorpoCartao>
-            <dl className="space-y-3 text-sm">
-              <div>
-                <dt className="text-xs text-texto-suave">Pasta</dt>
-                <dd className="mt-0.5 flex items-center justify-between gap-2">
-                  <span className="min-w-0 font-mono text-xs text-texto wrap-break-word">
-                    {cliente.pastaServidor || '—'}
-                  </span>
-                  {cliente.pastaServidor && (
-                    <Botao
-                      variante="fantasma"
-                      tamanho="sm"
-                      icone="copy"
-                      onClick={() =>
-                        aoCopiar(cliente.pastaServidor ?? '', 'Pasta copiada')
-                      }
-                    >
-                      Copiar
-                    </Botao>
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-texto-suave">Origem</dt>
-                <dd className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-texto">
-                  <Selo tom={ESTILO_ORIGEM[cliente.origem].tom}>
-                    {ESTILO_ORIGEM[cliente.origem].rotulo}
-                  </Selo>
-                  {cliente.indicadoPorNome &&
-                    (permissaoVerEquipe && cliente.indicadoPorId ? (
+            <dl className="grid gap-4 text-sm">
+              <CampoDado rotulo="Origem" valor={ESTILO_ORIGEM[cliente.origem].rotulo} />
+              {cliente.indicadoPorNome && (
+                <div>
+                  <dt className="text-xs text-texto-suave">Indicado por</dt>
+                  <dd className="mt-0.5 text-sm text-texto">
+                    {permissaoVerEquipe && cliente.indicadoPorId ? (
                       <button
                         type="button"
-                        className="text-left text-primaria hover:underline cursor-pointer"
-                        onClick={() =>
-                          aoAbrirIndicador(cliente.indicadoPorId ?? '')
-                        }
+                        className="cursor-pointer text-left underline decoration-borda-forte underline-offset-4 hover:decoration-texto"
+                        onClick={() => aoAbrirIndicador(cliente.indicadoPorId ?? '')}
                       >
                         {cliente.indicadoPorNome}
                       </button>
                     ) : (
-                      <span>{cliente.indicadoPorNome}</span>
-                    ))}
-                  {/* a indicação pode ser anterior ao cadastro (reserva pelo Express) */}
-                  {cliente.indicadoEm && cliente.indicadoEm.slice(0, 10) !== cliente.criadoEm?.slice(0, 10) && (
-                    <span className="text-texto-suave">em {formatarDataIsoBr(cliente.indicadoEm)}</span>
-                  )}
-                </dd>
-              </div>
+                      cliente.indicadoPorNome
+                    )}
+                    {/* a indicação pode ser anterior ao cadastro (reserva pelo Express) */}
+                    {cliente.indicadoEm && cliente.indicadoEm.slice(0, 10) !== cliente.criadoEm?.slice(0, 10) && (
+                      <span className="text-texto-suave tabular-nums"> em {formatarDataIsoBr(cliente.indicadoEm)}</span>
+                    )}
+                  </dd>
+                </div>
+              )}
               <CampoDado rotulo="Canal" valor={ROTULO_CANAL[cliente.canal]} />
-              <CampoDado
-                rotulo="Cadastrado em"
-                valor={formatarDataIsoBr(cliente.criadoEm)}
-                tabular
-              />
+              <CampoDado rotulo="Cadastrado em" valor={formatarDataIsoBr(cliente.criadoEm)} tabular />
+              {/* o nome e o CPF já estão no alto da ficha: a pasta só aparece quando o nome dela é outro */}
+              {cliente.pastaServidor && !pastaRepeteCliente(cliente.pastaServidor, cliente.nome, cliente.cpf) && <CampoDado rotulo="Pasta" valor={cliente.pastaServidor} />}
               {cliente.obs && (
                 <CampoDado rotulo="Observações" valor={cliente.obs} />
               )}
@@ -202,57 +174,56 @@ export function DadosPessoaisFichaCliente({
                   icone="edit"
                   onClick={aoAbrirModalSenha}
                 >
-                  Alterar
+                  Editar
                 </Botao>
               ) : undefined
             }
           />
           <CorpoCartao>
-            <div className="space-y-3 text-sm">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-texto-suave">Nível</span>
-                <Selo tom={estNivelGov.tom}>{estNivelGov.rotulo}</Selo>
-              </div>
-
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-texto-suave">Situação</span>
-                <Selo tom={estSitGov.tom}>{estSitGov.rotulo}</Selo>
-              </div>
-
+            <dl className="grid gap-4 text-sm">
               {podeVerSenha && (
-                <div className="pt-2 border-t border-borda space-y-2">
-                  <div className="flex items-center justify-between gap-2 rounded-padrao bg-superficie-elevada px-3 py-2">
-                    <span className="font-mono text-sm text-texto truncate">
-                      {senhaVisivel ?? '••••••••••'}
-                    </span>
-                    <div className="flex items-center gap-1 shrink-0">
-                      {senhaVisivel && (
-                        <Botao
-                          variante="fantasma"
-                          tamanho="sm"
-                          icone="copy"
-                          aria-label="Copiar senha"
-                          onClick={() =>
-                            aoCopiar(senhaVisivel, 'Senha copiada')
-                          }
-                        >
-                          Copiar
-                        </Botao>
-                      )}
+                <div>
+                  <dt className="text-xs text-texto-suave">Senha</dt>
+                  <dd className="mt-1 flex items-center gap-1 rounded-padrao bg-superficie-elevada py-2 pr-2 pl-3">
+                    <span className="min-w-0 flex-1 font-mono text-base break-all text-texto">{senhaVisivel ?? '••••••••••'}</span>
+                    {senhaVisivel && (
                       <Botao
-                        variante="secundaria"
+                        variante="fantasma"
                         tamanho="sm"
-                        icone={senhaVisivel ? 'eye-off' : 'eye'}
-                        carregando={revelandoSenha}
-                        onClick={aoAlternarSenha}
-                      >
-                        {senhaVisivel ? 'Ocultar' : 'Revelar'}
-                      </Botao>
-                    </div>
-                  </div>
+                        icone="copy"
+                        apenasIcone
+                        aria-label="Copiar senha"
+                        title="Copiar senha"
+                        onClick={() => aoCopiar(senhaVisivel, 'Senha copiada')}
+                      />
+                    )}
+                    <Botao
+                      variante="fantasma"
+                      tamanho="sm"
+                      icone={senhaVisivel ? 'eye-off' : 'eye'}
+                      apenasIcone
+                      aria-label={senhaVisivel ? 'Ocultar senha' : 'Mostrar senha'}
+                      title={senhaVisivel ? 'Ocultar senha' : 'Mostrar senha'}
+                      carregando={revelandoSenha}
+                      onClick={aoAlternarSenha}
+                    />
+                  </dd>
                 </div>
               )}
-            </div>
+              {/* a cor só aparece quando a conta impede o trabalho */}
+              <div>
+                <dt className="text-xs text-texto-suave">Situação</dt>
+                <dd className="mt-0.5 text-sm text-texto">
+                  {situacaoGov === 'aprovado' ? estSitGov.rotulo : <Selo tom={estSitGov.tom}>{estSitGov.rotulo}</Selo>}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-texto-suave">Nível</dt>
+                <dd className="mt-0.5 text-sm text-texto">
+                  {nivelGov === 'ouro' || nivelGov === 'prata' ? estNivelGov.rotulo : <Selo tom={estNivelGov.tom}>{estNivelGov.rotulo}</Selo>}
+                </dd>
+              </div>
+            </dl>
           </CorpoCartao>
         </Cartao>
       </Coluna>

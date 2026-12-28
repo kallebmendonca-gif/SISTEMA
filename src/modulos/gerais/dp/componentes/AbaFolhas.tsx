@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Botao,
+  CabecalhoCartao,
+  Cartao,
   EstadoCarregando,
   EstadoErro,
   formatarDataBr,
@@ -79,26 +81,31 @@ export function AbaFolhas({ podeEditar }: { podeEditar: boolean }) {
 
   return (
     <div className="space-y-4">
-      {podeEditar && (
-        <div className="flex justify-end">
-          <Botao icone="plus" onClick={() => definirAbrindo(true)}>
-            Abrir folha
-          </Botao>
-        </div>
-      )}
       {erro ? (
         <EstadoErro mensagem={erro} aoTentarNovamente={() => void carregar()} />
       ) : !itens ? (
         <EstadoCarregando />
       ) : (
-        <Tabela
-          compacta
-          dados={itens}
-          colunas={colunas}
-          obterChave={(f) => f.id}
-          aoClicarLinha={(f) => irPara(`/dp/folhas/${f.id}`)}
-          vazioTitulo="Nenhuma folha"
-        />
+        <Cartao>
+          <CabecalhoCartao
+            titulo="Folhas"
+            acoes={
+              podeEditar && (
+                <Botao icone="plus" onClick={() => definirAbrindo(true)}>
+                  Abrir folha
+                </Botao>
+              )
+            }
+          />
+          <Tabela
+            compacta
+            dados={itens}
+            colunas={colunas}
+            obterChave={(f) => f.id}
+            aoClicarLinha={(f) => irPara(`/dp/folhas/${f.id}`)}
+            vazioTitulo="Nenhuma folha"
+          />
+        </Cartao>
       )}
       <ModalAbrirFolha aberto={abrindo} aoFechar={() => definirAbrindo(false)} aoAbrir={(id) => irPara(`/dp/folhas/${id}`)} />
     </div>

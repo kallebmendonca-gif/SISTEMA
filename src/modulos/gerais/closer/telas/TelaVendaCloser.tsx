@@ -2,17 +2,19 @@ import { useEffect, useState } from "react";
 import {
   Botao,
   CabecalhoCartao,
-  CabecalhoPagina,
   Cartao,
   CartaoEditavel,
   CorpoCartao,
   EstadoCarregando,
+  Etapas,
   EstadoErro,
   EstadoVazio,
-  Icone,
   AreaTexto,
   LinhaDoTempo,
+  mascararCpf,
   Modal,
+  ModeloFicha,
+  PrazoDestaque,
   Selecao,
   Selo,
   useAviso,
@@ -30,23 +32,23 @@ import {
   formatarDataHoraBr,
   formatarMoedaSimples,
 } from "../../clientes/servicos/codigosClientes";
-import { rotuloOrigemLead } from "../servicos/codigosCloser";
+import { prazoPosVenda, proximoPosVenda, rotuloOrigemLead } from "../servicos/codigosCloser";
 import { MOTIVO_DIVERSO, ROTULO_SETOR_PRODUTO } from "../servicos/servicoProdutosApi";
 import type { SetorProduto } from "../../../../nucleo/tipos";
 import {
   SITUACOES_VENDA,
   servicoVendasApi,
   type DetalheVenda,
+  type SituacaoVenda,
 } from "../servicos/servicoVendasApi";
 
-const formatarCpf = (cpf: string) =>
-  cpf.length === 11
-    ? `${cpf.slice(0, 3)}.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-${cpf.slice(9)}`
-    : cpf;
 const diaHora = (iso: string) =>
   iso.length >= 16
     ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)} ${iso.slice(11, 16)}`
     : iso;
+
+/** do Fechador à Controladoria e ao setor; a desqualificada saiu do caminho */
+const ETAPAS_VENDA: SituacaoVenda[] = ["pasta", "controladoria", "setor"];
 
 const ROTULO_ACAO: Record<string, string> = {
   registrar_venda: "Venda registrada",
@@ -169,76 +171,74 @@ export default function TelaVendaCloser() {
     );
   if (!venda) return <EstadoCarregando variante="ficha" />;
 
-  const sit = SITUACOES_VENDA[venda.situacao];
   const govSituacao =
     ESTILO_SITUACAO_GOV[venda.pasta.govSituacao as keyof typeof ESTILO_SITUACAO_GOV] ?? ESTILO_SITUACAO_GOV.aguardando;
+  const andando = venda.situacao === "pasta" || venda.situacao === "controladoria";
+  const prazoDias = config.closer.prazoPosVenda;
+  const prazo = andando ? prazoPosVenda(venda.assinadoEm, prazoDias) : null;
+  const faltas = [!venda.pasta.documentos && "enviar os documentos", !venda.pasta.senhaGov && "informar a Senha Gov"].filter(Boolean).join(" e ");
+  const passo = venda.situacao === "controladoria" ? "Validar a pasta" : faltas ? faltas[0].toUpperCase() + faltas.slice(1) : "Fechar a pasta";
   return (
-    <div className="space-y-4">
-      <CabecalhoPagina
-        titulo={venda.clienteNome}
-        trilha={["Início", "Canal Closer", venda.clienteNome]}
-        aoVoltar={voltar}
-      />
-      <div className="flex flex-wrap items-center gap-2 text-sm text-texto-suave">
-        <span className="tabular-nums">{formatarCpf(venda.clienteCpf)}</span>
-        <Selo tom={sit.tom}>{sit.rotulo}</Selo>
-        <div className="ml-auto flex flex-wrap items-center gap-2 empty:hidden">
-          {venda.clienteId && (
-            <Botao
-              variante="secundaria"
-              icone="user"
-              onClick={() => irPara(`/clientes/${venda.clienteId}`)}
-            >
-              Ficha
-            </Botao>
-          )}
-          {venda.podeDesqualificar && (
-            <Botao
-              variante="secundaria"
-              icone="x"
-              disabled={enviando}
-              onClick={() => definirDesqualificando(true)}
-            >
-              Desqualificar
-            </Botao>
-          )}
-          {venda.podeReprovar && (
-            <Botao
-              variante="secundaria"
-              icone="x"
-              disabled={enviando}
-              onClick={() => definirReprovando(true)}
-            >
-              Reprovar
-            </Botao>
-          )}
-          {venda.podeFechar && (
-            <Botao
-              icone="check"
-              carregando={enviando}
-              onClick={() => void agir(() => servicoVendasApi.fecharPasta(venda.id), "Pasta fechada", "Não foi possível fechar a pasta")}
-            >
-              Fechar pasta
-            </Botao>
-          )}
-          {venda.podeValidar && (
-            <Botao
-              icone="check"
-              carregando={enviando}
-              onClick={() => void agir(() => servicoVendasApi.validar(venda.id), "Venda validada", "Não foi possível validar")}
-            >
-              Validar
-            </Botao>
-          )}
-        </div>
-      </div>
+    <ModeloFicha
+      titulo={venda.clienteNome}
+      dados={[
+        { rotulo: "CPF", valor: mascararCpf(venda.clienteCpf) },
+        { rotulo: "Assinatura", valor: diaHora(venda.assinadoEm) },
+        { rotulo: "Closer", valor: venda.closerNome },
+        { rotulo: "Origem do lead", valor: `${rotuloOrigemLead(venda.origemLead)}${venda.viaIa ? " · IA" : ""}` },
+      ]}
+      aoVoltar={voltar}
+      rotuloVoltar="Canal Closer"
+    >
+      {venda.situacao === "desqualificada" ? (
+        <Cartao>
+          <CabecalhoCartao titulo="Desqualificada" />
+          <CorpoCartao className="space-y-1">
+            {venda.motivo && <p className="text-lg leading-snug text-texto">{venda.motivo}</p>}
+            {venda.validadoEm && (
+              <p className="text-sm tabular-nums text-texto-suave">
+                {formatarDataHoraBr(venda.validadoEm)}
+                {venda.validadoPor && ` · ${venda.validadoPor}`}
+              </p>
+            )}
+          </CorpoCartao>
+        </Cartao>
+      ) : (
+        <Cartao>
+          <CabecalhoCartao titulo="Pós-venda" />
+          <CorpoCartao>
+            <Etapas
+              itens={ETAPAS_VENDA.map((s) => ({
+                rotulo: SITUACOES_VENDA[s].rotulo,
+                detalhe:
+                  s === "pasta" && venda.pastaFechadaEm
+                    ? `Fechada em ${formatarDataHoraBr(venda.pastaFechadaEm)}`
+                    : s === "controladoria" && venda.situacao === "setor" && venda.validadoEm
+                      ? `Validada em ${formatarDataHoraBr(venda.validadoEm)}`
+                      : undefined,
+              }))}
+              atual={ETAPAS_VENDA.indexOf(venda.situacao)}
+              tom={SITUACOES_VENDA[venda.situacao].tom}
+            />
+          </CorpoCartao>
+        </Cartao>
+      )}
 
-      <Colunas aPartirDe="xl">
+      <Colunas>
         <Coluna>
           <Cartao>
-            <CabecalhoCartao titulo="Venda" />
+            <CabecalhoCartao
+              titulo="Venda"
+              acoes={
+                venda.clienteId && (
+                  <Botao variante="secundaria" tamanho="sm" icone="user" onClick={() => irPara(`/clientes/${venda.clienteId}`)}>
+                    Abrir ficha
+                  </Botao>
+                )
+              }
+            />
             <CorpoCartao>
-              <ul className="mb-4 divide-y divide-borda border-b border-borda text-sm">
+              <ul className="divide-y divide-borda text-sm">
                 {venda.produtos.map((p) => (
                   <li
                     key={p.produto}
@@ -269,21 +269,6 @@ export default function TelaVendaCloser() {
                   </li>
                 )}
               </ul>
-              <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-                <Dado rotulo="Closer" valor={venda.closerNome} />
-                <Dado rotulo="Assinatura" valor={diaHora(venda.assinadoEm)} />
-                <div>
-                  <dt className="text-xs text-texto-suave">Origem do lead</dt>
-                  <dd className="mt-0.5 inline-flex items-center gap-1 text-texto">
-                    {rotuloOrigemLead(venda.origemLead)}
-                    {venda.viaIa && (
-                      <span className="inline-flex items-center gap-0.5 text-xs text-primaria">
-                        <Icone nome="sparkles" tamanho={12} /> IA
-                      </span>
-                    )}
-                  </dd>
-                </div>
-              </dl>
               {venda.observacoes && (
                 <p className="mt-4 whitespace-pre-line border-t border-borda pt-3 text-sm text-texto">
                   {venda.observacoes}
@@ -291,7 +276,6 @@ export default function TelaVendaCloser() {
               )}
             </CorpoCartao>
           </Cartao>
-
           {venda.entradaId && (
             <CartaoEditavel
               titulo="Pasta"
@@ -343,11 +327,11 @@ export default function TelaVendaCloser() {
                         Devolvida pelo {venda.devolucao.setor} · {formatarDataHoraBr(venda.devolucao.em)}
                         {venda.devolucao.por && ` · ${venda.devolucao.por}`}
                       </p>
-                      <p className="whitespace-pre-line text-perigo">{venda.devolucao.motivo}</p>
+                      <p className="whitespace-pre-line text-texto">{venda.devolucao.motivo}</p>
                     </div>
                   )}
                   {venda.pendencia && (
-                    <p className="whitespace-pre-line border-t border-borda pt-3 text-sm text-alerta">{venda.pendencia}</p>
+                    <p className="whitespace-pre-line border-t border-borda pt-3 text-sm text-texto">{venda.pendencia}</p>
                   )}
                 </div>
               }
@@ -364,35 +348,57 @@ export default function TelaVendaCloser() {
               }
             />
           )}
-
-          {(venda.pastaFechadaEm || venda.situacao === "setor" || venda.situacao === "desqualificada") && (
+        </Coluna>
+        <Coluna>
+          {andando && (
             <Cartao>
-              <CabecalhoCartao titulo="Andamento" />
-              <CorpoCartao>
-                <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-                  {venda.pastaFechadaEm && (
-                    <Dado
-                      rotulo="Pasta fechada"
-                      valor={`${formatarDataHoraBr(venda.pastaFechadaEm)}${venda.pastaFechadaPor ? ` · ${venda.pastaFechadaPor}` : ""}`}
-                    />
-                  )}
-                  {venda.validadoEm && venda.situacao !== "pasta" && venda.situacao !== "controladoria" && (
-                    <Dado
-                      rotulo={venda.situacao === "setor" ? "Validada" : "Desqualificada"}
-                      valor={`${formatarDataHoraBr(venda.validadoEm)}${venda.validadoPor ? ` · ${venda.validadoPor}` : ""}`}
-                    />
-                  )}
-                </dl>
-                {venda.situacao === "desqualificada" && venda.motivo && (
-                  <p className="mt-4 border-t border-borda pt-3 text-sm text-perigo">
-                    {venda.motivo}
-                  </p>
+              <CabecalhoCartao titulo="O que fazer" />
+              <CorpoCartao className="space-y-4">
+                <p className="text-lg leading-snug text-texto">{passo}</p>
+                {prazo && <PrazoDestaque prazo={prazo} desde={venda.assinadoEm} proximo={proximoPosVenda(prazoDias)} />}
+                <div className="flex flex-wrap items-center gap-2 empty:hidden">
+                {venda.podeFechar && (
+                  <Botao
+                    icone="check"
+                    carregando={enviando}
+                    onClick={() => void agir(() => servicoVendasApi.fecharPasta(venda.id), "Pasta fechada", "Não foi possível fechar a pasta")}
+                  >
+                    Fechar pasta
+                  </Botao>
                 )}
+                {venda.podeValidar && (
+                  <Botao
+                    icone="check"
+                    carregando={enviando}
+                    onClick={() => void agir(() => servicoVendasApi.validar(venda.id), "Venda validada", "Não foi possível validar")}
+                  >
+                    Validar
+                  </Botao>
+                )}
+                {venda.podeReprovar && (
+                  <Botao
+                    variante="secundaria"
+                    icone="x"
+                    disabled={enviando}
+                    onClick={() => definirReprovando(true)}
+                  >
+                    Reprovar
+                  </Botao>
+                )}
+                {venda.podeDesqualificar && (
+                  <Botao
+                    variante="secundaria"
+                    icone="x"
+                    disabled={enviando}
+                    onClick={() => definirDesqualificando(true)}
+                  >
+                    Desqualificar
+                  </Botao>
+                )}
+                </div>
               </CorpoCartao>
             </Cartao>
           )}
-        </Coluna>
-        <Coluna>
           <Cartao>
             <CabecalhoCartao titulo="Histórico" />
             <CorpoCartao>
@@ -478,7 +484,7 @@ export default function TelaVendaCloser() {
           />
         </div>
       </Modal>
-    </div>
+    </ModeloFicha>
   );
 }
 

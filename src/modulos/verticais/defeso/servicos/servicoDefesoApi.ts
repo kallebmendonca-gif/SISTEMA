@@ -25,6 +25,7 @@ import {
   calcularDiasDesde,
   ehSetorTratamento,
   montarCorpoSalvarRgp,
+  ordenarFilaDefeso,
   ordenarTratamentoMaisAntigo,
   type FormularioRgpTratamento,
   type SituacaoRgp,
@@ -111,6 +112,7 @@ export function parametrosCiclo(f: FiltrosCicloDefeso): URLSearchParams {
   if (f.vencidos) p.set('vencidos', '1');
   if (f.busca?.trim()) p.set('busca', f.busca.trim());
   if (f.pagina && f.pagina > 1) p.set('pagina', String(f.pagina));
+  if (f.porPagina) p.set('por_pagina', String(f.porPagina));
   return p;
 }
 
@@ -125,7 +127,6 @@ interface ConfiguracaoDto {
       manutencao_cobranca?: string;
       taxas?: Array<{ descricao: string; valor: number; classificacao: 'metade' | 'manutencao' | 'todas'; parcela: number }>;
     };
-    no_menu?: boolean;
     metas_ativas?: boolean;
     metas?: Array<{ regiao_id: string; meta: number; saldo_inicial: number; prazo: string | null }>;
     em_uso?: boolean;
@@ -160,7 +161,6 @@ export function mapearConfiguracaoDefeso(r: ConfiguracaoDto): ConfiguracaoDefeso
           parcela: String(t.parcela),
         })),
       },
-      noMenu: Boolean(c.no_menu),
       metasAtivas: Boolean(c.metas_ativas),
       metas: (c.metas ?? []).map((m) => ({
         regiaoId: m.regiao_id,
@@ -275,6 +275,7 @@ export function parametrosTratamento(f: FiltrosTratamentoDefeso): URLSearchParam
   if (f.setor) p.set('setor', f.setor);
   if (f.rgp) p.set('rgp', f.rgp);
   if (f.regiaoId) p.set('regiao', f.regiaoId);
+  if (f.porPagina) p.set('por_pagina', String(f.porPagina));
   if (f.pagina && f.pagina > 1) p.set('pagina', String(f.pagina));
   return p;
 }
@@ -372,9 +373,8 @@ export const servicoDefesoApi = {
     await requisitarApi('/defeso/configuracao', {
       metodo: 'PUT',
       corpo: {
-        ciclos: c.ciclos.map(({ id, noMenu, metasAtivas, metas, honorarios: h }) => ({
+        ciclos: c.ciclos.map(({ id, metasAtivas, metas, honorarios: h }) => ({
           id: id.trim(),
-          no_menu: noMenu,
           metas_ativas: metasAtivas,
           metas: metas.map((m) => ({
             regiao_id: m.regiaoId,
@@ -474,6 +474,30 @@ export const servicoDefesoApi = {
         vencidos: r?.avisos?.vencidos ?? 0,
       },
     };
+  },
+
+  /** o ciclo inteiro em ordem de trabalho: a API pagina por nome, então a ordem por prazo pede todos */
+  async listarFila(filtros: FiltrosCicloDefeso): Promise<ListaCicloDefeso> {
+    const porPagina = 200;
+    const primeira = await servicoDefesoApi.listarCiclo({ ...filtros, pagina: 1, porPagina });
+    const outras = await Promise.all(
+      Array.from({ length: Math.max(0, Math.ceil(primeira.total / porPagina) - 1) }, (_, i) =>
+        servicoDefesoApi.listarCiclo({ ...filtros, pagina: i + 2, porPagina }),
+      ),
+    );
+    return { ...primeira, servicos: ordenarFilaDefeso([primeira, ...outras].flatMap((p) => p.servicos)) };
+  },
+
+  /** todos os que aguardam tratamento, os mais antigos primeiro */
+  async listarFilaTratamento(filtros: FiltrosTratamentoDefeso): Promise<ItemTratamentoDefeso[]> {
+    const porPagina = 200;
+    const primeira = await servicoDefesoApi.listarTratamento({ ...filtros, pagina: 1, porPagina });
+    const outras = await Promise.all(
+      Array.from({ length: Math.max(0, Math.ceil(primeira.total / porPagina) - 1) }, (_, i) =>
+        servicoDefesoApi.listarTratamento({ ...filtros, pagina: i + 2, porPagina }),
+      ),
+    );
+    return ordenarTratamentoMaisAntigo([primeira, ...outras].flatMap((p) => p.itens));
   },
 
   async listarTratamento(filtros: FiltrosTratamentoDefeso): Promise<ListaTratamentoDefeso> {

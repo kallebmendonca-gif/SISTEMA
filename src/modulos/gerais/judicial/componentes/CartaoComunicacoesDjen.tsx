@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Botao,
-  CabecalhoCartao,
   Campo,
   Cartao,
   CorpoCartao,
+  EstadoCarregando,
+  EstadoErro,
+  EstadoVazio,
   formatarDataBr,
   Modal,
   useAviso,
@@ -21,7 +23,8 @@ const formatarCnj = (n: string) =>
 /** As comunicações do Diário de Justiça Eletrônico Nacional que não casaram com nenhum processo. */
 export function CartaoComunicacoesDjen() {
   const { notificar } = useAviso();
-  const [itens, definirItens] = useState<ComunicacaoDjen[]>([]);
+  const [itens, definirItens] = useState<ComunicacaoDjen[] | null>(null);
+  const [erro, definirErro] = useState<string | null>(null);
   const [podeTratar, definirPodeTratar] = useState(false);
   const [vincular, definirVincular] = useState<ComunicacaoDjen | null>(null);
   const [numero, definirNumero] = useState('');
@@ -29,12 +32,13 @@ export function CartaoComunicacoesDjen() {
   const [ocupado, definirOcupado] = useState<string | null>(null);
 
   const carregar = useCallback(async () => {
+    definirErro(null);
     try {
       const r = await servicoJudicialApi.listarComunicacoes();
       definirItens(r.comunicacoes);
       definirPodeTratar(r.podeTratar);
-    } catch {
-      definirItens([]);
+    } catch (e) {
+      definirErro(e instanceof Error ? e.message : 'Erro ao carregar');
     }
   }, []);
   useEffect(() => {
@@ -45,7 +49,7 @@ export function CartaoComunicacoesDjen() {
     definirOcupado(id);
     try {
       await acao();
-      definirItens((x) => x.filter((c) => c.id !== id));
+      definirItens((x) => (x ?? []).filter((c) => c.id !== id));
       notificar({ tom: 'sucesso', titulo: mensagem });
       definirVincular(null);
     } catch (e) {
@@ -56,11 +60,12 @@ export function CartaoComunicacoesDjen() {
     }
   }
 
-  if (!itens.length) return null;
+  if (erro) return <EstadoErro mensagem={erro} aoTentarNovamente={() => void carregar()} />;
+  if (!itens) return <EstadoCarregando variante="linhas" quantidade={4} />;
+  if (!itens.length) return <EstadoVazio icone="check-circle" titulo="Nenhuma publicação sem processo" />;
   return (
     <>
       <Cartao>
-        <CabecalhoCartao titulo={`Publicações sem processo · ${itens.length}`} />
         <CorpoCartao>
           <ul className="space-y-2">
             {itens.map((c) => (

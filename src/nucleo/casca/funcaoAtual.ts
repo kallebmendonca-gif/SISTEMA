@@ -22,7 +22,7 @@ export function acharFuncao(itens: ItemMenu[], caminho: string, busca: string): 
     (item.subitens ?? []).flatMap((funcao) => {
       const { base, consulta } = separar(funcao.caminho);
       if (!dentro(base, caminho) || !consulta.every(([k, v]) => parametros.get(k) === v)) return [];
-      return [{ item, funcao, naFuncao: caminho === base || Boolean(funcao.comInternas), peso: base.length * 100 + consulta.length }];
+      return [{ item, funcao, naFuncao: (caminho === base || Boolean(funcao.comInternas)) && !(funcao.fichaPor && parametros.has(funcao.fichaPor)), peso: base.length * 100 + consulta.length }];
     }),
   );
   achadas.sort((a, b) => b.peso - a.peso);

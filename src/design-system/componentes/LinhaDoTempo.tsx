@@ -30,12 +30,12 @@ export interface PropriedadesLinhaDoTempo {
 }
 
 const CLASSE_MARCADOR: Record<TomSemantico, string> = {
-  neutro: 'bg-neutro-suave text-neutro border-borda-forte',
-  info: 'bg-info-suave text-info border-info/40',
-  sucesso: 'bg-sucesso-suave text-sucesso border-sucesso/40',
-  alerta: 'bg-alerta-suave text-alerta border-alerta/40',
-  perigo: 'bg-perigo-suave text-perigo border-perigo/40',
-  marca: 'bg-marca-suave text-marca border-marca/40',
+  neutro: 'bg-neutro-suave text-neutro',
+  info: 'bg-info-suave text-info',
+  sucesso: 'bg-sucesso-suave text-sucesso',
+  alerta: 'bg-alerta-suave text-alerta',
+  perigo: 'bg-perigo-suave text-perigo',
+  marca: 'bg-marca-suave text-marca',
 };
 
 const ehLonga = (m: MudancaLinhaDoTempo) => m.para.length + (m.de?.length ?? 0) > 28;
@@ -53,8 +53,8 @@ export function LinhaDoTempo({ eventos, className }: PropriedadesLinhaDoTempo) {
             <div className="flex flex-col items-center">
               <span
                 className={juntarClasses(
-                  'flex shrink-0 items-center justify-center border',
-                  evento.compacto ? 'mx-2 mt-1 h-3 w-3 rounded-full' : 'h-7 w-7 rounded-padrao',
+                  'flex shrink-0 items-center justify-center',
+                  evento.compacto ? 'mx-2 mt-1 h-3 w-3 rounded-full' : 'h-7 w-7 rounded-full',
                   CLASSE_MARCADOR[tom],
                 )}
               >

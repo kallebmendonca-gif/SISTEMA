@@ -1,4 +1,5 @@
 import { requisitarApi } from '../../../../nucleo/servicos/api/clienteApi';
+import { ordenarListaJudicial } from './codigosJudicial';
 import type {
   ComunicacaoDjen,
   ConfiguracaoJudicial,
@@ -24,6 +25,8 @@ import type {
 
 export interface ServicoJudicial {
   listarProcessos(filtros: FiltrosListaJudicial): Promise<RespostaListaJudicial>;
+  /** a aba inteira em ordem de trabalho */
+  listarFila(filtros: FiltrosListaJudicial): Promise<RespostaListaJudicial>;
   receberEncaminhamento(encaminhamentoId: string): Promise<{ processoId: string }>;
   /** a venda do closer volta à Controladoria, com o motivo */
   devolverEncaminhamento(encaminhamentoId: string, motivo: string): Promise<void>;
@@ -135,7 +138,18 @@ export const servicoJudicialHttp: ServicoJudicial = {
     if (filtros.advogado) params.set('advogado', filtros.advogado);
     if (filtros.prazo) params.set('prazo', filtros.prazo);
     params.set('pagina', String(filtros.pagina ?? 1));
+    if (filtros.porPagina) params.set('por_pagina', String(filtros.porPagina));
     return requisitarApi<RespostaListaJudicial>(`/judicial/processos?${params}`);
+  },
+  async listarFila(filtros) {
+    const porPagina = 200;
+    const primeira = await servicoJudicialApi.listarProcessos({ ...filtros, pagina: 1, porPagina });
+    const outras = await Promise.all(
+      Array.from({ length: Math.max(0, Math.ceil(primeira.total / porPagina) - 1) }, (_, i) =>
+        servicoJudicialApi.listarProcessos({ ...filtros, pagina: i + 2, porPagina }),
+      ),
+    );
+    return { ...primeira, itens: ordenarListaJudicial([primeira, ...outras].flatMap((p) => p.itens), filtros.aba) };
   },
   async receberEncaminhamento(encaminhamentoId) {
     const r = await requisitarApi<{ processo_id: string }>(

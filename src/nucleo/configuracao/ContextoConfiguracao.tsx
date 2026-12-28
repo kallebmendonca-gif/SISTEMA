@@ -17,6 +17,7 @@ import type {
   SecaoMenuConfig,
 } from '../tipos';
 import { OPCOES_CADASTRO } from '../tipos';
+import { SECOES_PADRAO } from '../casca/agruparMenu';
 import { AplicadorTema } from './AplicadorTema';
 
 interface ValorContextoConfiguracao {
@@ -32,13 +33,6 @@ interface ValorContextoConfiguracao {
 const ContextoConfiguracao = createContext<ValorContextoConfiguracao | null>(
   null,
 );
-
-const SECOES_PADRAO: SecaoMenuConfig[] = [
-  { id: 'clientes', rotulo: 'Clientes', ordem: 1 },
-  { id: 'verticais', rotulo: 'Verticais', ordem: 2 },
-  { id: 'operacao', rotulo: 'Operação', ordem: 3 },
-  { id: 'gestao', rotulo: 'Gestão', ordem: 4 },
-];
 
 const CHAVE_MODO_STORAGE = 'sistema_adv_modo_tema';
 

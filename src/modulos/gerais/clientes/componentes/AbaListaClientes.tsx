@@ -19,6 +19,7 @@ import {
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useCadastroManual } from '../../../../nucleo/modulos/useCadastroManual';
 import { useNavegacao } from '../../../../nucleo/navegacao';
+import { useEstadoGuardado, useRolagemGuardada } from '../../../../nucleo/navegacao/estadoGuardado';
 import {
   ESTILO_ORIGEM,
   OPCOES_NIVEL_GOV,
@@ -94,17 +95,17 @@ export function AbaListaClientes() {
   const usuario = useUsuarioAtual();
   const escopo = useEscopoPermissao('clientes:cliente:ver');
 
-  const [busca, definirBusca] = useState('');
-  const [regiaoId, definirRegiaoId] = useState('');
-  const [localidadeId, definirLocalidadeId] = useState('');
-  const [situacao, definirSituacao] = useState<FiltroSituacaoCliente>('ativo');
-  const [nivelGov, definirNivelGov] = useState<'' | NivelGov>('');
-  const [situacaoGov, definirSituacaoGov] = useState<'' | SituacaoGov>('');
-  const [pendencia, definirPendencia] = useState<FiltroPendenciaCliente>('');
-  const [origem, definirOrigem] = useState<'' | OrigemCliente>('');
-  const [indicadoPor, definirIndicadoPor] = useState('');
+  const [busca, definirBusca] = useEstadoGuardado('clientes.busca', '');
+  const [regiaoId, definirRegiaoId] = useEstadoGuardado('clientes.regiaoId', '');
+  const [localidadeId, definirLocalidadeId] = useEstadoGuardado('clientes.localidadeId', '');
+  const [situacao, definirSituacao] = useEstadoGuardado<FiltroSituacaoCliente>('clientes.situacao', 'ativo');
+  const [nivelGov, definirNivelGov] = useEstadoGuardado<'' | NivelGov>('clientes.nivelGov', '');
+  const [situacaoGov, definirSituacaoGov] = useEstadoGuardado<'' | SituacaoGov>('clientes.situacaoGov', '');
+  const [pendencia, definirPendencia] = useEstadoGuardado<FiltroPendenciaCliente>('clientes.pendencia', '');
+  const [origem, definirOrigem] = useEstadoGuardado<'' | OrigemCliente>('clientes.origem', '');
+  const [indicadoPor, definirIndicadoPor] = useEstadoGuardado('clientes.indicadoPor', '');
   const indicadores = useIndicadores();
-  const [pagina, definirPagina] = useState(1);
+  const [pagina, definirPagina] = useEstadoGuardado('clientes.pagina', 1);
   const [exportando, definirExportando] = useState<null | 'csv' | 'pdf'>(null);
 
   const { localidades } = useLocalidadesRegiao(regiaoId || undefined);
@@ -131,6 +132,12 @@ export function AbaListaClientes() {
     pagina,
     porPagina: POR_PAGINA_PADRAO,
   });
+
+  const guardarRolagem = useRolagemGuardada('clientes', !carregando);
+  const abrir = (id: string) => {
+    guardarRolagem();
+    irPara(`/clientes/${id}`, { origem: 'Clientes' });
+  };
 
   const unidadesVisiveis = useMemo(() => {
     if (
@@ -576,7 +583,7 @@ export function AbaListaClientes() {
             total,
             aoMudarPagina: definirPagina,
           }}
-          aoClicarLinha={(c) => irPara(`/clientes/${c.id}`)}
+          aoClicarLinha={(c) => abrir(c.id)}
           vazioTitulo="Nenhum cliente encontrado"
           compacta
         />
@@ -595,7 +602,7 @@ export function AbaListaClientes() {
               {clientes.map((c) => {
                 const pendencias = selosPendencia(c.pendencias, c.senhaGov);
                 return (
-                  <Cartao key={c.id} aoClicar={() => irPara(`/clientes/${c.id}`)} className="space-y-2.5 p-3.5">
+                  <Cartao key={c.id} aoClicar={() => abrir(c.id)} className="space-y-2.5 p-3.5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="font-medium text-sm text-texto">

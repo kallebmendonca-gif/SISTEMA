@@ -38,6 +38,7 @@ export function AbaListasValidacao({ podeEditar }: { podeEditar: boolean }) {
   return (
     <div className="space-y-4">
       <Abas
+        variante="internas"
         itens={MODULOS.map((m) => ({ id: m.id, rotulo: m.rotulo }))}
         ativa={modulo}
         aoSelecionar={(id) => definirModulo(id as ModuloValidacao)}

@@ -62,6 +62,7 @@ export interface FiltrosCicloDefeso {
   vencidos?: boolean;
   busca?: string;
   pagina?: number;
+  porPagina?: number;
 }
 
 export type CobrancaManutencao = 'primeira' | 'dividir';
@@ -93,7 +94,6 @@ export interface CicloEditavel {
   id: string;
   honorarios: HonorariosEditaveis;
   /** tem o próprio item no menu */
-  noMenu: boolean;
   metasAtivas: boolean;
   /** só as regiões preenchidas */
   metas: MetaRegiaoEditavel[];
@@ -256,6 +256,7 @@ export interface FiltrosTratamentoDefeso {
   rgp?: SituacaoRgp | '';
   regiaoId?: string;
   pagina?: number;
+  porPagina?: number;
 }
 
 export interface RespostaSalvarRgpDefeso {

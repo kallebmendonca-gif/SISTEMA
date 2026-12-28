@@ -7,7 +7,7 @@ const TelaAgregados = lazy(() => import('./telas/TelaAgregados'));
 export const manifestoEquipe: ManifestoModulo = {
   id: 'equipe',
   tipo: 'geral',
-  nome: 'Equipe',
+  nome: 'Indicadores',
   descricao: 'Seus indicadores agregados e o link de cadastro de cada um.',
   icone: 'users',
   dependeDe: [],
@@ -20,10 +20,10 @@ export const manifestoEquipe: ManifestoModulo = {
   menu: () => [
     {
       id: 'equipe',
-      rotulo: 'Equipe',
+      rotulo: 'Indicadores',
       caminho: '/equipe',
-      icone: 'users',
-      secao: 'operacao',
+      icone: 'user-plus',
+      secao: 'relacionamento',
       permissao: 'app:cadastro:enviar',
     },
   ],

@@ -36,7 +36,7 @@ export const manifestoAtendimento: ManifestoModulo = {
       rotulo: 'Atendimento',
       caminho: '/atendimento',
       icone: 'headset',
-      secao: 'operacao',
+      secao: 'relacionamento',
       permissao: PERM_ATENDER,
       subitens: [
         { id: 'atender', rotulo: 'Atender', caminho: '/atendimento', permissao: PERM_ATENDER },

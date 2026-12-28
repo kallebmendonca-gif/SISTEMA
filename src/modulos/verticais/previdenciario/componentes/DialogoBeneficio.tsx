@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   AreaTexto,
   CabecalhoCartao,
@@ -22,7 +22,7 @@ import {
   formatarDataHoraBr,
   formatarDataIsoBr,
 } from '../../../gerais/clientes/servicos/codigosClientes';
-import { ModalServico } from '../../../gerais/clientes/componentes/ModalServico';
+import { ModalServico, ServicoNaFicha } from '../../../gerais/clientes/componentes/ModalServico';
 import { BotaoRecursoServico } from '../../../gerais/recursos/componentes/BotaoRecursoServico';
 import { descreverEventoPrev } from '../servicos/historicoPrevidenciario';
 import {
@@ -58,6 +58,7 @@ const horaDigitada = (t: string) => {
 export default function DialogoBeneficio({ servicoId, aoFechar }: { servicoId: string; aoFechar: () => void }) {
   const { config } = useConfiguracao();
   const { notificar } = useAviso();
+  const naFicha = useContext(ServicoNaFicha);
 
   const [ben, definirBen] = useState<BeneficioPrev | null>(null);
   const [historico, definirHistorico] = useState<EventoBeneficio[]>([]);
@@ -398,7 +399,8 @@ export default function DialogoBeneficio({ servicoId, aoFechar }: { servicoId: s
   return moldura(
     <>
       {cartaoBeneficio}
-      {cartaoAndamento}
+      {/* na ficha, o andamento está na aba História */}
+      {!naFicha && cartaoAndamento}
     </>,
   );
 }

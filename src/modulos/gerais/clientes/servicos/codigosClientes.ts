@@ -94,7 +94,7 @@ export const OPCOES_ORIGEM: ReadonlyArray<{ valor: OrigemCliente; rotulo: string
 ).map((valor) => ({ valor, rotulo: ESTILO_ORIGEM[valor].rotulo }));
 
 export const ROTULO_CANAL: Record<CanalCliente, string> = {
-  app: 'APP',
+  app: 'Aplicativo',
   express: 'Express',
   sistema: 'Sistema',
 };
@@ -208,6 +208,18 @@ export const ESTILO_SITUACAO_EXPRESS: Record<
   sem_reserva: { rotulo: 'Não reservado', tom: 'alerta' },
   concluido: { rotulo: 'Cadastrado', tom: 'sucesso' },
 };
+
+/** o setor do serviço pedido; o que chega sem serviço é do Defeso */
+export function rotuloSetorPedido(modulo?: string | null): string {
+  const setores: Record<string, string> = { defeso: 'Defeso', previdenciario: 'Previdenciário', judicial: 'Judicial', recursos: 'Recursos' };
+  return setores[modulo ?? 'defeso'] ?? modulo ?? '';
+}
+
+/** a pasta no padrão "NOME - CPF" só repete o que o alto da tela já mostra */
+export function pastaRepeteCliente(pasta: string, nome: string, cpf: string): boolean {
+  const limpar = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '');
+  return limpar(pasta) === limpar(`${nome}${cpf}`);
+}
 
 export const ESTILO_SITUACAO_CADASTRO_APP: Record<
   SituacaoCadastroApp,

@@ -21,6 +21,11 @@ export function useServicoAberto() {
     },
     abrir: (modulo: string, id: string) =>
       irPara(enderecoComServico(caminhoAtual, buscaAtual, { modulo, id }), { sobrepor: true }),
+    /** da fila para a ficha do cliente, já no serviço; quem não vê a ficha abre o serviço por cima */
+    abrirNaFicha: (modulo: string, id: string, clienteId: string, origem: string) =>
+      usuarioTemPermissao(usuarioAtual, 'clientes:cliente:ver')
+        ? irPara(enderecoComServico(`/clientes/${clienteId}`, '', { modulo, id }), { origem })
+        : irPara(enderecoComServico(caminhoAtual, buscaAtual, { modulo, id }), { sobrepor: true }),
     // quem chegou pelo link não tem a tela de baixo no histórico
     fechar: () =>
       sobreposto ? voltar() : irPara(enderecoComServico(caminhoAtual, buscaAtual, null), { substituir: true }),

@@ -50,6 +50,12 @@
 
   /* Cinzas neutros frios */
   --cinza-0: hsl(0 0% 100%);
+  --cinza-150: hsl(216 16% 92%);
+  --cinza-350: hsl(216 11% 68%);
+  --cinza-650: hsl(216 13% 33%);
+  --cinza-725: hsl(217 15% 24%);
+  --cinza-750: hsl(217 16% 20%);
+  --cinza-850: hsl(219 17% 14%);
   --cinza-50: hsl(216 20% 98%);
   --cinza-100: hsl(216 18% 95%);
   --cinza-200: hsl(216 15% 88%);

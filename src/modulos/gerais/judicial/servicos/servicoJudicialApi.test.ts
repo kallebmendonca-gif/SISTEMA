@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   calcularSituacaoPrazo,
   gerarTextoPosicaoMensal,
+  limparTextoNotificacao,
+  previaNotificacao,
   mascararCnj,
   validarCnjOpcional,
 } from './codigosJudicial';
@@ -56,4 +58,17 @@ test('feriado: DD/MM todo ano e DD/MM/AAAA uma vez, ida e volta', async () => {
   assert.equal(feriadoParaTela('03-10'), '10/03');
   assert.equal(feriadoParaTela('2027-03-10'), '10/03/2027');
   assert.equal(mascararFeriado('10032027'), '10/03/2027');
+});
+
+test('limparTextoNotificacao tira o nome do campo que veio no lugar do valor e preserva o resto', () => {
+  assert.equal(limparTextoNotificacao('Certidão: tipo_de_documento'), 'Certidão');
+  assert.equal(limparTextoNotificacao('Petição (outras): tipo_de_peticao'), 'Petição (outras)');
+  assert.equal(limparTextoNotificacao('PROCESSO: 1001755 CLASSE: cumprimento'), 'PROCESSO: 1001755 CLASSE: cumprimento');
+});
+
+test('previaNotificacao corta só o que tem link para ler inteiro', () => {
+  const texto = 'palavra '.repeat(200).trim();
+  const previa = previaNotificacao({ texto, link: 'https://tribunal' });
+  assert.ok(previa.length <= 501 && previa.endsWith('palavra…'));
+  assert.equal(previaNotificacao({ texto, link: null }), texto);
 });

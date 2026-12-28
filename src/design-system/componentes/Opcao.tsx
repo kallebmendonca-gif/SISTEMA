@@ -24,7 +24,7 @@ export function Opcao({ selecionada, forma = 'bloco', role, className, children,
       className={juntarClasses(
         'cursor-pointer border transition-colors disabled:cursor-not-allowed disabled:opacity-50',
         CLASSES_FORMA[forma],
-        selecionada ? 'border-primaria bg-primaria-suave text-primaria' : 'border-borda text-texto hover:bg-superficie-elevada',
+        selecionada ? 'border-texto bg-texto text-fundo' : 'border-borda text-texto hover:bg-superficie-elevada',
         className,
       )}
       {...resto}

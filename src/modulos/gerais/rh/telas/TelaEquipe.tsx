@@ -8,6 +8,7 @@ import {
 } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import { SePode } from '../../../../nucleo/acessos';
+import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import type { FiltroAcessoEquipe, PessoaEquipe } from '../../../../nucleo/tipos';
 import { ModalNovaPessoa } from '../componentes/ModalNovaPessoa';
@@ -19,6 +20,9 @@ import { useEquipe } from '../servicos/useEquipe';
 
 export default function TelaEquipe() {
   const { irPara } = useNavegacao();
+
+  const { config } = useConfiguracao();
+  const ativas = config.unidades;
 
   const [busca, definirBusca] = useState('');
   const [acesso, definirAcesso] = useState<FiltroAcessoEquipe>('todos');
@@ -62,7 +66,6 @@ export default function TelaEquipe() {
         classeCabecalho: 'px-2.5',
         classeCelula: 'px-2.5 max-w-[165px]',
         renderizar: (p) => {
-          const mostrarFolha = Boolean(p.naFolha);
           const mostrarParceiro = p.cargoNaFolha === false;
           return (
             <div className="flex flex-col gap-1 min-w-0">
@@ -72,13 +75,8 @@ export default function TelaEquipe() {
               >
                 {p.cargo || '—'}
               </span>
-              {(mostrarFolha || mostrarParceiro) && (
+              {mostrarParceiro && (
                 <div className="flex flex-wrap items-center gap-1">
-                  {mostrarFolha && (
-                    <Selo tom="sucesso">
-                      Folha
-                    </Selo>
-                  )}
                   {mostrarParceiro && (
                     <Selo tom="info">
                       Fora da folha
@@ -116,14 +114,13 @@ export default function TelaEquipe() {
         id: 'regioes',
         cabecalho: 'Regiões',
         classeCabecalho: 'px-2',
-        classeCelula: 'px-2 max-w-[105px]',
+        classeCelula: 'px-2 max-w-[150px]',
         renderizar: (p) => {
           if (p.regioes.length === 0) {
             return <span className="text-xs text-texto-suave">—</span>;
           }
-          const rotulo = p.regioes
-            .map((r) => r.codigo || r.nome)
-            .join(', ');
+          const todas = ativas.length > 1 && ativas.every((u) => p.regioes.some((r) => r.id === u.id));
+          const rotulo = todas ? 'Todas' : p.regioes.map((r) => r.nome).join(', ');
           const tituloCompleto = p.regioes.map((r) => r.nome).join(', ');
           return (
             <span
@@ -144,6 +141,8 @@ export default function TelaEquipe() {
           const estilo =
             ESTILO_SITUACAO_ACESSO[p.situacaoAcesso] ??
             ESTILO_SITUACAO_ACESSO.sem_acesso;
+          // o comum a quase todos fica em texto; o selo marca a exceção
+          if (p.situacaoAcesso === 'ativo') return <span className="text-xs text-texto">{estilo.rotulo}</span>;
           return (
             <Selo tom={estilo.tom}>
               {estilo.rotulo}
@@ -152,7 +151,7 @@ export default function TelaEquipe() {
         },
       },
     ],
-    [],
+    [ativas],
   );
 
   return (

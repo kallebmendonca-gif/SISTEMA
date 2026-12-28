@@ -12,6 +12,10 @@ export const manifestoControladoria: ManifestoModulo = {
   descricao: 'Validação das pastas do Canal Closer.',
   icone: 'shield-check',
   dependeDe: ['closer'],
+  inicio: {
+    permissao: 'closer:pasta:validar',
+    buscar: async () => (await import('./servicos/inicioControladoria')).buscarInicioControladoria(),
+  },
   permissoes: [],
   rotas: [
     {
@@ -31,7 +35,7 @@ export const manifestoControladoria: ManifestoModulo = {
       rotulo: 'Controladoria',
       caminho: '/controladoria',
       icone: 'shield-check',
-      secao: 'operacao',
+      secao: 'conferencia',
       permissao: 'closer:pasta:validar',
     },
   ],

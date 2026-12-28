@@ -5,7 +5,6 @@ import {
   Filtros,
   formatarDataBr,
   formatarMoedaBrl,
-  Selo,
   Tabela,
   useAviso,
   BotaoLink,
@@ -92,10 +91,8 @@ export default function TelaLembretesCobranca() {
         id: 'etapa',
         cabecalho: 'Etapa',
         renderizar: (l) => (
-          <div className="space-y-1">
-            <Selo tom={l.dias > 0 ? 'perigo' : 'alerta'}>
-              {rotuloDiasRegua(l.dias)}
-            </Selo>
+          <div className="space-y-0.5">
+            <p className={`whitespace-nowrap font-semibold tabular-nums ${l.dias > 0 ? 'text-perigo' : 'text-texto'}`}>{rotuloDiasRegua(l.dias)}</p>
             <p className="text-xs text-texto-suave">{ROTULO_CANAL[l.canal]}</p>
           </div>
         ),
@@ -167,6 +164,7 @@ export default function TelaLembretesCobranca() {
             )}
             {podeRegistrar && (
               <Botao
+                variante="secundaria"
                 tamanho="sm"
                 icone="check"
                 carregando={ocupado === l.tituloId}

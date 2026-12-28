@@ -5,9 +5,7 @@ import {
   EstadoCarregando,
   EstadoErro,
   formatarMoedaBrl,
-  Kpi,
   Tabela,
-  GradeKpis,
 } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import { servicoCobrancaApi, type GrupoInadimplencia, type Inadimplencia } from '../servicos/servicoCobrancaApi';
@@ -54,18 +52,29 @@ export default function TelaInadimplencia() {
         cabecalho: rotuloFaixa(f),
         alinhamento: 'direita' as const,
         renderizar: (l: Linha) => (
-          <span className="tabular-nums text-texto-suave">{l.valores[i] ? formatarMoedaBrl(l.valores[i]) : '—'}</span>
+          <span className={`tabular-nums ${l.id === 'total' ? 'font-semibold text-texto' : 'text-texto-suave'}`}>{l.valores[i] ? formatarMoedaBrl(l.valores[i]) : '—'}</span>
         ),
       })),
       {
         id: 'valor',
         cabecalho: 'Total',
         alinhamento: 'direita',
-        renderizar: (l) => <span className="tabular-nums font-semibold text-perigo">{formatarMoedaBrl(l.valor)}</span>,
+        renderizar: (l) => <span className="tabular-nums font-semibold text-texto">{formatarMoedaBrl(l.valor)}</span>,
       },
     ],
     [dados, visao],
   );
+
+  const linhas: Linha[] = (visao === 'regioes' ? dados?.regioes : dados?.modulos) ?? [];
+  // a soma vem primeiro, por faixa; as linhas abaixo dizem de onde ela vem
+  const totalGeral: Linha = {
+    id: 'total',
+    rotulo: 'Total',
+    valores: (dados?.faixas ?? []).map((f) => f.valor),
+    valor: dados?.total.valor ?? 0,
+    titulos: dados?.total.titulos ?? 0,
+    clientes: dados?.total.clientes ?? 0,
+  };
 
   return (
     <div className="space-y-4">
@@ -77,14 +86,8 @@ export default function TelaInadimplencia() {
         <EstadoCarregando />
       ) : (
         <>
-          <GradeKpis>
-            <Kpi rotulo="Vencido" valor={formatarMoedaBrl(dados.total.valor)} descricao={contagem(dados.total)} critico={dados.total.valor > 0} />
-            {dados.faixas.map((f) => (
-              <Kpi key={f.de} rotulo={rotuloFaixa(f)} valor={formatarMoedaBrl(f.valor)} descricao={contagem(f)} />
-            ))}
-          </GradeKpis>
-
           <Abas
+            variante="internas"
             itens={[
               { id: 'regioes', rotulo: 'Por região' },
               { id: 'modulos', rotulo: 'Por módulo' },
@@ -94,8 +97,9 @@ export default function TelaInadimplencia() {
           />
 
           <Tabela
+            contagem={false}
             compacta
-            dados={visao === 'regioes' ? dados.regioes : dados.modulos}
+            dados={linhas.length ? [totalGeral, ...linhas] : []}
             colunas={colunas}
             obterChave={(l) => l.id}
             vazioTitulo="Nada vencido"

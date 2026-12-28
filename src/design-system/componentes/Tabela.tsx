@@ -192,16 +192,16 @@ export function Tabela<T>({
   return (
     <div
       className={juntarClasses(
-        'folha rounded-lg border border-borda bg-superficie overflow-hidden',
+        'folha rounded-lg bg-superficie overflow-hidden',
         // direto no cartão, sem segunda moldura
-        '[.cartao>&]:rounded-t-none [.cartao>&]:border-0',
+        '[.cartao>&]:rounded-t-none [.cartao>&]:px-1 [.cartao>&]:pb-1',
         className,
       )}
     >
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-borda bg-primaria-suave">
+            <tr>
               {selecionavel && (
                 <th className="w-10 px-4 py-2.5">
                   <Caixa
@@ -269,7 +269,7 @@ export function Tabela<T>({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-borda">
+          <tbody className="divide-y divide-borda/50">
             {itensPagina.map((item) => {
               const chave = obterChave(item);
               const marcada = selecionados.includes(chave);
@@ -281,8 +281,8 @@ export function Tabela<T>({
                     'transition-colors duration-150',
                     aoClicarLinha && 'cursor-pointer',
                     marcada
-                      ? 'bg-primaria-suave/60'
-                      : 'hover:bg-primaria-suave/50',
+                      ? 'bg-superficie-elevada'
+                      : 'hover:bg-superficie-elevada/60',
                   )}
                 >
                   {selecionavel && (
@@ -323,7 +323,7 @@ export function Tabela<T>({
                               aoClicarLinha(item);
                             }}
                             // o botão ocupa a célula e não passa dela: o texto longo trunca em vez de cobrir a coluna seguinte
-                            className="block w-full min-w-0 max-w-full text-left font-medium text-texto hover:text-primaria hover:underline transition-colors cursor-pointer"
+                            className="block w-full min-w-0 max-w-full text-left font-medium text-texto cursor-pointer"
                           >
                             {coluna.renderizar(item)}
                           </button>
@@ -351,7 +351,7 @@ export function Tabela<T>({
       </div>
 
       {(contagem || totalPaginas > 1 || (selecionavel && selecionados.length > 0)) && (
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-borda px-4 py-3 text-xs text-texto-suave">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs text-texto-suave">
         <span className="tabular-nums">
           {contagem
             ? `Mostrando ${inicio + 1}–${fim} de ${totalRegistros} ${totalRegistros === 1 ? 'registro' : 'registros'}`

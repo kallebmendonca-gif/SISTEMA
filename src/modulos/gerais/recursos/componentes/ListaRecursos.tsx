@@ -1,10 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Abas,
   Botao,
+  COLUNA_CLIENTE_FILA,
+  COLUNA_FILA,
   CabecalhoPagina,
+  ClienteFila,
   Dica,
   Filtros,
+  PrazoFila,
   Selecao,
   Selo,
   Tabela,
@@ -24,8 +28,9 @@ import {
 } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
+import { useEtapaPedida } from '../../../../nucleo/navegacao/etapaPedida';
+import { useEstadoGuardado, useRolagemGuardada } from '../../../../nucleo/navegacao/estadoGuardado';
 import {
-  DIAS_ALERTA_RECURSO,
   GRUPO_NOTIFICACAO_META,
   ORDEM_FORMAS_TRATAMENTO,
   ORDEM_SITUACOES_RECURSO,
@@ -36,7 +41,6 @@ import {
   SITUACAO_NOTIFICACAO_META,
   particionarNotificacoesVisiveis,
   resolverVerticaisRecursosAtivos,
-  rotuloDiasAberto,
 } from '../servicos/codigosRecursos';
 import {
   baixarExcelRecursos,
@@ -60,13 +64,6 @@ export interface PropriedadesListaRecursos {
   modulo: ModuloRecurso;
 }
 
-const CONTAGEM_INICIAL: ContagemRecursos = {
-  andamento: 0,
-  deferido: 0,
-  encerrado: 0,
-  quebra: 0,
-};
-
 /** Lista de Recursos e acertos parametrizada por vertical (Defeso ou Previdenciário). */
 export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
   const { config } = useConfiguracao();
@@ -86,20 +83,20 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
   const rotuloVertical =
     config.escritorio.rotulos[modulo] ?? ROTULO_VERTICAL_RECURSO[modulo];
 
-  const [situacao, definirSituacao] = useState<SituacaoRecurso>('andamento');
-  const [busca, definirBusca] = useState('');
-  const [buscaDebounced, definirBuscaDebounced] = useState('');
-  const [grupo, definirGrupo] = useState<GrupoNotificacaoRecurso | ''>('');
-  const [notificacao, definirNotificacao] = useState('');
-  const [forma, definirForma] = useState<FormaTratamento | ''>('');
-  const [regiaoId, definirRegiaoId] = useState('');
-  const [ciclo, definirCiclo] = useState('');
-  const [pagina, definirPagina] = useState(1);
+  const [situacao, definirSituacao] = useEstadoGuardado<SituacaoRecurso>('recursos.situacao', 'andamento');
+  const [busca, definirBusca] = useEstadoGuardado('recursos.busca', '');
+  const [buscaDebounced, definirBuscaDebounced] = useState(busca);
+  const [grupo, definirGrupo] = useEstadoGuardado<GrupoNotificacaoRecurso | ''>('recursos.grupo', '');
+  const [notificacao, definirNotificacao] = useEstadoGuardado('recursos.notificacao', '');
+  const [forma, definirForma] = useEstadoGuardado<FormaTratamento | ''>('recursos.forma', '');
+  const [regiaoId, definirRegiaoId] = useEstadoGuardado('recursos.regiaoId', '');
+  const [ciclo, definirCiclo] = useEstadoGuardado('recursos.ciclo', '');
+  const [pagina, definirPagina] = useEstadoGuardado('recursos.pagina', 1);
 
   const [itens, definirItens] = useState<ItemListaRecurso[]>([]);
   const [total, definirTotal] = useState(0);
   const [porPagina, definirPorPagina] = useState(50);
-  const [contagem, definirContagem] = useState<ContagemRecursos>(CONTAGEM_INICIAL);
+  const [contagem, definirContagem] = useState<ContagemRecursos | null>(null);
   const [carregando, definirCarregando] = useState(true);
   const [erro, definirErro] = useState<string | null>(null);
   const [configRecurso, definirConfigRecurso] = useState<ConfiguracaoRecursoModulo>({
@@ -111,27 +108,41 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
   const [podeConfirmarApi, definirPodeConfirmarApi] = useState(false);
   const [modalPagamentosAberto, definirModalPagamentosAberto] = useState(false);
 
-  // Limpa filtros específicos ao trocar de vertical
-  useEffect(() => {
-    definirSituacao('andamento');
+  const limparFiltros = useCallback(() => {
     definirBusca('');
-    definirBuscaDebounced('');
     definirGrupo('');
     definirNotificacao('');
     definirForma('');
     definirRegiaoId('');
     definirCiclo('');
-    definirPagina(1);
-  }, [modulo]);
+  }, [definirBusca, definirGrupo, definirNotificacao, definirForma, definirRegiaoId, definirCiclo]);
+
+  // trocar de vertical começa do zero; voltar do caso, não
+  const [moduloDosFiltros, definirModuloDosFiltros] = useEstadoGuardado('recursos.modulo', modulo);
+  useEffect(() => {
+    if (moduloDosFiltros === modulo) return;
+    definirModuloDosFiltros(modulo);
+    definirSituacao('andamento');
+    limparFiltros();
+  }, [modulo, moduloDosFiltros, definirModuloDosFiltros, definirSituacao, limparFiltros]);
+  useEtapaPedida((pedida) => {
+    limparFiltros();
+    definirSituacao(pedida as SituacaoRecurso);
+  });
 
   useEffect(() => {
     const t = window.setTimeout(() => definirBuscaDebounced(busca), 250);
     return () => window.clearTimeout(t);
   }, [busca]);
 
+  // trocar etapa ou filtro volta para a primeira página
+  const recorte = [modulo, situacao, buscaDebounced, grupo, notificacao, forma, regiaoId, ciclo].join('|');
+  const recorteAnterior = useRef(recorte);
   useEffect(() => {
+    if (recorte === recorteAnterior.current) return;
+    recorteAnterior.current = recorte;
     definirPagina(1);
-  }, [situacao, buscaDebounced, grupo, notificacao, forma, regiaoId, ciclo]);
+  }, [recorte, definirPagina]);
 
   // Carrega notificações da configuração do vertical para popular o filtro de Notificação
   useEffect(() => {
@@ -213,6 +224,8 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
       sinal.cancelado = true;
     };
   }, [carregar]);
+
+  const guardarRolagem = useRolagemGuardada('recursos', !carregando);
 
   const regioes = useMemo(() => {
     const base =
@@ -317,7 +330,7 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
   const abas: ItemAba[] = ORDEM_SITUACOES_RECURSO.map((s) => ({
     id: s,
     rotulo: ROTULO_ABA_SITUACAO_RECURSO[s],
-    contador: contagem[s],
+    contador: contagem?.[s],
   }));
 
   const mostrarEncaminhado = situacao === 'encerrado' || situacao === 'quebra';
@@ -327,28 +340,21 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
       {
         id: 'cliente',
         cabecalho: 'Cliente',
+        classeCelula: COLUNA_CLIENTE_FILA,
         renderizar: (item) => (
-          <div className="min-w-0 space-y-0.5">
-            <p className="truncate font-medium text-texto">{item.nome}</p>
-            <p className="truncate text-xs text-texto-suave tabular-nums">
-              {mascararCpf(item.cpf)}
-            </p>
-          </div>
+          <ClienteFila
+            nome={item.nome}
+            apoio={[mascararCpf(item.cpf), item.localidade].filter(Boolean).join(' · ')}
+            noCelular={<PrazoFila data={item.abertoEm} tipo={situacao === 'andamento' ? 'espera' : 'feito'} curto />}
+          />
         ),
       },
       {
-        id: 'regiao',
-        cabecalho: 'Região / Localidade',
-        classeCabecalho: 'hidden md:table-cell',
-        classeCelula: 'hidden md:table-cell',
-        renderizar: (item) => (
-          <div className="min-w-0 space-y-0.5">
-            <p className="truncate text-texto">{item.regiao?.nome || '—'}</p>
-            {item.localidade && (
-              <p className="truncate text-xs text-texto-suave">{item.localidade}</p>
-            )}
-          </div>
-        ),
+        id: 'prazo',
+        cabecalho: situacao === 'andamento' ? 'Espera' : 'Aberto em',
+        classeCabecalho: COLUNA_FILA,
+        classeCelula: COLUNA_FILA,
+        renderizar: (item) => <PrazoFila data={item.abertoEm} tipo={situacao === 'andamento' ? 'espera' : 'feito'} />,
       },
       {
         id: 'origem',
@@ -361,9 +367,9 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
       },
       {
         id: 'notificacoes',
-        cabecalho: 'Notificações',
-        classeCabecalho: 'hidden sm:table-cell',
-        classeCelula: 'hidden sm:table-cell',
+        cabecalho: 'O que falta',
+        classeCabecalho: COLUNA_FILA,
+        classeCelula: COLUNA_FILA,
         renderizar: (item) => {
           if (item.notificacoes.length === 0) {
             return <span className="text-texto-suave">—</span>;
@@ -398,22 +404,6 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
           );
         },
       },
-      {
-        id: 'dias',
-        cabecalho: 'Aberto há',
-        alinhamento: 'direita',
-        renderizar: (item) => {
-          const rotulo = rotuloDiasAberto(item.dias);
-          if (item.dias >= DIAS_ALERTA_RECURSO) {
-            return (
-              <Selo tom="alerta">
-                {rotulo}
-              </Selo>
-            );
-          }
-          return <span className="text-texto-suave tabular-nums">{rotulo}</span>;
-        },
-      },
     ];
 
     if (mostrarEncaminhado) {
@@ -441,7 +431,7 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
     }
 
     return base;
-  }, [mostrarEncaminhado]);
+  }, [mostrarEncaminhado, situacao]);
 
   const temAcoesBarra =
     (podeVerPagamentos && pagamentos.length > 0) || podeConfigurar;
@@ -470,6 +460,7 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
       />
 
       <Abas
+        variante="etapas"
         itens={abas}
         ativa={situacao}
         aoSelecionar={(id) => definirSituacao(id as SituacaoRecurso)}
@@ -480,14 +471,7 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
         aoMudarBusca={definirBusca}
         placeholderBusca="Nome ou CPF"
         temFiltroAtivo={temFiltro}
-        aoLimpar={() => {
-          definirBusca('');
-          definirGrupo('');
-          definirNotificacao('');
-          definirForma('');
-          definirRegiaoId('');
-          definirCiclo('');
-        }}
+        aoLimpar={limparFiltros}
         selecoes={selecoesFiltros}
         exportar={[
           {
@@ -551,9 +535,11 @@ export function ListaRecursos({ modulo }: PropriedadesListaRecursos) {
           total,
           aoMudarPagina: definirPagina,
         }}
-        aoClicarLinha={(item) => irPara(`/recursos/${modulo}/${item.id}`)}
+        aoClicarLinha={(item) => {
+          guardarRolagem();
+          irPara(`/recursos/${modulo}/${item.id}`);
+        }}
         vazioTitulo="Nenhum caso"
-        compacta
       />
 
       <ModalPagamentosRecursos

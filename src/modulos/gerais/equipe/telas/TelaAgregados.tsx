@@ -10,6 +10,7 @@ import {
   useAviso,
 } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
+import { CartaoLinkBaixarApp } from '../../aplicativo/componentes/CartaoLinkBaixarApp';
 import { ModalAgregado } from '../componentes/ModalAgregado';
 import {
   servicoAgregadosApi,
@@ -75,7 +76,12 @@ export default function TelaAgregados() {
         cabecalho: 'Nome',
         ordenavel: true,
         valorOrdenacao: (a) => a.nome,
-        renderizar: (a) => <span className="font-medium text-texto">{a.nome}</span>,
+        renderizar: (a) => (
+          <span className="flex flex-wrap items-center gap-2 font-medium text-texto">
+            {a.nome}
+            {!a.ativo && <Selo tom="neutro">Inativo</Selo>}
+          </span>
+        ),
       },
       {
         id: 'cpf',
@@ -112,15 +118,6 @@ export default function TelaAgregados() {
         renderizar: (a) => a.clientes,
       },
       {
-        id: 'situacao',
-        cabecalho: 'Situação',
-        renderizar: (a) => (
-          <Selo tom={a.ativo ? 'sucesso' : 'neutro'}>
-            {a.ativo ? 'Ativo' : 'Inativo'}
-          </Selo>
-        ),
-      },
-      {
         id: 'acoes',
         cabecalho: '',
         classeCelula: 'text-right whitespace-nowrap',
@@ -142,7 +139,7 @@ export default function TelaAgregados() {
   );
 
   return (
-    <ModeloLista titulo="Equipe" trilha={['Início', 'Equipe']}>
+    <ModeloLista titulo="Indicadores">
       <div className="space-y-4">
         <Filtros
           busca={busca}
@@ -166,6 +163,7 @@ export default function TelaAgregados() {
           vazioTitulo="Nenhum indicador"
           compacta
         />
+        <CartaoLinkBaixarApp />
       </div>
 
       <ModalAgregado

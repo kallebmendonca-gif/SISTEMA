@@ -28,7 +28,7 @@ export function EstadoCarregando({
         {itens.map((_, i) => (
           <div
             key={i}
-            className="rounded-lg border border-borda bg-superficie p-5 space-y-3 animate-pulse"
+            className="rounded-lg bg-superficie p-5 space-y-3 animate-pulse"
           >
             <div className="h-4 w-24 rounded-sm bg-superficie-elevada" />
             <div className="h-7 w-20 rounded-sm bg-superficie-elevada" />
@@ -45,11 +45,11 @@ export function EstadoCarregando({
         role="status"
         aria-label="Carregando tabela"
         className={juntarClasses(
-          'rounded-lg border border-borda bg-superficie overflow-hidden animate-pulse',
+          'rounded-lg bg-superficie overflow-hidden animate-pulse',
           className,
         )}
       >
-        <div className="h-10 border-b border-borda bg-superficie-elevada" />
+        <div className="h-10 bg-superficie-elevada" />
         <div className="divide-y divide-borda">
           {itens.map((_, i) => (
             <div
@@ -74,7 +74,7 @@ export function EstadoCarregando({
         aria-label="Carregando ficha"
         className={juntarClasses('space-y-6 animate-pulse', className)}
       >
-        <div className="rounded-lg border border-borda bg-superficie p-6 space-y-3">
+        <div className="rounded-lg bg-superficie p-6 space-y-3">
           <div className="h-6 w-56 rounded-sm bg-superficie-elevada" />
           <div className="h-4 w-80 rounded-sm bg-superficie-elevada" />
         </div>
@@ -82,7 +82,7 @@ export function EstadoCarregando({
           {itens.map((_, i) => (
             <div
               key={i}
-              className="rounded-lg border border-borda bg-superficie p-5 space-y-3"
+              className="rounded-lg bg-superficie p-5 space-y-3"
             >
               <div className="h-5 w-40 rounded-sm bg-superficie-elevada" />
               <div className="h-4 w-full rounded-sm bg-superficie-elevada" />

@@ -2,8 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AreaTexto,
   Botao,
+  CabecalhoCartao,
   Campo,
   CampoLeitura,
+  Cartao,
   converterMoedaBrl,
   EstadoCarregando,
   EstadoErro,
@@ -12,6 +14,7 @@ import {
   Kpi,
   ListaCamposLeitura,
   Modal,
+  NoTopo,
   Selecao,
   Tabela,
   useAviso,
@@ -79,14 +82,9 @@ export function AbaTesouraria({ configuracao: cfg, podeEditar }: PropriedadesAba
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-end gap-3">
+      <NoTopo lugar="seletores">
         <Selecao aria-label="Mês" className="w-44" valor={mes} aoMudar={definirMes} opcoes={opcoesMeses()} />
-        {podeEditar && (
-          <Botao icone="arrow-left-right" onClick={() => definirNova(true)}>
-            Transferência
-          </Botao>
-        )}
-      </div>
+      </NoTopo>
 
       {erro ? (
         <EstadoErro mensagem={erro} aoTentarNovamente={() => void carregar()} />
@@ -102,14 +100,26 @@ export function AbaTesouraria({ configuracao: cfg, podeEditar }: PropriedadesAba
             {dados.semConta !== 0 && <Kpi rotulo="Sem conta" valor={formatarMoedaBrl(dados.semConta)} critico />}
           </GradeKpis>
 
-          <Tabela
-            compacta
-            dados={dados.itens}
-            colunas={colunas}
-            obterChave={(t) => t.id}
-            aoClicarLinha={definirAberta}
-            vazioTitulo="Nenhuma transferência"
-          />
+          <Cartao>
+            <CabecalhoCartao
+              titulo="Transferências"
+              acoes={
+                podeEditar && (
+                  <Botao icone="arrow-left-right" onClick={() => definirNova(true)}>
+                    Nova transferência
+                  </Botao>
+                )
+              }
+            />
+            <Tabela
+              compacta
+              dados={dados.itens}
+              colunas={colunas}
+              obterChave={(t) => t.id}
+              aoClicarLinha={definirAberta}
+              vazioTitulo="Nenhuma transferência"
+            />
+          </Cartao>
         </>
       )}
 

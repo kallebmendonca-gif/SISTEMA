@@ -28,6 +28,8 @@ export interface OpcaoTransferencia {
 }
 
 export interface PropriedadesFiltros {
+  /** o recorte da tela que não tem busca (período, ano): à esquerda, no lugar dela */
+  recorte?: ReactNode;
   busca?: string;
   aoMudarBusca?: (valor: string) => void;
   placeholderBusca?: string;
@@ -46,6 +48,7 @@ export interface PropriedadesFiltros {
  * Filtros, exportação e importação ficam em diálogos, nunca espalhados pela tela.
  */
 export function Filtros({
+  recorte,
   busca,
   aoMudarBusca,
   placeholderBusca = 'Buscar...',
@@ -58,12 +61,15 @@ export function Filtros({
   className,
 }: PropriedadesFiltros) {
   const [dialogo, definirDialogo] = useState<'filtros' | 'transferir' | null>(null);
-  const ativos = selecoes.filter((f) => f.valor !== (f.padrao ?? '')).length;
+  const ativos = selecoes.filter((f) => f.valor !== (f.padrao ?? ''));
   const transferencias = [...exportar, ...importar];
   const ocupado = transferencias.some((t) => t.carregando);
 
   return (
-    <div className={juntarClasses('barra-ferramentas flex flex-wrap items-center gap-2 sm:flex-nowrap', className)}>
+    <div className={juntarClasses('space-y-2', className)}>
+    <div className="barra-ferramentas flex flex-wrap items-center gap-2 sm:flex-nowrap">
+      {recorte && <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{recorte}</div>}
+
       {aoMudarBusca && (
         <div className="min-w-0 flex-1 basis-56">
           <Campo
@@ -78,12 +84,12 @@ export function Filtros({
 
       {selecoes.length > 0 && (
         <Botao
-          variante={ativos > 0 ? 'primaria' : 'secundaria'}
+          variante="secundaria"
           icone="filter"
           className="shrink-0"
           onClick={() => definirDialogo('filtros')}
         >
-          {ativos > 0 ? `Filtros (${ativos})` : 'Filtros'}
+          Filtros
         </Botao>
       )}
 
@@ -112,6 +118,21 @@ export function Filtros({
       )}
 
       {acoes && <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap">{acoes}</div>}
+    </div>
+
+      {/* o que está filtrando fica à vista, e sai com um clique */}
+      {ativos.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {ativos.map((f) => {
+            const rotulo = f.opcoes.find((o) => o.valor === f.valor)?.rotulo ?? f.rotulo;
+            return (
+              <Botao key={f.id} variante="secundaria" tamanho="sm" iconeDireita="x" aria-label={`Tirar o filtro ${rotulo}`} onClick={() => f.aoMudar(f.padrao ?? '')}>
+                {rotulo}
+              </Botao>
+            );
+          })}
+        </div>
+      )}
 
       <Modal
         aberto={dialogo === 'filtros'}

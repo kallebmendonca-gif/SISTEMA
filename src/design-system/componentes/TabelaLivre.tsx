@@ -19,7 +19,7 @@ export interface PropriedadesTabelaLivre {
  */
 export function TabelaLivre({ moldura = true, agrupada, className, children }: PropriedadesTabelaLivre) {
   return (
-    <div className={juntarClasses('overflow-x-auto', moldura && 'rounded-padrao border border-borda')}>
+    <div className={juntarClasses('overflow-x-auto', moldura && 'rounded-padrao')}>
       <table className={juntarClasses('tabela-livre', agrupada && 'tabela-grupos', className)}>{children}</table>
     </div>
   );

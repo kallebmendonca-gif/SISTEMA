@@ -7,7 +7,7 @@ import { CartaoLinkBaixarApp } from '../componentes/CartaoLinkBaixarApp';
 export default function TelaAplicativo() {
   return (
     <div className="space-y-4">
-      <CabecalhoPagina titulo="APP" trilha={['Início', 'Gestão', 'APP']} />
+      <CabecalhoPagina titulo="Aplicativo" />
       <CartaoLinkBaixarApp />
       <CartaoContratoPapel />
       <CartaoAplicativoCampo />

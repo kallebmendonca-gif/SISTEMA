@@ -1,29 +1,33 @@
-import { Suspense } from 'react';
-import type { ComponentType } from 'react';
+import { useMemo } from 'react';
 import {
+  Abas,
   Botao,
+  CabecalhoCartao,
   CabecalhoPagina,
   Cartao,
-  Kpi,
-  LogoEscritorio,
+  ClienteFila,
+  COLUNA_CLIENTE_FILA,
+  COLUNA_FILA,
+  EstadoCarregando,
+  EstadoVazio,
+  Icone,
+  Mensagem,
+  PrazoFila,
+  Tabela,
+  corPrazo,
+  diasAtePrazo,
+  formatarDataBr,
+  textoPrazo,
 } from '../../design-system';
-import {
-  useListaClientes,
-} from '../../modulos/gerais/clientes/servicos/useClientes';
-import { usePermissao, useUsuarioAtual } from '../acessos';
-import { useConfiguracao } from '../configuracao';
-import { useCadastroManual } from '../modulos/useCadastroManual';
-import { useModulos } from '../modulos/pontos-extensao';
+import type { ColunaTabela } from '../../design-system';
+import { useUsuarioAtual } from '../acessos';
 import { useNavegacao } from '../navegacao';
-import type { PropriedadesContador } from '../tipos';
-
-interface Pendencia {
-  chave: string;
-  rotulo: string;
-  modulo: string;
-  caminho: string;
-  Contador: ComponentType<PropriedadesContador>;
-}
+import { useEstadoGuardado, useRolagemGuardada } from '../navegacao/estadoGuardado';
+import { useServicoAberto } from '../servico';
+import { FAIXAS_PRAZO, faixaDoPrazo, organizarCasos } from './organizarInicio';
+import type { CasoDoModulo, FaixaPrazo } from './organizarInicio';
+import { useInicio } from './useInicio';
+import type { FilasDoModulo } from './useInicio';
 
 function saudacao(hora: number) {
   if (hora < 12) return 'Bom dia';
@@ -33,75 +37,162 @@ function saudacao(hora: number) {
 
 export function TelaInicio() {
   const usuario = useUsuarioAtual();
-  const { itensMenu, cartoesInicio } = useModulos();
   const { irPara } = useNavegacao();
-
-  const podeVerClientes = usePermissao('clientes:cliente:ver');
-  const { pode: podeCriarCliente } = useCadastroManual();
-
+  const { abrirNaFicha } = useServicoAberto();
+  const { casos, modulos, falhas, carregando, recarregar } = useInicio();
+  const guardarRolagem = useRolagemGuardada('inicio', !carregando);
   const primeiroNome = usuario?.nome.split(' ')[0] ?? '';
+  const { primeiro, proximos } = useMemo(() => organizarCasos(casos), [casos]);
 
-  // toda seção de módulo com contador vira um cartão de pendência
-  const pendencias: Pendencia[] = itensMenu.flatMap((item) =>
-    (item.subitens ?? []).flatMap((s) =>
-      s.Contador
-        ? [{ chave: `${item.id}:${s.id}`, rotulo: s.rotulo, modulo: item.rotulo, caminho: s.caminho, Contador: s.Contador }]
-        : [],
-    ),
-  );
+  const abrir = (c: CasoDoModulo) => {
+    guardarRolagem();
+    if (c.servico) abrirNaFicha(c.moduloId, c.servico.id, c.servico.clienteId, 'Início');
+    else if (c.caminho) irPara(c.caminho);
+  };
 
   return (
-    <div className="space-y-6">
-      <CabecalhoPagina
-        titulo={primeiroNome ? `${saudacao(new Date().getHours())}, ${primeiroNome}` : 'Início'}
-        acoes={
-          podeCriarCliente ? (
-            <Botao variante="primaria" tamanho="sm" icone="plus" onClick={() => irPara('/clientes/novo')}>
-              Cadastrar cliente
+    <div className="space-y-4">
+      <CabecalhoPagina titulo={primeiroNome ? `${saudacao(new Date().getHours())}, ${primeiroNome}` : 'Início'} />
+
+      {falhas.length > 0 && (
+        <Mensagem
+          tom="alerta"
+          role="status"
+          acao={
+            <Botao variante="secundaria" tamanho="sm" onClick={recarregar}>
+              Tentar novamente
             </Botao>
-          ) : undefined
-        }
-      />
+          }
+        >
+          Não carregou: {falhas.join(', ')}
+        </Mensagem>
+      )}
 
-      <div className="flex flex-wrap gap-4 *:min-w-0 *:flex-[1_1_13rem]">
-        {podeVerClientes && <DestaqueClientes aoAbrir={() => irPara('/clientes')} />}
-
-        {pendencias.map((p) => (
-          <p.Contador
-            key={p.chave}
-            exibir={(total) => (
-              <Kpi rotulo={p.rotulo} valor={total.toLocaleString('pt-BR')} descricao={p.modulo} aoClicar={() => irPara(p.caminho)} />
-            )}
-          />
-        ))}
-
-        {/* cartões que os módulos põem no Início ocupam o dobro da largura */}
-        {cartoesInicio.map((c) => (
-          <div key={c.id} className="grid flex-[2_1_24rem]! empty:hidden">
-            <Suspense fallback={null}>
-              <c.componente />
-            </Suspense>
-          </div>
-        ))}
-      </div>
+      {carregando ? (
+        <EstadoCarregando variante="cartoes" quantidade={3} />
+      ) : (
+        <>
+          {primeiro ? <VencePrimeiro caso={primeiro} aoAbrir={() => abrir(primeiro)} /> : <EstadoVazio icone="check-circle" titulo="Nenhum prazo aberto" />}
+          {proximos.length > 0 && <Proximos casos={proximos} aoAbrir={abrir} />}
+          {modulos.length > 0 && <ATratar modulos={modulos} />}
+        </>
+      )}
     </div>
   );
 }
 
-// cartão na cor da marca, com o emblema vazando do canto (como no login)
-function DestaqueClientes({ aoAbrir }: { aoAbrir: () => void }) {
-  const { tema } = useConfiguracao();
-  const { total, carregando } = useListaClientes({ situacao: 'ativo', pagina: 1, porPagina: 1 });
-
+function VencePrimeiro({ caso: c, aoAbrir }: { caso: CasoDoModulo; aoAbrir: () => void }) {
+  const dias = diasAtePrazo(c.prazo);
   return (
-    <Cartao variante="marca" aoClicar={aoAbrir} className="flex flex-col gap-1 p-5">
-      <div aria-hidden className="pointer-events-none absolute -right-10 -bottom-12 opacity-[0.12]">
-        <LogoEscritorio logo={tema.logo} className="block h-44 w-44" />
+    <Cartao className="flex flex-wrap items-center justify-between gap-x-10 gap-y-6 p-6">
+      <div className="min-w-0 flex-[1_1_20rem] space-y-1.5">
+        <p className="text-sm text-texto-suave">Vence primeiro</p>
+        <h2 className="font-titulo text-2xl font-semibold tracking-tight text-texto">{c.clienteNome}</h2>
+        <p className="text-sm text-texto-suave">{[c.modulo, c.etapa, c.responsavel].filter(Boolean).join(' · ')}</p>
+        {c.falta && <p className="line-clamp-3 pt-1.5 text-base text-texto">{c.falta}</p>}
       </div>
-      <span className="relative text-sm text-texto-suave">Clientes ativos</span>
-      <span className="relative font-titulo text-5xl font-semibold tracking-tight tabular-nums">
-        {carregando ? '—' : total.toLocaleString('pt-BR')}
-      </span>
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+        <div>
+          <p className={`font-titulo text-3xl font-semibold tracking-tight tabular-nums ${corPrazo(dias, c.proximo)}`}>{textoPrazo(dias)}</p>
+          <p className="text-sm text-texto-suave tabular-nums">
+            {formatarDataBr(c.prazo)}
+            {c.hora ? ` · ${c.hora}` : ''}
+          </p>
+        </div>
+        <Botao variante="primaria" iconeDireita="arrow-right" onClick={aoAbrir}>
+          {c.acao}
+        </Botao>
+      </div>
     </Cartao>
+  );
+}
+
+const COLUNAS: ColunaTabela<CasoDoModulo>[] = [
+  {
+    id: 'cliente',
+    cabecalho: 'Cliente',
+    classeCelula: COLUNA_CLIENTE_FILA,
+    renderizar: (c) => (
+      <ClienteFila nome={c.clienteNome} apoio={`${c.modulo} · ${c.etapa}`} noCelular={<PrazoFila data={c.prazo} hora={c.hora} proximo={c.proximo} curto />} />
+    ),
+  },
+  {
+    id: 'prazo',
+    cabecalho: 'Prazo',
+    classeCabecalho: COLUNA_FILA,
+    classeCelula: COLUNA_FILA,
+    renderizar: (c) => <PrazoFila data={c.prazo} hora={c.hora} proximo={c.proximo} />,
+  },
+  {
+    id: 'falta',
+    cabecalho: 'O que falta',
+    classeCabecalho: 'hidden lg:table-cell',
+    classeCelula: 'hidden lg:table-cell w-2/5',
+    renderizar: (c) => (
+      <div className="space-y-0.5">
+        <p className="line-clamp-2">{c.falta ?? '—'}</p>
+        {c.responsavel && <p className="text-xs text-texto-suave">{c.responsavel}</p>}
+      </div>
+    ),
+  },
+];
+
+function Proximos({ casos, aoAbrir }: { casos: CasoDoModulo[]; aoAbrir: (c: CasoDoModulo) => void }) {
+  const [faixa, definirFaixa] = useEstadoGuardado<FaixaPrazo | ''>('inicio.faixa', '');
+  const da = (f: FaixaPrazo) => casos.filter((c) => faixaDoPrazo(c.prazo) === f);
+  const visiveis = faixa ? da(faixa) : casos;
+  return (
+    <section aria-label="Próximos prazos" className="space-y-4">
+      <Abas
+        variante="etapas"
+        ativa={faixa}
+        aoSelecionar={(id) => definirFaixa(id as FaixaPrazo | '')}
+        itens={[
+          { id: '', rotulo: 'Próximos', contador: casos.length },
+          ...FAIXAS_PRAZO.map((f) => ({ id: f.id, rotulo: f.rotulo, contador: da(f.id).length, alerta: f.id === 'vencidos' && da(f.id).length > 0 })),
+        ]}
+      />
+      <Tabela
+        key={faixa}
+        contagem={false}
+        dados={visiveis}
+        colunas={COLUNAS}
+        obterChave={(c) => `${c.moduloId}:${c.id}`}
+        itensPorPagina={8}
+        aoClicarLinha={aoAbrir}
+        vazioTitulo="Nenhum prazo"
+      />
+    </section>
+  );
+}
+
+/** quanto há a tratar em cada módulo, por etapa */
+function ATratar({ modulos }: { modulos: FilasDoModulo[] }) {
+  const { irPara } = useNavegacao();
+  // a última linha nunca fica com um cartão sozinho, esticado
+  const largura = modulos.length === 4 ? '*:flex-[1_1_22rem]' : modulos.length === 7 ? '*:flex-[1_1_15rem]' : '*:flex-[1_1_17rem]';
+  return (
+    <section aria-label="A tratar" className={`flex flex-wrap gap-4 *:min-w-0 ${largura}`}>
+      {modulos.map((m) => (
+        <Cartao key={m.moduloId}>
+          <CabecalhoCartao titulo={m.modulo} acoes={<span className="font-titulo text-2xl font-semibold text-texto tabular-nums">{m.total.toLocaleString('pt-BR')}</span>} />
+          <ul className="px-2 pb-2">
+            {m.filas.map((f) => (
+              <li key={f.rotulo}>
+                <button
+                  type="button"
+                  onClick={() => irPara(f.caminho)}
+                  className="flex w-full items-center gap-3 rounded-padrao px-3 py-2.5 text-left text-sm text-texto-suave transition-colors duration-150 hover:bg-superficie-elevada hover:text-texto cursor-pointer"
+                >
+                  <span className="min-w-0 flex-1 truncate">{f.rotulo}</span>
+                  <span className="font-medium text-texto tabular-nums">{f.total.toLocaleString('pt-BR')}</span>
+                  <Icone nome="chevron-right" tamanho={14} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Cartao>
+      ))}
+    </section>
   );
 }

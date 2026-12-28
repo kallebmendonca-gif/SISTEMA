@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   AreaTexto,
   Botao,
+  CabecalhoCartao,
   CabecalhoPagina,
   Campo,
   Cartao,
@@ -10,7 +11,6 @@ import {
   EstadoErro,
   EstadoVazio,
   Selecao,
-  Selo,
   useAviso,
 } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
@@ -195,13 +195,6 @@ export default function TelaRegras() {
             />
           )
         }
-        acoes={
-          podeEditar && atual && (
-            <Botao icone="edit" onClick={() => definirRascunho(paraRascunho(atual.itens))}>
-              Editar
-            </Botao>
-          )
-        }
       />
 
       {!vista ? (
@@ -218,17 +211,18 @@ export default function TelaRegras() {
         />
       ) : (
         <Cartao>
-          <CorpoCartao className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-texto-suave">
-              <Selo tom={antiga ? 'alerta' : 'neutro'}>
-                Versão {vista.numero}
-                {antiga ? ' · anterior' : ''}
-              </Selo>
-              <span className="tabular-nums">
-                {formatarDataHoraBr(vista.publicadoEm)}
-                {vista.publicadoPor ? ` · ${vista.publicadoPor}` : ''}
-              </span>
-            </div>
+          <CabecalhoCartao
+            titulo={`Versão ${vista.numero}${antiga ? ' · anterior' : ''}`}
+            descricao={`${formatarDataHoraBr(vista.publicadoEm)}${vista.publicadoPor ? ` · ${vista.publicadoPor}` : ''}`}
+            acoes={
+              podeEditar && atual && (
+                <Botao icone="edit" onClick={() => definirRascunho(paraRascunho(atual.itens))}>
+                  Editar
+                </Botao>
+              )
+            }
+          />
+          <CorpoCartao>
             <ol className="divide-y divide-borda">
               {vista.itens.map((r, i) => (
                 <li key={i} className="flex gap-4 py-3 text-sm leading-relaxed">

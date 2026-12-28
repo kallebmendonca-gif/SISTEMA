@@ -1,24 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
 import {
   AreaTexto,
   Botao,
   EstadoCarregando,
   EstadoErro,
   EstadoVazio,
-  CabecalhoDestaque,
-  CartaoDestaque,
-  DadoRotulado,
+  ListaDados,
   Modal,
-  PainelMarca,
-  Pilula,
+  ModeloFicha,
+  PassosFila,
+  Retrato,
   type NavegacaoFila,
   Selo,
   useAviso,
   Mensagem,
   Bloco,
 } from '../../../../design-system';
-import type { TomSemantico } from '../../../../design-system';
+import type { DadoLista, TomSemantico } from '../../../../design-system';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
@@ -26,6 +24,8 @@ import {
   ESTILO_SITUACAO_CADASTRO_APP,
   formatarDataHoraBr,
   formatarDataIsoBr,
+  pastaRepeteCliente,
+  rotuloSetorPedido,
 } from '../servicos/codigosClientes';
 import type {
   CadastroApp,
@@ -36,8 +36,9 @@ import type {
   NovoServicoCliente,
 } from '../tipos';
 import { linhasReprovadas, marcacoesDe } from '../servicos/marcacoesChecklist';
+import { useFotoCliente } from '../servicos/useFotoCliente';
 import { ConferenciaGuiada, vaiParaCadastro } from './ConferenciaGuiada';
-import { camposDoItem, rotuloCampo, valorCampo } from '../servicos/camposConferencia';
+import { camposDoItem, linhasCampo, rotuloCampo, valorCampo } from '../servicos/camposConferencia';
 
 /** os dados do cadastro que a etapa final mostra, quando nenhuma etapa os confere */
 const RESTO_DO_CADASTRO = ['rg', 'nascimento', 'sexo', 'estadoCivil', 'naturalidade', 'nomeMae', 'nomePai', 'escolaridade', 'telefone', 'email', 'endereco'];
@@ -51,13 +52,6 @@ import {
   type TipoRgp,
 } from '../../../verticais/defeso/servicos/codigosDefeso';
 import { SeletorLocalidade } from './SeletorLocalidade';
-
-const ROTULO_SETOR: Record<string, string> = {
-  defeso: 'Defeso',
-  previdenciario: 'Previdenciário',
-  judicial: 'Judicial',
-  recursos: 'Recursos',
-};
 
 export type AcaoValidacaoApp = 'aprovar' | 'devolver' | null;
 
@@ -94,12 +88,6 @@ export interface PropriedadesPainelAnaliseCadastroApp {
   }) => Promise<{ clienteId: string; atualizado?: boolean }>;
   aoDevolver: (texto: string, checklist: MarcacaoChecklist[]) => Promise<{ situacao: string }>;
   aoEncerrar: (texto: string) => Promise<{ situacao: string }>;
-  /** abas Formulário/Express e a fila, no mesmo bloco da marca */
-  abas?: ReactNode;
-  titulo?: ReactNode;
-  acoes?: ReactNode;
-  fila?: ReactNode;
-  filaNoTopo?: boolean;
   /** posição na fila e os passos anterior / próximo */
   navegacao?: NavegacaoFila;
   /** a fila está filtrada numa situação só: o título já diz qual */
@@ -116,11 +104,6 @@ export function PainelAnaliseCadastroApp({
   aoAprovar,
   aoDevolver,
   aoEncerrar,
-  abas,
-  titulo,
-  acoes,
-  fila,
-  filaNoTopo,
   navegacao,
   ocultarSituacao,
 }: PropriedadesPainelAnaliseCadastroApp) {
@@ -164,6 +147,10 @@ export function PainelAnaliseCadastroApp({
     definirErroLocalidadeModal(undefined);
   }, [cadastro?.id, cadastro?.checklist, cadastro?.localidadeId]);
 
+  const foto = useFotoCliente(cadastro ? { tipo: 'cadastro', id: cadastro.id } : undefined, 0);
+  const [pedidoFoto, definirPedidoFoto] = useState(0);
+  const passos = navegacao && navegacao.total > 1 && <PassosFila navegacao={navegacao} />;
+
   const nomeRegiao = useMemo(() => {
     if (!cadastro) return '';
     return (
@@ -176,17 +163,15 @@ export function PainelAnaliseCadastroApp({
 
   if (carregando || erro || !cadastro) {
     return (
-      <PainelMarca abas={abas} titulo={titulo} acoes={acoes} lateral={fila} lateralNoTopo={filaNoTopo} navegacao={navegacao}>
-        <CartaoDestaque>
-          {carregando ? (
-            <EstadoCarregando variante="ficha" />
-          ) : erro ? (
-            <EstadoErro mensagem={erro} aoTentarNovamente={aoTentarNovamente} />
-          ) : (
-            <EstadoVazio icone="file" titulo="Cadastro não encontrado" />
-          )}
-        </CartaoDestaque>
-      </PainelMarca>
+      <ModeloFicha titulo={cadastro?.nome ?? ''} aoVoltar={aoVoltar} rotuloVoltar="Validação" seletores={passos}>
+        {carregando ? (
+          <EstadoCarregando variante="ficha" />
+        ) : erro ? (
+          <EstadoErro mensagem={erro} aoTentarNovamente={aoTentarNovamente} />
+        ) : (
+          <EstadoVazio icone="file" titulo="Cadastro não encontrado" />
+        )}
+      </ModeloFicha>
     );
   }
 
@@ -332,35 +317,32 @@ export function PainelAnaliseCadastroApp({
   const restoDoCadastro = RESTO_DO_CADASTRO.filter((c) => !jaMostrados.has(c) && valorCampo(cadastro, c));
 
   return (
-    <div className="@container space-y-5">
-      <PainelMarca abas={abas} titulo={titulo} acoes={acoes} lateral={fila} lateralNoTopo={filaNoTopo} navegacao={navegacao}>
-        <CartaoDestaque>
-
-          {/* quem é e quem mandou (a conta gov.br é conferida na etapa dela) */}
-          <CabecalhoDestaque
-            titulo={cadastro.nome}
-            pilulas={
-              <>
-                {!ocultarSituacao && <Pilula suave tom={seloSituacao.tom}>{seloSituacao.rotulo}</Pilula>}
-                {cadastro.versao > 1 && <Pilula suave>v{cadastro.versao}</Pilula>}
-              </>
-            }
-            apoio={`${cadastro.cpf} · ${nomeRegiao}${cadastro.localidadeNome ? ` · ${cadastro.localidadeNome}` : ''}`}
-            dados={
-              <>
-                <DadoRotulado
-                  rotulo="Enviado por"
-                  valor={cadastro.enviadoPorNome}
-                  detalhe={formatarDataHoraBr(cadastro.recebidoEm)}
-                  avatar={cadastro.enviadoPorNome}
-                />
-              </>
-            }
-          />
-
+    <>
+      <ModeloFicha
+        titulo={cadastro.nome}
+        foto={<Retrato enderecos={foto} nome={cadastro.nome} aoAbrir={() => definirPedidoFoto((n) => n + 1)} />}
+        aoVoltar={aoVoltar}
+        rotuloVoltar="Validação"
+        seletores={passos}
+        selos={
+          <>
+            {!ocultarSituacao && <Selo tom={seloSituacao.tom}>{seloSituacao.rotulo}</Selo>}
+            {cadastro.versao > 1 && <Selo tom="neutro">Versão {cadastro.versao}</Selo>}
+          </>
+        }
+        dados={[
+          { rotulo: 'CPF', valor: cadastro.cpf },
+          { rotulo: config.escritorio.rotulos.unidade ?? 'Região', valor: nomeRegiao },
+          { rotulo: 'Localidade', valor: cadastro.localidadeNome },
+          { rotulo: 'Enviado por', valor: cadastro.enviadoPorNome },
+          { rotulo: 'Recebido em', valor: formatarDataHoraBr(cadastro.recebidoEm) },
+          { rotulo: 'Analisado por', valor: podeEditar ? null : cadastro.analisadoPorNome },
+          { rotulo: 'Analisado em', valor: podeEditar || !cadastro.analisadoEm ? null : formatarDataHoraBr(cadastro.analisadoEm) },
+        ]}
+      >
           {restoDevolutiva && <Mensagem>{restoDevolutiva}</Mensagem>}
           {erroAprovacao && <Mensagem tom="perigo">{erroAprovacao}</Mensagem>}
-          {cadastro.clienteExistenteId && (
+          {podeEditar && cadastro.clienteExistenteId && (
             <Mensagem tom="neutro">
               <span className="flex flex-wrap items-center justify-between gap-3">
                 Este CPF já é cliente: a aprovação atualiza a ficha
@@ -383,7 +365,7 @@ export function PainelAnaliseCadastroApp({
             erros={errosChecklist}
             desabilitado={!podeEditar || processando}
             origemAcervo={{ tipo: 'cadastro', id: cadastro.id }}
-            rotuloFinal="Cadastro"
+            pedidoFoto={pedidoFoto}
             dadosDoCadastro={restoDoCadastro}
             acoes={
               podeEditar ? (
@@ -418,34 +400,34 @@ export function PainelAnaliseCadastroApp({
                     </Botao>
                   )}
                 </>
-              ) : cadastro.analisadoPorNome ? (
-                <span className="text-xs text-texto-suave">
-                  Analisado por <span className="font-medium text-texto">{cadastro.analisadoPorNome}</span>
-                  {cadastro.analisadoEm && ` · ${formatarDataHoraBr(cadastro.analisadoEm)}`}
-                </span>
-              ) : undefined
+              ) : (
+                cadastro.clienteExistenteId && (
+                  <Botao variante="secundaria" icone="arrow-right" onClick={() => irPara(`/clientes/${cadastro.clienteExistenteId}`)}>
+                    Abrir ficha
+                  </Botao>
+                )
+              )
             }
-            final={
-              <>
-                <Bloco como="dl" className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-6 gap-y-3">
-                  <ItemDado rotulo="Setor" valor={ROTULO_SETOR[moduloPedido ?? 'defeso'] ?? moduloPedido} />
-                  {cadastro.servico?.modulo === 'defeso' && (
-                    <ResumoServicoDefeso servico={cadastro.servico} portarias={config.defeso.portarias} />
-                  )}
-                  {cadastro.pastaFinal && <ItemDado rotulo="Pasta" valor={cadastro.pastaFinal} />}
-                </Bloco>
-                {/* sem etapa que confira o cadastro, o resto dele fica aqui; com ela, no cartão dela */}
-                {!checklistLocal.some(vaiParaCadastro) && restoDoCadastro.length > 0 && (
-                  <Bloco>
-                    <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-                      {restoDoCadastro.map((c) => (
-                        <div key={c} className={c === 'endereco' ? 'sm:col-span-2' : undefined}>
-                          <ItemDado rotulo={rotuloCampo(c)} valor={valorCampo(cadastro, c)} />
-                        </div>
-                      ))}
-                    </dl>
-                  </Bloco>
-                )}
+          >
+            <div className="space-y-2 px-3">
+              <p className="text-xs text-texto-suave">Serviço pedido</p>
+              <ListaDados
+                dados={[
+                  { rotulo: 'Setor', valor: rotuloSetorPedido(moduloPedido) },
+                  ...(cadastro.servico?.modulo === 'defeso' ? dadosServicoDefeso(cadastro.servico, config.defeso.portarias) : []),
+                  ...(cadastro.pastaFinal && !pastaRepeteCliente(cadastro.pastaFinal, cadastro.nome, cadastro.cpf)
+                    ? [{ rotulo: 'Pasta', valor: cadastro.pastaFinal }]
+                    : []),
+                ]}
+              />
+            </div>
+            {/* sem item que confira o cadastro, os dados dele ficam aqui; com ele, dentro do item */}
+            {!checklistLocal.some(vaiParaCadastro) && restoDoCadastro.length > 0 && (
+              <div className="space-y-2 px-3">
+                <p className="text-xs text-texto-suave">Cadastro</p>
+                <ListaDados dados={restoDoCadastro.map((c) => ({ rotulo: rotuloCampo(c), valor: ['telefone', 'endereco'].includes(c) ? linhasCampo(cadastro, c) : valorCampo(cadastro, c) }))} />
+              </div>
+            )}
               {anteriores.length > 0 && (
                 <Bloco como="details" disposicao="livre" className="group">
                   <summary className="flex cursor-pointer list-none items-center justify-between px-3.5 py-2.5 text-sm font-semibold">
@@ -467,7 +449,7 @@ export function PainelAnaliseCadastroApp({
 >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <Selo tom="neutro">v{ant.versao}</Selo>
+                            <Selo tom="neutro">Versão {ant.versao}</Selo>
                             <Selo tom={sit.tom}>{sit.rotulo}</Selo>
                           </div>
                           {ant.analisadoEm && (
@@ -485,12 +467,8 @@ export function PainelAnaliseCadastroApp({
                   </div>
                 </Bloco>
               )}
-              </>
-            }
-          />
-
-        </CartaoDestaque>
-      </PainelMarca>
+          </ConferenciaGuiada>
+      </ModeloFicha>
 
       <Modal
         aberto={modalLocalidadeAberto}
@@ -583,18 +561,12 @@ export function PainelAnaliseCadastroApp({
           }
         />
       </Modal>
-    </div>
+    </>
   );
 }
 
 /** o serviço do Defeso como chegou do APP (ou da entrada): só leitura */
-function ResumoServicoDefeso({
-  servico,
-  portarias,
-}: {
-  servico: Extract<NovoServicoCliente, { modulo: 'defeso' }>;
-  portarias: PortariaDefeso[];
-}) {
+function dadosServicoDefeso(servico: Extract<NovoServicoCliente, { modulo: 'defeso' }>, portarias: PortariaDefeso[]): DadoLista[] {
   const portaria = portarias.find((p) => p.id === servico.portaria);
   const situacao = servico.rgp?.situacao as SituacaoRgp | undefined;
   const rgp = [
@@ -602,33 +574,10 @@ function ResumoServicoDefeso({
     servico.rgp?.tipo ? ROTULO_TIPO_RGP[servico.rgp.tipo as TipoRgp] ?? servico.rgp.tipo : '',
     servico.rgp?.data ? formatarDataIsoBr(servico.rgp.data) : '',
   ].filter(Boolean).join(' · ');
-  return (
-    <>
-      <ItemDado rotulo="Classificação" valor={ROTULO_TIPO_CLIENTE[servico.tipo_cliente]} />
-      <ItemDado rotulo="Portaria" valor={portaria ? rotuloPortaria(portaria) : servico.portaria} />
-      <ItemDado rotulo="1º recebimento" valor={servico.primeiro_recebimento} tabular />
-      <ItemDado rotulo="RGP" valor={rgp} />
-    </>
-  );
-}
-
-function ItemDado({
-  rotulo,
-  valor,
-  tabular,
-}: {
-  rotulo: string;
-  valor?: string;
-  tabular?: boolean;
-}) {
-  return (
-    <div>
-      <dt className="text-xs text-texto-suave">{rotulo}</dt>
-      <dd
-        className={`mt-0.5 text-sm text-texto ${tabular ? 'tabular-nums' : ''}`}
-      >
-        {valor && valor.trim() ? valor : '—'}
-      </dd>
-    </div>
-  );
+  return [
+    { rotulo: 'Classificação', valor: ROTULO_TIPO_CLIENTE[servico.tipo_cliente] },
+    { rotulo: 'Portaria', valor: portaria ? rotuloPortaria(portaria) : servico.portaria },
+    { rotulo: '1º recebimento', valor: servico.primeiro_recebimento },
+    { rotulo: 'RGP', valor: rgp },
+  ];
 }

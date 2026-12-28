@@ -1,16 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
-import { passosDaTrilha, reprovacoesAnteriores, rotuloCurto, situacaoDoPasso, vaiParaCadastro } from './ConferenciaGuiada';
-
-describe('ConferenciaGuiada — rótulo curto da régua', () => {
-  it('a primeira palavra que diz o que é a etapa', () => {
-    assert.equal(rotuloCurto('Documento de identificação'), 'Documento');
-    assert.equal(rotuloCurto('Nível da conta'), 'Nível');
-    assert.equal(rotuloCurto('Conta gov.br prata ou ouro'), 'Gov.br');
-    assert.equal(rotuloCurto('Sem pendência no SIGESS'), 'Pendência');
-    assert.equal(rotuloCurto('vídeo de aceite'), 'Vídeo');
-  });
-});
+import { passosDaTrilha, reprovacoesAnteriores, vaiParaCadastro } from './ConferenciaGuiada';
 
 describe('ConferenciaGuiada — passos da trilha', () => {
   // a lista do Defeso como está configurada
@@ -30,11 +20,6 @@ describe('ConferenciaGuiada — passos da trilha', () => {
     assert.equal(passos[1].itens.length, 2);
     assert.equal(vaiParaCadastro(itens[3]), true);
     assert.equal(vaiParaCadastro(itens[0]), false);
-  });
-  it('situação do passo', () => {
-    assert.equal(situacaoDoPasso([{ situacao: 'aprovado' }, { situacao: 'pendente' }]), 'pendente');
-    assert.equal(situacaoDoPasso([{ situacao: 'aprovado' }, { situacao: 'reprovado' }]), 'reprovado');
-    assert.equal(situacaoDoPasso([{ situacao: 'aprovado' }, { situacao: 'aprovado' }]), 'aprovado');
   });
 });
 

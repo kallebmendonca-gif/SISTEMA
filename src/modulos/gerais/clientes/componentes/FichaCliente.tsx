@@ -11,6 +11,7 @@ import {
   LinhaDoTempo,
   Modal,
   ModeloFicha,
+  Retrato,
   Selecao,
   Selo,
   useAviso,
@@ -25,17 +26,23 @@ import {
   OPCOES_NIVEL_GOV,
   OPCOES_SITUACAO_GOV,
   formatarDataHoraBr,
+  formatarDataIsoBr,
 } from '../servicos/codigosClientes';
 import { useFichaCliente } from '../servicos/useClientes';
+import { DOCUMENTO_FOTO, useFotoCliente } from '../servicos/useFotoCliente';
 import { Acervo } from './Acervo';
 import { DadosPessoaisFichaCliente } from './DadosPessoaisFichaCliente';
-import { ListaServicos } from './ListaServicos';
-import { ModalNovoServico } from './ModalNovoServico';
+import { SituacaoFichaCliente } from './SituacaoFichaCliente';
 import type { EventoHistoricoCliente, NivelGov, SituacaoGov } from '../tipos';
 
 const TEMPO_OCULTAR_SENHA_MS = 30_000;
 
-const ABAS_BASE = ['dados', 'servicos', 'acervo', 'historico'] as const;
+const ABAS_BASE: ItemAba[] = [
+  { id: 'situacao', rotulo: 'Situação', icone: 'briefcase' },
+  { id: 'documentos', rotulo: 'Documentos', icone: 'folder' },
+  { id: 'historia', rotulo: 'História', icone: 'clock' },
+  { id: 'cadastro', rotulo: 'Cadastro', icone: 'user' },
+];
 
 export interface AbaExtraFichaCliente {
   id: string;
@@ -56,7 +63,6 @@ export interface PropriedadesFichaCliente {
   clienteId?: string;
   abasExtras?: AbaExtraFichaCliente[];
   abaInicial?: string;
-  trilha?: string[] | ((nomeCliente: string) => string[]);
   aoVoltar?: () => void;
   rotuloVoltar?: string;
   resumoFallback?: ResumoFallbackCliente;
@@ -66,15 +72,14 @@ export function FichaCliente({
   clienteId,
   abasExtras = [],
   abaInicial,
-  trilha,
   aoVoltar,
-  rotuloVoltar = 'Clientes',
+  rotuloVoltar,
   resumoFallback,
 }: PropriedadesFichaCliente) {
   const { config } = useConfiguracao();
-  const { irPara, buscaAtual } = useNavegacao();
+  const { irPara, voltar, origem, buscaAtual } = useNavegacao();
   const { notificar } = useAviso();
-  const { moduloDe, abrir } = useServicoAberto();
+  const { moduloDe } = useServicoAberto();
 
   const permissaoEditar = usePermissao('clientes:cliente:editar');
   const permissaoVerSenha = usePermissao('clientes:senhagov:ver');
@@ -92,7 +97,7 @@ export function FichaCliente({
   } = useFichaCliente(clienteId);
 
   const idsValidos = useMemo(
-    () => [...ABAS_BASE, ...abasExtras.map((a) => a.id)],
+    () => [...ABAS_BASE.map((a) => a.id), ...abasExtras.map((a) => a.id)],
     [abasExtras],
   );
 
@@ -102,11 +107,13 @@ export function FichaCliente({
       ? abaInicial
       : abaPedida && idsValidos.includes(abaPedida)
         ? abaPedida
-        : 'dados';
+        : 'situacao';
 
   const [abaAtiva, definirAbaAtiva] = useState(abaPadrao);
-  const [modalServicoAberto, definirModalServicoAberto] = useState(false);
   const [subpastaAcervo, definirSubpastaAcervo] = useState<string | null>(null);
+  const [focoAcervo, definirFocoAcervo] = useState<{ documentos: string[]; pedido: number } | null>(null);
+  const [envios, definirEnvios] = useState(0);
+  const foto = useFotoCliente(cliente?.id ? { tipo: 'cliente', id: cliente?.id } : undefined, envios);
   const [senhaVisivel, definirSenhaVisivel] = useState<string | null>(null);
   const [revelandoSenha, definirRevelandoSenha] = useState(false);
 
@@ -228,47 +235,35 @@ export function FichaCliente({
     return { ...d, titulo: `${ev.servico.titulo} · ${d.titulo}` };
   }
 
-  const lidarVoltar = aoVoltar ?? (() => irPara('/clientes'));
+  // vindo de uma fila, volta para ela como estava
+  const lidarVoltar = aoVoltar ?? (origem ? voltar : () => irPara('/clientes'));
+  const nomeVoltar = rotuloVoltar ?? origem ?? 'Clientes';
+  const itensAbas: ItemAba[] = [
+    ...ABAS_BASE,
+    ...abasExtras.map(({ id, rotulo, icone, contador }) => ({ id, rotulo, icone, contador })),
+  ];
 
   if (carregando) {
     return <EstadoCarregando variante="ficha" />;
   }
 
   if ((erro || !cliente) && resumoFallback && abasExtras.length > 0) {
-    const itensFallback: ItemAba[] = [
-      { id: 'dados', rotulo: 'Dados pessoais', icone: 'user' },
-      { id: 'servicos', rotulo: 'Serviços', icone: 'briefcase', contador: 0 },
-      { id: 'acervo', rotulo: 'Acervo', icone: 'folder' },
-      { id: 'historico', rotulo: 'Histórico', icone: 'clock', contador: 0 },
-      ...abasExtras.map(({ id, rotulo, icone, contador }) => ({
-        id,
-        rotulo,
-        icone,
-        contador,
-      })),
-    ];
     const abaExtra = abasExtras.find((a) => a.id === abaAtiva);
-    const subtitulo = [
-      resumoFallback.cpf,
-      resumoFallback.regiaoNome,
-      resumoFallback.localidadeNome,
-    ]
-      .filter(Boolean)
-      .join(' · ');
 
     return (
       <ModeloFicha
         titulo={resumoFallback.nome}
-        subtitulo={subtitulo || undefined}
-        trilha={
-          typeof trilha === 'function' ? trilha(resumoFallback.nome) : trilha
-        }
+        dados={[
+          { rotulo: 'CPF', valor: resumoFallback.cpf },
+          { rotulo: 'Região', valor: resumoFallback.regiaoNome },
+          { rotulo: 'Localidade', valor: resumoFallback.localidadeNome },
+        ]}
         aoVoltar={lidarVoltar}
-        rotuloVoltar={rotuloVoltar}
+        rotuloVoltar={nomeVoltar}
         abas={{
           ativa: abaAtiva,
           aoSelecionar: definirAbaAtiva,
-          itens: itensFallback,
+          itens: itensAbas,
         }}
       >
         {abaExtra ? (
@@ -307,52 +302,45 @@ export function FichaCliente({
 
   const servicos = cliente.servicos ?? [];
 
-  const itensAbas: ItemAba[] = [
-    { id: 'dados', rotulo: 'Dados pessoais', icone: 'user' },
-    {
-      id: 'servicos',
-      rotulo: 'Serviços',
-      icone: 'briefcase',
-      contador: servicos.length,
-    },
-    { id: 'acervo', rotulo: 'Acervo', icone: 'folder' },
-    {
-      id: 'historico',
-      rotulo: 'Histórico',
-      icone: 'clock',
-      contador: historico.length,
-    },
-    ...abasExtras.map(({ id, rotulo, icone, contador }) => ({
-      id,
-      rotulo,
-      icone,
-      contador,
-    })),
-  ];
-
+  const { cidade, uf } = cliente.endereco ?? {};
+  const municipio = cidade && [uf, cidade].filter(Boolean).join(' - ');
   const abaExtraAtiva = abasExtras.find((a) => a.id === abaAtiva);
 
   return (
     <ModeloFicha
       titulo={cliente.nome}
-      subtitulo={`${cliente.cpf} · ${nomeRegiao}${cliente.localidadeNome ? ` · ${cliente.localidadeNome}` : ''}`}
-      trilha={typeof trilha === 'function' ? trilha(cliente.nome) : trilha}
-      aoVoltar={lidarVoltar}
-      rotuloVoltar={rotuloVoltar}
-      selos={
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Selo tom={cliente.situacao === 'ativo' ? 'sucesso' : 'neutro'}>
-            {cliente.situacao === 'ativo' ? 'Ativo' : 'Inativo'}
-          </Selo>
-        </div>
+      foto={
+        <Retrato
+          enderecos={foto}
+          nome={cliente.nome}
+          aoAbrir={() => {
+            definirSubpastaAcervo(null);
+            definirFocoAcervo((f) => ({ documentos: [DOCUMENTO_FOTO], pedido: (f?.pedido ?? 0) + 1 }));
+            definirAbaAtiva('documentos');
+          }}
+        />
       }
+      dados={[
+        { rotulo: 'CPF', valor: cliente.cpf },
+        { rotulo: 'Nascimento', valor: cliente.nascimento && formatarDataIsoBr(cliente.nascimento) },
+        { rotulo: 'Telefone', valor: cliente.telefone },
+        { rotulo: 'Município', valor: municipio },
+        { rotulo: 'Região', valor: nomeRegiao },
+        { rotulo: 'Localidade', valor: cliente.localidadeNome !== municipio ? cliente.localidadeNome : null },
+      ]}
+      aoVoltar={lidarVoltar}
+      rotuloVoltar={nomeVoltar}
+      selos={cliente.situacao !== 'ativo' && <Selo>Inativo</Selo>}
       abas={{
         ativa: abaAtiva,
-        aoSelecionar: definirAbaAtiva,
+        aoSelecionar: (id) => {
+          definirFocoAcervo(null);
+          definirAbaAtiva(id);
+        },
         itens: itensAbas,
       }}
     >
-      {abaAtiva === 'dados' && (
+      {abaAtiva === 'cadastro' && (
         <DadosPessoaisFichaCliente
           cliente={cliente}
           permissaoVerEquipe={permissaoVerEquipe}
@@ -368,35 +356,31 @@ export function FichaCliente({
         />
       )}
 
-      {abaAtiva === 'servicos' && permissaoAbrirServico && (
-        <div className="barra-ferramentas flex justify-end">
-          <Botao tamanho="sm" icone="plus" onClick={() => definirModalServicoAberto(true)}>
-            Novo serviço
-          </Botao>
-        </div>
-      )}
-
-      {abaAtiva === 'servicos' && (
-        <ListaServicos
+      {abaAtiva === 'situacao' && (
+        <SituacaoFichaCliente
+          clienteId={cliente.id}
           servicos={servicos}
-          aoAbrir={(s) => abrir(s.modulo, s.id)}
+          podeAbrirNovo={permissaoAbrirServico}
           aoVerArquivos={(sub) => {
             definirSubpastaAcervo(sub);
-            definirAbaAtiva('acervo');
+            definirFocoAcervo(null);
+            definirAbaAtiva('documentos');
           }}
         />
       )}
 
-      {abaAtiva === 'acervo' && (
+      {abaAtiva === 'documentos' && (
         <Acervo
           origem={{ tipo: 'cliente', id: cliente.id }}
           subpasta={subpastaAcervo}
           aoLimparSubpasta={() => definirSubpastaAcervo(null)}
+          focar={focoAcervo}
+          aoEnviar={() => definirEnvios((n) => n + 1)}
           envio={podeEditar ? { clienteId: cliente.id, subpastas: servicos.flatMap((s) => (s.subpasta ? [s.subpasta] : [])) } : undefined}
         />
       )}
 
-      {abaAtiva === 'historico' &&
+      {abaAtiva === 'historia' &&
         (historico.length === 0 ? (
           <EstadoVazio icone="clock" titulo="Sem eventos registrados" />
         ) : (
@@ -416,22 +400,10 @@ export function FichaCliente({
 
       {abaExtraAtiva?.conteudo}
 
-      {permissaoAbrirServico && (
-        <ModalNovoServico
-          aberto={modalServicoAberto}
-          clienteId={cliente.id}
-          aoFechar={() => definirModalServicoAberto(false)}
-          aoEnviar={() => {
-            definirModalServicoAberto(false);
-            notificar({ tom: 'sucesso', titulo: 'Enviado para validação' });
-          }}
-        />
-      )}
-
       <Modal
         aberto={modalSenhaAberto}
         aoFechar={() => definirModalSenhaAberto(false)}
-        titulo="Alterar Senha Gov"
+        titulo="Editar Senha Gov"
         tamanho="sm"
         rodape={
           <>

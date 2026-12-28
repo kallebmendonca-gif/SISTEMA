@@ -45,6 +45,11 @@ export default function TelaClientes() {
   const abaAtiva = abas.find((a) => a.id === abaDaUrl)?.id ?? 'clientes';
   const rotuloAba = abas.find((a) => a.id === abaAtiva)?.rotulo ?? 'Clientes';
 
+  // o cadastro aberto é uma ficha: sai o título e as abas do módulo
+  if (abaAtiva === 'validacao' && podeValidar && new URLSearchParams(buscaAtual).get('cadastro')) {
+    return <AbaValidacao emAnalise={emAnalise} reservado={reservado} />;
+  }
+
   return (
     <ModeloLista titulo={rotuloAba} trilha={abaAtiva === 'clientes' ? [] : ['Clientes']}>
       {abaAtiva === 'clientes' && <AbaListaClientes />}

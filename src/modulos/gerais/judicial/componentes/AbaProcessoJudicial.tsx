@@ -10,13 +10,13 @@ import {
   CorpoCartao,
   LinhaDoTempo,
   ListaCamposLeitura,
+  Modal,
   Selecao,
   Selo,
   useAviso,
   useModoEdicao,
   Coluna,
   Colunas,
-  Bloco,
 } from '../../../../design-system';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
@@ -107,6 +107,7 @@ export function AbaProcessoJudicial({
   const edicao = useModoEdicao(valorSalvo);
   const r = edicao.rascunho;
 
+  const [andamentoAberto, definirAndamentoAberto] = useState(false);
   const [andamentoData, definirAndamentoData] = useState(hojeIsoLocal());
   const [andamentoTexto, definirAndamentoTexto] = useState('');
   const [erroAndamento, definirErroAndamento] = useState('');
@@ -197,6 +198,13 @@ export function AbaProcessoJudicial({
     }
   }
 
+  function abrirAndamento() {
+    definirAndamentoTexto('');
+    definirAndamentoData(hojeIsoLocal());
+    definirErroAndamento('');
+    definirAndamentoAberto(true);
+  }
+
   async function registrarAndamento() {
     if (!andamentoTexto.trim()) {
       definirErroAndamento('Informe o andamento.');
@@ -212,9 +220,7 @@ export function AbaProcessoJudicial({
         },
       );
       aoAtualizar(atualizado);
-      definirAndamentoTexto('');
-      definirAndamentoData(hojeIsoLocal());
-      definirErroAndamento('');
+      definirAndamentoAberto(false);
       notificar({ tom: 'sucesso', titulo: 'Andamento registrado' });
     } catch (err) {
       notificar({
@@ -243,42 +249,6 @@ export function AbaProcessoJudicial({
           />
         </Cartao>
       )}
-
-      <Cartao className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
-        <div className="flex flex-wrap items-center gap-2.5">
-          {processo.numero ? (
-            <span className="text-base font-semibold tabular-nums text-texto">
-              {processo.numero}
-            </span>
-          ) : (
-            <Selo tom="neutro">
-              A ajuizar
-            </Selo>
-          )}
-          <Selo tom="info">
-            {processo.faseRotulo}
-          </Selo>
-          <span className="text-xs tabular-nums text-texto-suave">
-            desde {formatarDataIsoBr(processo.faseDesde)}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Selo tom={origemMeta.tom}>
-            {origemMeta.rotulo}
-          </Selo>
-          {processo.origemCaminho && (
-            <Botao
-              variante="fantasma"
-              tamanho="sm"
-              icone="external-link"
-              onClick={() => irPara(processo.origemCaminho!)}
-            >
-              Origem
-            </Botao>
-          )}
-        </div>
-      </Cartao>
 
       <Colunas aPartirDe="xl">
         <Coluna peso={3}>
@@ -313,6 +283,31 @@ export function AbaProcessoJudicial({
                   valor={processo.tipoAcaoRotulo}
                 />
                 <CampoLeitura
+                  rotulo="Fase"
+                  valor={
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <Selo tom="info">{processo.faseRotulo}</Selo>
+                      {processo.faseDesde && <span className="tabular-nums">desde {formatarDataIsoBr(processo.faseDesde)}</span>}
+                    </span>
+                  }
+                />
+                <CampoLeitura
+                  rotulo="Origem"
+                  valor={
+                    processo.origemCaminho ? (
+                      <button
+                        type="button"
+                        className="cursor-pointer underline underline-offset-4"
+                        onClick={() => irPara(processo.origemCaminho!)}
+                      >
+                        {origemMeta.rotulo}
+                      </button>
+                    ) : (
+                      origemMeta.rotulo
+                    )
+                  }
+                />
+                <CampoLeitura
                   rotulo="Polo"
                   valor={POLOS_JUDICIAL[processo.polo]}
                 />
@@ -335,6 +330,10 @@ export function AbaProcessoJudicial({
                   }
                   tabular
                 />
+                {processo.classe && <CampoLeitura rotulo="Classe" valor={processo.classe} />}
+                {processo.assuntos && processo.assuntos.length > 0 && (
+                  <CampoLeitura rotulo="Assunto" valor={processo.assuntos.join(' · ')} />
+                )}
                 <CampoLeitura
                   rotulo="Advogado responsável"
                   valor={advogadoNome}
@@ -344,23 +343,6 @@ export function AbaProcessoJudicial({
                   valor={
                     processo.valorCausa !== null
                       ? formatarMoedaBr(processo.valorCausa)
-                      : null
-                  }
-                  tabular
-                />
-                <CampoLeitura
-                  rotulo="Fase"
-                  valor={
-                    <Selo tom="info">
-                      {processo.faseRotulo}
-                    </Selo>
-                  }
-                />
-                <CampoLeitura
-                  rotulo="Na fase desde"
-                  valor={
-                    processo.faseDesde
-                      ? formatarDataIsoBr(processo.faseDesde)
                       : null
                   }
                   tabular
@@ -397,6 +379,38 @@ export function AbaProcessoJudicial({
                       edicao.limparErro('tipoAcaoId');
                     }}
                     erro={edicao.erros.tipoAcaoId || undefined}
+                  />
+
+                  <Selecao
+                    rotulo="Fase"
+                    obrigatorio
+                    disabled={edicao.salvando}
+                    valor={r.faseId}
+                    aoMudar={(v) => {
+                      edicao.atualizar((atual) => ({
+                        ...atual,
+                        faseId: v,
+                        faseDesde:
+                          v !== processo.faseId
+                            ? hojeIsoLocal()
+                            : processo.faseDesde,
+                      }));
+                      edicao.limparErro('faseId');
+                    }}
+                    opcoes={configuracao.fases
+                      .filter((f) => (f.ativo || f.id === r.faseId) && f.id)
+                      .map((f) => ({ valor: f.id!, rotulo: f.rotulo }))}
+                    erro={edicao.erros.faseId || undefined}
+                  />
+
+                  <Campo
+                    rotulo={
+                      faseAlterada ? 'Data de entrada na fase' : 'Na fase desde'
+                    }
+                    tipo="data"
+                    disabled={edicao.salvando}
+                    valor={r.faseDesde}
+                    aoMudar={(v) => edicao.atualizarCampo('faseDesde', v)}
                   />
 
                   <Selecao
@@ -473,38 +487,6 @@ export function AbaProcessoJudicial({
                     valor={r.valorCausa}
                     aoMudar={(v) => edicao.atualizarCampo('valorCausa', v)}
                   />
-
-                  <Selecao
-                    rotulo="Fase"
-                    obrigatorio
-                    disabled={edicao.salvando}
-                    valor={r.faseId}
-                    aoMudar={(v) => {
-                      edicao.atualizar((atual) => ({
-                        ...atual,
-                        faseId: v,
-                        faseDesde:
-                          v !== processo.faseId
-                            ? hojeIsoLocal()
-                            : processo.faseDesde,
-                      }));
-                      edicao.limparErro('faseId');
-                    }}
-                    opcoes={configuracao.fases
-                      .filter((f) => (f.ativo || f.id === r.faseId) && f.id)
-                      .map((f) => ({ valor: f.id!, rotulo: f.rotulo }))}
-                    erro={edicao.erros.faseId || undefined}
-                  />
-
-                  <Campo
-                    rotulo={
-                      faseAlterada ? 'Data de entrada na fase' : 'Na fase desde'
-                    }
-                    tipo="data"
-                    disabled={edicao.salvando}
-                    valor={r.faseDesde}
-                    aoMudar={(v) => edicao.atualizarCampo('faseDesde', v)}
-                  />
                 </div>
 
                 <AreaTexto
@@ -521,47 +503,37 @@ export function AbaProcessoJudicial({
             }
           />
 
-          <Cartao>
-            <CabecalhoCartao titulo="Andamentos" />
-            <CorpoCartao className="space-y-4">
-              {podeEditar && (
-                <Bloco disposicao="pilha" suave>
-                  <AreaTexto
-                    rotulo="Novo andamento"
-                    caixa="livre"
-                    linhas={2}
-                    maxCaracteres={1500}
-                    placeholder="Descreva o andamento processual"
-                    disabled={salvandoAndamento}
-                    valor={andamentoTexto}
-                    aoMudar={(v) => {
-                      definirAndamentoTexto(v);
-                      definirErroAndamento('');
-                    }}
-                    erro={erroAndamento || undefined}
-                  />
-                  <div className="flex flex-wrap items-end justify-between gap-3">
-                    <Campo
-                      rotulo="Data"
-                      tipo="data"
-                      className="w-44"
-                      disabled={salvandoAndamento}
-                      valor={andamentoData}
-                      aoMudar={definirAndamentoData}
-                    />
-                    <Botao
-                      variante="primaria"
-                      tamanho="sm"
-                      icone="plus"
-                      carregando={salvandoAndamento}
-                      onClick={() => void registrarAndamento()}
-                    >
-                      Registrar
-                    </Botao>
-                  </div>
-                </Bloco>
-              )}
+          <CartaoNotificacoesJudicial
+            processoId={processo.id}
+            monitorarSync={processo.monitorarSync}
+            syncId={processo.syncId}
+            podeConsultarDataJud={processo.podeConsultarDataJud}
+            notificacoes={processo.notificacoes}
+            podeEditar={podeEditar}
+            aoAtualizar={aoAtualizar}
+          />
+        </Coluna>
+        <Coluna peso={2}>
+          <CartaoPrazosJudicial
+            processoId={processo.id}
+            prazos={processo.prazos}
+            prazoDias={configuracao.prazoDias}
+            podeEditar={podeEditar}
+            aoAtualizar={aoAtualizar}
+          />
 
+          <Cartao>
+            <CabecalhoCartao
+              titulo="Andamentos"
+              acoes={
+                podeEditar ? (
+                  <Botao variante="secundaria" tamanho="sm" icone="plus" onClick={abrirAndamento}>
+                    Andamento
+                  </Botao>
+                ) : undefined
+              }
+            />
+            <CorpoCartao>
               {processo.andamentos.length === 0 ? (
                 <p className="text-sm text-texto-suave">
                   Nenhum andamento registrado
@@ -580,25 +552,6 @@ export function AbaProcessoJudicial({
               )}
             </CorpoCartao>
           </Cartao>
-        </Coluna>
-        <Coluna peso={2}>
-          <CartaoPrazosJudicial
-            processoId={processo.id}
-            prazos={processo.prazos}
-            prazoDias={configuracao.prazoDias}
-            podeEditar={podeEditar}
-            aoAtualizar={aoAtualizar}
-          />
-
-          <CartaoNotificacoesJudicial
-            processoId={processo.id}
-            monitorarSync={processo.monitorarSync}
-            syncId={processo.syncId}
-            podeConsultarDataJud={processo.podeConsultarDataJud}
-            notificacoes={processo.notificacoes}
-            podeEditar={podeEditar}
-            aoAtualizar={aoAtualizar}
-          />
 
           {(processo.honorarios.contrato || processo.podeEditarHonorarios) && (
             <CartaoHonorariosJudicial
@@ -619,6 +572,47 @@ export function AbaProcessoJudicial({
           )}
         </Coluna>
       </Colunas>
+
+      <Modal
+        aberto={andamentoAberto}
+        aoFechar={() => definirAndamentoAberto(false)}
+        titulo="Novo andamento"
+        tamanho="md"
+        rodape={
+          <>
+            <Botao variante="secundaria" onClick={() => definirAndamentoAberto(false)}>
+              Cancelar
+            </Botao>
+            <Botao variante="primaria" carregando={salvandoAndamento} onClick={() => void registrarAndamento()}>
+              Registrar
+            </Botao>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <Campo
+            rotulo="Data"
+            tipo="data"
+            disabled={salvandoAndamento}
+            valor={andamentoData}
+            aoMudar={definirAndamentoData}
+          />
+          <AreaTexto
+            rotulo="Andamento"
+            obrigatorio
+            caixa="livre"
+            linhas={4}
+            maxCaracteres={1500}
+            disabled={salvandoAndamento}
+            valor={andamentoTexto}
+            aoMudar={(v) => {
+              definirAndamentoTexto(v);
+              definirErroAndamento('');
+            }}
+            erro={erroAndamento || undefined}
+          />
+        </div>
+      </Modal>
     </div>
   );
 }

@@ -105,3 +105,13 @@ export function ultimosMeses(n = 12): Array<{ valor: string; rotulo: string }> {
     };
   });
 }
+
+/** até quando a venda precisa chegar ao setor: a assinatura mais o prazo do pós-venda */
+export function prazoPosVenda(assinadoEm: string, prazoDias: number): string | null {
+  const [a, m, d] = assinadoEm.slice(0, 10).split('-').map(Number);
+  const data = new Date(Date.UTC(a, m - 1, d + prazoDias));
+  return Number.isNaN(data.getTime()) ? null : data.toISOString().slice(0, 10);
+}
+
+/** no último quarto do prazo ele fica vermelho */
+export const proximoPosVenda = (prazoDias: number) => Math.ceil(prazoDias / 4);

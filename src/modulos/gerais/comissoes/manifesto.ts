@@ -10,7 +10,7 @@ export const manifestoComissoes: ManifestoModulo = {
   tipo: 'geral',
   nome: 'Comissões',
   descricao: 'Regras de comissão, faixas da meta e fechamento do mês.',
-  icone: 'wallet',
+  icone: 'percent',
   dependeDe: ['closer', 'rh'],
   permissoes: [
     { chave: 'comissoes:ganho:ver', rotulo: 'Ver ganhos (os próprios, da equipe ou de todos)' },
@@ -39,8 +39,8 @@ export const manifestoComissoes: ManifestoModulo = {
       id: 'comissoes',
       rotulo: 'Comissões',
       caminho: '/comissoes',
-      icone: 'wallet',
-      secao: 'gestao',
+      icone: 'percent',
+      secao: 'financeiro',
       permissao: 'comissoes:ganho:ver',
       subitens: [
         { id: 'ganhos', rotulo: 'Meus ganhos', caminho: '/comissoes', permissao: 'comissoes:ganho:ver' },

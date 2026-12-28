@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
-  BotaoEditarPagina,
+  Botao,
   CabecalhoCartao,
   CabecalhoPagina,
   Campo,
   Cartao,
+  CartaoEditavel,
   CorpoCartao,
   EstadoCarregando,
   EstadoErro,
   EstadoVazio,
-  RodapeEdicaoPagina,
   Selecao,
   useAviso,
   useModoEdicao,
@@ -121,44 +121,43 @@ export default function TelaMetasCloser() {
             )}
           </div>
         }
-        acoes={
-          <BotaoEditarPagina
-            podeEditar={painel.podeEditar}
-            editando={edicao.editando}
-            outroEmEdicao={edicao.outroEmEdicao}
-            aoEditar={() => {
-              // a meta é do mês: a edição sempre mostra o mês inteiro
-              definirSemana('');
-              edicao.editar();
-            }}
-          />
-        }
       />
 
       {edicao.editando ? (
         <GradeMetas painel={painel} grade={edicao.rascunho} erros={edicao.erros} salvando={edicao.salvando}
+          mudou={edicao.mudou} erroGeral={edicao.erroGeral} aoCancelar={edicao.cancelar} aoSalvar={salvar}
           aoMudar={(k, v) => {
             edicao.atualizar((atual) => ({ ...atual, [k]: v }));
             edicao.limparErro(k);
           }}
         />
       ) : (
-        <Ranking painel={painel} />
+        <Ranking
+          painel={painel}
+          acoes={
+            painel.podeEditar && (
+              <Botao
+                variante="secundaria"
+                tamanho="sm"
+                icone="edit"
+                disabled={edicao.outroEmEdicao}
+                onClick={() => {
+                  // a meta é do mês: a edição sempre mostra o mês inteiro
+                  definirSemana('');
+                  edicao.editar();
+                }}
+              >
+                Editar
+              </Botao>
+            )
+          }
+        />
       )}
-
-      <RodapeEdicaoPagina
-        editando={edicao.editando}
-        mudou={edicao.mudou}
-        salvando={edicao.salvando}
-        erroGeral={edicao.erroGeral}
-        aoCancelar={edicao.cancelar}
-        aoSalvar={salvar}
-      />
     </div>
   );
 }
 
-function Ranking({ painel }: { painel: PainelMetas }) {
+function Ranking({ painel, acoes }: { painel: PainelMetas; acoes: ReactNode }) {
   const [aberto, definirAberto] = useState<string | null>(null);
   const nomeProduto = (id: string) => painel.produtos.find((p) => p.id === id)?.nome ?? id;
 
@@ -168,7 +167,7 @@ function Ranking({ painel }: { painel: PainelMetas }) {
 
   return (
     <Cartao>
-      <CabecalhoCartao titulo="Ranking" />
+      <CabecalhoCartao titulo="Ranking" acoes={acoes} />
       <CorpoCartao className="space-y-2">
         {painel.closers.map((c, i) => (
           <Bloco key={c.id} disposicao="livre">
@@ -176,10 +175,10 @@ function Ranking({ painel }: { painel: PainelMetas }) {
               type="button"
               aria-expanded={aberto === c.id}
               onClick={() => definirAberto(aberto === c.id ? null : c.id)}
-              className="grid w-full grid-cols-[1.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2.5 text-left hover:bg-superficie-elevada sm:grid-cols-[1.5rem_10rem_minmax(0,1fr)_auto]"
+              className="grid w-full grid-cols-[1.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2.5 text-left hover:bg-superficie-elevada sm:grid-cols-[1.5rem_minmax(0,2fr)_minmax(0,3fr)_9rem]"
             >
               <span className="text-xs tabular-nums text-texto-suave">{i + 1}</span>
-              <span className="truncate text-sm font-medium text-texto">{c.nome}</span>
+              <span className="text-sm font-medium text-texto">{c.nome}</span>
               <div className="col-span-2 sm:col-span-1">
                 <BarraMeta percentual={c.percentual} marcos={painel.marcos} />
               </div>
@@ -268,12 +267,20 @@ function GradeMetas({
   grade,
   erros,
   salvando,
+  mudou,
+  erroGeral,
+  aoCancelar,
+  aoSalvar,
   aoMudar,
 }: {
   painel: PainelMetas;
   grade: Grade;
   erros: Record<string, string>;
   salvando: boolean;
+  mudou: boolean;
+  erroGeral: string | null;
+  aoCancelar: () => void;
+  aoSalvar: () => Promise<void>;
   aoMudar: (chave: string, valor: string) => void;
 }) {
   // produtos ativos e os que já têm meta no mês
@@ -294,9 +301,17 @@ function GradeMetas({
   }
 
   return (
-    <Cartao className="border-primaria ring-1 ring-primaria/20">
-      <CabecalhoCartao titulo="Metas do mês" />
-      <CorpoCartao className="p-0">
+    <CartaoEditavel
+      titulo="Metas do mês"
+      podeEditar
+      editando
+      mudou={mudou}
+      salvando={salvando}
+      erroGeral={erroGeral}
+      aoEditar={() => undefined}
+      aoCancelar={aoCancelar}
+      aoSalvar={aoSalvar}
+    >
         <TabelaLivre moldura={false} className="min-w-max">
           <thead>
             <tr>
@@ -347,7 +362,6 @@ function GradeMetas({
             </tr>
           </tbody>
         </TabelaLivre>
-      </CorpoCartao>
-    </Cartao>
+    </CartaoEditavel>
   );
 }

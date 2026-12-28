@@ -62,8 +62,6 @@ export function RecursoCliente({ modulo, recursoId }: PropriedadesRecursoCliente
 
   const { recurso, config: configRecurso, historico } = dados;
   const moduloEfetivo = recurso.modulo || modulo;
-  const rotuloVertical =
-    config.escritorio.rotulos[moduloEfetivo] ?? ROTULO_VERTICAL_RECURSO[moduloEfetivo];
   const abreOrigem =
     recurso.origem.tipo === 'requerimento' && Boolean(recurso.origem.servicoId) && podeAbrir(moduloEfetivo);
   const podeEditar = podeEditarPermissao && recurso.podeEditar;
@@ -74,7 +72,6 @@ export function RecursoCliente({ modulo, recursoId }: PropriedadesRecursoCliente
       abaInicial={ID_ABA_RECURSO}
       aoVoltar={() => irPara(`/recursos/${moduloEfetivo}`)}
       rotuloVoltar="Recursos e acertos"
-      trilha={(nome) => ['Início', 'Recursos e acertos', rotuloVertical, nome]}
       abasExtras={[
         {
           id: ID_ABA_RECURSO,

@@ -3,6 +3,9 @@ import {
   AreaTexto,
   Botao,
   CabecalhoPagina,
+  ClienteFila,
+  COLUNA_CLIENTE_FILA,
+  COLUNA_FILA,
   Filtros,
   Modal,
   Selecao,
@@ -168,18 +171,16 @@ export default function TelaPosicaoMensalJudicial() {
       {
         id: 'cliente',
         cabecalho: 'Cliente',
+        classeCelula: COLUNA_CLIENTE_FILA,
         renderizar: (item) => (
-          <div className="min-w-0 space-y-0.5">
-            <p className="truncate font-medium text-texto">{item.clienteNome}</p>
-            <p className="text-xs tabular-nums text-texto-suave">
-              {formatarCpfBr(item.clienteCpf)}
-            </p>
-          </div>
+          <ClienteFila nome={item.clienteNome} apoio={formatarCpfBr(item.clienteCpf)} noCelular={item.faseRotulo} />
         ),
       },
       {
         id: 'numero',
         cabecalho: 'Nº do processo',
+        classeCabecalho: COLUNA_FILA,
+        classeCelula: COLUNA_FILA,
         renderizar: (item) =>
           item.numero ? (
             <span className="text-sm tabular-nums text-texto">
@@ -194,11 +195,9 @@ export default function TelaPosicaoMensalJudicial() {
       {
         id: 'fase',
         cabecalho: 'Fase',
-        renderizar: (item) => (
-          <Selo tom="info">
-            {item.faseRotulo}
-          </Selo>
-        ),
+        classeCabecalho: COLUNA_FILA,
+        classeCelula: COLUNA_FILA,
+        renderizar: (item) => item.faseRotulo,
       },
       {
         id: 'enviada',
@@ -226,6 +225,15 @@ export default function TelaPosicaoMensalJudicial() {
         titulo="Posição mensal"
         trilha={['Início', 'Judicial', 'Posição mensal']}
         aoVoltar={() => irPara('/judicial')}
+        seletores={
+          <Selecao
+            aria-label="Mês de referência"
+            className="w-44"
+            valor={mes}
+            aoMudar={definirMes}
+            opcoes={opcoesMes}
+          />
+        }
       />
 
       <Filtros
@@ -251,15 +259,6 @@ export default function TelaPosicaoMensalJudicial() {
             ],
           },
         ]}
-        acoes={
-          <Selecao
-            aria-label="Mês de referência"
-            className="w-44"
-            valor={mes}
-            aoMudar={definirMes}
-            opcoes={opcoesMes}
-          />
-        }
       />
 
       <Tabela

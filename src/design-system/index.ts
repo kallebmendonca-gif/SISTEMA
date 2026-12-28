@@ -9,3 +9,4 @@ export * from './utilitarios/estadoModoEdicao';
 export * from './utilitarios/listaEditavel';
 
 export * from './utilitarios/pessoas';
+export * from './utilitarios/prazos';

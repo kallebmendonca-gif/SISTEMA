@@ -3,6 +3,8 @@ import type { TomSemantico } from '../../../../design-system';
 import type { ConfigEscritorio, PortariaDefeso } from '../../../../nucleo/tipos';
 import type { FormaPagamento, SituacaoDefeso, SituacaoMeta, SituacaoParcela, TipoClienteDefeso } from '../tipos';
 
+export { corPrazo, diasAtePrazo, textoDias, textoPrazo } from '../../../../design-system/utilitarios/prazos';
+
 /** a ordem é a do caminho do cliente no ciclo */
 export const SITUACOES_DEFESO: Record<SituacaoDefeso, { rotulo: string; tom: TomSemantico }> = {
   em_preparacao: { rotulo: 'Em preparação', tom: 'neutro' },
@@ -25,12 +27,6 @@ export function notificacaoVencida(prazo: string | null, hoje = new Date()): boo
   if (!prazo) return false;
   const dia = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
   return prazo < dia;
-}
-
-/** dias corridos de hoje até o prazo (AAAA-MM-DD); negativo quando já passou */
-export function diasAtePrazo(prazo: string, hoje = new Date()): number {
-  const [a, m, d] = prazo.slice(0, 10).split('-').map(Number);
-  return Math.round((Date.UTC(a, m - 1, d) - Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())) / 86_400_000);
 }
 
 /** o que falta para o cliente em preparação ficar preparado */
@@ -407,4 +403,26 @@ export function rotuloCiclo(id: string): string {
 /** o ciclo com o nome do módulo: "Defeso 2026-2027" */
 export function rotuloCicloDefeso(config: ConfigEscritorio, id: string): string {
   return `${config.escritorio.rotulos.defeso ?? 'Defeso'} ${rotuloCiclo(id)}`;
+}
+
+const ORDEM_FILA: Record<SituacaoDefeso, number> = {
+  notificado: 0,
+  em_preparacao: 1,
+  preparado: 2,
+  em_analise: 3,
+  indeferido: 4,
+  deferido: 5,
+};
+
+/** a fila de trabalho: prazo que vence primeiro, depois quem espera há mais tempo; concluídos por último */
+export function ordenarFilaDefeso<
+  T extends { situacao: SituacaoDefeso; nome: string; prazoNotificacao: string | null; requerimentoEm: string | null },
+>(itens: T[]): T[] {
+  const data = (i: T) => (i.situacao === 'notificado' ? i.prazoNotificacao : i.situacao === 'em_analise' ? i.requerimentoEm : null) ?? '9999';
+  return [...itens].sort(
+    (a, b) =>
+      ORDEM_FILA[a.situacao] - ORDEM_FILA[b.situacao] ||
+      data(a).localeCompare(data(b)) ||
+      a.nome.localeCompare(b.nome, 'pt-BR'),
+  );
 }

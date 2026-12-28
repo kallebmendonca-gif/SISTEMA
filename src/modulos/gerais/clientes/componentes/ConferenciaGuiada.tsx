@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode, Ref } from 'react';
-import { AreaTexto, Botao, Icone, ItemConferencia, Selo, juntarClasses, Mensagem } from '../../../../design-system';
-import { camposDoItem, rotuloCampo, valorCampo } from '../servicos/camposConferencia';
+import { AreaTexto, Botao, ItemConferencia, ListaDados, Selo, juntarClasses } from '../../../../design-system';
+import { camposDoItem, linhasCampo, rotuloCampo, valorCampo } from '../servicos/camposConferencia';
 import { ESTILO_NIVEL_GOV } from '../servicos/codigosClientes';
 import { MOTIVO_MINIMO } from '../servicos/marcacoesChecklist';
 import type { CadastroApp, ItemChecklistApp, OrigemAcervo, SituacaoItemValidacao, VersaoAnteriorCadastroApp } from '../tipos';
@@ -63,12 +63,6 @@ export function passosDaTrilha<T extends Pick<ItemChecklistApp, 'id' | 'rotulo' 
   return passos;
 }
 
-/** a situação de um passo com vários itens: reprovado se algum foi; aprovado só com todos */
-export function situacaoDoPasso(itens: Pick<ItemChecklistApp, 'situacao'>[]): SituacaoItemValidacao {
-  if (itens.some((i) => i.situacao === 'reprovado')) return 'reprovado';
-  return itens.length > 0 && itens.every((i) => i.situacao === 'aprovado') ? 'aprovado' : 'pendente';
-}
-
 export interface PropriedadesConferenciaGuiada {
   cadastro: CadastroApp;
   itens: ItemChecklistApp[];
@@ -76,16 +70,28 @@ export interface PropriedadesConferenciaGuiada {
   erros?: Record<string, string>;
   desabilitado?: boolean;
   origemAcervo: OrigemAcervo;
-  /** a última etapa: o serviço e o resto do cadastro */
-  rotuloFinal: string;
-  final: ReactNode;
+  /** embaixo da lista: o serviço pedido e o que não se decide */
+  children?: ReactNode;
   /** os dados do cadastro que nenhuma etapa mostra: vão no cartão da etapa que confere o cadastro */
   dadosDoCadastro?: string[];
-  /** as ações do cadastro inteiro, na linha da trilha */
+  /** as ações do cadastro inteiro, no pé da lista */
   acoes?: ReactNode;
+  /** muda a cada pedido de abrir a foto */
+  pedidoFoto?: number;
 }
 
-/** Conferência por passos: as consultas, os documentos (o arquivo ao lado da lista) e o cadastro. */
+/** quem é a pessoa: o documento que fica à vista enquanto se conferem os dados e as consultas */
+const IDENTIFICACAO = { documentos: ['RG', 'CIN', 'CNH'], pedido: 1 };
+/** o acesso aos portais; quem é a pessoa já está no alto da ficha e nos dados pessoais */
+const CAMPOS_DA_CONSULTA = ['govSenha'];
+const ROTULO_CURTO: Record<string, string> = { govNivel: 'Nível', govSenha: 'Senha' };
+/** primeiro o que se compara com o documento de identificação; depois o que só o cadastro diz */
+const ORDEM_DO_DOCUMENTO = [
+  'nome', 'cpf', 'rg', 'nascimento', 'naturalidade', 'nomeMae', 'nomePai',
+  'sexo', 'estadoCivil', 'escolaridade', 'telefone', 'email', 'endereco', 'localidade', 'govNivel', 'govSenha',
+];
+
+/** A lista do que se confere, com um item aberto por vez, e os documentos sempre à vista ao lado. */
 export function ConferenciaGuiada({
   cadastro,
   itens,
@@ -93,10 +99,10 @@ export function ConferenciaGuiada({
   erros: errosEnvio = {},
   desabilitado,
   origemAcervo,
-  rotuloFinal,
-  final,
+  children,
   dadosDoCadastro = [],
   acoes,
+  pedidoFoto = 0,
 }: PropriedadesConferenciaGuiada) {
   const etapaInicial = () =>
     ordemDaTrilha(itens).find((i) => i.situacao === 'pendente')?.id ?? (desabilitado ? (itens[0]?.id ?? FINAL) : FINAL);
@@ -113,19 +119,26 @@ export function ConferenciaGuiada({
   const motivoRef = useRef<HTMLTextAreaElement>(null);
   const [focarMotivo, definirFocarMotivo] = useState(0);
 
-  const passos = useMemo(() => passosDaTrilha(itens), [itens]);
-  const noCadastro = useMemo(() => itens.filter(vaiParaCadastro), [itens]);
   const atual = itens.find((i) => i.id === etapa);
-  // um item que vai para o cadastro abre a etapa final
-  const item = atual && !vaiParaCadastro(atual) ? atual : null;
-  const grupo = item ? (passos.find((p) => p.itens.some((i) => i.id === item.id))?.itens ?? [item]) : [];
-  // o último item de documento aberto: o visualizador continua com ele fora da etapa
-  const naEtapaDocumentos = Boolean(item && item.documentos.length > 0);
-  const [docAbertoId, definirDocAbertoId] = useState<string | null>(null);
+  const noCadastro = itens.filter(vaiParaCadastro);
+  const grupos = [
+    ...passosDaTrilha(itens).map((p) => ({ rotulo: p.itens[0].documentos.length > 0 ? 'Documentos' : 'Consultas', itens: p.itens })),
+    ...(noCadastro.length > 0 ? [{ rotulo: 'Cadastro', itens: noCadastro }] : []),
+  ];
+
   useEffect(() => {
-    if (naEtapaDocumentos && item) definirDocAbertoId(item.id);
-  }, [naEtapaDocumentos, item?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const docAberto = naEtapaDocumentos ? item : (itens.find((i) => i.id === docAbertoId) ?? null);
+    const foto = pedidoFoto && itens.find((i) => i.documentos.some((d) => d.toUpperCase().startsWith('FOTO')));
+    if (foto) definirEtapa(foto.id);
+  }, [pedidoFoto]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // o item que abre fora da tela é trazido para ela (menos o primeiro, ao abrir a página)
+  const lista = useRef<HTMLDivElement>(null);
+  const etapaVista = useRef(etapa);
+  useEffect(() => {
+    if (etapaVista.current === etapa) return;
+    etapaVista.current = etapa;
+    lista.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: 'nearest' });
+  }, [etapa]);
 
   useEffect(() => {
     if (focarMotivo) motivoRef.current?.focus();
@@ -141,8 +154,7 @@ export function ConferenciaGuiada({
       const novos = itens.map((i) => (i.id === alvo.id ? { ...i, situacao: 'aprovado' as const, motivo: null } : i));
       aoMudar(novos);
       definirErros(({ [alvo.id]: _, ...resto }) => resto);
-      // no Cadastro (a última) aprovar não leva a outra etapa
-      if (!vaiParaCadastro(alvo)) definirEtapa(proximaEtapa(novos, alvo.id));
+      definirEtapa(proximaEtapa(novos, alvo.id));
       return;
     }
     trocar(alvo.id, { situacao: 'reprovado', motivo: alvo.motivo ?? '' });
@@ -170,96 +182,68 @@ export function ConferenciaGuiada({
     return () => window.removeEventListener('keydown', aoTeclar);
   });
 
-  const cartao = (alvo: ItemChecklistApp, aoSelecionar?: () => void) => (
-    <CartaoEtapa
-      key={alvo.id}
-      item={alvo}
-      ativo={Boolean(aoSelecionar) && alvo.id === atual?.id}
-      aoSelecionar={aoSelecionar}
-      // a primeira etapa que vai para o cadastro leva também o resto dos dados dele
-      // o documento fala por si: o item dele não traz dados do cadastro
-      campos={
-        alvo.documentos.length > 0
-          ? []
-          : alvo.id === noCadastro[0]?.id
-          ? [...new Set([...dadosDoCadastro, ...camposDoItem(alvo)])].sort((a, b) => Number(a === 'endereco') - Number(b === 'endereco'))
-          : camposDoItem(alvo)
-      }
-      cadastro={cadastro}
-      erro={erros[alvo.id]}
-      desabilitado={desabilitado}
-      motivoRef={alvo.id === atual?.id ? motivoRef : undefined}
-      // os atalhos A/R valem para a etapa em que se está
-      atalhos={alvo.id === atual?.id}
-      aoMarcar={(situacao) => marcar(alvo, situacao)}
-      // no Cadastro não há etapa depois: sem Seguir
-      aoSeguir={vaiParaCadastro(alvo) ? undefined : () => definirEtapa(proximaEtapa(itens, alvo.id))}
-      aoMudarMotivo={(motivo) => trocar(alvo.id, { motivo })}
-      aoSairDoMotivo={() => {
-        if ((alvo.motivo ?? '').trim().length < MOTIVO_MINIMO) definirErros((e) => ({ ...e, [alvo.id]: 'Escreva o motivo.' }));
-      }}
-    />
-  );
+  /** o documento fala por si; a consulta leva só a senha do portal; o primeiro do cadastro leva o resto dos dados dele */
+  function camposDe(alvo: ItemChecklistApp): string[] {
+    if (alvo.documentos.length > 0) return [];
+    if (consulta(alvo)) return CAMPOS_DA_CONSULTA;
+    if (alvo.id !== noCadastro[0]?.id) return camposDoItem(alvo);
+    return ORDEM_DO_DOCUMENTO.filter((c) => dadosDoCadastro.includes(c) || camposDoItem(alvo).includes(c));
+  }
+
+  const conferidos = itens.filter((i) => i.situacao !== 'pendente').length;
+  const comDocumento = Boolean(atual && atual.documentos.length > 0);
 
   return (
-    <div className="space-y-4">
-      {/* trilha: todos os itens com a situação; o clique leva a qualquer um */}
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-      <nav aria-label="Itens da conferência" className="flex min-w-0 flex-1 items-center overflow-x-auto p-1">
-        {passos.map((p, n) => {
-          const ativo = p.itens.some((i) => i.id === item?.id);
-          return (
-            <PassoTrilha
-              key={p.itens[0].id}
-              numero={n + 1}
-              rotulo={p.rotulo}
-              situacao={situacaoDoPasso(p.itens)}
-              ativo={ativo}
-              erro={p.itens.some((i) => erros[i.id])}
-              // o passo abre no primeiro item ainda pendente dele
-              aoClicar={() => definirEtapa((p.itens.find((i) => i.situacao === 'pendente') ?? p.itens[0]).id)}
-            />
-          );
-        })}
-        <PassoTrilha
-          numero={passos.length + 1}
-          rotulo={rotuloFinal}
-          situacao={noCadastro.length > 0 ? situacaoDoPasso(noCadastro) : undefined}
-          ativo={!item}
-          erro={noCadastro.some((i) => erros[i.id])}
-          ultimo
-          aoClicar={() => definirEtapa(FINAL)}
-        />
-      </nav>
-      {acoes && <div data-acoes-validacao="true" className="ml-auto flex flex-wrap items-center justify-end gap-2">{acoes}</div>}
-      </div>
-
-      {!item ? (
-        <div className="space-y-4">
-          {final}
-          {noCadastro.length > 0 && <div className="space-y-2">{noCadastro.map((i) => cartao(i))}</div>}
-        </div>
-      ) : item.documentos.length === 0 ? (
-        // sem documento (conta gov.br e consultas): uma lista de itens
-        <div className="space-y-2">{grupo.map((i) => cartao(i))}</div>
-      ) : null}
-      {/* os documentos ficam montados fora da etapa deles: voltar não baixa os arquivos de novo */}
-      {docAberto && (
-        <div
-          className={juntarClasses(
-            'grid-cols-1 items-start gap-4 @3xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]',
-            naEtapaDocumentos ? 'grid' : 'hidden',
-          )}
-        >
-          <Acervo origem={origemAcervo} documentos={docAberto.documentos} enxuto />
-          {naEtapaDocumentos && (
-            <div className="space-y-2 @3xl:sticky @3xl:top-[calc(var(--spacing-topo)+1rem)]">
-              {grupo.map((i) => cartao(i, () => definirEtapa(i.id)))}
+    <div className="flex flex-col items-stretch gap-4 lg:flex-row lg:items-start">
+      <div ref={lista} className="lg:w-96 lg:shrink-0">
+        <div className="flex flex-col gap-4 rounded-lg bg-superficie p-3">
+          <div className="flex items-baseline justify-between gap-3 px-3 pt-1">
+            <h2 className="font-titulo text-base font-semibold">Conferência</h2>
+            <span className="text-sm tabular-nums text-texto-suave">
+              {conferidos} de {itens.length}
+            </span>
+          </div>
+          {grupos.map((g) => (
+            <div key={g.rotulo} role="group" aria-label={g.rotulo}>
+              <p className="px-3 pb-1 text-xs text-texto-suave">{g.rotulo}</p>
+              <div className="space-y-0.5">
+                {g.itens.map((alvo) => (
+                  <CartaoEtapa
+                    key={alvo.id}
+                    item={alvo}
+                    ativo={alvo.id === atual?.id}
+                    aoSelecionar={() => definirEtapa(alvo.id)}
+                    campos={camposDe(alvo)}
+                    cadastro={cadastro}
+                    erro={erros[alvo.id]}
+                    desabilitado={desabilitado}
+                    motivoRef={alvo.id === atual?.id ? motivoRef : undefined}
+                    aoMarcar={(situacao) => marcar(alvo, situacao)}
+                    aoSeguir={() => definirEtapa(proximaEtapa(itens, alvo.id))}
+                    aoMudarMotivo={(motivo) => trocar(alvo.id, { motivo })}
+                    aoSairDoMotivo={() => {
+                      if ((alvo.motivo ?? '').trim().length < MOTIVO_MINIMO) definirErros((e) => ({ ...e, [alvo.id]: 'Escreva o motivo.' }));
+                    }}
+                  />
+                ))}
+              </div>
             </div>
-          )}
+          ))}
+          {children}
+          <div data-acoes-validacao="true" className="flex flex-wrap items-center gap-2 px-3 pb-1 *:flex-1 empty:hidden">
+            {acoes}
+          </div>
         </div>
-      )}
-
+      </div>
+      {/* no celular o documento vem antes da lista só quando é ele que se confere */}
+      <div className={juntarClasses('min-w-0 flex-1 lg:sticky lg:top-[calc(var(--spacing-topo)+1rem)]', comDocumento && 'max-lg:order-first')}>
+        <Acervo
+          origem={origemAcervo}
+          documentos={comDocumento ? atual!.documentos : null}
+          focar={comDocumento ? null : IDENTIFICACAO}
+          enxuto
+        />
+      </div>
     </div>
   );
 }
@@ -285,7 +269,7 @@ function ReprovadoAntes({ anteriores, id }: { anteriores?: VersaoAnteriorCadastr
     <ul className="space-y-1.5">
       {lista.map((r) => (
         <li key={r.versao} className="flex items-start gap-2 rounded-padrao bg-superficie-elevada/60 px-3 py-2 text-sm">
-          <Selo tom="neutro">v{r.versao}</Selo>
+          <Selo tom="neutro">Versão {r.versao}</Selo>
           <span className="min-w-0 break-words text-texto-suave">{r.motivo || 'Reprovado'}</span>
         </li>
       ))}
@@ -293,13 +277,7 @@ function ReprovadoAntes({ anteriores, id }: { anteriores?: VersaoAnteriorCadastr
   );
 }
 
-const MARCA: Record<SituacaoItemValidacao, { icone: string; classe: string; rotulo: string }> = {
-  aprovado: { icone: 'check', classe: 'bg-sucesso text-sobre-situacao', rotulo: 'Aprovado' },
-  reprovado: { icone: 'x', classe: 'bg-perigo text-sobre-situacao', rotulo: 'Reprovado' },
-  pendente: { icone: '', classe: 'border border-dashed border-borda-forte text-texto-suave', rotulo: 'Pendente' },
-};
-
-/** um item da conferência, igual em todas as etapas: poucos dados na linha do nome, muitos embaixo; a decisão à direita */
+/** um item da conferência: recolhido, só a situação e o nome (e o que deu errado); aberto, os dados e a decisão */
 function CartaoEtapa({
   item,
   campos,
@@ -309,7 +287,6 @@ function CartaoEtapa({
   erro,
   desabilitado,
   motivoRef,
-  atalhos,
   aoMarcar,
   aoSeguir,
   aoMudarMotivo,
@@ -318,190 +295,91 @@ function CartaoEtapa({
   item: ItemChecklistApp;
   campos: string[];
   cadastro: CadastroApp;
-  /** na etapa de documentos: o item cujo arquivo está aberto */
-  ativo?: boolean;
-  aoSelecionar?: () => void;
+  ativo: boolean;
+  aoSelecionar: () => void;
   erro?: string;
   desabilitado?: boolean;
   motivoRef?: Ref<HTMLTextAreaElement>;
-  atalhos: boolean;
   aoMarcar: (situacao: Exclude<SituacaoItemValidacao, 'pendente'>) => void;
-  aoSeguir?: () => void;
+  aoSeguir: () => void;
   aoMudarMotivo: (motivo: string) => void;
   aoSairDoMotivo: () => void;
 }) {
-  const naLinha = campos.length <= 2;
-  // numa lista com foco, só o item em foco decide; os outros são uma linha que o põe em foco
-  const recolhido = Boolean(aoSelecionar) && !ativo;
+  const editando = ativo && !desabilitado;
   return (
     <ItemConferencia
       titulo={item.rotulo}
       situacao={item.situacao}
       ativo={ativo}
-      aoSelecionar={recolhido ? aoSelecionar : undefined}
-      dados={
-        naLinha && campos.length > 0 && (
-          <dl className="flex flex-wrap items-center gap-x-6 gap-y-1 whitespace-nowrap [&_.break-all]:break-normal">
-            {campos.map((campo) => (
-              <div key={campo} className="flex shrink-0 items-center gap-2">
-                {/* o nível já é o nome da linha: só o selo; a senha, com o rótulo curto */}
-                {campo !== 'govNivel' && (
-                  <dt className="text-xs text-texto-suave">{campo === 'govSenha' ? 'Senha' : rotuloCampo(campo)}</dt>
-                )}
-                <dd className="text-sm font-medium" aria-label={campo === 'govNivel' ? rotuloCampo(campo) : undefined}>
-                  <ValorDoCadastro cadastro={cadastro} campo={campo} />
-                </dd>
-              </div>
-            ))}
-          </dl>
-        )
-      }
-      acoes={!desabilitado && !recolhido && <DecisaoEtapa item={item} atalhos={atalhos} aoMarcar={aoMarcar} aoSeguir={aoSeguir} />}
+      aoSelecionar={ativo ? undefined : aoSelecionar}
+      acoes={editando && <DecisaoEtapa item={item} aoMarcar={aoMarcar} aoSeguir={aoSeguir} />}
     >
-      <ReprovadoAntes anteriores={cadastro.anteriores} id={item.id} />
-      {!naLinha && (
-        <dl className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-6 gap-y-3">
-          {campos.map((campo) => (
-            <div key={campo} className={juntarClasses('min-w-0', campo === 'endereco' && 'col-span-full')}>
-              <dt className="text-xs text-texto-suave">{rotuloCampo(campo)}</dt>
-              <dd className="mt-0.5 break-words text-sm font-medium">
-                <ValorDoCadastro cadastro={cadastro} campo={campo} />
-              </dd>
-            </div>
-          ))}
-        </dl>
+      {ativo && campos.length > 0 && (
+        <ListaDados
+          dados={campos.map((campo) => ({
+            rotulo: ROTULO_CURTO[campo] ?? rotuloCampo(campo),
+            valor: ['telefone', 'endereco'].includes(campo) ? linhasCampo(cadastro, campo) : <ValorDoCadastro cadastro={cadastro} campo={campo} />,
+          }))}
+        />
       )}
-      {item.situacao === 'reprovado' &&
-        (desabilitado || recolhido ? (
-          item.motivo && <Mensagem tom="perigo" role="status">{item.motivo}</Mensagem>
-        ) : (
-          <div onBlur={aoSairDoMotivo}>
-            <AreaTexto
-              id={`motivo-${item.id}`}
-              aria-label={`Motivo: ${item.rotulo}`}
-              placeholder="Motivo"
-              obrigatorio
-              linhas={2}
-              textareaRef={motivoRef}
-              valor={item.motivo ?? ''}
-              erro={erro}
-              aoMudar={aoMudarMotivo}
-            />
-          </div>
-        ))}
-      {item.situacao !== 'reprovado' && erro && <p className="text-xs text-perigo">{erro}</p>}
+      <ReprovadoAntes anteriores={cadastro.anteriores} id={item.id} />
+      {item.situacao === 'reprovado' && editando && (
+        <div onBlur={aoSairDoMotivo}>
+          <AreaTexto
+            id={`motivo-${item.id}`}
+            aria-label={`Motivo: ${item.rotulo}`}
+            placeholder="Motivo"
+            obrigatorio
+            linhas={2}
+            textareaRef={motivoRef}
+            valor={item.motivo ?? ''}
+            erro={erro}
+            aoMudar={aoMudarMotivo}
+          />
+        </div>
+      )}
+      {item.situacao === 'reprovado' && !editando && item.motivo && <p className="pl-7.5 text-xs text-perigo">{item.motivo}</p>}
+      {!(item.situacao === 'reprovado' && editando) && erro && <p className="pl-7.5 text-xs text-perigo">{erro}</p>}
     </ItemConferencia>
   );
 }
 
-/** a decisão de uma etapa, igual no painel do documento e nos cartões: só os botões que mudam algo */
+/** a decisão do item aberto: só os botões que mudam algo */
 function DecisaoEtapa({
   item,
-  atalhos,
   aoMarcar,
   aoSeguir,
 }: {
   item: ItemChecklistApp;
-  atalhos: boolean;
   aoMarcar: (situacao: Exclude<SituacaoItemValidacao, 'pendente'>) => void;
-  /** sem ele (a última etapa), não há Seguir: fica só o botão que muda a situação */
-  aoSeguir?: () => void;
+  aoSeguir: () => void;
 }) {
-  const tecla = (t: string) => atalhos && <Tecla>{t}</Tecla>;
+  if (item.situacao === 'reprovado') {
+    return (
+      <>
+        <Botao variante="secundaria" icone="check" onClick={() => aoMarcar('aprovado')}>
+          Aprovar <Tecla>A</Tecla>
+        </Botao>
+        <Botao variante="primaria" icone="arrow-right" disabled={(item.motivo ?? '').trim().length < MOTIVO_MINIMO} onClick={aoSeguir}>
+          Seguir
+        </Botao>
+      </>
+    );
+  }
   return (
-    <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-      {item.situacao === 'reprovado' ? (
-        <>
-          <Botao variante={aoSeguir ? 'secundaria' : 'primaria'} icone="check" onClick={() => aoMarcar('aprovado')}>
-            Aprovar {tecla('A')}
-          </Botao>
-          {aoSeguir && (
-            <Botao variante="primaria" icone="arrow-right" disabled={(item.motivo ?? '').trim().length < MOTIVO_MINIMO} onClick={aoSeguir}>
-              Seguir
-            </Botao>
-          )}
-        </>
-      ) : (
-        <>
-          <Botao variante="secundaria" icone="x" onClick={() => aoMarcar('reprovado')}>
-            Reprovar {tecla('R')}
-          </Botao>
-          {(item.situacao !== 'aprovado' || aoSeguir) && (
-            <Botao variante="primaria" icone="check" onClick={() => aoMarcar('aprovado')}>
-              {item.situacao === 'aprovado' ? 'Seguir' : 'Aprovar'} {tecla('A')}
-            </Botao>
-          )}
-        </>
-      )}
-    </div>
+    <>
+      <Botao variante="secundaria" icone="x" onClick={() => aoMarcar('reprovado')}>
+        Reprovar <Tecla>R</Tecla>
+      </Botao>
+      <Botao variante="primaria" icone="check" onClick={() => aoMarcar('aprovado')}>
+        {item.situacao === 'aprovado' ? 'Seguir' : 'Aprovar'} <Tecla>A</Tecla>
+      </Botao>
+    </>
   );
 }
 
 function Tecla({ children }: { children: ReactNode }) {
   return (
-    <kbd className="ml-1 rounded-sm border border-current/30 px-1 font-sans text-xs leading-4 opacity-70">{children}</kbd>
+    <kbd className="ml-1 hidden rounded-sm lg:inline border border-current/30 px-1 font-sans text-xs leading-4 opacity-70">{children}</kbd>
   );
-}
-
-
-function PassoTrilha({
-  numero,
-  rotulo,
-  situacao,
-  ativo,
-  erro,
-  ultimo,
-  aoClicar,
-}: {
-  numero: number;
-  rotulo: string;
-  situacao?: SituacaoItemValidacao;
-  ativo: boolean;
-  erro?: boolean;
-  ultimo?: boolean;
-  aoClicar: () => void;
-}) {
-  const m = situacao && situacao !== 'pendente' ? MARCA[situacao] : null;
-  return (
-    <>
-      <button
-        type="button"
-        onClick={aoClicar}
-        aria-current={ativo ? 'step' : undefined}
-        aria-label={`${numero}. ${rotulo}`}
-        title={rotulo}
-        className={juntarClasses(
-          'group flex shrink-0 cursor-pointer items-center gap-2 rounded-full py-1 pl-1 pr-1 transition-colors @4xl:pr-3',
-          ativo ? 'bg-superficie-elevada pr-3' : 'hover:bg-superficie-elevada',
-          erro && 'ring-2 ring-perigo',
-        )}
-      >
-        <span
-          className={juntarClasses(
-            'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums',
-            m ? m.classe : 'border border-borda-forte text-texto-suave group-hover:text-texto',
-            ativo && !m && 'border-texto text-texto',
-          )}
-        >
-          {m ? <Icone nome={m.icone} tamanho={13} /> : numero}
-        </span>
-        <span className={juntarClasses('whitespace-nowrap text-xs', ativo ? 'font-semibold text-texto' : 'hidden text-texto-suave group-hover:text-texto @4xl:inline')}>
-          {rotuloCurto(rotulo)}
-        </span>
-      </button>
-      {!ultimo && <span aria-hidden className="h-px min-w-3 flex-1 bg-borda-forte" />}
-    </>
-  );
-}
-
-/** palavras que não dizem o que a etapa é ("Sem pendência no SIGESS" → Pendência) */
-const VAZIAS = new Set(['sem', 'com', 'de', 'da', 'do', 'das', 'dos', 'o', 'a', 'os', 'as', 'no', 'na', 'em', 'e']);
-
-/** rótulo da régua: a primeira palavra ("Documento de identificação" → Documento; "Conta gov.br prata ou ouro" → Gov.br) */
-export function rotuloCurto(rotulo: string): string {
-  const texto = rotulo.trim();
-  if (/gov\.?br/i.test(texto)) return 'Gov.br';
-  const palavras = texto.split(/\s+/);
-  const primeira = palavras.find((p) => !VAZIAS.has(p.toLowerCase())) ?? palavras[0] ?? texto;
-  return primeira.charAt(0).toUpperCase() + primeira.slice(1);
 }

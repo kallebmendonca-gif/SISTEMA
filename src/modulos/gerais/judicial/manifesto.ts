@@ -13,7 +13,7 @@ const TelaConfiguracaoJudicial = lazy(
   () => import('./telas/TelaConfiguracaoJudicial'),
 );
 const TelaProcessoJudicial = lazy(() => import('./telas/TelaProcessoJudicial'));
-const TelaUrgenciasJudicial = lazy(() => import('./telas/TelaUrgenciasJudicial'));
+const TelaPublicacoesJudicial = lazy(() => import('./telas/TelaPublicacoesJudicial'));
 const TelaEncontradosJudicial = lazy(() => import('./telas/TelaEncontradosJudicial'));
 
 export const manifestoJudicial: ManifestoModulo = {
@@ -23,6 +23,10 @@ export const manifestoJudicial: ManifestoModulo = {
   descricao: 'Controle de processos judiciais, audiências e prazos.',
   icone: 'gavel',
   dependeDe: ['clientes', 'rh'],
+  inicio: {
+    permissao: 'judicial:processo:ver',
+    buscar: async (...a) => (await import('./servicos/inicioJudicial')).buscarInicioJudicial(...a),
+  },
   permissoes: [
     { chave: 'judicial:processo:ver', rotulo: 'Consultar processos judiciais' },
     { chave: 'judicial:processo:criar', rotulo: 'Ajuizar e cadastrar processos' },
@@ -56,9 +60,9 @@ export const manifestoJudicial: ManifestoModulo = {
       componente: TelaPosicaoMensalJudicial,
     },
     {
-      caminho: '/judicial/urgencias',
+      caminho: '/judicial/publicacoes',
       permissao: 'judicial:processo:ver',
-      componente: TelaUrgenciasJudicial,
+      componente: TelaPublicacoesJudicial,
     },
     {
       caminho: '/judicial/encontrados',
@@ -82,10 +86,11 @@ export const manifestoJudicial: ManifestoModulo = {
       rotulo: 'Judicial',
       caminho: '/judicial',
       icone: 'gavel',
-      secao: 'operacao',
+      secao: 'casos',
       permissao: 'judicial:processo:ver',
       subitens: [
         { id: 'processos', rotulo: 'Processos', caminho: '/judicial' },
+        { id: 'posicao-mensal', rotulo: 'Posição mensal', caminho: '/judicial/posicao-mensal' },
         {
           id: 'encontrados',
           rotulo: 'Encontrados',
@@ -93,6 +98,7 @@ export const manifestoJudicial: ManifestoModulo = {
           permissao: 'judicial:processo:criar',
           Contador: ContadorEncontradosJudicial,
         },
+        { id: 'publicacoes', rotulo: 'Publicações sem processo', caminho: '/judicial/publicacoes' },
         { id: 'configuracao', rotulo: 'Configuração', caminho: '/judicial/configuracao', permissao: 'judicial:config:editar', engrenagem: true },
       ],
     },

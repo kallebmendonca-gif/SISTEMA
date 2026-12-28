@@ -3,21 +3,17 @@ import type { ReactNode } from 'react';
 import {
   Alternador,
   Botao,
-  BotaoEditarPagina,
-  CabecalhoCartao,
   CabecalhoPagina,
   Campo,
-  Cartao,
+  CartaoEditavel,
   converterMoedaBrl,
-  CorpoCartao,
   EstadoCarregando,
   EstadoErro,
   formatarMoedaBrl,
-  RodapeCartao,
-  RodapeEdicaoPagina,
   Selecao,
   Selo,
   useAviso,
+  useCartoesEdicao,
   useModoEdicao,
   Coluna,
   Colunas,
@@ -125,6 +121,16 @@ const VAZIO: Formulario = paraFormulario({
   irrf: [],
 });
 
+const CARTOES = {
+  calculo: { titulo: 'Cálculo da folha', erros: /^(calculo|diaPagamento|fgts)/ },
+  encargos: { titulo: 'Vencimento dos encargos', erros: /^encargos/ },
+  ponto: { titulo: 'Ponto', erros: /^ponto/ },
+  adiantamento: { titulo: 'Adiantamento', erros: /^adiantamento/ },
+  beneficios: { titulo: 'Benefícios', erros: /^beneficios/ },
+  inss: { titulo: 'Faixas do INSS', erros: /^inss/ },
+  irrf: { titulo: 'Faixas do IRRF', erros: /^irrf/ },
+};
+
 export default function TelaConfiguracaoDp() {
   const { irPara } = useNavegacao();
   const podeEditar = usePermissao('dp:config:editar');
@@ -133,6 +139,7 @@ export default function TelaConfiguracaoDp() {
   const [erroCarga, definirErroCarga] = useState<string | null>(null);
   const salvo = useMemo(() => (original ? paraFormulario(original) : VAZIO), [original]);
   const edicao = useModoEdicao(salvo);
+  const cartao = useCartoesEdicao(edicao, CARTOES, { podeEditar, aoSalvar: salvar });
   const seq = useRef(0);
 
   async function carregar() {
@@ -153,8 +160,6 @@ export default function TelaConfiguracaoDp() {
 
   const f = edicao.editando ? edicao.rascunho : salvo;
   const e = edicao.erros;
-  const ed = edicao.editando;
-  const classeCartao = ed ? 'border-primaria ring-1 ring-primaria/20' : undefined;
   const chaveNova = (p: string) => {
     seq.current += 1;
     return `${p}-novo-${seq.current}`;
@@ -186,19 +191,17 @@ export default function TelaConfiguracaoDp() {
       <span className="font-medium">{valor}</span>
     </p>
   );
-  const botaoAdicionar = (rotulo: string, aoClicar: () => void) =>
-    ed ? (
+  const botaoAdicionar = (lista: 'beneficios' | 'inss' | 'irrf', rotulo: string, aoClicar: () => void) =>
+    cartao(lista).editando ? (
       <Botao variante="secundaria" tamanho="sm" icone="plus" disabled={edicao.salvando} onClick={aoClicar}>
         {rotulo}
       </Botao>
     ) : undefined;
   const erroLista = (k: string) =>
     e[k] ? (
-      <RodapeCartao>
-        <p role="alert" className="text-sm text-perigo">
-          {e[k]}
-        </p>
-      </RodapeCartao>
+      <p role="alert" className="text-sm text-perigo">
+        {e[k]}
+      </p>
     ) : null;
   const sistema = f.calculo === 'sistema';
 
@@ -208,90 +211,87 @@ export default function TelaConfiguracaoDp() {
         titulo="Configuração"
         trilha={['Início', 'Administrativo', 'Departamento Pessoal', 'Configuração']}
         aoVoltar={() => irPara('/dp')}
-        acoes={<BotaoEditarPagina podeEditar={podeEditar} editando={ed} outroEmEdicao={edicao.outroEmEdicao} aoEditar={edicao.editar} />}
       />
 
-      <Cartao className={classeCartao}>
-        <CabecalhoCartao titulo="Cálculo da folha" />
-        <CorpoCartao>
-          {ed ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <Selecao
-                rotulo="INSS, IRRF e FGTS"
-                valor={f.calculo}
-                aoMudar={(v) => mudar('calculo', v)}
-                opcoes={[
-                  { valor: 'contabilidade', rotulo: 'Informados pela contabilidade' },
-                  { valor: 'sistema', rotulo: 'Calculados pelo sistema' },
-                ]}
-              />
-              <Campo rotulo="Dia do pagamento" tipo="numero" valor={f.diaPagamento} aoMudar={(v) => mudar('diaPagamento', v, 'diaPagamento')} erro={e.diaPagamento} />
-              <Campo rotulo="FGTS (%)" tipo="numero" valor={f.fgts} aoMudar={(v) => mudar('fgts', v, 'fgts')} erro={e.fgts} />
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              {leitura('INSS, IRRF e FGTS', sistema ? 'Calculados pelo sistema' : 'Informados pela contabilidade')}
-              {leitura('Pagamento', `dia ${f.diaPagamento} do mês seguinte`)}
-              {leitura('FGTS', `${f.fgts}%`)}
-            </div>
-          )}
-        </CorpoCartao>
-      </Cartao>
-
-      <Cartao className={classeCartao}>
-        <CabecalhoCartao titulo="Vencimento dos encargos" />
-        <CorpoCartao>
-          <div className={`grid grid-cols-1 sm:grid-cols-2 ${ed ? 'gap-4' : 'gap-2'}`}>
-            {IDS_ENCARGOS.map((id) => {
-              const x = f.encargos[id];
-              const mudarEncargo = (mudanca: Partial<typeof x>) =>
-                mudar('encargos', { ...f.encargos, [id]: { ...x, ...mudanca } }, `encargos.${id}.dia`);
-              const meses = [...new Set([0, 1, 2, Number(x.meses)])].sort((a, b) => a - b);
-              return ed ? (
-                <div key={id} className="flex items-start gap-3">
-                  <Campo
-                    rotulo={`${ENCARGOS[id].rotulo}: dia`}
-                    tipo="numero"
-                    className="w-36"
-                    valor={x.dia}
-                    aoMudar={(v) => mudarEncargo({ dia: v })}
-                    erro={e[`encargos.${id}.dia`]}
-                  />
-                  <Selecao
-                    rotulo="Mês"
-                    className="min-w-0 flex-1"
-                    valor={x.meses}
-                    aoMudar={(v) => mudarEncargo({ meses: v })}
-                    opcoes={meses.map((m) => ({ valor: String(m), rotulo: mesDoVencimento(id, m) }))}
-                    erro={e[`encargos.${id}.meses`]}
-                  />
-                </div>
-              ) : (
-                <div key={id}>{leitura(ENCARGOS[id].rotulo, `dia ${x.dia}, ${mesDoVencimento(id, Number(x.meses))}`)}</div>
-              );
-            })}
+      <CartaoEditavel
+        {...cartao('calculo')}
+        titulo="Cálculo da folha"
+      >
+        {cartao('calculo').editando ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <Selecao
+              rotulo="INSS, IRRF e FGTS"
+              valor={f.calculo}
+              aoMudar={(v) => mudar('calculo', v)}
+              opcoes={[
+                { valor: 'contabilidade', rotulo: 'Informados pela contabilidade' },
+                { valor: 'sistema', rotulo: 'Calculados pelo sistema' },
+              ]}
+            />
+            <Campo rotulo="Dia do pagamento" tipo="numero" valor={f.diaPagamento} aoMudar={(v) => mudar('diaPagamento', v, 'diaPagamento')} erro={e.diaPagamento} />
+            <Campo rotulo="FGTS (%)" tipo="numero" valor={f.fgts} aoMudar={(v) => mudar('fgts', v, 'fgts')} erro={e.fgts} />
           </div>
-        </CorpoCartao>
-      </Cartao>
+        ) : (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {leitura('INSS, IRRF e FGTS', sistema ? 'Calculados pelo sistema' : 'Informados pela contabilidade')}
+            {leitura('Pagamento', `dia ${f.diaPagamento} do mês seguinte`)}
+            {leitura('FGTS', `${f.fgts}%`)}
+          </div>
+        )}
+      </CartaoEditavel>
+
+      <CartaoEditavel
+        {...cartao('encargos')}
+        titulo="Vencimento dos encargos"
+      >
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${cartao('encargos').editando ? 'gap-4' : 'gap-2'}`}>
+          {IDS_ENCARGOS.map((id) => {
+            const x = f.encargos[id];
+            const mudarEncargo = (mudanca: Partial<typeof x>) =>
+              mudar('encargos', { ...f.encargos, [id]: { ...x, ...mudanca } }, `encargos.${id}.dia`);
+            const meses = [...new Set([0, 1, 2, Number(x.meses)])].sort((a, b) => a - b);
+            return cartao('encargos').editando ? (
+              <div key={id} className="flex items-start gap-3">
+                <Campo
+                  rotulo={`${ENCARGOS[id].rotulo}: dia`}
+                  tipo="numero"
+                  className="w-36"
+                  valor={x.dia}
+                  aoMudar={(v) => mudarEncargo({ dia: v })}
+                  erro={e[`encargos.${id}.dia`]}
+                />
+                <Selecao
+                  rotulo="Mês"
+                  className="min-w-0 flex-1"
+                  valor={x.meses}
+                  aoMudar={(v) => mudarEncargo({ meses: v })}
+                  opcoes={meses.map((m) => ({ valor: String(m), rotulo: mesDoVencimento(id, m) }))}
+                  erro={e[`encargos.${id}.meses`]}
+                />
+              </div>
+            ) : (
+              <div key={id}>{leitura(ENCARGOS[id].rotulo, `dia ${x.dia}, ${mesDoVencimento(id, Number(x.meses))}`)}</div>
+            );
+          })}
+        </div>
+      </CartaoEditavel>
 
       <Colunas>
         <Coluna>
-          <Cartao className={classeCartao}>
-            <CabecalhoCartao
-              titulo="Ponto"
-              acoes={
-                ed ? (
-                  <Alternador ariaLabel="Ponto" ligado={f.pontoAtivo} desabilitado={edicao.salvando} aoMudar={(v) => mudar('pontoAtivo', v)} />
-                ) : (
-                  <Selo tom={f.pontoAtivo ? 'sucesso' : 'neutro'}>
-                    {f.pontoAtivo ? 'Ligado' : 'Desligado'}
-                  </Selo>
-                )
-              }
-            />
+          <CartaoEditavel
+            {...cartao('ponto')}
+            titulo="Ponto"
+            acoesCabecalho={
+              cartao('ponto').editando ? (
+                <Alternador ariaLabel="Ponto" ligado={f.pontoAtivo} desabilitado={edicao.salvando} aoMudar={(v) => mudar('pontoAtivo', v)} />
+              ) : (
+                !f.pontoAtivo && <Selo tom="neutro">Desligado</Selo>
+              )
+            }
+          >
             {f.pontoAtivo && (
-              <CorpoCartao>
-                {ed ? (
+              <>
+                {cartao('ponto').editando ? (
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Campo rotulo="Horas por mês" tipo="numero" valor={f.horasMes} aoMudar={(v) => mudar('horasMes', v, 'ponto.horasMes')} erro={e['ponto.horasMes']} />
                     <Campo
@@ -308,32 +308,30 @@ export default function TelaConfiguracaoDp() {
                     {leitura('Horas extras', f.percentuais.split(', ').map((p) => `${p}%`).join(' · '))}
                   </div>
                 )}
-              </CorpoCartao>
+              </>
             )}
-          </Cartao>
+          </CartaoEditavel>
         </Coluna>
         <Coluna>
-          <Cartao className={classeCartao}>
-            <CabecalhoCartao
-              titulo="Adiantamento"
-              acoes={
-                ed ? (
-                  <Alternador
-                    ariaLabel="Adiantamento"
-                    ligado={f.adiantamentoAtivo}
-                    desabilitado={edicao.salvando}
-                    aoMudar={(v) => mudar('adiantamentoAtivo', v)}
-                  />
-                ) : (
-                  <Selo tom={f.adiantamentoAtivo ? 'sucesso' : 'neutro'}>
-                    {f.adiantamentoAtivo ? 'Ligado' : 'Desligado'}
-                  </Selo>
-                )
-              }
-            />
+          <CartaoEditavel
+            {...cartao('adiantamento')}
+            titulo="Adiantamento"
+            acoesCabecalho={
+              cartao('adiantamento').editando ? (
+                <Alternador
+                  ariaLabel="Adiantamento"
+                  ligado={f.adiantamentoAtivo}
+                  desabilitado={edicao.salvando}
+                  aoMudar={(v) => mudar('adiantamentoAtivo', v)}
+                />
+              ) : (
+                !f.adiantamentoAtivo && <Selo tom="neutro">Desligado</Selo>
+              )
+            }
+          >
             {f.adiantamentoAtivo && (
-              <CorpoCartao>
-                {ed ? (
+              <>
+                {cartao('adiantamento').editando ? (
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Campo
                       rotulo="Dia"
@@ -356,236 +354,220 @@ export default function TelaConfiguracaoDp() {
                     {leitura('Percentual do salário', `${f.adiantamentoPercentual}%`)}
                   </div>
                 )}
-              </CorpoCartao>
+              </>
             )}
-          </Cartao>
+          </CartaoEditavel>
         </Coluna>
       </Colunas>
 
-      <Cartao className={classeCartao}>
-        <CabecalhoCartao
-          titulo="Benefícios"
-          acoes={botaoAdicionar('Benefício', () =>
-            mudar('beneficios', [
-              ...f.beneficios,
-              { chave: chaveNova('ben'), rotulo: '', valor: '', descontoTipo: 'percentual', desconto: '0', ativo: true },
-            ]),
-          )}
-        />
-        <CorpoCartao className="space-y-2.5">
-          {f.beneficios.length === 0 ? (
-            <p className="text-sm text-texto-suave">Nenhum benefício</p>
-          ) : ed ? (
-            f.beneficios.map((b, i) => (
-              <Bloco key={b.chave} className="flex flex-wrap items-start gap-3">
-                <Campo
-                  aria-label={`Nome do benefício ${i + 1}`}
-                  placeholder="Nome do benefício"
-                  maxCaracteres={60}
-                  className="min-w-48 flex-1"
-                  valor={b.rotulo}
-                  aoMudar={(v) => mudarLinha('beneficios', i, 'rotulo', v)}
-                  erro={e[`beneficios.${i}.rotulo`]}
+      <CartaoEditavel
+        {...cartao('beneficios')}
+        titulo="Benefícios"
+        acoesCabecalho={botaoAdicionar('beneficios', 'Benefício', () =>
+          mudar('beneficios', [
+            ...f.beneficios,
+            { chave: chaveNova('ben'), rotulo: '', valor: '', descontoTipo: 'percentual', desconto: '0', ativo: true },
+          ]),
+        )}
+        classNameCorpo="space-y-2.5"
+      >
+        {f.beneficios.length === 0 ? (
+          <p className="text-sm text-texto-suave">Nenhum benefício</p>
+        ) : cartao('beneficios').editando ? (
+          f.beneficios.map((b, i) => (
+            <Bloco key={b.chave} className="flex flex-wrap items-start gap-3">
+              <Campo
+                aria-label={`Nome do benefício ${i + 1}`}
+                placeholder="Nome do benefício"
+                maxCaracteres={60}
+                className="min-w-48 flex-1"
+                valor={b.rotulo}
+                aoMudar={(v) => mudarLinha('beneficios', i, 'rotulo', v)}
+                erro={e[`beneficios.${i}.rotulo`]}
+              />
+              <Campo
+                aria-label={`Valor do benefício ${i + 1}`}
+                tipo="moeda"
+                className="w-36"
+                valor={b.valor}
+                aoMudar={(v) => mudarLinha('beneficios', i, 'valor', v)}
+                erro={e[`beneficios.${i}.valor`]}
+              />
+              <Selecao
+                aria-label={`Desconto do benefício ${i + 1}`}
+                className="w-40"
+                valor={b.descontoTipo}
+                aoMudar={(v) => mudarLinha('beneficios', i, 'descontoTipo', v)}
+                opcoes={[
+                  { valor: 'percentual', rotulo: 'Desconto em %' },
+                  { valor: 'valor', rotulo: 'Desconto em R$' },
+                ]}
+              />
+              <Campo
+                aria-label={`Desconto ${i + 1}`}
+                tipo={b.descontoTipo === 'valor' ? 'moeda' : 'numero'}
+                className="w-32"
+                valor={b.desconto}
+                aoMudar={(v) => mudarLinha('beneficios', i, 'desconto', v)}
+                erro={e[`beneficios.${i}.desconto`]}
+              />
+              <div className="flex h-10 items-center gap-3">
+                <Alternador
+                  ariaLabel={`Benefício ativo ${b.rotulo || i + 1}`}
+                  ligado={b.ativo}
+                  desabilitado={edicao.salvando}
+                  aoMudar={(v) => mudarLinha('beneficios', i, 'ativo', v)}
                 />
-                <Campo
-                  aria-label={`Valor do benefício ${i + 1}`}
-                  tipo="moeda"
-                  className="w-36"
-                  valor={b.valor}
-                  aoMudar={(v) => mudarLinha('beneficios', i, 'valor', v)}
-                  erro={e[`beneficios.${i}.valor`]}
+                <Botao
+                  variante="fantasma"
+                  tamanho="sm"
+                  icone="trash"
+                  apenasIcone
+                  aria-label={`Remover benefício ${b.rotulo || i + 1}`}
+                  disabled={edicao.salvando}
+                  onClick={() => removerLinha('beneficios', i)}
                 />
-                <Selecao
-                  aria-label={`Desconto do benefício ${i + 1}`}
-                  className="w-40"
-                  valor={b.descontoTipo}
-                  aoMudar={(v) => mudarLinha('beneficios', i, 'descontoTipo', v)}
-                  opcoes={[
-                    { valor: 'percentual', rotulo: 'Desconto em %' },
-                    { valor: 'valor', rotulo: 'Desconto em R$' },
-                  ]}
-                />
-                <Campo
-                  aria-label={`Desconto ${i + 1}`}
-                  tipo={b.descontoTipo === 'valor' ? 'moeda' : 'numero'}
-                  className="w-32"
-                  valor={b.desconto}
-                  aoMudar={(v) => mudarLinha('beneficios', i, 'desconto', v)}
-                  erro={e[`beneficios.${i}.desconto`]}
-                />
-                <div className="flex h-10 items-center gap-3">
-                  <Alternador
-                    ariaLabel={`Benefício ativo ${b.rotulo || i + 1}`}
-                    ligado={b.ativo}
-                    desabilitado={edicao.salvando}
-                    aoMudar={(v) => mudarLinha('beneficios', i, 'ativo', v)}
-                  />
-                  <Botao
-                    variante="fantasma"
-                    tamanho="sm"
-                    icone="trash"
-                    apenasIcone
-                    aria-label={`Remover benefício ${b.rotulo || i + 1}`}
-                    disabled={edicao.salvando}
-                    onClick={() => removerLinha('beneficios', i)}
-                  />
+              </div>
+            </Bloco>
+          ))
+        ) : (
+          <ul className="space-y-2">
+            {f.beneficios.map((b) => (
+              <Bloco key={b.chave}
+                como="li" disposicao="linha" inativo={!b.ativo} className="flex-wrap"
+>
+                <span className="font-medium">{b.rotulo}</span>
+                <div className="flex items-center gap-3">
+                  <span className="tabular-nums text-texto-suave">
+                    {b.valor} · desconto {b.descontoTipo === 'valor' ? b.desconto : `${b.desconto}%`}
+                  </span>
+                  {!b.ativo && <Selo tom="neutro">Inativo</Selo>}
                 </div>
               </Bloco>
-            ))
-          ) : (
-            <ul className="space-y-2">
-              {f.beneficios.map((b) => (
-                <Bloco key={b.chave}
-                  como="li" disposicao="linha" inativo={!b.ativo} className="flex-wrap"
->
-                  <span className="font-medium">{b.rotulo}</span>
-                  <div className="flex items-center gap-3">
-                    <span className="tabular-nums text-texto-suave">
-                      {b.valor} · desconto {b.descontoTipo === 'valor' ? b.desconto : `${b.desconto}%`}
-                    </span>
-                    <Selo tom={b.ativo ? 'sucesso' : 'neutro'}>
-                      {b.ativo ? 'Ativo' : 'Inativo'}
-                    </Selo>
-                  </div>
-                </Bloco>
-              ))}
-            </ul>
-          )}
-        </CorpoCartao>
+            ))}
+          </ul>
+        )}
         {erroLista('beneficios')}
-      </Cartao>
+      </CartaoEditavel>
 
-      {sistema && (
-        <Colunas>
-          <Coluna>
-            <Cartao className={classeCartao}>
-              <CabecalhoCartao
-                titulo="Faixas do INSS"
-                acoes={botaoAdicionar('Faixa', () => mudar('inss', [...f.inss, { chave: chaveNova('inss'), ate: '', aliquota: '' }], 'inss'))}
-              />
-              <CorpoCartao className="space-y-2">
-                {f.inss.length === 0 ? (
-                  <p className="text-sm text-texto-suave">Nenhuma faixa</p>
+      <Colunas>
+        <Coluna>
+          <CartaoEditavel
+            {...cartao('inss')}
+            titulo="Faixas do INSS"
+            acoesCabecalho={botaoAdicionar('inss', 'Faixa', () => mudar('inss', [...f.inss, { chave: chaveNova('inss'), ate: '', aliquota: '' }], 'inss'))}
+            classNameCorpo="space-y-2"
+          >
+            {f.inss.length === 0 ? (
+              <p className="text-sm text-texto-suave">Nenhuma faixa</p>
+            ) : (
+              f.inss.map((x, i) =>
+                cartao('inss').editando ? (
+                  <div key={x.chave} className="flex flex-wrap items-start gap-3">
+                    <Campo
+                      aria-label={`Até, faixa ${i + 1}`}
+                      tipo="moeda"
+                      placeholder="Sem teto"
+                      className="min-w-36 flex-1"
+                      valor={x.ate}
+                      aoMudar={(v) => mudarLinha('inss', i, 'ate', v)}
+                      erro={e[`inss.${i}.ate`]}
+                    />
+                    <Campo
+                      aria-label={`Alíquota, faixa ${i + 1}`}
+                      tipo="numero"
+                      placeholder="%"
+                      className="w-28"
+                      valor={x.aliquota}
+                      aoMudar={(v) => mudarLinha('inss', i, 'aliquota', v)}
+                      erro={e[`inss.${i}.aliquota`]}
+                    />
+                    <Botao
+                      variante="fantasma"
+                      tamanho="sm"
+                      icone="trash"
+                      apenasIcone
+                      aria-label={`Remover faixa ${i + 1}`}
+                      onClick={() => removerLinha('inss', i)}
+                    />
+                  </div>
                 ) : (
-                  f.inss.map((x, i) =>
-                    ed ? (
-                      <div key={x.chave} className="flex flex-wrap items-start gap-3">
-                        <Campo
-                          aria-label={`Até, faixa ${i + 1}`}
-                          tipo="moeda"
-                          placeholder="Sem teto"
-                          className="min-w-36 flex-1"
-                          valor={x.ate}
-                          aoMudar={(v) => mudarLinha('inss', i, 'ate', v)}
-                          erro={e[`inss.${i}.ate`]}
-                        />
-                        <Campo
-                          aria-label={`Alíquota, faixa ${i + 1}`}
-                          tipo="numero"
-                          placeholder="%"
-                          className="w-28"
-                          valor={x.aliquota}
-                          aoMudar={(v) => mudarLinha('inss', i, 'aliquota', v)}
-                          erro={e[`inss.${i}.aliquota`]}
-                        />
-                        <Botao
-                          variante="fantasma"
-                          tamanho="sm"
-                          icone="trash"
-                          apenasIcone
-                          aria-label={`Remover faixa ${i + 1}`}
-                          onClick={() => removerLinha('inss', i)}
-                        />
-                      </div>
-                    ) : (
-                      <p key={x.chave} className="flex justify-between gap-3 text-sm">
-                        <span>{x.ate ? `Até ${x.ate}` : 'Acima'}</span>
-                        <span className="tabular-nums font-medium">{x.aliquota}%</span>
-                      </p>
-                    ),
-                  )
-                )}
-              </CorpoCartao>
-              {erroLista('inss')}
-            </Cartao>
-          </Coluna>
-          <Coluna>
-            <Cartao className={classeCartao}>
-              <CabecalhoCartao
-                titulo="Faixas do IRRF"
-                acoes={botaoAdicionar('Faixa', () =>
-                  mudar('irrf', [...f.irrf, { chave: chaveNova('irrf'), ate: '', aliquota: '', deducao: '' }], 'irrf'),
-                )}
-              />
-              <CorpoCartao className="space-y-2">
-                {f.irrf.length === 0 ? (
-                  <p className="text-sm text-texto-suave">Nenhuma faixa</p>
+                  <p key={x.chave} className="flex justify-between gap-3 text-sm">
+                    <span>{x.ate ? `Até ${x.ate}` : 'Acima'}</span>
+                    <span className="tabular-nums font-medium">{x.aliquota}%</span>
+                  </p>
+                ),
+              )
+            )}
+            {erroLista('inss')}
+          </CartaoEditavel>
+        </Coluna>
+        <Coluna>
+          <CartaoEditavel
+            {...cartao('irrf')}
+            titulo="Faixas do IRRF"
+            acoesCabecalho={botaoAdicionar('irrf', 'Faixa', () =>
+              mudar('irrf', [...f.irrf, { chave: chaveNova('irrf'), ate: '', aliquota: '', deducao: '' }], 'irrf'),
+            )}
+            classNameCorpo="space-y-2"
+          >
+            {f.irrf.length === 0 ? (
+              <p className="text-sm text-texto-suave">Nenhuma faixa</p>
+            ) : (
+              f.irrf.map((x, i) =>
+                cartao('irrf').editando ? (
+                  <div key={x.chave} className="flex flex-wrap items-start gap-3">
+                    <Campo
+                      aria-label={`Até, faixa ${i + 1}`}
+                      tipo="moeda"
+                      placeholder="Sem teto"
+                      className="min-w-32 flex-1"
+                      valor={x.ate}
+                      aoMudar={(v) => mudarLinha('irrf', i, 'ate', v)}
+                      erro={e[`irrf.${i}.ate`]}
+                    />
+                    <Campo
+                      aria-label={`Alíquota, faixa ${i + 1}`}
+                      tipo="numero"
+                      placeholder="%"
+                      className="w-24"
+                      valor={x.aliquota}
+                      aoMudar={(v) => mudarLinha('irrf', i, 'aliquota', v)}
+                      erro={e[`irrf.${i}.aliquota`]}
+                    />
+                    <Campo
+                      aria-label={`Dedução, faixa ${i + 1}`}
+                      tipo="moeda"
+                      placeholder="Dedução"
+                      className="w-32"
+                      valor={x.deducao}
+                      aoMudar={(v) => mudarLinha('irrf', i, 'deducao', v)}
+                      erro={e[`irrf.${i}.deducao`]}
+                    />
+                    <Botao
+                      variante="fantasma"
+                      tamanho="sm"
+                      icone="trash"
+                      apenasIcone
+                      aria-label={`Remover faixa ${i + 1}`}
+                      onClick={() => removerLinha('irrf', i)}
+                    />
+                  </div>
                 ) : (
-                  f.irrf.map((x, i) =>
-                    ed ? (
-                      <div key={x.chave} className="flex flex-wrap items-start gap-3">
-                        <Campo
-                          aria-label={`Até, faixa ${i + 1}`}
-                          tipo="moeda"
-                          placeholder="Sem teto"
-                          className="min-w-32 flex-1"
-                          valor={x.ate}
-                          aoMudar={(v) => mudarLinha('irrf', i, 'ate', v)}
-                          erro={e[`irrf.${i}.ate`]}
-                        />
-                        <Campo
-                          aria-label={`Alíquota, faixa ${i + 1}`}
-                          tipo="numero"
-                          placeholder="%"
-                          className="w-24"
-                          valor={x.aliquota}
-                          aoMudar={(v) => mudarLinha('irrf', i, 'aliquota', v)}
-                          erro={e[`irrf.${i}.aliquota`]}
-                        />
-                        <Campo
-                          aria-label={`Dedução, faixa ${i + 1}`}
-                          tipo="moeda"
-                          placeholder="Dedução"
-                          className="w-32"
-                          valor={x.deducao}
-                          aoMudar={(v) => mudarLinha('irrf', i, 'deducao', v)}
-                          erro={e[`irrf.${i}.deducao`]}
-                        />
-                        <Botao
-                          variante="fantasma"
-                          tamanho="sm"
-                          icone="trash"
-                          apenasIcone
-                          aria-label={`Remover faixa ${i + 1}`}
-                          onClick={() => removerLinha('irrf', i)}
-                        />
-                      </div>
-                    ) : (
-                      <p key={x.chave} className="flex justify-between gap-3 text-sm">
-                        <span>{x.ate ? `Até ${x.ate}` : 'Acima'}</span>
-                        <span className="tabular-nums">
-                          <span className="font-medium">{x.aliquota}%</span>
-                          <span className="text-texto-suave"> · dedução {x.deducao}</span>
-                        </span>
-                      </p>
-                    ),
-                  )
-                )}
-              </CorpoCartao>
-              {erroLista('irrf')}
-            </Cartao>
-          </Coluna>
-        </Colunas>
-      )}
-
-      <RodapeEdicaoPagina
-        editando={ed}
-        mudou={edicao.mudou}
-        salvando={edicao.salvando}
-        erroGeral={edicao.erroGeral}
-        aoCancelar={edicao.cancelar}
-        aoSalvar={salvar}
-      />
+                  <p key={x.chave} className="flex justify-between gap-3 text-sm">
+                    <span>{x.ate ? `Até ${x.ate}` : 'Acima'}</span>
+                    <span className="tabular-nums">
+                      <span className="font-medium">{x.aliquota}%</span>
+                      <span className="text-texto-suave"> · dedução {x.deducao}</span>
+                    </span>
+                  </p>
+                ),
+              )
+            )}
+            {erroLista('irrf')}
+          </CartaoEditavel>
+        </Coluna>
+      </Colunas>
     </div>
   );
 }

@@ -16,7 +16,7 @@ export interface ItemMenu {
   icone: string;
   secao: SecaoMenu;
   permissao?: string;
-  // funções do módulo, mostradas numa linha no alto da página (LinhaFuncoes); a lateral só tem os módulos
+  // funções do módulo, mostradas em abas no alto da página (FuncoesModulo); a lateral só tem os módulos
   subitens?: SubitemMenu[];
   // o item entra como seções de outro item do menu (ex.: Cobrança dentro do Financeiro), logo depois da seção indicada;
   // sem o outro item no menu, aparece sozinho
@@ -29,13 +29,15 @@ export interface SubitemMenu {
   // o caminho pode levar a seção na busca: /clientes?aba=validacao
   caminho: string;
   permissao?: string;
-  // a Configuração do módulo: vira a engrenagem no fim da linha
+  // a Configuração do módulo: fica por último nas abas, com a engrenagem
   engrenagem?: boolean;
   // as páginas abaixo do caminho também são da função (ex.: /defeso/2028 em /defeso)
   comInternas?: boolean;
+  /** o parâmetro da busca que abre uma ficha dentro da função (ex.: cadastro): com ele, as abas do módulo saem */
+  fichaPor?: string;
   // o item de menu de onde a função veio; o motor preenche
   origem?: string;
-  // pendências da função: número na linha e ao lado do módulo na lateral; no Início, um cartão (exibir recebe o total)
+  // pendências da função: número na linha e ao lado do módulo na lateral (exibir recebe o total)
   Contador?: ComponentType<PropriedadesContador>;
 }
 
@@ -45,11 +47,44 @@ export interface DefinicaoRota {
   componente: LazyExoticComponent<ComponentType<Record<string, never>>>;
 }
 
-export interface DefinicaoCartaoInicio {
+/** um caso com prazo, para o Início */
+export interface CasoInicio {
   id: string;
-  moduloId: string;
-  permissao?: string;
-  componente: LazyExoticComponent<ComponentType<Record<string, never>>>;
+  clienteNome: string;
+  /** onde o caso está: a etapa ou o tipo do prazo */
+  etapa: string;
+  falta: string | null;
+  /** AAAA-MM-DD */
+  prazo: string;
+  hora?: string | null;
+  /** até quantos dias o prazo fica vermelho */
+  proximo: number;
+  responsavel?: string | null;
+  /** o botão do caso que vence primeiro */
+  acao: string;
+  /** o serviço, que abre na ficha do cliente; sem ele, `caminho` */
+  servico?: { id: string; clienteId: string };
+  caminho?: string;
+}
+
+/** quanto há a tratar numa etapa do módulo */
+export interface FilaInicio {
+  rotulo: string;
+  total: number;
+  caminho: string;
+}
+
+export interface ResumoInicio {
+  casos: CasoInicio[];
+  filas: FilaInicio[];
+}
+
+/** o que o módulo conta ao Início, para quem tem a permissão */
+export interface InicioModulo {
+  /** quando o módulo aparece no menu com outro nome */
+  rotulo?: string;
+  permissao: string;
+  buscar: (config: ConfigEscritorio, pode: (permissao: string) => boolean) => Promise<ResumoInicio>;
 }
 
 export interface ContribuicaoClienteServico {
@@ -121,7 +156,7 @@ export interface ManifestoModulo {
   permissoes: DefinicaoPermissao[];
   rotas: DefinicaoRota[];
   menu: (config: ConfigEscritorio) => ItemMenu[];
-  cartoesInicio?: DefinicaoCartaoInicio[];
+  inicio?: InicioModulo;
   contribuicoes?: MapaContribuicoes;
   /** módulo com serviços na ficha do cliente */
   servicoCliente?: ServicoClienteModulo;

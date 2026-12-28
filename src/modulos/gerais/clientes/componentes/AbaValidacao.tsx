@@ -27,6 +27,7 @@ export function AbaValidacao({
 
   const abas = (
     <Abas
+      variante="internas"
       ativa={subAba}
       aoSelecionar={(id) => definirSubAba(id as "formulario" | "express")}
       itens={[

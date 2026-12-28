@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Botao,
+  COLUNA_CLIENTE_FILA,
+  COLUNA_FILA,
   Campo,
+  ClienteFila,
   EstadoCarregando,
   EstadoErro,
   mascararCpf,
@@ -66,6 +69,8 @@ export default function TelaAgenda() {
 
   const mudarDia = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && definirDia(v);
 
+  const variosSetores = (agenda?.setores.filter((s) => s.ativo).length ?? 0) > 1;
+
   // os marcados e os horários livres do dia, na mesma lista
   const linhas: Linha[] = agenda
     ? [
@@ -89,14 +94,7 @@ export default function TelaAgenda() {
 
   return (
     <div className="space-y-5">
-      <CabecalhoAtendimento
-        titulo="Agenda"
-        acoes={
-          <Botao icone="plus" disabled={!agenda} onClick={() => definirEdicao({})}>
-            Novo agendamento
-          </Botao>
-        }
-      />
+      <CabecalhoAtendimento titulo="Agenda" />
       <div className="flex flex-wrap items-center gap-2">
         <Botao variante="secundaria" icone="chevron-left" apenasIcone aria-label="Dia anterior" onClick={() => definirDia(somarDiasIso(dia, -1))} />
         <Campo aria-label="Data" tipo="data" className="w-44" valor={dia} aoMudar={mudarDia} />
@@ -107,6 +105,9 @@ export default function TelaAgenda() {
           </Botao>
         )}
         <span className="ml-1 text-sm text-texto-suave">{DIAS_SEMANA[new Date(`${dia}T12:00:00Z`).getUTCDay()]}</span>
+        <Botao icone="plus" className="max-sm:w-full sm:ml-auto" disabled={!agenda} onClick={() => definirEdicao({})}>
+          Novo agendamento
+        </Botao>
       </div>
 
       {erro && !agenda ? (
@@ -125,22 +126,39 @@ export default function TelaAgenda() {
             {
               id: 'nome',
               cabecalho: 'Cliente',
+              classeCelula: COLUNA_CLIENTE_FILA,
               renderizar: ({ item: a }) =>
                 a ? (
-                  <div>
-                    <p className="font-medium">{a.nome}</p>
-                    <p className="text-xs tabular-nums text-texto-suave">
-                      {[a.cpf && mascararCpf(a.cpf), a.telefone && mascararTelefone(a.telefone)].filter(Boolean).join(' · ')}
-                    </p>
-                  </div>
+                  <ClienteFila
+                    nome={a.nome}
+                    apoio={[a.cpf && mascararCpf(a.cpf), a.telefone && mascararTelefone(a.telefone)].filter(Boolean).join(' · ')}
+                    noCelular={
+                      <>
+                        <Selo tom={situacaoDe(a, agenda).tom}>{situacaoDe(a, agenda).rotulo}</Selo>
+                        {variosSetores && rotuloDe(agenda.setores, a.setor)}
+                      </>
+                    }
+                  />
                 ) : (
                   <span className="text-texto-suave">Livre</span>
                 ),
             },
-            { id: 'setor', cabecalho: 'Setor', renderizar: ({ item: a }) => (a ? rotuloDe(agenda.setores, a.setor) : '') },
+            ...(variosSetores
+              ? [
+                  {
+                    id: 'setor',
+                    cabecalho: 'Setor',
+                    classeCabecalho: COLUNA_FILA,
+                    classeCelula: COLUNA_FILA,
+                    renderizar: ({ item: a }: Linha) => (a ? rotuloDe(agenda.setores, a.setor) : ''),
+                  },
+                ]
+              : []),
             {
               id: 'situacao',
               cabecalho: 'Situação',
+              classeCabecalho: COLUNA_FILA,
+              classeCelula: COLUNA_FILA,
               renderizar: ({ item: a }) => {
                 if (!a) return null;
                 const s = situacaoDe(a, agenda);

@@ -1,17 +1,21 @@
 import { useMemo, useState } from 'react';
 import { ESTILO_ORIGEM } from '../../clientes/servicos/codigosClientes';
-import { Botao, Selo, Tabela, useAviso } from '../../../../design-system';
+import { Botao, Filtros, Selo, Tabela, useAviso } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import type { CargoApi } from '../../../../nucleo/tipos';
 import { useCargosGestor } from '../servicos/useGestor';
 import { ModalCargo } from './ModalCargo';
 
+/** a busca não liga para acento */
+const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 interface PropriedadesAbaCargos {
   podeEditar: boolean;
 }
 
 export function AbaCargos({ podeEditar }: PropriedadesAbaCargos) {
+  const [busca, definirBusca] = useState('');
   const { notificar } = useAviso();
   const {
     cargos,
@@ -66,7 +70,10 @@ export function AbaCargos({ podeEditar }: PropriedadesAbaCargos) {
         ordenavel: true,
         valorOrdenacao: (c) => c.nome,
         renderizar: (c) => (
-          <span className="font-medium text-texto">{c.nome}</span>
+          <span className="flex flex-wrap items-center gap-2 font-medium text-texto">
+            {c.nome}
+            {!c.ativo && <Selo tom="neutro">Inativo</Selo>}
+          </span>
         ),
       },
       {
@@ -74,25 +81,14 @@ export function AbaCargos({ podeEditar }: PropriedadesAbaCargos) {
         cabecalho: 'Atribuição',
         classeCabecalho: 'w-52',
         classeCelula: 'w-52 whitespace-nowrap',
-        renderizar: (c) =>
-          c.folha ? (
-            <Selo tom="sucesso">
-              Pela folha
-            </Selo>
-          ) : (
-            <Selo tom="info">
-              Pelo acesso ao sistema
-            </Selo>
-          ),
+        renderizar: (c) => (c.folha ? 'Pela folha' : 'Pelo acesso ao sistema'),
       },
       {
         id: 'origem',
         cabecalho: 'Origem dos clientes',
         renderizar: (c) =>
           c.origem ? (
-            <Selo tom={ESTILO_ORIGEM[c.origem].tom}>
-              {ESTILO_ORIGEM[c.origem].rotulo}
-            </Selo>
+            ESTILO_ORIGEM[c.origem].rotulo
           ) : (
             <span className="text-texto-suave">—</span>
           ),
@@ -108,22 +104,6 @@ export function AbaCargos({ podeEditar }: PropriedadesAbaCargos) {
             {c.pessoas ?? 0}
           </span>
         ),
-      },
-      {
-        id: 'ativo',
-        cabecalho: 'Situação',
-        classeCabecalho: 'w-28',
-        classeCelula: 'w-28',
-        renderizar: (c) =>
-          c.ativo ? (
-            <Selo tom="sucesso">
-              Ativo
-            </Selo>
-          ) : (
-            <Selo tom="neutro">
-              Inativo
-            </Selo>
-          ),
       },
       ...(podeEditar
         ? [
@@ -164,16 +144,21 @@ export function AbaCargos({ podeEditar }: PropriedadesAbaCargos) {
 
   return (
     <div className="space-y-4">
-      {podeEditar && (
-        <div className="flex justify-end">
-          <Botao variante="primaria" icone="plus" onClick={abrirNovo}>
-            Novo cargo
-          </Botao>
-        </div>
-      )}
+      <Filtros
+        busca={busca}
+        aoMudarBusca={definirBusca}
+        placeholderBusca="Buscar cargo"
+        acoes={
+          podeEditar && (
+            <Botao icone="plus" onClick={abrirNovo}>
+              Novo cargo
+            </Botao>
+          )
+        }
+      />
 
       <Tabela
-        dados={cargos}
+        dados={cargos.filter((x) => semAcento(x.nome).includes(semAcento(busca.trim())))}
         colunas={colunas}
         obterChave={(c) => c.id}
         itensPorPagina={50}
@@ -181,13 +166,6 @@ export function AbaCargos({ podeEditar }: PropriedadesAbaCargos) {
         erro={erro}
         aoTentarNovamente={() => void recarregar()}
         vazioTitulo="Nenhum cargo"
-        vazioAcao={
-          podeEditar ? (
-            <Botao variante="primaria" icone="plus" onClick={abrirNovo}>
-              Novo cargo
-            </Botao>
-          ) : undefined
-        }
       />
 
       <ModalCargo

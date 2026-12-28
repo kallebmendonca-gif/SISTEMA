@@ -1,18 +1,23 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Abas,
   Botao,
+  COLUNA_CLIENTE_FILA,
+  COLUNA_FILA,
+  ClienteFila,
   Kpi,
   CabecalhoPagina,
   Filtros,
-  Selo,
   Tabela,
   GradeKpis,
+  textoDias,
 } from '../../../../design-system';
 import type { ColunaTabela, ItemAba } from '../../../../design-system';
-import { useEscopoPermissao, usePermissao, useUsuarioAtual } from '../../../../nucleo/acessos';
+import { useEscopoPermissao, useUsuarioAtual } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
+import { useEtapaPedida } from '../../../../nucleo/navegacao/etapaPedida';
+import { useEstadoGuardado, useRolagemGuardada } from '../../../../nucleo/navegacao/estadoGuardado';
 import { formatarMoedaSimples } from '../../clientes/servicos/codigosClientes';
 import {
   ROTULO_SITUACAO_COBRANCA,
@@ -44,13 +49,13 @@ export default function TelaCobranca() {
   const usuario = useUsuarioAtual();
   const escopo = useEscopoPermissao('cobranca:parcela:ver');
 
-  const [modulo, definirModulo] = useState('');
-  const [ciclo, definirCiclo] = useState('');
-  const [situacao, definirSituacao] = useState<SituacaoCobranca | ''>('');
-  const [regiaoId, definirRegiaoId] = useState('');
-  const [busca, definirBusca] = useState('');
-  const [buscaFeita, definirBuscaFeita] = useState('');
-  const [pagina, definirPagina] = useState(1);
+  const [modulo, definirModulo] = useEstadoGuardado('cobranca.modulo', '');
+  const [ciclo, definirCiclo] = useEstadoGuardado('cobranca.ciclo', '');
+  const [situacao, definirSituacao] = useEstadoGuardado<SituacaoCobranca | ''>('cobranca.situacao', '');
+  const [regiaoId, definirRegiaoId] = useEstadoGuardado('cobranca.regiaoId', '');
+  const [busca, definirBusca] = useEstadoGuardado('cobranca.busca', '');
+  const [buscaFeita, definirBuscaFeita] = useState(busca);
+  const [pagina, definirPagina] = useEstadoGuardado('cobranca.pagina', 1);
   const [lista, definirLista] = useState<ListaCobranca>(VAZIA);
   const [carregando, definirCarregando] = useState(true);
   const [erro, definirErro] = useState<string | null>(null);
@@ -60,7 +65,22 @@ export default function TelaCobranca() {
     const t = window.setTimeout(() => definirBuscaFeita(busca), 300);
     return () => window.clearTimeout(t);
   }, [busca]);
-  useEffect(() => definirPagina(1), [modulo, ciclo, situacao, regiaoId, buscaFeita]);
+  useEtapaPedida((pedida) => {
+    definirModulo('');
+    definirCiclo('');
+    definirRegiaoId('');
+    definirBusca('');
+    definirSituacao(pedida as SituacaoCobranca | '');
+  });
+  // trocar etapa ou filtro volta para a primeira página; voltar do cliente, não
+  const recorte = [modulo, ciclo, situacao, regiaoId, buscaFeita].join('|');
+  const recorteAnterior = useRef(recorte);
+  useEffect(() => {
+    if (recorte === recorteAnterior.current) return;
+    recorteAnterior.current = recorte;
+    definirPagina(1);
+  }, [recorte, definirPagina]);
+  const guardarRolagem = useRolagemGuardada('cobranca', !carregando);
 
   useEffect(() => {
     let cancelado = false;
@@ -83,7 +103,7 @@ export default function TelaCobranca() {
 
   const total = ORDEM.reduce((n, s) => n + (lista.contagem[s] ?? 0), 0);
   const abas: ItemAba[] = [
-    { id: '', rotulo: 'Todos', contador: total },
+    { id: '', rotulo: 'Todos', contador: carregando && total === 0 ? undefined : total },
     // situação sem ninguém não ocupa a barra
     ...ORDEM.filter((s) => s === situacao || (lista.contagem[s] ?? 0) > 0).map((s) => ({ id: s, rotulo: ROTULO_SITUACAO_COBRANCA[s], contador: lista.contagem[s] ?? 0 })),
   ];
@@ -92,14 +112,9 @@ export default function TelaCobranca() {
     {
       id: 'cliente',
       cabecalho: 'Cliente',
+      classeCelula: COLUNA_CLIENTE_FILA,
       renderizar: (c) => (
-        <div className="min-w-0">
-          <p className={`truncate font-medium ${c.deve > 0 && c.atrasadas > 0 ? 'text-perigo' : 'text-texto'}`}>{c.nome}</p>
-          <p className="text-xs text-texto-suave">
-            {formatarCpf(c.cpf)} · {c.localidadeNome}
-            {c.regiaoCodigo ? ` (${c.regiaoCodigo})` : ''}
-          </p>
-        </div>
+        <ClienteFila nome={c.nome} apoio={`${formatarCpf(c.cpf)} · ${c.localidadeNome}`} noCelular={<SituacaoDaCobranca c={c} />} />
       ),
     },
     {
@@ -131,26 +146,10 @@ export default function TelaCobranca() {
     },
     {
       id: 'situacao',
-      cabecalho: 'Situação',
-      renderizar: (c) => (
-        <div className="space-y-1">
-        {c.situacao === 'atrasada' ? (
-          <Selo tom="perigo">
-            {c.atrasadas > 1 ? `${c.atrasadas} atrasadas · ` : ''}
-            {c.maiorAtraso} {c.maiorAtraso === 1 ? 'dia' : 'dias'}
-          </Selo>
-        ) : (
-          <Selo
-            tom={c.situacao === 'em_dia' ? 'sucesso' : c.situacao === 'a_vencer' ? 'alerta' : c.situacao === 'devendo' ? 'perigo' : 'neutro'}
-          >
-            {c.situacao === 'a_vencer' ? 'Vence em breve' : ROTULO_SITUACAO_COBRANCA[c.situacao]}
-          </Selo>
-        )}
-        {c.promessaEm && (
-          <p className="text-xs text-texto-suave">Promessa {c.promessaEm.split('-').reverse().join('/')}</p>
-        )}
-        </div>
-      ),
+      cabecalho: 'Prazo',
+      classeCabecalho: COLUNA_FILA,
+      classeCelula: COLUNA_FILA,
+      renderizar: (c) => <SituacaoDaCobranca c={c} />,
     },
     {
       id: 'deve',
@@ -158,7 +157,7 @@ export default function TelaCobranca() {
       alinhamento: 'direita',
       renderizar: (c) =>
         c.deve > 0 ? (
-          <span className={`font-semibold tabular-nums ${c.atrasadas > 0 ? 'text-perigo' : 'text-texto'}`}>
+          <span className="font-semibold tabular-nums text-texto">
             {formatarMoedaSimples(c.deve)}
           </span>
         ) : c.semValor ? (
@@ -183,7 +182,7 @@ export default function TelaCobranca() {
         <Kpi rotulo="Títulos a vencer" valor={String(indicadores.aVencer)} />
       </GradeKpis>
 
-      <Abas itens={abas} ativa={situacao} aoSelecionar={(id) => definirSituacao(id as SituacaoCobranca | '')} />
+      <Abas variante="etapas" itens={abas} ativa={situacao} aoSelecionar={(id) => definirSituacao(id as SituacaoCobranca | '')} />
 
       <Filtros
         busca={busca}
@@ -254,11 +253,32 @@ export default function TelaCobranca() {
         erro={erro}
         aoTentarNovamente={() => definirRecarga((n) => n + 1)}
         paginacaoExterna={{ pagina: lista.pagina, porPagina: lista.porPagina, total: lista.total, aoMudarPagina: definirPagina }}
-        aoClicarLinha={(c) => irPara(`/cobranca/clientes/${c.id}`)}
+        aoClicarLinha={(c) => {
+          guardarRolagem();
+          irPara(`/cobranca/clientes/${c.id}`);
+        }}
         vazioTitulo="Nenhum cliente encontrado"
-        compacta
       />
     </div>
   );
 }
 
+/** vermelho só no atraso; as outras situações em texto comum */
+function SituacaoDaCobranca({ c }: { c: ClienteCobranca }) {
+  return (
+    <div className="tabular-nums">
+      {c.situacao === 'atrasada' ? (
+        <p className="font-semibold text-perigo">Vencido há {textoDias(c.maiorAtraso)}</p>
+      ) : (
+        <p className={c.situacao === 'a_vencer' ? 'font-semibold text-alerta' : 'text-texto'}>
+          {c.situacao === 'a_vencer' ? 'Vence em breve' : ROTULO_SITUACAO_COBRANCA[c.situacao]}
+        </p>
+      )}
+      {(c.atrasadas > 1 || c.promessaEm) && (
+        <p className="text-xs text-texto-suave">
+          {[c.atrasadas > 1 && `${c.atrasadas} parcelas`, c.promessaEm && `Promessa ${c.promessaEm.split('-').reverse().join('/')}`].filter(Boolean).join(' · ')}
+        </p>
+      )}
+    </div>
+  );
+}

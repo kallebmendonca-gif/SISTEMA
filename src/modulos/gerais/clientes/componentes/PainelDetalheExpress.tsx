@@ -168,7 +168,7 @@ export function VisaoDetalheExpress({
               <Linha
                 rotulo="Enviado"
                 valor={formatarDataHoraBr(cadastro.recebidoEm)}
-                detalhe={cadastro.versao > 1 ? `v${cadastro.versao}` : undefined}
+                detalhe={cadastro.versao > 1 ? `Versão ${cadastro.versao}` : undefined}
               />
             )}
             {cadastro?.analisadoPor && (

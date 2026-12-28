@@ -4,7 +4,6 @@ import {
 } from '../acessos/avaliarPermissao';
 import type {
   ConfigEscritorio,
-  DefinicaoCartaoInicio,
   DefinicaoPermissao,
   DefinicaoRota,
   ItemMenu,
@@ -79,21 +78,14 @@ export function gerarRotasPorManifestos(
   return rotas;
 }
 
-export function coletarCartoesInicio(
+export function coletarInicio(
   manifestos: ManifestoModulo[],
   config: ConfigEscritorio,
   usuario: UsuarioAtual | null,
-): DefinicaoCartaoInicio[] {
-  const cartoes: DefinicaoCartaoInicio[] = [];
-  for (const modulo of obterModulosAtivos(manifestos, config)) {
-    for (const cartao of modulo.cartoesInicio ?? []) {
-      if (cartao.permissao && !usuarioTemPermissao(usuario, cartao.permissao)) {
-        continue;
-      }
-      cartoes.push(cartao);
-    }
-  }
-  return cartoes;
+): ManifestoModulo[] {
+  return obterModulosAtivos(manifestos, config).filter(
+    (m) => m.inicio && usuarioTemPermissao(usuario, m.inicio.permissao),
+  );
 }
 
 export function coletarContribuicoes<K extends PontoExtensao>(

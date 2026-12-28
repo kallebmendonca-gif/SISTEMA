@@ -20,12 +20,12 @@ export interface PropriedadesSelo {
 }
 
 const CLASSES_TOM: Record<TomSemantico, string> = {
-  neutro: 'bg-neutro-suave text-neutro border-borda',
-  info: 'bg-info-suave text-info border-info/25',
-  sucesso: 'bg-sucesso-suave text-sucesso border-sucesso/25',
-  alerta: 'bg-alerta-suave text-alerta border-alerta/25',
-  perigo: 'bg-perigo-suave text-perigo border-perigo/25',
-  marca: 'bg-marca-suave text-marca border-marca/25',
+  neutro: 'bg-neutro-suave text-neutro',
+  info: 'bg-info-suave text-info',
+  sucesso: 'bg-sucesso-suave text-sucesso',
+  alerta: 'bg-alerta-suave text-alerta',
+  perigo: 'bg-perigo-suave text-perigo',
+  marca: 'bg-marca-suave text-marca',
 };
 
 export function Selo({
@@ -39,7 +39,7 @@ export function Selo({
     <span
       title={title}
       className={juntarClasses(
-        'inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 text-xs font-medium whitespace-nowrap shrink-0',
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap shrink-0',
         CLASSES_TOM[tom],
         className,
       )}

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ModeloLista, Tabela, type ColunaTabela } from '../../../../design-system';
+import { ClienteFila, COLUNA_CLIENTE_FILA, COLUNA_FILA, ModeloLista, PrazoFila, Tabela, diaLocal, type ColunaTabela } from '../../../../design-system';
 import { useNavegacao } from '../../../../nucleo/navegacao';
-import { formatarDataHoraBr } from '../../clientes/servicos/codigosClientes';
 import { servicoVendasApi, type Venda } from '../../closer/servicos/servicoVendasApi';
 
 /** A fila da Controladoria: pastas fechadas a validar; as devolvidas pelo setor vêm primeiro. */
@@ -26,21 +25,33 @@ export default function TelaControladoria() {
     {
       id: 'cliente',
       cabecalho: 'Cliente',
+      classeCelula: COLUNA_CLIENTE_FILA,
       renderizar: (v) => (
-        <div className="min-w-0 space-y-0.5">
-          <p className="truncate font-medium text-texto">{v.clienteNome}</p>
-          <p className="truncate text-xs text-texto-suave">{v.produtos.map((p) => p.produtoNome).join(' · ')}</p>
-        </div>
+        <ClienteFila
+          nome={v.clienteNome}
+          apoio={v.produtos.map((p) => p.produtoNome).join(' · ')}
+          noCelular={v.pastaFechadaEm && <PrazoFila data={diaLocal(v.pastaFechadaEm)} tipo="espera" curto />}
+        />
       ),
     },
-    { id: 'closer', cabecalho: 'Closer', renderizar: (v) => <span className="text-sm text-texto">{v.closerNome ?? '—'}</span> },
+    {
+      id: 'espera',
+      cabecalho: 'Espera',
+      classeCabecalho: COLUNA_FILA,
+      classeCelula: COLUNA_FILA,
+      renderizar: (v) => <PrazoFila data={v.pastaFechadaEm && diaLocal(v.pastaFechadaEm)} tipo="espera" />,
+    },
     {
       id: 'pasta',
-      cabecalho: 'Pasta fechada',
+      cabecalho: 'Closer',
+      classeCabecalho: COLUNA_FILA,
+      classeCelula: COLUNA_FILA,
       renderizar: (v) => (
         <div className="space-y-0.5 text-sm">
-          <p className="tabular-nums text-texto">{v.pastaFechadaEm ? formatarDataHoraBr(v.pastaFechadaEm) : '—'}</p>
-          {v.pastaFechadaPor && <p className="text-xs text-texto-suave">{v.pastaFechadaPor}</p>}
+          <p className="text-texto">{v.closerNome ?? v.pastaFechadaPor ?? '—'}</p>
+          {v.closerNome && v.pastaFechadaPor && v.closerNome !== v.pastaFechadaPor && (
+            <p className="text-xs text-texto-suave">Pasta fechada por {v.pastaFechadaPor}</p>
+          )}
         </div>
       ),
     },
@@ -48,12 +59,14 @@ export default function TelaControladoria() {
   if (vendas?.some((v) => v.devolucao)) {
     colunas.push({
       id: 'devolucao',
-      cabecalho: 'Devolvida',
+      cabecalho: 'O que falta',
+      classeCabecalho: COLUNA_FILA,
+      classeCelula: COLUNA_FILA,
       renderizar: (v) =>
         v.devolucao ? (
           <div className="max-w-xs space-y-0.5 text-sm">
             <p className="text-xs text-texto-suave">{v.devolucao.setor}</p>
-            <p className="line-clamp-2 text-perigo">{v.devolucao.motivo}</p>
+            <p className="line-clamp-2 text-texto">{v.devolucao.motivo}</p>
           </div>
         ) : null,
     });

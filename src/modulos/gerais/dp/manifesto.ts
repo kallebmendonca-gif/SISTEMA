@@ -28,7 +28,7 @@ export const manifestoDp: ManifestoModulo = {
       rotulo: 'Departamento Pessoal',
       caminho: '/dp',
       icone: 'briefcase',
-      secao: 'gestao',
+      secao: 'escritorio',
       permissao: 'dp:folha:ver',
       dentroDe: { item: 'rh' },
       subitens: [

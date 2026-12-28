@@ -1,18 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  BotaoEditarPagina,
-  CabecalhoCartao,
   CabecalhoPagina,
   Campo,
+  CartaoEditavel,
   CampoLeitura,
-  Cartao,
   CartaoListaEditavel,
-  CorpoCartao,
   EstadoCarregando,
   EstadoErro,
-  RodapeEdicaoPagina,
   ordenarInativosNoFim,
   useAviso,
+  useCartoesEdicao,
   useModoEdicao,
   Coluna,
   Colunas,
@@ -83,6 +80,13 @@ export interface PropriedadesVisaoConfiguracaoPrevidenciario {
   ) => Promise<ConfiguracaoPrevEditavel>;
 }
 
+const CARTOES = {
+  prazos: { titulo: 'Prazos', erros: /^prazo_/ },
+  beneficios: { titulo: 'Benefícios', erros: /^beneficios/ },
+  categorias: { titulo: 'Categorias', erros: /^categorias/ },
+  provas: { titulo: 'Provas', erros: /^provas/ },
+};
+
 export function VisaoConfiguracaoPrevidenciario({
   tituloModulo,
   dadosIniciais,
@@ -91,6 +95,7 @@ export function VisaoConfiguracaoPrevidenciario({
   aoSalvar,
 }: PropriedadesVisaoConfiguracaoPrevidenciario) {
   const edicao = useModoEdicao(dadosIniciais, { comparador: comparadorPrev });
+  const cartao = useCartoesEdicao(edicao, CARTOES, { podeEditar, aoSalvar: salvar });
 
   const contadorNovo = useRef(0);
   const cfg = edicao.editando ? edicao.rascunho : dadosIniciais;
@@ -179,13 +184,12 @@ export function VisaoConfiguracaoPrevidenciario({
   function renderizarCartao(spec: ConfigCartaoLista) {
     return (
       <CartaoListaEditavel
+        {...cartao(spec.chave)}
         titulo={spec.titulo}
         rotuloItem={spec.rotuloBotao}
         genero={spec.genero}
         placeholder={spec.placeholder}
         itens={cfg[spec.chave]}
-        editando={edicao.editando}
-        salvando={edicao.salvando}
         duasColunas={spec.duasColunas}
         travarEmUso={spec.travarEmUso}
         erroItem={(i) => edicao.erros[`${spec.chave}.${i}.rotulo`]}
@@ -204,43 +208,35 @@ export function VisaoConfiguracaoPrevidenciario({
         titulo="Configuração"
         trilha={['Início', tituloModulo, 'Configuração']}
         aoVoltar={aoVoltar}
-        acoes={
-          <BotaoEditarPagina
-            podeEditar={podeEditar}
-            editando={edicao.editando}
-            outroEmEdicao={edicao.outroEmEdicao}
-            aoEditar={edicao.editar}
-          />
-        }
       />
 
-      <Cartao className={edicao.editando ? 'border-primaria ring-1 ring-primaria/20' : undefined}>
-        <CabecalhoCartao titulo="Prazos" />
-        <CorpoCartao>
-          {edicao.editando ? (
-            <div className="flex items-start gap-2">
-              <Campo
-                rotulo="Requerimento"
-                tipo="numero"
-                className="w-24"
-                disabled={edicao.salvando}
-                valor={cfg.prazoRequerimentoHoras}
-                aoMudar={(v) => {
-                  edicao.atualizar((atual) => ({ ...atual, prazoRequerimentoHoras: v.replace(/\D/g, '').slice(0, 3) }));
-                  edicao.limparErro('prazo_requerimento_horas');
-                }}
-                erro={edicao.erros.prazo_requerimento_horas}
-              />
-              <span className="whitespace-nowrap pt-8 text-sm text-texto-suave">horas da aprovação</span>
-            </div>
-          ) : (
-            <CampoLeitura
+      <CartaoEditavel
+        {...cartao('prazos')}
+        titulo="Prazos"
+      >
+        {cartao('prazos').editando ? (
+          <div className="flex items-start gap-2">
+            <Campo
               rotulo="Requerimento"
-              valor={cfg.prazoRequerimentoHoras ? `${cfg.prazoRequerimentoHoras} horas da aprovação` : null}
+              tipo="numero"
+              className="w-24"
+              disabled={edicao.salvando}
+              valor={cfg.prazoRequerimentoHoras}
+              aoMudar={(v) => {
+                edicao.atualizar((atual) => ({ ...atual, prazoRequerimentoHoras: v.replace(/\D/g, '').slice(0, 3) }));
+                edicao.limparErro('prazo_requerimento_horas');
+              }}
+              erro={edicao.erros.prazo_requerimento_horas}
             />
-          )}
-        </CorpoCartao>
-      </Cartao>
+            <span className="whitespace-nowrap pt-8 text-sm text-texto-suave">horas da aprovação</span>
+          </div>
+        ) : (
+          <CampoLeitura
+            rotulo="Requerimento"
+            valor={cfg.prazoRequerimentoHoras ? `${cfg.prazoRequerimentoHoras} horas da aprovação` : null}
+          />
+        )}
+      </CartaoEditavel>
 
       <Colunas aPartirDe="xl">
         <Coluna>
@@ -252,15 +248,6 @@ export function VisaoConfiguracaoPrevidenciario({
       </Colunas>
 
       {renderizarCartao(CARTAO_PROVAS)}
-
-      <RodapeEdicaoPagina
-        editando={edicao.editando}
-        mudou={edicao.mudou}
-        salvando={edicao.salvando}
-        erroGeral={edicao.erroGeral}
-        aoCancelar={edicao.cancelar}
-        aoSalvar={salvar}
-      />
     </div>
   );
 }

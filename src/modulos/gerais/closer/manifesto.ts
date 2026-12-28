@@ -14,6 +14,10 @@ export const manifestoCloser: ManifestoModulo = {
   descricao: 'Vendas dos closers, produtos e metas.',
   icone: 'handshake',
   dependeDe: ['clientes', 'rh'],
+  inicio: {
+    permissao: 'closer:pasta:fechar',
+    buscar: async () => (await import('./servicos/inicioCloser')).buscarInicioCloser(),
+  },
   permissoes: [
     { chave: 'closer:venda:ver', rotulo: 'Ver as vendas do Canal Closer' },
     { chave: 'closer:meta:editar', rotulo: 'Definir metas por closer' },
@@ -55,7 +59,7 @@ export const manifestoCloser: ManifestoModulo = {
       rotulo: 'Canal Closer',
       caminho: '/closer',
       icone: 'handshake',
-      secao: 'operacao',
+      secao: 'relacionamento',
       permissao: 'closer:venda:ver',
       subitens: [
         { id: 'vendas', rotulo: 'Vendas', caminho: '/closer', permissao: 'closer:venda:ver' },

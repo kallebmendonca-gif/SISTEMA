@@ -97,24 +97,6 @@ export default function TelaFolhaDp() {
         titulo={titulo}
         trilha={['Início', 'Administrativo', 'Departamento Pessoal', titulo]}
         aoVoltar={() => irPara('/dp')}
-        acoes={
-          podeEditar ? (
-            aberta ? (
-              <>
-                <Botao variante="secundaria" icone="trash" onClick={() => definirAcao('excluir')}>
-                  Excluir
-                </Botao>
-                <Botao icone="check" onClick={() => definirAcao('fechar')}>
-                  Fechar folha
-                </Botao>
-              </>
-            ) : (
-              <Botao variante="secundaria" icone="rotate-ccw" onClick={() => definirAcao('reabrir')}>
-                Reabrir
-              </Botao>
-            )
-          ) : undefined
-        }
       />
 
       <div className="flex flex-wrap items-center gap-2">
@@ -130,6 +112,24 @@ export default function TelaFolhaDp() {
         <span className="text-sm text-texto-suave">
           {folha.calculo === 'contabilidade' ? 'INSS, IRRF e FGTS da contabilidade' : 'INSS, IRRF e FGTS calculados'}
         </span>
+        <div className="ml-auto flex flex-wrap items-center gap-2 empty:hidden">
+          {podeEditar &&
+          (
+            aberta ? (
+              <>
+                <Botao variante="secundaria" icone="trash" onClick={() => definirAcao('excluir')}>
+                  Excluir
+                </Botao>
+                <Botao icone="check" onClick={() => definirAcao('fechar')}>
+                  Fechar folha
+                </Botao>
+              </>
+            ) : (
+              <Botao variante="secundaria" icone="rotate-ccw" onClick={() => definirAcao('reabrir')}>
+                Reabrir
+              </Botao>
+            ))}
+        </div>
       </div>
 
       <GradeKpis>

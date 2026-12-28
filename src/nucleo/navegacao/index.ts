@@ -12,11 +12,13 @@ export function useNavegacao() {
     buscaAtual: localizacao.search,
     /** a tela de baixo está no histórico: fechar é voltar */
     sobreposto: (localizacao.state as { sobreposto?: boolean } | null)?.sobreposto === true,
-    irPara: (caminho: string, opcoes?: { substituir?: boolean; sobrepor?: boolean }) =>
+    /** o nome da tela de onde se veio, quando ela pediu para voltar ao mesmo ponto */
+    origem: (localizacao.state as { origem?: string } | null)?.origem,
+    irPara: (caminho: string, opcoes?: { substituir?: boolean; sobrepor?: boolean; origem?: string }) =>
       confirmarSaidaSeAlterado(() =>
         navegar(caminho, {
           replace: opcoes?.substituir,
-          state: opcoes?.sobrepor ? { sobreposto: true } : undefined,
+          state: opcoes?.sobrepor || opcoes?.origem ? { sobreposto: opcoes.sobrepor, origem: opcoes.origem } : undefined,
         }),
       ),
     voltar: () => confirmarSaidaSeAlterado(() => navegar(-1)),

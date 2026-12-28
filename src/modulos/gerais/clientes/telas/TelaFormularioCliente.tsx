@@ -514,7 +514,7 @@ export default function TelaFormularioCliente() {
       if (modoEdicao && clienteId) {
         await atualizarCliente(clienteId, form, clienteExistente);
         notificar({ tom: 'sucesso', titulo: 'Cliente atualizado' });
-        irPara(`/clientes/${clienteId}`);
+        irPara(`/clientes/${clienteId}?aba=cadastro`);
       } else {
         // o cliente só nasce na aprovação: até lá, o cadastro fica na fila de validação
         await servicoClientes.enviarEntrada(

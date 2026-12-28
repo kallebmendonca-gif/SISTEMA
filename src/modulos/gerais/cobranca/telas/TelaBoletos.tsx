@@ -175,6 +175,7 @@ export default function TelaBoletos() {
       </GradeKpis>
 
       <Abas
+        variante="etapas"
         itens={ORDEM.map((s) => ({ id: s, rotulo: ROTULO_SITUACAO_BOLETO[s], contador: resumo?.[s].quantos ?? 0 }))}
         ativa={situacao}
         aoSelecionar={(id) => definirSituacao(id as SituacaoBoleto)}

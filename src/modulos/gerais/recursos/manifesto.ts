@@ -19,6 +19,10 @@ export const manifestoRecursos: ManifestoModulo = {
   descricao: 'Tratamento de notificações, acertos, recursos e quebras de contrato.',
   icone: 'file-check',
   dependeDe: ['clientes', 'rh'],
+  inicio: {
+    permissao: 'recursos:processo:ver',
+    buscar: async (config) => (await import('./servicos/inicioRecursos')).buscarInicioRecursos(config),
+  },
   permissoes: [
     { chave: 'recursos:processo:ver', rotulo: 'Ver os casos' },
     { chave: 'recursos:processo:editar', rotulo: 'Tratar os casos' },
@@ -61,7 +65,7 @@ export const manifestoRecursos: ManifestoModulo = {
         rotulo: 'Recursos e acertos',
         caminho: `/recursos/${primeiroVertical}`,
         icone: 'file-check',
-        secao: 'operacao',
+        secao: 'casos',
         permissao: 'recursos:processo:ver',
       },
     ];

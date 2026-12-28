@@ -10,8 +10,7 @@ const PECAS = 'design-system/componentes/';
 
 /** exceções conscientes: arquivo e trecho da classe, com o motivo */
 const EXCECOES: Array<{ arquivo: string; trecho: string; motivo: string }> = [
-  { arquivo: 'nucleo/casca/NavegacaoLateral.tsx', trecho: 'absolute -right-3 top-16', motivo: 'alça redonda na borda do menu' },
-  { arquivo: 'nucleo/casca/BarraSuperior.tsx', trecho: 'absolute right-0 top-full', motivo: 'painel do usuário, único no sistema' },
+  { arquivo: 'nucleo/casca/MenuUsuario.tsx', trecho: 'absolute bottom-full left-0', motivo: 'painel do usuário, único no sistema' },
 ];
 
 const ENFEITES: Array<[RegExp, string]> = [

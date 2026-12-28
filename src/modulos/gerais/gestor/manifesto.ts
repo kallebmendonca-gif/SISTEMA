@@ -8,7 +8,7 @@ export const manifestoGestor: ManifestoModulo = {
   tipo: 'geral',
   nome: 'Painel do Gestor',
   descricao: 'Administração de acessos, módulos ligados, unidades e histórico de auditoria.',
-  icone: 'shield-check',
+  icone: 'sliders',
   essencial: true,
   dependeDe: ['rh'],
   permissoes: [
@@ -29,8 +29,8 @@ export const manifestoGestor: ManifestoModulo = {
       id: 'gestor',
       rotulo: 'Painel do Gestor',
       caminho: '/gestor',
-      icone: 'shield-check',
-      secao: 'gestao',
+      icone: 'sliders',
+      secao: 'escritorio',
       permissao: 'gestor:acessos:ver',
       subitens: [
         { id: 'cargos', rotulo: 'Cargos', caminho: '/gestor', permissao: 'gestor:acessos:ver' },

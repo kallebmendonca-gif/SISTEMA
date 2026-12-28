@@ -2,20 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Alternador,
   Botao,
-  BotaoEditarPagina,
-  CabecalhoCartao,
   CabecalhoPagina,
   Campo,
-  Cartao,
+  CartaoEditavel,
   CartaoListaEditavel,
-  CorpoCartao,
   EstadoCarregando,
   EstadoErro,
   EstadoVazio,
-  RodapeEdicaoPagina,
   Selecao,
   Selo,
+  Coluna,
+  Colunas,
   useAviso,
+  useCartoesEdicao,
   useModoEdicao,
   TabelaLivre,
 } from '../../../../design-system';
@@ -58,6 +57,13 @@ async function lerConfig(marcos: number[], prazo: number): Promise<ConfigCloser>
   };
 }
 
+const CARTOES = {
+  produtos: { titulo: 'Produtos', erros: /^produtos/ },
+  motivos: { titulo: 'Motivos de desqualificação', erros: /^motivos/ },
+  marcos: { titulo: 'Marcos da meta', erros: /^marcos/ },
+  prazo: { titulo: 'Prazo do pós-venda', erros: /^prazo/ },
+};
+
 /** Configurações do Canal Closer: produtos (nome, valor, setor), motivos de desqualificação, marcos da meta e prazo do pós-venda. */
 export default function TelaProdutosCloser() {
   const { voltar } = useNavegacao();
@@ -70,6 +76,7 @@ export default function TelaProdutosCloser() {
   const [erroCarga, definirErroCarga] = useState<string | null>(null);
 
   const edicao = useModoEdicao(original ?? VAZIO);
+  const cartao = useCartoesEdicao(edicao, CARTOES, { podeEditar, aoSalvar: salvar });
   const contadorNovo = useRef(0);
 
   async function carregar() {
@@ -167,147 +174,218 @@ export default function TelaProdutosCloser() {
         titulo="Configuração"
         trilha={['Início', 'Canal Closer', 'Configuração']}
         aoVoltar={voltar}
-        acoes={
-          <BotaoEditarPagina
-            podeEditar={podeEditar}
-            editando={edicao.editando}
-            outroEmEdicao={edicao.outroEmEdicao}
-            aoEditar={edicao.editar}
-          />
-        }
       />
 
-      <Cartao
-        className={
-          edicao.editando ? 'border-primaria ring-1 ring-primaria/20' : undefined
+      <CartaoEditavel
+        {...cartao('produtos')}
+        titulo="Produtos"
+        acoesCabecalho={
+          cartao('produtos').editando ? (
+            <Botao
+              variante="secundaria"
+              tamanho="sm"
+              icone="plus"
+              onClick={novo}
+              disabled={edicao.salvando}
+            >
+              Produto
+            </Botao>
+          ) : undefined
         }
       >
-        <CabecalhoCartao
-          titulo="Produtos"
-          acoes={
-            edicao.editando ? (
-              <Botao
-                variante="secundaria"
-                tamanho="sm"
-                icone="plus"
-                onClick={novo}
-                disabled={edicao.salvando}
+        {produtos.length === 0 ? (
+          <EstadoVazio icone="handshake" titulo="Nenhum produto" />
+        ) : cartao('produtos').editando ? (
+          <div className="divide-y divide-borda">
+            {produtos.map((p, i) => (
+              <div
+                key={p.id ?? `novo-${i}`}
+                className={`grid grid-cols-1 items-start gap-3 py-3 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto] ${
+                  p.ativo ? '' : 'opacity-60'
+                }`}
               >
-                Produto
-              </Botao>
-            ) : undefined
-          }
-        />
-        <CorpoCartao>
-          {produtos.length === 0 ? (
-            <EstadoVazio icone="handshake" titulo="Nenhum produto" />
-          ) : edicao.editando ? (
-            <div className="divide-y divide-borda">
-              {produtos.map((p, i) => (
-                <div
-                  key={p.id ?? `novo-${i}`}
-                  className={`grid grid-cols-1 items-start gap-3 py-3 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto] ${
-                    p.ativo ? '' : 'opacity-60'
-                  }`}
-                >
-                  <Campo
-                    rotulo="Nome"
-                    obrigatorio
-                    maxCaracteres={60}
-                    disabled={edicao.salvando}
-                    valor={p.nome}
-                    aoMudar={(nome) => mudar(i, { nome })}
-                    erro={edicao.erros[`produtos.${i}.nome`]}
+                <Campo
+                  rotulo="Nome"
+                  obrigatorio
+                  maxCaracteres={60}
+                  disabled={edicao.salvando}
+                  valor={p.nome}
+                  aoMudar={(nome) => mudar(i, { nome })}
+                  erro={edicao.erros[`produtos.${i}.nome`]}
+                />
+                <Campo
+                  rotulo="Valor"
+                  obrigatorio
+                  tipo="moeda"
+                  disabled={edicao.salvando}
+                  valor={p.valor}
+                  aoMudar={(valor) => mudar(i, { valor })}
+                  erro={edicao.erros[`produtos.${i}.valor`]}
+                />
+                <Selecao
+                  rotulo="Setor"
+                  obrigatorio
+                  disabled={edicao.salvando}
+                  valor={p.setor}
+                  aoMudar={(setor) =>
+                    mudar(i, { setor: setor as SetorProduto })
+                  }
+                  opcoes={(
+                    Object.keys(ROTULO_SETOR_PRODUTO) as SetorProduto[]
+                  ).map((s) => ({
+                    valor: s,
+                    rotulo: ROTULO_SETOR_PRODUTO[s],
+                  }))}
+                  erro={edicao.erros[`produtos.${i}.setor`]}
+                />
+                <div className="flex h-full items-end pb-2">
+                  <Alternador
+                    rotulo="Ativo"
+                    ligado={p.ativo}
+                    desabilitado={edicao.salvando}
+                    aoMudar={(ativo) => mudar(i, { ativo })}
                   />
-                  <Campo
-                    rotulo="Valor"
-                    obrigatorio
-                    tipo="moeda"
-                    disabled={edicao.salvando}
-                    valor={p.valor}
-                    aoMudar={(valor) => mudar(i, { valor })}
-                    erro={edicao.erros[`produtos.${i}.valor`]}
-                  />
-                  <Selecao
-                    rotulo="Setor"
-                    obrigatorio
-                    disabled={edicao.salvando}
-                    valor={p.setor}
-                    aoMudar={(setor) =>
-                      mudar(i, { setor: setor as SetorProduto })
-                    }
-                    opcoes={(
-                      Object.keys(ROTULO_SETOR_PRODUTO) as SetorProduto[]
-                    ).map((s) => ({
-                      valor: s,
-                      rotulo: ROTULO_SETOR_PRODUTO[s],
-                    }))}
-                    erro={edicao.erros[`produtos.${i}.setor`]}
-                  />
-                  <div className="flex h-full items-end pb-2">
-                    <Alternador
-                      rotulo="Ativo"
-                      ligado={p.ativo}
-                      desabilitado={edicao.salvando}
-                      aoMudar={(ativo) => mudar(i, { ativo })}
+                </div>
+                <div className="flex h-full items-end pb-1">
+                  {!p.id && (
+                    <Botao
+                      variante="fantasma"
+                      tamanho="sm"
+                      icone="trash"
+                      apenasIcone
+                      aria-label="Remover produto"
+                      disabled={edicao.salvando}
+                      onClick={() =>
+                        edicao.atualizar((atual) => ({
+                          ...atual,
+                          produtos: atual.produtos.filter((_, k) => k !== i),
+                        }))
+                      }
                     />
-                  </div>
-                  <div className="flex h-full items-end pb-1">
-                    {!p.id && (
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <TabelaLivre>
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th className="text-right">Valor</th>
+                <th>Setor</th>
+              </tr>
+            </thead>
+            <tbody>
+              {produtos.map((p, i) => (
+                <tr key={p.id ?? `leitura-${i}`} className={p.ativo ? undefined : 'opacity-60'}>
+                  <td className="font-medium text-texto">
+                    {p.nome}
+                    {!p.ativo && <Selo tom="neutro" className="ml-2">Inativo</Selo>}
+                  </td>
+                  <td className="text-right whitespace-nowrap tabular-nums">
+                    {formatarMoedaBrl(parsearMoedaBrl(p.valor))}
+                  </td>
+                  <td>{ROTULO_SETOR_PRODUTO[p.setor]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </TabelaLivre>
+        )}
+      </CartaoEditavel>
+
+      <Colunas>
+        <Coluna>
+          <CartaoEditavel
+            {...cartao('marcos')}
+            titulo="Marcos da meta"
+            acoesCabecalho={
+              cartao('marcos').editando && marcosVisiveis.length < 6 ? (
+                <Botao
+                  variante="secundaria"
+                  tamanho="sm"
+                  icone="plus"
+                  disabled={edicao.salvando}
+                  onClick={() => edicao.atualizar((atual) => ({ ...atual, marcos: [...atual.marcos, ''] }))}
+                >
+                  Marco
+                </Botao>
+              ) : undefined
+            }
+          >
+            {cartao('marcos').editando ? (
+              <div className="flex flex-wrap items-start gap-3">
+                {marcosVisiveis.map((m, i) => (
+                  <div key={i} className="flex items-start gap-1">
+                    <Campo
+                      aria-label={`Marco ${i + 1} (%)`}
+                      tipo="numero"
+                      className="w-24"
+                      disabled={edicao.salvando}
+                      valor={m}
+                      aoMudar={(v) => {
+                        edicao.atualizar((atual) => ({ ...atual, marcos: atual.marcos.map((x, k) => (k === i ? v : x)) }));
+                        edicao.limparErro(`marcos.${i}`, 'marcos');
+                      }}
+                      erro={edicao.erros[`marcos.${i}`]}
+                    />
+                    {marcosVisiveis.length > 1 && (
                       <Botao
                         variante="fantasma"
                         tamanho="sm"
                         icone="trash"
                         apenasIcone
-                        aria-label="Remover produto"
+                        aria-label={`Remover marco ${m || i + 1}`}
                         disabled={edicao.salvando}
                         onClick={() =>
-                          edicao.atualizar((atual) => ({
-                            ...atual,
-                            produtos: atual.produtos.filter((_, k) => k !== i),
-                          }))
+                          edicao.atualizar((atual) => ({ ...atual, marcos: atual.marcos.filter((_, k) => k !== i) }))
                         }
                       />
                     )}
                   </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <TabelaLivre>
-              <thead>
-                <tr>
-                  <th>Nome</th>
-                  <th className="text-right">Valor</th>
-                  <th>Setor</th>
-                  <th>Situação</th>
-                </tr>
-              </thead>
-              <tbody>
-                {produtos.map((p, i) => (
-                  <tr key={p.id ?? `leitura-${i}`} className={p.ativo ? undefined : 'opacity-60'}>
-                    <td className="font-medium text-texto">{p.nome}</td>
-                    <td className="text-right whitespace-nowrap tabular-nums">
-                      {formatarMoedaBrl(parsearMoedaBrl(p.valor))}
-                    </td>
-                    <td>{ROTULO_SETOR_PRODUTO[p.setor]}</td>
-                    <td>
-                      <Selo tom={p.ativo ? 'sucesso' : 'neutro'}>{p.ativo ? 'Ativo' : 'Inativo'}</Selo>
-                    </td>
-                  </tr>
                 ))}
-              </tbody>
-            </TabelaLivre>
-          )}
-        </CorpoCartao>
-      </Cartao>
+              </div>
+            ) : (
+              <p className="text-sm tabular-nums text-texto">{marcosVisiveis.map((m) => `${m}%`).join(' · ')}</p>
+            )}
+            {edicao.erros.marcos && (
+              <p role="alert" className="mt-2 text-sm text-perigo">
+                {edicao.erros.marcos}
+              </p>
+            )}
+          </CartaoEditavel>
+        </Coluna>
+        <Coluna>
+          <CartaoEditavel
+            {...cartao('prazo')}
+            titulo="Prazo do pós-venda"
+          >
+            {cartao('prazo').editando ? (
+              <Campo
+                rotulo="Dias desde a assinatura"
+                tipo="numero"
+                className="w-48"
+                disabled={edicao.salvando}
+                valor={prazo}
+                aoMudar={(v) => {
+                  edicao.atualizar((atual) => ({ ...atual, prazo: v }));
+                  edicao.limparErro('prazo');
+                }}
+                erro={edicao.erros.prazo}
+              />
+            ) : (
+              <p className="text-sm text-texto">{prazo} dias</p>
+            )}
+          </CartaoEditavel>
+        </Coluna>
+      </Colunas>
 
       <CartaoListaEditavel
+        {...cartao('motivos')}
         titulo="Motivos de desqualificação"
         rotuloItem="Motivo"
+        duasColunas
         itens={motivos}
-        editando={edicao.editando}
-        salvando={edicao.salvando}
         erroItem={(i) => edicao.erros[`motivos.${i}.rotulo`]}
         erroLista={edicao.erros.motivos}
         itemFixo={MOTIVO_DIVERSO.rotulo}
@@ -322,104 +400,6 @@ export default function TelaProdutosCloser() {
         aoRemover={(i) =>
           edicao.atualizar((atual) => ({ ...atual, motivos: atual.motivos.filter((_, k) => k !== i) }))
         }
-      />
-
-      <Cartao className={edicao.editando ? 'border-primaria ring-1 ring-primaria/20' : undefined}>
-        <CabecalhoCartao
-          titulo="Marcos da meta"
-          acoes={
-            edicao.editando && marcosVisiveis.length < 6 ? (
-              <Botao
-                variante="secundaria"
-                tamanho="sm"
-                icone="plus"
-                disabled={edicao.salvando}
-                onClick={() => edicao.atualizar((atual) => ({ ...atual, marcos: [...atual.marcos, ''] }))}
-              >
-                Marco
-              </Botao>
-            ) : undefined
-          }
-        />
-        <CorpoCartao>
-          {edicao.editando ? (
-            <div className="flex flex-wrap items-start gap-3">
-              {marcosVisiveis.map((m, i) => (
-                <div key={i} className="flex items-start gap-1">
-                  <Campo
-                    aria-label={`Marco ${i + 1} (%)`}
-                    tipo="numero"
-                    className="w-24"
-                    disabled={edicao.salvando}
-                    valor={m}
-                    aoMudar={(v) => {
-                      edicao.atualizar((atual) => ({ ...atual, marcos: atual.marcos.map((x, k) => (k === i ? v : x)) }));
-                      edicao.limparErro(`marcos.${i}`, 'marcos');
-                    }}
-                    erro={edicao.erros[`marcos.${i}`]}
-                  />
-                  {marcosVisiveis.length > 1 && (
-                    <Botao
-                      variante="fantasma"
-                      tamanho="sm"
-                      icone="trash"
-                      apenasIcone
-                      aria-label={`Remover marco ${m || i + 1}`}
-                      disabled={edicao.salvando}
-                      onClick={() =>
-                        edicao.atualizar((atual) => ({ ...atual, marcos: atual.marcos.filter((_, k) => k !== i) }))
-                      }
-                    />
-                  )}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {marcosVisiveis.map((m) => (
-                <Selo key={m} tom="neutro">
-                  {m}%
-                </Selo>
-              ))}
-            </div>
-          )}
-          {edicao.erros.marcos && (
-            <p role="alert" className="mt-2 text-sm text-perigo">
-              {edicao.erros.marcos}
-            </p>
-          )}
-        </CorpoCartao>
-      </Cartao>
-
-      <Cartao className={edicao.editando ? 'border-primaria ring-1 ring-primaria/20' : undefined}>
-        <CabecalhoCartao titulo="Prazo do pós-venda" />
-        <CorpoCartao>
-          {edicao.editando ? (
-            <Campo
-              rotulo="Dias desde a assinatura"
-              tipo="numero"
-              className="w-48"
-              disabled={edicao.salvando}
-              valor={prazo}
-              aoMudar={(v) => {
-                edicao.atualizar((atual) => ({ ...atual, prazo: v }));
-                edicao.limparErro('prazo');
-              }}
-              erro={edicao.erros.prazo}
-            />
-          ) : (
-            <p className="text-sm text-texto">{prazo} dias</p>
-          )}
-        </CorpoCartao>
-      </Cartao>
-
-      <RodapeEdicaoPagina
-        editando={edicao.editando}
-        mudou={edicao.mudou}
-        salvando={edicao.salvando}
-        erroGeral={edicao.erroGeral}
-        aoCancelar={edicao.cancelar}
-        aoSalvar={salvar}
       />
     </div>
   );

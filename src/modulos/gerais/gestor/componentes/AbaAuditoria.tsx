@@ -2,10 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   Botao,
   Campo,
-  Cartao,
-  CorpoCartao,
-  Selecao,
-  Selo,
+  Filtros,
   Tabela,
 } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
@@ -103,11 +100,7 @@ export function AbaAuditoria() {
         cabecalho: 'Entidade',
         classeCabecalho: 'px-2.5 w-28',
         classeCelula: 'px-2.5',
-        renderizar: (r) => (
-          <Selo tom="neutro">
-            {formatarRotuloEntidadeAuditoria(r.entidade)}
-          </Selo>
-        ),
+        renderizar: (r) => <span className="text-xs text-texto">{formatarRotuloEntidadeAuditoria(r.entidade)}</span>,
       },
       {
         id: 'alvo',
@@ -167,49 +160,21 @@ export function AbaAuditoria() {
 
   return (
     <div className="space-y-4">
-      <Cartao>
-        <CorpoCartao>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 items-end">
-            <Selecao
-              rotulo="Entidade"
-              valor={entidade}
-              aoMudar={definirEntidade}
-              opcoes={[
-                { valor: '', rotulo: 'Todas' },
-                ...OPCOES_ENTIDADE_AUDITORIA.map((o) => ({
-                  valor: o.valor,
-                  rotulo: o.rotulo,
-                })),
-              ]}
-            />
-
-            <Selecao
-              rotulo="Autor"
-              valor={autor}
-              aoMudar={definirAutor}
-              opcoes={[
-                { valor: '', rotulo: 'Todos' },
-                ...autores.map((p) => ({
-                  valor: p.id,
-                  rotulo: p.nome,
-                })),
-              ]}
-            />
-
-            <Campo rotulo="De" tipo="data" valor={de} aoMudar={definirDe} />
-
-            <Campo rotulo="Até" tipo="data" valor={ate} aoMudar={definirAte} />
-
-            <div className="flex justify-end lg:justify-start">
-              {temFiltroAtivo && (
-                <Botao variante="secundaria" onClick={limparFiltros}>
-                  Limpar
-                </Botao>
-              )}
-            </div>
-          </div>
-        </CorpoCartao>
-      </Cartao>
+      <Filtros
+        recorte={
+          <>
+            <Campo aria-label="De" tipo="data" className="w-44" valor={de} aoMudar={definirDe} />
+            <span className="text-sm text-texto-suave">a</span>
+            <Campo aria-label="Até" tipo="data" className="w-44" valor={ate} aoMudar={definirAte} />
+          </>
+        }
+        temFiltroAtivo={temFiltroAtivo}
+        aoLimpar={limparFiltros}
+        selecoes={[
+          { id: 'entidade', rotulo: 'Todas as entidades', valor: entidade, aoMudar: definirEntidade, opcoes: OPCOES_ENTIDADE_AUDITORIA.map((o) => ({ valor: o.valor, rotulo: o.rotulo })) },
+          { id: 'autor', rotulo: 'Todos os autores', valor: autor, aoMudar: definirAutor, opcoes: autores.map((p) => ({ valor: p.id, rotulo: p.nome })) },
+        ]}
+      />
 
       <div className="space-y-3">
         <Tabela
@@ -221,13 +186,6 @@ export function AbaAuditoria() {
           erro={erro}
           aoTentarNovamente={() => void recarregar()}
           vazioTitulo="Nenhum registro"
-          vazioAcao={
-            temFiltroAtivo ? (
-              <Botao variante="secundaria" onClick={limparFiltros}>
-                Limpar filtros
-              </Botao>
-            ) : undefined
-          }
           compacta
         />
 

@@ -4,10 +4,9 @@ import { Botao } from './Botao';
 import { NoTopo } from './NoTopo';
 
 /**
- * Com a linha de funções na página, o topo diz só o módulo: a função já está marcada na linha.
- * A Configuração é só uma engrenagem lá, então o nome dela vem para o topo.
+ * Com as funções do módulo em abas na página, o topo diz só o módulo: a função já está marcada nelas.
  */
-export const TituloModulo = createContext<{ modulo: string; configuracao?: string } | null>(null);
+export const TituloModulo = createContext<{ modulo: string } | null>(null);
 
 export interface PropriedadesCabecalhoPagina {
   titulo: string;
@@ -53,7 +52,7 @@ export function TrilhaTopo({ trilha, titulo, comoTitulo = true, aoVoltar, rotulo
         ))}
         {titulo &&
           (comoTitulo ? (
-            <h1 className="truncate font-titulo text-lg font-semibold tracking-tight text-texto">{titulo}</h1>
+            <h1 className="truncate font-titulo text-xl font-semibold tracking-tight text-texto">{titulo}</h1>
           ) : (
             <span className="truncate font-medium text-texto">{titulo}</span>
           ))}
@@ -79,7 +78,7 @@ export function CabecalhoPagina({ titulo, descricao, trilha, aoVoltar, seletores
         }
       >
         {daLinha ? (
-          <TrilhaTopo trilha={daLinha.configuracao ? [daLinha.modulo] : []} titulo={daLinha.configuracao ?? daLinha.modulo} />
+          <TrilhaTopo titulo={daLinha.modulo} />
         ) : (
           <TrilhaTopo trilha={trilha} titulo={titulo} aoVoltar={aoVoltar} />
         )}

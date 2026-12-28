@@ -26,7 +26,7 @@ export const manifestoFinanceiro: ManifestoModulo = {
       rotulo: 'Financeiro',
       caminho: '/financeiro',
       icone: 'wallet',
-      secao: 'gestao',
+      secao: 'financeiro',
       permissao: 'financeiro:lancamento:ver',
       subitens: [
         { id: 'receber', rotulo: 'A receber', caminho: '/financeiro', permissao: 'financeiro:lancamento:ver' },

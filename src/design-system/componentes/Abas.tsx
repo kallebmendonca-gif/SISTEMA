@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { juntarClasses } from '../utilitarios/classes';
 import { Icone } from './Icone';
 import { useGuardaEdicao } from './ModoEdicao';
@@ -7,7 +8,9 @@ export interface ItemAba {
   id: string;
   rotulo: string;
   icone?: string;
-  contador?: number;
+  contador?: ReactNode;
+  /** o número pede atenção (prazo vencido ou perto) */
+  alerta?: boolean;
   desabilitada?: boolean;
 }
 
@@ -15,38 +18,47 @@ export interface PropriedadesAbas {
   itens: ItemAba[];
   ativa: string;
   aoSelecionar: (id: string) => void;
+  /**
+   * abas: as funções do módulo ou as partes de uma ficha, no alto da página;
+   * internas: a escolha dentro da página que já tem abas no alto (mesmo desenho, seleção discreta);
+   * etapas: o número em destaque e o nome embaixo; escolher uma filtra a lista
+   */
+  variante?: 'abas' | 'internas' | 'etapas';
   className?: string;
 }
 
 /**
- * Abas de pasta: a escolhida tem a cor e a borda do cartão e encosta no que vem logo abaixo
- * (cartão, colunas, tabela ou filtros). Preenchem a linha inteira, e nenhum botão fica ao lado delas.
- * O encaixe é a regra .abas do index.css: não colocar
- * nada entre as abas e o conteúdo.
+ * A escolhida fica em neutro forte (a cor do escritório não marca seleção).
+ * Preenchem a linha inteira, e nenhum botão fica ao lado delas.
  */
 
 export function Abas({
   itens,
   ativa,
   aoSelecionar,
+  variante = 'abas',
   className,
 }: PropriedadesAbas) {
   const refAtiva = useRef<HTMLButtonElement | null>(null);
+  const etapas = variante === 'etapas';
   const { confirmarSaidaSeAlterado } = useGuardaEdicao();
 
+  // a escolhida fica à vista rolando só o trilho: scrollIntoView moveria a página junto
   useEffect(() => {
-    refAtiva.current?.scrollIntoView({
-      behavior: 'auto',
-      block: 'nearest',
-      inline: 'nearest',
-    });
+    const aba = refAtiva.current;
+    const trilho = aba?.parentElement;
+    if (!aba || !trilho) return;
+    const a = aba.getBoundingClientRect();
+    const t = trilho.getBoundingClientRect();
+    if (a.left < t.left || a.right > t.right) trilho.scrollLeft += a.left - t.left - (t.width - a.width) / 2;
   }, [ativa]);
 
   return (
     <div
       role="tablist"
       className={juntarClasses(
-        'abas flex w-full min-w-0 overflow-x-auto overflow-y-hidden rounded-t-lg border border-borda [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+        'flex w-full min-w-0 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+        etapas ? 'gap-2' : 'abas gap-1 max-sm:gap-0 rounded-full bg-superficie p-1',
         className,
       )}
     >
@@ -65,17 +77,34 @@ export function Abas({
               confirmarSaidaSeAlterado(() => aoSelecionar(item.id));
             }}
             className={juntarClasses(
-              'inline-flex flex-[1_0_auto] items-center justify-center gap-2 border-b border-l border-l-borda px-4 py-3 text-sm first:border-l-0 font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer',
+              'text-sm font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer',
+              etapas
+                ? 'flex min-w-fit flex-1 flex-col items-start gap-0.5 rounded-lg px-4 py-3'
+                : 'inline-flex flex-[1_0_auto] items-center justify-center gap-2 rounded-full px-4 py-2 max-sm:gap-1 max-sm:px-2',
               'disabled:opacity-50 disabled:cursor-not-allowed',
               selecionada
-                ? 'aba-ativa border-b-borda bg-superficie text-texto'
-                : 'border-b-borda text-texto-suave hover:text-texto',
+                ? variante === 'internas'
+                  ? 'bg-texto/15 text-texto'
+                  : 'bg-texto text-fundo'
+                : etapas
+                  ? 'bg-superficie text-texto-suave hover:bg-superficie-elevada hover:text-texto'
+                  : 'text-texto-suave hover:bg-superficie-elevada hover:text-texto',
             )}
           >
-            {item.icone && <Icone nome={item.icone} tamanho={15} />}
+            {etapas && (
+              <span
+                className={juntarClasses(
+                  'font-titulo text-2xl leading-tight font-semibold tabular-nums',
+                  !selecionada && (item.alerta ? 'text-perigo' : 'text-texto'),
+                )}
+              >
+                {item.contador ?? '—'}
+              </span>
+            )}
+            {!etapas && item.icone && <Icone nome={item.icone} tamanho={15} className="max-sm:hidden" />}
             <span>{item.rotulo}</span>
-            {typeof item.contador === 'number' && (
-              <span className="text-xs font-normal text-texto-suave tabular-nums">{item.contador}</span>
+            {!etapas && item.contador != null && (
+              <span className={juntarClasses('text-xs font-normal tabular-nums', selecionada ? 'opacity-70' : 'text-texto-suave')}>{item.contador}</span>
             )}
           </button>
         );

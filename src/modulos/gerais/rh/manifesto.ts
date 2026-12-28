@@ -39,7 +39,7 @@ export const manifestoRh: ManifestoModulo = {
       rotulo: 'Administrativo',
       caminho: '/rh',
       icone: 'users',
-      secao: 'gestao',
+      secao: 'escritorio',
       permissao: 'rh:equipe:ver',
       // com o Departamento Pessoal ligado, os dois viram seções do Administrativo
       subitens: [{ id: 'equipe', rotulo: 'RH', caminho: '/rh', permissao: 'rh:equipe:ver' }],

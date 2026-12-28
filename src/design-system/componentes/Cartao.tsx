@@ -4,26 +4,13 @@ import { juntarClasses } from '../utilitarios/classes';
 export interface PropriedadesCartao {
   children: ReactNode;
   className?: string;
-  /** marca: a cor do escritório, para o destaque da tela (um por tela) */
-  variante?: 'superficie' | 'marca';
   interativo?: boolean;
   aoClicar?: () => void;
 }
 
-const CLASSES_VARIANTE = {
-  superficie: 'border border-borda bg-superficie',
-  marca: 'sobre-marca relative overflow-hidden border border-transparent bg-lateral',
-};
-
-const CLASSES_CLICAVEL = {
-  superficie: 'hover:border-borda-forte hover:bg-superficie-elevada/40',
-  marca: 'hover:brightness-110',
-};
-
 export function Cartao({
   children,
   className,
-  variante = 'superficie',
   interativo = false,
   aoClicar,
 }: PropriedadesCartao) {
@@ -33,9 +20,7 @@ export function Cartao({
         type="button"
         onClick={aoClicar}
         className={juntarClasses(
-          'cartao w-full text-left rounded-lg transition duration-150',
-          CLASSES_VARIANTE[variante],
-          CLASSES_CLICAVEL[variante],
+          'cartao w-full text-left rounded-lg bg-superficie transition duration-150 hover:bg-superficie-elevada/60',
           className,
         )}
       >
@@ -47,9 +32,8 @@ export function Cartao({
   return (
     <div
       className={juntarClasses(
-        'cartao rounded-lg',
-        CLASSES_VARIANTE[variante],
-        interativo && 'transition-colors duration-150 hover:border-borda-forte',
+        'cartao rounded-lg bg-superficie',
+        interativo && 'transition-colors duration-150 hover:bg-superficie-elevada/60',
         className,
       )}
     >
@@ -74,7 +58,8 @@ export function CabecalhoCartao({
   return (
     <div
       className={juntarClasses(
-        'flex min-h-16 flex-wrap justify-between gap-3 border-b border-borda px-5 py-3',
+        // sem linha: o espaço separa o título do conteúdo; tabela ou lista logo abaixo pede um respiro
+        'cabecalho-cartao flex min-h-12 flex-wrap justify-between gap-3 px-5 pt-4 not-has-[+.corpo-cartao]:pb-3',
         descricao ? 'items-start' : 'items-center',
         className,
       )}
@@ -98,7 +83,7 @@ export function CorpoCartao({
   children: ReactNode;
   className?: string;
 }) {
-  return <div className={juntarClasses('p-5', className)}>{children}</div>;
+  return <div className={juntarClasses('corpo-cartao p-5', className)}>{children}</div>;
 }
 
 export function RodapeCartao({
@@ -111,7 +96,7 @@ export function RodapeCartao({
   return (
     <div
       className={juntarClasses(
-        'flex flex-wrap items-center justify-between gap-3 border-t border-borda px-5 py-3.5',
+        'flex flex-wrap items-center justify-between gap-3 px-5 pt-1 pb-5',
         className,
       )}
     >

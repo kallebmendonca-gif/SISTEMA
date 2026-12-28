@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import {
   Botao,
+  COLUNA_CLIENTE_FILA,
+  COLUNA_FILA,
+  ClienteFila,
   Icone,
   mascararCpf,
   MenuAcoes,
@@ -63,17 +66,29 @@ export function TabelaSenhas({
     {
       id: 'nome',
       cabecalho: 'Cliente',
+      classeCelula: COLUNA_CLIENTE_FILA,
       renderizar: (s) => (
-        <div className="min-w-0">
-          <NomeCliente senha={s} className="font-medium" />
-          {s.cpf && <p className="text-xs tabular-nums text-texto-suave">{s.cpf.includes('*') ? s.cpf : mascararCpf(s.cpf)}</p>}
-        </div>
+        <ClienteFila
+          nome={<NomeCliente senha={s} />}
+          apoio={s.cpf && (s.cpf.includes('*') ? s.cpf : mascararCpf(s.cpf))}
+          noCelular={
+            <span>
+              {[variosSetores && rotuloDe(dados.setores, s.setor), rotuloDe(dados.prioridades, s.prioridade), s.horaMarcada, lista === 'emAtendimento' && rotuloDe(dados.guiches, s.guiche)]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+          }
+        />
       ),
     },
-    ...(variosSetores ? [{ id: 'setor', cabecalho: 'Setor', renderizar: (s: SenhaAtendimento) => rotuloDe(dados.setores, s.setor) }] : []),
+    ...(variosSetores
+      ? [{ id: 'setor', cabecalho: 'Setor', classeCabecalho: COLUNA_FILA, classeCelula: COLUNA_FILA, renderizar: (s: SenhaAtendimento) => rotuloDe(dados.setores, s.setor) }]
+      : []),
     {
       id: 'prioridade',
       cabecalho: 'Prioridade',
+      classeCabecalho: COLUNA_FILA,
+      classeCelula: COLUNA_FILA,
       renderizar: (s) => (
         <>
           {rotuloDe(dados.prioridades, s.prioridade)}
@@ -86,6 +101,8 @@ export function TabelaSenhas({
           {
             id: 'guiche',
             cabecalho: 'Guichê',
+            classeCabecalho: COLUNA_FILA,
+            classeCelula: COLUNA_FILA,
             renderizar: (s: SenhaAtendimento) => (
               <div>
                 {rotuloDe(dados.guiches, s.guiche)}

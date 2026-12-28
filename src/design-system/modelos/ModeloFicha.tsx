@@ -1,13 +1,17 @@
 import type { ReactNode } from 'react';
-import { Abas, Botao, NoTopo, TrilhaTopo, Cartao } from '../componentes';
+import { Abas, Botao, NoTopo, TrilhaTopo } from '../componentes';
 import type { ItemAba } from '../componentes';
+import { juntarClasses } from '../utilitarios/classes';
 
 export interface PropriedadesModeloFicha {
   titulo: string;
-  subtitulo?: string;
-  trilha?: string[];
-  metadados?: string[];
+  /** o retrato de quem é a ficha, à esquerda do nome */
+  foto?: ReactNode;
+  /** o que identifica o registro, à vista em todas as abas; sem valor, não aparece */
+  dados?: { rotulo: string; valor?: string | null }[];
   selos?: ReactNode;
+  /** o que troca de registro sem voltar à lista: na barra superior */
+  seletores?: ReactNode;
   aoVoltar?: () => void;
   rotuloVoltar?: string;
   abas?: {
@@ -20,10 +24,10 @@ export interface PropriedadesModeloFicha {
 
 export function ModeloFicha({
   titulo,
-  subtitulo,
-  trilha,
-  metadados,
+  foto,
+  dados = [],
   selos,
+  seletores,
   aoVoltar,
   rotuloVoltar = 'Voltar',
   abas,
@@ -31,7 +35,7 @@ export function ModeloFicha({
 }: PropriedadesModeloFicha) {
   return (
     <div className="space-y-6">
-      {/* trilha e Voltar na barra superior; o cartão fica só com quem é */}
+      {/* na barra superior, só de onde se veio; o nome aparece uma vez, aqui */}
       <NoTopo
         lugar="titulo"
         semTopo={
@@ -42,33 +46,27 @@ export function ModeloFicha({
           )
         }
       >
-        <TrilhaTopo trilha={trilha} titulo={titulo} comoTitulo={false} aoVoltar={aoVoltar} rotuloVoltar={rotuloVoltar} />
+        <TrilhaTopo titulo={rotuloVoltar} comoTitulo={false} aoVoltar={aoVoltar} rotuloVoltar={rotuloVoltar} />
       </NoTopo>
-      <Cartao className="p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="font-titulo text-2xl font-semibold tracking-tight text-texto">
-                {titulo}
-              </h1>
-              {selos}
-            </div>
-            {subtitulo && (
-              <p className="text-sm text-texto-suave">{subtitulo}</p>
-            )}
-            {metadados && metadados.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-texto-suave tabular-nums">
-                {metadados.map((item, indice) => (
-                  <span key={`${item}-${indice}`} className="inline-flex items-center gap-2">
-                    {indice > 0 && <span aria-hidden="true">·</span>}
-                    <span>{item}</span>
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
+      {seletores && <NoTopo lugar="seletores">{seletores}</NoTopo>}
+      {/* no celular a foto fica só com o nome, e os dados usam a largura toda em duas colunas */}
+      <header className={juntarClasses('grid gap-4 md:gap-x-5', Boolean(foto) && 'grid-cols-[auto_minmax(0,1fr)]')}>
+        {foto && <div className="md:row-span-2">{foto}</div>}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 max-md:self-center">
+          <h1 className="font-titulo text-xl font-semibold tracking-tight text-texto md:text-3xl">{titulo}</h1>
+          {selos}
         </div>
-      </Cartao>
+        <dl className={juntarClasses('grid grid-cols-2 gap-x-4 gap-y-3 md:flex md:flex-wrap md:gap-x-10', Boolean(foto) && 'max-md:col-span-2')}>
+          {dados
+            .filter((d) => d.valor)
+            .map((d) => (
+              <div key={d.rotulo} className="min-w-0">
+                <dt className="text-xs text-texto-suave">{d.rotulo}</dt>
+                <dd className="mt-0.5 text-sm font-medium break-words text-texto tabular-nums md:text-base">{d.valor}</dd>
+              </div>
+            ))}
+        </dl>
+      </header>
 
       {abas && abas.itens.length > 0 && (
         <Abas itens={abas.itens} ativa={abas.ativa} aoSelecionar={abas.aoSelecionar} />

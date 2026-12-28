@@ -57,7 +57,6 @@ export function CartaoContratoPapel() {
           <Alternador
             className="w-full"
             rotulo="Permitir fotografar o contrato assinado em papel"
-            descricao="Ative quando o assinador gov.br estiver fora do ar. Desativado, o aplicativo só aceita a assinatura gov.br."
             ligado={ligado}
             desabilitado={!podeEditar || salvando}
             aoMudar={(v) => void mudar(v)}

@@ -72,7 +72,6 @@ export function AbaDre({ configuracao: cfg }: { configuracao: ConfiguracaoFinanc
   return (
     <div className="space-y-4">
       <Filtros
-        className="justify-end"
         temFiltroAtivo={Object.values(cortes).some(Boolean)}
         aoLimpar={() => definirCortes({})}
         selecoes={[
@@ -85,7 +84,7 @@ export function AbaDre({ configuracao: cfg }: { configuracao: ConfiguracaoFinanc
           corte('produto', 'Todos os produtos', lista(cfg.produtos)),
           corte('ciclo', 'Todos os ciclos', lista(cfg.ciclos)),
         ]}
-        acoes={
+        recorte={
           <>
             <Selecao
               aria-label="Regime"
@@ -135,13 +134,13 @@ export function AbaDre({ configuracao: cfg }: { configuracao: ConfiguracaoFinanc
             <TabelaLivre moldura={false} className="min-w-[1000px]">
               <thead>
                 <tr>
-                  <th className="sticky left-0 bg-primaria-suave">Conta</th>
+                  <th className="sticky left-0 bg-superficie">Conta</th>
                   {NOMES_MESES.map((m) => (
                     <th key={m} className="text-right">
                       {m}
                     </th>
                   ))}
-                  <th className="bg-primaria-suave sm:sticky sm:right-0 text-right">Total</th>
+                  <th className="bg-superficie sm:sticky sm:right-0 text-right">Total</th>
                 </tr>
               </thead>
               <tbody>

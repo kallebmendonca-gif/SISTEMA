@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Alternador } from './Alternador';
 import { Botao } from './Botao';
 import { Campo } from './Campo';
-import { CabecalhoCartao, Cartao, CorpoCartao, RodapeCartao } from './Cartao';
+import { CartaoEditavel, type EdicaoCartao } from './ModoEdicao';
 import { Dica } from './Dica';
 import { Selo } from './Selo';
 import { contarAtivos, formatarContagemAtivos, type GeneroItem } from '../utilitarios/listaEditavel';
@@ -105,7 +105,7 @@ export interface PropriedadesLinhaListaLeitura {
   extras?: ReactNode;
 }
 
-/** Linha da lista em leitura: nome, "Em uso" e Ativo/Inativo. */
+/** Linha da lista em leitura: o nome; a situação só aparece na exceção (Inativo). */
 export function LinhaListaLeitura({ item, genero = 'm', extras }: PropriedadesLinhaListaLeitura) {
   return (
     <Bloco como="li" disposicao="linha" inativo={!item.ativo}
@@ -113,14 +113,7 @@ export function LinhaListaLeitura({ item, genero = 'm', extras }: PropriedadesLi
       <span className="min-w-0 truncate">{item.rotulo || '—'}</span>
       <div className="flex shrink-0 items-center gap-1.5">
         {extras}
-        {item.emUso && (
-          <Selo tom="neutro">
-            Em uso
-          </Selo>
-        )}
-        <Selo tom={item.ativo ? 'sucesso' : 'neutro'}>
-          {rotuloAtivo(item.ativo, genero)}
-        </Selo>
+        {!item.ativo && <Selo tom="neutro">{rotuloAtivo(false, genero)}</Selo>}
       </div>
     </Bloco>
   );
@@ -142,15 +135,13 @@ export function useFocoItemNovo(itens: ReadonlyArray<{ chave: string }>, editand
   };
 }
 
-export interface PropriedadesCartaoListaEditavel {
+export interface PropriedadesCartaoListaEditavel extends EdicaoCartao {
   titulo: string;
   /** nome do item no singular ("Motivo"): botão de adicionar e rótulos */
   rotuloItem: string;
   genero?: GeneroItem;
   placeholder?: string;
   itens: ItemListaEditavel[];
-  editando: boolean;
-  salvando?: boolean;
   duasColunas?: boolean;
   travarEmUso?: boolean;
   /** erro do item pela posição */
@@ -173,8 +164,6 @@ export function CartaoListaEditavel({
   genero = 'm',
   placeholder,
   itens,
-  editando,
-  salvando,
   duasColunas,
   travarEmUso,
   erroItem,
@@ -185,32 +174,31 @@ export function CartaoListaEditavel({
   aoMudarAtivo,
   aoRemover,
   className,
+  ...cartao
 }: PropriedadesCartaoListaEditavel) {
+  const { editando, salvando } = cartao;
   const refDoItem = useFocoItemNovo(itens, editando);
   const grade = duasColunas ? 'grid grid-cols-1 gap-2.5 md:grid-cols-2 md:[&>:last-child:nth-child(odd)]:col-span-2' : 'space-y-2.5';
 
   return (
-    <Cartao
-      className={`flex flex-col ${editando ? 'border-primaria ring-1 ring-primaria/20' : ''} ${className ?? ''}`}
+    <CartaoEditavel
+      {...cartao}
+      className={className}
+      classNameCorpo="space-y-2.5"
+      titulo={
+        <span className="inline-flex flex-wrap items-center gap-x-2">
+          <span>{titulo}</span>
+          <span className="whitespace-nowrap text-sm font-normal text-texto-suave">{formatarContagemAtivos(contarAtivos(itens), genero)}</span>
+        </span>
+      }
+      acoesCabecalho={
+        editando ? (
+          <Botao variante="secundaria" tamanho="sm" icone="plus" disabled={salvando} onClick={aoAdicionar}>
+            {rotuloItem}
+          </Botao>
+        ) : undefined
+      }
     >
-      <CabecalhoCartao
-        titulo={
-          <span className="inline-flex items-center gap-2">
-            <span>{titulo}</span>
-            <Selo tom="neutro">
-              {formatarContagemAtivos(contarAtivos(itens), genero)}
-            </Selo>
-          </span>
-        }
-        acoes={
-          editando ? (
-            <Botao variante="secundaria" tamanho="sm" icone="plus" disabled={salvando} onClick={aoAdicionar}>
-              {rotuloItem}
-            </Botao>
-          ) : undefined
-        }
-      />
-      <CorpoCartao className="flex-1 space-y-2.5">
         {itens.length === 0 && !itemFixo ? (
           <p className="text-sm text-texto-suave">Nenhum item</p>
         ) : editando ? (
@@ -242,14 +230,11 @@ export function CartaoListaEditavel({
         {itemFixo && (
           <Bloco como="p" className="text-texto-suave border-dashed">{itemFixo}</Bloco>
         )}
-      </CorpoCartao>
-      {erroLista && (
-        <RodapeCartao>
+        {editando && erroLista && (
           <p role="alert" className="text-sm text-perigo">
             {erroLista}
           </p>
-        </RodapeCartao>
-      )}
-    </Cartao>
+        )}
+    </CartaoEditavel>
   );
 }

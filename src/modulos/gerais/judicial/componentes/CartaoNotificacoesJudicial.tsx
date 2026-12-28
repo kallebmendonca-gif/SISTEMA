@@ -3,6 +3,7 @@ import {
   Alternador,
   AreaTexto,
   Botao,
+  BotaoLink,
   Caixa,
   Campo,
   CampoLeitura,
@@ -12,6 +13,7 @@ import {
   Modal,
   Selecao,
   Selo,
+  juntarClasses,
   useAviso,
   useModoEdicao,
   Bloco,
@@ -19,6 +21,7 @@ import {
 import { formatarDataIsoBr } from '../../clientes/servicos/codigosClientes';
 import {
   hojeIsoLocal,
+  previaNotificacao,
   SITUACOES_NOTIFICACAO,
   TIPOS_NOTIFICACAO,
   TIPOS_PRAZO,
@@ -257,7 +260,7 @@ export function CartaoNotificacoesJudicial({
                   carregando={consultando}
                   onClick={() => void consultarDataJud()}
                 >
-                  DataJud
+                  Consultar
                 </Botao>
               )}
               <Botao
@@ -290,7 +293,7 @@ export function CartaoNotificacoesJudicial({
                 </Selo>
               }
             />
-            <CampoLeitura rotulo="Sync ID" valor={syncId} tabular />
+            <CampoLeitura rotulo="Identificador no Sync" valor={syncId} tabular />
           </ListaCamposLeitura>
         }
         edicao={
@@ -302,9 +305,8 @@ export function CartaoNotificacoesJudicial({
               aoMudar={(v) => edicao.atualizarCampo('monitorarSync', v)}
             />
             <Campo
-              rotulo="Sync ID"
+              rotulo="Identificador no Sync"
               caixa="livre"
-              placeholder="Identificador no Sync"
               className="min-w-40 flex-1"
               disabled={edicao.salvando}
               valor={edicao.rascunho.syncId}
@@ -318,83 +320,13 @@ export function CartaoNotificacoesJudicial({
             {notificacoes.length === 0 ? (
               <p className="text-sm text-texto-suave">Nenhuma notificação</p>
             ) : (
-              <ul className="space-y-3">
-                {notificacoes.map((n) => {
-                  const sit = SITUACOES_NOTIFICACAO[n.situacao];
-                  const ocup = ocupadoId === n.id;
-                  return (
-                    <Bloco key={n.id}
-                      como="li" disposicao="pilha"
->
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 space-y-0.5">
-                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-texto-suave">
-                            <span className="font-medium">
-                              {TIPOS_NOTIFICACAO[n.tipo]}
-                            </span>
-                            <span className="tabular-nums">
-                              {formatarDataIsoBr(n.data)}
-                            </span>
-                          </div>
-                          <p className="text-sm font-medium text-texto">
-                            {n.titulo}
-                          </p>
-                        </div>
-                        <Selo tom={sit.tom} className="shrink-0">
-                          {sit.rotulo}
-                        </Selo>
-                      </div>
-
-                      <TextoNotificacao texto={n.texto} />
-
-                      {n.tratamentoResumo && (
-                        <p className="rounded-sm bg-superficie-elevada/60 px-2.5 py-1.5 text-xs text-texto">
-                          {n.tratamentoResumo}
-                        </p>
-                      )}
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        {n.link ? (
-                          <a
-                            href={n.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-xs font-medium text-primaria hover:underline"
-                          >
-                            <Icone nome="external-link" tamanho={13} />
-                            Abrir link
-                          </a>
-                        ) : (
-                          <span />
-                        )}
-
-                        {podeEditar && n.situacao !== 'tratada' && (
-                          <div className="flex items-center gap-1.5">
-                            {n.situacao === 'nova' && (
-                              <Botao
-                                variante="fantasma"
-                                tamanho="sm"
-                                disabled={ocup}
-                                onClick={() => void marcarLida(n)}
-                              >
-                                Marcar como lida
-                              </Botao>
-                            )}
-                            <Botao
-                              variante="secundaria"
-                              tamanho="sm"
-                              disabled={ocup}
-                              onClick={() => abrirTratar(n)}
-                            >
-                              Tratar
-                            </Botao>
-                          </div>
-                        )}
-                      </div>
-                    </Bloco>
-                  );
-                })}
-              </ul>
+              <ListaNotificacoes
+                notificacoes={notificacoes}
+                podeEditar={podeEditar}
+                ocupadoId={ocupadoId}
+                aoMarcarLida={(n) => void marcarLida(n)}
+                aoTratar={abrirTratar}
+              />
             )}
           </div>
         }
@@ -512,7 +444,7 @@ export function CartaoNotificacoesJudicial({
               <p className="text-sm font-medium text-texto">
                 {alvoTratar.titulo}
               </p>
-              <p className="text-xs text-texto-suave">{alvoTratar.texto}</p>
+              <p className="text-xs text-texto-suave">{previaNotificacao(alvoTratar)}</p>
             </Bloco>
           )}
 
@@ -603,16 +535,87 @@ export function CartaoNotificacoesJudicial({
   );
 }
 
-/** Publicação do diário pode ter páginas: mostra o começo e abre a pedido. */
-function TextoNotificacao({ texto }: { texto: string }) {
-  const [aberto, definirAberto] = useState(false);
-  const longo = texto.length > 320;
+/** quantas aparecem antes de "Ver todas" */
+const LIMITE_NOTIFICACOES = 6;
+
+/** uma linha por notificação; aberta, o texto e o que fazer com ela. As novas aparecem sempre */
+function ListaNotificacoes({
+  notificacoes,
+  podeEditar,
+  ocupadoId,
+  aoMarcarLida,
+  aoTratar,
+}: {
+  notificacoes: NotificacaoJudicial[];
+  podeEditar: boolean;
+  ocupadoId: string | null;
+  aoMarcarLida: (n: NotificacaoJudicial) => void;
+  aoTratar: (n: NotificacaoJudicial) => void;
+}) {
+  const [abertaId, definirAbertaId] = useState<string | null>(null);
+  const [todas, definirTodas] = useState(false);
+  const visiveis = todas ? notificacoes : notificacoes.filter((n, i) => i < LIMITE_NOTIFICACOES || n.situacao === 'nova');
+
+  // lista comprida rola dentro do cartão, para não esvaziar a coluna ao lado
+  const rola = visiveis.length > LIMITE_NOTIFICACOES;
+
   return (
-    <div className="space-y-1">
-      <p className={`text-sm text-texto-suave whitespace-pre-line ${longo && !aberto ? 'line-clamp-5' : ''}`}>{texto}</p>
-      {longo && (
-        <Botao variante="fantasma" tamanho="sm" className="-ml-3" aria-expanded={aberto} onClick={() => definirAberto((a) => !a)}>
-          {aberto ? 'Recolher' : 'Ver tudo'}
+    <div className="space-y-2">
+      <ul className={juntarClasses('-mx-3 space-y-0.5', rola && 'max-h-[32rem] overflow-y-auto')}>
+        {visiveis.map((n) => {
+          const aberta = abertaId === n.id;
+          const ocupada = ocupadoId === n.id;
+          const texto = previaNotificacao(n);
+          const tipo = TIPOS_NOTIFICACAO[n.tipo];
+          return (
+            <li
+              key={n.id}
+              className={juntarClasses('rounded-padrao transition-colors', aberta ? 'bg-superficie-elevada' : 'hover:bg-superficie-elevada/60')}
+            >
+              <button
+                type="button"
+                aria-expanded={aberta}
+                onClick={() => definirAbertaId(aberta ? null : n.id)}
+                className="flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className={juntarClasses('block text-sm font-medium text-texto', !aberta && 'truncate')}>{n.titulo}</span>
+                  <span className="block text-xs tabular-nums text-texto-suave">
+                    {n.titulo.startsWith(tipo) ? '' : `${tipo} · `}
+                    {formatarDataIsoBr(n.data)}
+                  </span>
+                </span>
+                {n.situacao !== 'lida' && <Selo tom={SITUACOES_NOTIFICACAO[n.situacao].tom}>{SITUACOES_NOTIFICACAO[n.situacao].rotulo}</Selo>}
+                <Icone nome="chevron-down" tamanho={16} className={juntarClasses('shrink-0 text-texto-suave transition-transform', aberta && 'rotate-180')} />
+              </button>
+              {aberta && (
+                <div className="space-y-3 px-3 pb-3">
+                  {texto && <p className={juntarClasses('text-sm whitespace-pre-line text-texto-suave', !rola && 'max-h-80 overflow-y-auto')}>{texto}</p>}
+                  {n.tratamentoResumo && (
+                    <ListaCamposLeitura colunas={1}>
+                      <CampoLeitura rotulo="O que foi feito" valor={n.tratamentoResumo} preLinha />
+                    </ListaCamposLeitura>
+                  )}
+                  <div className="flex flex-wrap items-center justify-end gap-2 empty:hidden">
+                    {n.link && (
+                      <BotaoLink href={n.link} variante="secundaria" tamanho="sm" externo icone="external-link">Abrir</BotaoLink>
+                    )}
+                    {podeEditar && n.situacao === 'nova' && (
+                      <Botao variante="secundaria" tamanho="sm" disabled={ocupada} onClick={() => aoMarcarLida(n)}>Marcar como lida</Botao>
+                    )}
+                    {podeEditar && n.situacao !== 'tratada' && (
+                      <Botao variante="secundaria" tamanho="sm" disabled={ocupada} onClick={() => aoTratar(n)}>Tratar</Botao>
+                    )}
+                  </div>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {(todas || visiveis.length < notificacoes.length) && notificacoes.length > LIMITE_NOTIFICACOES && (
+        <Botao variante="secundaria" tamanho="sm" className="w-full" onClick={() => definirTodas((t) => !t)}>
+          {todas ? 'Ver menos' : `Ver todas (${notificacoes.length})`}
         </Botao>
       )}
     </div>

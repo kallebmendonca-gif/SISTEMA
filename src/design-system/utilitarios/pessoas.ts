@@ -16,3 +16,9 @@ export function tempoDesde(iso: string, agora: number = Date.now()): string {
   const d = Math.floor(h / 24);
   return d === 1 ? '1 dia' : `${d} dias`;
 }
+
+/** o mesmo tempo, para uma coluna: "há 3 dias" */
+export function haQuanto(iso: string, agora: number = Date.now()): string {
+  const t = tempoDesde(iso, agora);
+  return t === 'agora' ? t : `há ${t}`;
+}

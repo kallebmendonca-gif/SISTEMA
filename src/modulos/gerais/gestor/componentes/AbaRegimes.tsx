@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import {
   Botao,
   Campo,
+  Filtros,
   Modal,
   Selo,
   Tabela,
@@ -14,11 +15,15 @@ import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import type { RegimeApi } from '../../../../nucleo/tipos';
 import { useRegimesGestor } from '../servicos/useGestor';
 
+/** a busca não liga para acento */
+const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 interface PropriedadesAbaRegimes {
   podeEditar: boolean;
 }
 
 export function AbaRegimes({ podeEditar }: PropriedadesAbaRegimes) {
+  const [busca, definirBusca] = useState('');
   const { notificar } = useAviso();
   const {
     regimes,
@@ -120,24 +125,11 @@ export function AbaRegimes({ podeEditar }: PropriedadesAbaRegimes) {
         ordenavel: true,
         valorOrdenacao: (r) => r.nome,
         renderizar: (r) => (
-          <span className="font-medium text-texto">{r.nome}</span>
+          <span className="flex flex-wrap items-center gap-2 font-medium text-texto">
+            {r.nome}
+            {!r.ativo && <Selo tom="neutro">Inativo</Selo>}
+          </span>
         ),
-      },
-      {
-        id: 'ativo',
-        cabecalho: 'Situação',
-        classeCabecalho: 'w-32',
-        classeCelula: 'w-32',
-        renderizar: (r) =>
-          r.ativo ? (
-            <Selo tom="sucesso">
-              Ativo
-            </Selo>
-          ) : (
-            <Selo tom="neutro">
-              Inativo
-            </Selo>
-          ),
       },
       ...(podeEditar
         ? [
@@ -176,16 +168,21 @@ export function AbaRegimes({ podeEditar }: PropriedadesAbaRegimes) {
 
   return (
     <div className="space-y-4">
-      {podeEditar && (
-        <div className="flex justify-end">
-          <Botao variante="primaria" icone="plus" onClick={abrirNovo}>
-            Novo regime
-          </Botao>
-        </div>
-      )}
+      <Filtros
+        busca={busca}
+        aoMudarBusca={definirBusca}
+        placeholderBusca="Buscar regime"
+        acoes={
+          podeEditar && (
+            <Botao icone="plus" onClick={abrirNovo}>
+              Novo regime
+            </Botao>
+          )
+        }
+      />
 
       <Tabela
-        dados={regimes}
+        dados={regimes.filter((x) => semAcento(x.nome).includes(semAcento(busca.trim())))}
         colunas={colunas}
         obterChave={(r) => r.id}
         itensPorPagina={50}
@@ -193,13 +190,6 @@ export function AbaRegimes({ podeEditar }: PropriedadesAbaRegimes) {
         erro={erro}
         aoTentarNovamente={() => void recarregar()}
         vazioTitulo="Nenhum regime"
-        vazioAcao={
-          podeEditar ? (
-            <Botao variante="primaria" icone="plus" onClick={abrirNovo}>
-              Novo regime
-            </Botao>
-          ) : undefined
-        }
       />
 
       <Modal
