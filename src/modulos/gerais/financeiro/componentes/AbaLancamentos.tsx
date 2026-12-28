@@ -32,7 +32,7 @@ import type {
 import { ModalLancamento } from './ModalLancamento';
 
 const POR_PAGINA = 50;
-const ORIGENS: Record<TipoLancamento, OrigemLancamento[]> = { receita: ['manual', 'recebimento'], despesa: ['manual', 'folha', 'comissao'] };
+const ORIGENS: Record<TipoLancamento, OrigemLancamento[]> = { receita: ['manual', 'recebimento'], despesa: ['manual', 'folha', 'comissao', 'recebimento'] };
 
 export interface PropriedadesAbaLancamentos {
   /** receita: a receber; despesa: a pagar */

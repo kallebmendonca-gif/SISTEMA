@@ -1,6 +1,6 @@
 import { CartaoEditavel, Selecao, TituloSecao } from '../../../../design-system';
 import type { EdicaoCartao } from '../../../../design-system';
-import { FORMAS_AUTOMATICAS, nomeConta, opcoesCategorias } from '../servicos/codigosFinanceiro';
+import { FORMAS_MANUAIS, RECEBIMENTO_AUTOMATICO, nomeConta, opcoesCategorias } from '../servicos/codigosFinanceiro';
 import type { ConfiguracaoFinanceiro } from '../tipos';
 
 interface Linha {
@@ -84,8 +84,8 @@ export function LancamentosAutomaticos({ cfg, parte, cartao, erros, atualizar, l
   );
 
   const contas = ativas(cfg.contas);
-  const formas = FORMAS_AUTOMATICAS.map((f) => doMapa('contaPorForma', f.id, f.nome, contas));
-  const deUm = (campo: 'categoriaComissoes' | 'centroSede', rotulo: string, opcoes: Linha['opcoes']): Linha => ({
+  const daForma = (f: { id: string; nome: string }) => doMapa('contaPorForma', f.id, f.nome, contas);
+  const deUm = (campo: 'categoriaComissoes' | 'categoriaTarifa' | 'centroSede', rotulo: string, opcoes: Linha['opcoes']): Linha => ({
     campo,
     rotulo,
     valor: cfg[campo],
@@ -94,18 +94,22 @@ export function LancamentosAutomaticos({ cfg, parte, cartao, erros, atualizar, l
   });
 
   return parte === 'entra' ? (
-    <CartaoEditavel {...cartao} titulo="Quando o cliente paga" classNameCorpo="grid gap-x-12 gap-y-6 xl:grid-cols-2">
-      {secao('O dinheiro entra na conta', formas)}
-      {secao('Os honorários são', cfg.modulosRecebimento.map((m) => doMapa('categoriaPorModulo', m.id, m.nome, receitas)))}
-      {secao('O que vem junto é', cfg.partesRecebimento.map((p) => doMapa('categoriaPorParte', p.id, p.nome, receitas, 'Igual aos honorários')))}
+    <CartaoEditavel {...cartao} titulo="Recebimentos" classNameCorpo="grid gap-x-12 gap-y-6 xl:grid-cols-2">
+      {secao('Recebimento automático', [
+        daForma(RECEBIMENTO_AUTOMATICO),
+        ...(cfg.categoriaTarifa !== undefined ? [deUm('categoriaTarifa', 'Categoria da tarifa', gastos)] : []),
+      ])}
+      {secao('Recebimento manual', FORMAS_MANUAIS.map(daForma))}
+      {secao('Categoria dos honorários', cfg.modulosRecebimento.map((m) => doMapa('categoriaPorModulo', m.id, m.nome, receitas)))}
+      {secao('Categoria dos demais valores', cfg.partesRecebimento.map((p) => doMapa('categoriaPorParte', p.id, p.nome, receitas, 'A mesma dos honorários')))}
     </CartaoEditavel>
   ) : (
-    <CartaoEditavel {...cartao} titulo="Quando o escritório paga a equipe" classNameCorpo="grid gap-x-12 gap-y-6 xl:grid-cols-2">
-      {secao('O gasto é', [
+    <CartaoEditavel {...cartao} titulo="Pagamentos à equipe" classNameCorpo="grid gap-x-12 gap-y-6 xl:grid-cols-2">
+      {secao('Categoria do gasto', [
         deUm('categoriaComissoes', 'Comissões', gastos),
         ...cfg.partesFolha.map((p) => doMapa('categoriaPorFolha', p.id, p.nome, gastos)),
       ])}
-      {secao('O centro de custo é', [deUm('centroSede', 'De quem não tem região', ativas(cfg.centros))])}
+      {secao('Centro de custo', [deUm('centroSede', 'Colaboradores sem região', ativas(cfg.centros))])}
     </CartaoEditavel>
   );
 }

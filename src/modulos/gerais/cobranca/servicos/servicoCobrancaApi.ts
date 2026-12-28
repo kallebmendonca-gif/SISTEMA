@@ -94,11 +94,26 @@ export interface FiltrosCobranca {
   pagina: number;
 }
 
+export type OrigemRecebimento = 'automatico' | 'manual' | 'importado';
+
+export const ROTULO_ORIGEM_RECEBIMENTO: Record<OrigemRecebimento, string> = {
+  automatico: 'Automático',
+  manual: 'Manual',
+  importado: 'Importado do sistema anterior',
+};
+
 export interface Recebimento {
   id: string;
   valor: number;
   pagoEm: string;
   forma: FormaRecebimento;
+  /** a conta escolhida ao registrar; sem ela, vale a da forma */
+  conta: string | null;
+  /** pago, com o crédito na conta previsto para este dia */
+  creditoEm: string | null;
+  /** avisado pelo provedor de cobrança, registrado por uma pessoa ou trazido do sistema anterior */
+  origem: OrigemRecebimento | null;
+  registradoPor: string | null;
 }
 
 export type TipoItemTitulo = 'taxa' | 'adicional' | 'encargos' | 'desconto';
@@ -263,7 +278,7 @@ export const ROTULO_MOTIVO_IMPORTACAO: Record<MotivoImportacao, string> = {
   sem_tipo: 'Sem classificação',
   ciclo_atual: 'Ciclo em andamento',
   sem_boleto: 'Sem boleto',
-  divergente: 'Difere do Asaas',
+  divergente: 'Difere do boleto',
   repetido: 'Repetido',
   valor: 'Valor simbólico',
   multa: 'Multa e juros',
@@ -301,6 +316,9 @@ export interface FichaCobranca {
   acordos: AcordoCobranca[];
   contatos: ContatoCobranca[];
   deve: number;
+  /** onde o pagamento pode entrar */
+  contas: Array<{ id: string; rotulo: string }>;
+  contaPorForma: Record<string, string>;
   podeBaixar: boolean;
   podeContato: boolean;
   podeNegociar: boolean;
@@ -414,7 +432,16 @@ const paraFicha = (r: Record<string, any>): FichaCobranca => ({
     principal: t.principal ?? null,
     partes: t.partes ?? null,
     acordoId: t.acordo_id ?? null,
-    recebimentos: (t.recebimentos ?? []).map((g: Record<string, any>) => ({ id: g.id, valor: g.valor, pagoEm: g.pago_em, forma: g.forma })),
+    recebimentos: (t.recebimentos ?? []).map((g: Record<string, any>) => ({
+      id: g.id,
+      valor: g.valor,
+      pagoEm: g.pago_em,
+      forma: g.forma,
+      conta: g.conta ?? null,
+      creditoEm: g.credito_em ?? null,
+      origem: g.origem ?? null,
+      registradoPor: g.registrado_por ?? null,
+    })),
     asaas: t.asaas ?? null,
     aCobrar: t.a_cobrar ?? 0,
     vencimentoEsperado: t.vencimento_esperado ?? null,
@@ -442,6 +469,8 @@ const paraFicha = (r: Record<string, any>): FichaCobranca => ({
     autor: k.autor ?? null,
   })),
   deve: r.deve ?? 0,
+  contas: r.contas ?? [],
+  contaPorForma: r.conta_por_forma ?? {},
   podeBaixar: Boolean(r.pode_baixar),
   podeContato: Boolean(r.pode_contato),
   podeNegociar: Boolean(r.pode_negociar),
@@ -538,11 +567,18 @@ export const servicoCobrancaApi = {
     return paraFicha(await requisitarApi(`/cobranca/titulos/${tituloId}`, { metodo: 'PATCH', corpo }));
   },
 
-  async registrarRecebimento(tituloId: string, dados: { valor: number | null; pagoEm: string; forma: string }) {
+  /** conta: só quando há contas para escolher; acimaDoSaldo: quem registra confirmou que o valor passa do que falta */
+  async registrarRecebimento(tituloId: string, dados: { valor: number | null; pagoEm: string; forma: string; conta?: string; acimaDoSaldo?: boolean }) {
     return paraFicha(
       await requisitarApi(`/cobranca/titulos/${tituloId}/recebimentos`, {
         metodo: 'POST',
-        corpo: { valor: dados.valor, pago_em: dados.pagoEm, forma: dados.forma },
+        corpo: {
+          valor: dados.valor,
+          pago_em: dados.pagoEm,
+          forma: dados.forma,
+          ...(dados.conta === undefined ? {} : { conta: dados.conta }),
+          ...(dados.acimaDoSaldo ? { acima_do_saldo: true } : {}),
+        },
       }),
     );
   },

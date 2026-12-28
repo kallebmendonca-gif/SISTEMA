@@ -105,7 +105,7 @@ export function ReceberBoletos({ emitidos, filtro, barra, aoMudar }: Propriedade
         contar(r.alteradas, 'alterado', 'alterados'),
         contar(r.apagadas, 'cancelado', 'cancelados'),
       ].filter(Boolean);
-      return partes.length ? partes.join(' · ') : 'Nada mudou no Asaas';
+      return partes.length ? partes.join(' · ') : 'Nenhuma alteração nos boletos';
     }, 'Erro ao conferir');
 
   function copiar(texto: string, aviso: string) {
@@ -179,7 +179,7 @@ export function ReceberBoletos({ emitidos, filtro, barra, aoMudar }: Propriedade
           lista && !lista.ligado ? (
             podeConfigurar && (
               <Botao icone="settings" onClick={() => irPara('/cobranca/configuracao')}>
-                Ligar o Asaas
+                Ativar a cobrança automática
               </Botao>
             )
           ) : !podeGerar ? undefined : situacao === 'a_gerar' ? (
@@ -188,7 +188,7 @@ export function ReceberBoletos({ emitidos, filtro, barra, aoMudar }: Propriedade
             </Botao>
           ) : (
             <Botao variante="secundaria" icone="refresh" carregando={ocupado && !cancelar} onClick={() => void conferir()}>
-              Conferir no Asaas
+              Conferir boletos
             </Botao>
           )
         }

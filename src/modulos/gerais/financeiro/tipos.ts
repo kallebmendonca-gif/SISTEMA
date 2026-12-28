@@ -190,6 +190,8 @@ export interface ConfiguracaoFinanceiro {
   /** taxa, adicional, multa e juros recebidos: categoria própria (sem: a do módulo) */
   categoriaPorParte: Record<string, string>;
   categoriaComissoes: string | null;
+  /** o que o provedor de cobrança desconta de cada pagamento */
+  categoriaTarifa?: string | null;
   /** cada parte da folha: categoria do gasto */
   categoriaPorFolha: Record<string, string>;
   modulosRecebimento: Array<{ id: string; nome: string }>;
@@ -265,6 +267,19 @@ export interface SugestaoExtrato {
   pagoEm: string | null;
 }
 
+/** a parcela em aberto de um cliente em que o depósito pode dar baixa */
+export interface ParcelaExtrato {
+  id: string;
+  cliente: string;
+  pagador: string | null;
+  descricao: string;
+  vencimento: string | null;
+  /** o que faltava no dia do depósito */
+  saldo: number;
+  /** o nome de quem depositou é o do cliente ou do pagador */
+  nomeConfere: boolean;
+}
+
 export interface ItemExtrato {
   id: string;
   conta: string;
@@ -275,10 +290,15 @@ export interface ItemExtrato {
   situacao: SituacaoExtrato;
   lancamentoDescricao: string | null;
   sugestoes: SugestaoExtrato[];
+  parcelas: ParcelaExtrato[];
+  /** deu baixa na parcela de um cliente */
+  daBaixa: boolean;
 }
 
 export interface RespostaExtrato {
   itens: ItemExtrato[];
   pendentes: number;
   podeEditar: boolean;
+  /** pode dar baixa em parcela de cliente */
+  podeReceber: boolean;
 }

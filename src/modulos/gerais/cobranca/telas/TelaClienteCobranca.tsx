@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Alternador,
   AreaTexto,
   Botao,
   CabecalhoCartao,
@@ -42,6 +43,8 @@ import {
   type SituacaoTitulo,
   type TipoItemTitulo,
   type TituloCobranca,
+  ROTULO_ORIGEM_RECEBIMENTO,
+  type Recebimento,
 } from '../servicos/servicoCobrancaApi';
 
 const SITUACAO_TITULO: Record<SituacaoTitulo, { rotulo: string; tom: TomSemantico }> = {
@@ -76,6 +79,16 @@ const paraAjuste = (t: TituloCobranca) => ({
 const ITEM_VAZIO = { tipo: 'taxa' as TipoItemTitulo, descricao: '', valor: '' };
 
 /** O que o cliente deve em todos os módulos: receber, negociar e registrar o contato. */
+/** automático ou manual, quem registrou, a conta e o crédito previsto */
+function DetalheRecebimento({ recebimento: g, conta }: { recebimento: Recebimento; conta?: string }) {
+  const partes = [
+    g.origem === 'manual' && g.registradoPor ? `Manual, registrado por ${g.registradoPor}` : g.origem && ROTULO_ORIGEM_RECEBIMENTO[g.origem],
+    conta,
+    g.creditoEm && `Crédito previsto para ${formatarDataBr(g.creditoEm)}`,
+  ].filter(Boolean);
+  return partes.length ? <span className="block text-xs text-texto-suave">{partes.join(' · ')}</span> : null;
+}
+
 export default function TelaClienteCobranca() {
   const { irPara } = useNavegacao();
   const { clienteId } = useParametrosRota();
@@ -94,7 +107,7 @@ export default function TelaClienteCobranca() {
   const [salvando, definirSalvando] = useState(false);
   const [erros, definirErros] = useState<Record<string, string>>({});
   // formulários
-  const [receber, definirReceber] = useState({ valor: '', pagoEm: hojeIso(), forma: 'pix' });
+  const [receber, definirReceber] = useState({ valor: '', pagoEm: hojeIso(), forma: 'pix', conta: '', acima: false });
   const [ajuste, definirAjuste] = useState({ recebidoEm: '', vencimento: '', valor: '' });
   const [avulso, definirAvulso] = useState({ descricao: '', valor: '', vencimento: hojeIso() });
   const [item, definirItem] = useState<typeof ITEM_VAZIO | null>(null);
@@ -137,6 +150,13 @@ export default function TelaClienteCobranca() {
   const devidoSelecionado = titulosAbertos
     .filter((t) => selecionados.includes(t.id))
     .reduce((s, t) => s + (t.saldo ?? 0), 0);
+
+  /** a conta de cada forma vem da Configuração do Financeiro; com uma conta só, é ela */
+  const contaDaForma = (forma: string) => {
+    const contas = ficha?.contas ?? [];
+    const id = contas.length === 1 ? contas[0].id : ficha?.contaPorForma[forma];
+    return contas.some((c) => c.id === id) ? id! : '';
+  };
 
   const colunas = useMemo<ColunaTabela<TituloCobranca>[]>(
     () => [
@@ -286,7 +306,7 @@ export default function TelaClienteCobranca() {
               selecionados={selecionados}
               aoMudarSelecao={definirSelecionados}
               aoAbrirTitulo={(t) => {
-                definirReceber({ valor: t.saldo ? formatarMoedaBrl(t.saldo) : '', pagoEm: hojeIso(), forma: 'pix' });
+                definirReceber({ valor: t.saldo ? formatarMoedaBrl(t.saldo) : '', pagoEm: hojeIso(), forma: 'pix', conta: contaDaForma('pix'), acima: false });
                 definirAjuste(paraAjuste(t));
                 definirErros({});
                 definirItem(null);
@@ -412,7 +432,14 @@ export default function TelaClienteCobranca() {
                   carregando={salvando}
                   onClick={() =>
                     void executar(
-                      () => servicoCobrancaApi.registrarRecebimento(tituloAtual.id, { valor: converterMoedaBrl(receber.valor), pagoEm: receber.pagoEm, forma: receber.forma }),
+                      () =>
+                        servicoCobrancaApi.registrarRecebimento(tituloAtual.id, {
+                          valor: converterMoedaBrl(receber.valor),
+                          pagoEm: receber.pagoEm,
+                          forma: receber.forma,
+                          ...(ficha.contas.length ? { conta: receber.conta } : {}),
+                          acimaDoSaldo: receber.acima,
+                        }),
                       'Pagamento registrado',
                     )
                   }
@@ -541,7 +568,7 @@ export default function TelaClienteCobranca() {
             {tituloAtual.asaas ? (
               <Bloco disposicao="linha" className="flex-wrap">
                 <span className="tabular-nums">
-                  Asaas · {formatarMoedaBrl(tituloAtual.asaas.valor)} · vence {formatarDataBr(tituloAtual.asaas.vencimento)}
+                  Boleto · {formatarMoedaBrl(tituloAtual.asaas.valor)} · vence {formatarDataBr(tituloAtual.asaas.vencimento)}
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {tituloAtual.asaas.link && (
@@ -596,6 +623,7 @@ export default function TelaClienteCobranca() {
                   <Bloco key={g.id} como="li" disposicao="linha">
                     <span className="tabular-nums">
                       {formatarDataBr(g.pagoEm)} · {ROTULO_FORMA[g.forma]} · {formatarMoedaBrl(g.valor)}
+                      <DetalheRecebimento recebimento={g} conta={ficha.contas.find((c) => c.id === g.conta)?.rotulo} />
                     </span>
                     {ficha.podeBaixar && (
                       <Botao
@@ -613,16 +641,42 @@ export default function TelaClienteCobranca() {
               </ul>
             )}
             {ficha.podeBaixar && !tituloAtual.acordoId && !item && (tituloAtual.saldo ?? 0) > 0 && (
-              <div className="grid grid-cols-1 gap-3 border-t border-borda pt-4 sm:grid-cols-3">
-                <Campo rotulo="Valor" tipo="moeda" valor={receber.valor} aoMudar={(v) => definirReceber((x) => ({ ...x, valor: v }))} erro={erros.valor} />
+              <div className="grid grid-cols-1 gap-3 border-t border-borda pt-4 sm:grid-cols-2">
+                <Campo
+                  rotulo="Valor"
+                  tipo="moeda"
+                  valor={receber.valor}
+                  aoMudar={(v) => definirReceber((x) => ({ ...x, valor: v, acima: false }))}
+                  erro={erros.valor ?? erros.acima_do_saldo}
+                />
                 <Campo rotulo="Pago em" tipo="data" valor={receber.pagoEm} aoMudar={(v) => definirReceber((x) => ({ ...x, pagoEm: v }))} erro={erros.pago_em} />
+                {(erros.acima_do_saldo || receber.acima) && (
+                  <Alternador
+                    className="sm:col-span-2"
+                    rotulo="Registrar mesmo acima do saldo"
+                    ligado={receber.acima}
+                    aoMudar={(v) => definirReceber((x) => ({ ...x, acima: v }))}
+                  />
+                )}
                 <Selecao
                   rotulo="Forma"
                   valor={receber.forma}
-                  aoMudar={(v) => definirReceber((x) => ({ ...x, forma: v }))}
-                  opcoes={Object.entries(ROTULO_FORMA).map(([valor, rotulo]) => ({ valor, rotulo }))}
+                  aoMudar={(v) => definirReceber((x) => ({ ...x, forma: v, conta: contaDaForma(v) }))}
+                  opcoes={Object.entries(ROTULO_FORMA)
+                    .filter(([valor]) => valor !== 'nao_informada')
+                    .map(([valor, rotulo]) => ({ valor, rotulo }))}
                   erro={erros.forma}
                 />
+                {ficha.contas.length > 0 && (
+                  <Selecao
+                    rotulo="Conta"
+                    valor={receber.conta}
+                    aoMudar={(v) => definirReceber((x) => ({ ...x, conta: v }))}
+                    placeholder="Escolha"
+                    opcoes={ficha.contas.map((c) => ({ valor: c.id, rotulo: c.rotulo }))}
+                    erro={erros.conta}
+                  />
+                )}
               </div>
             )}
           </div>
@@ -1003,7 +1057,7 @@ function ComposicaoTitulo({
   );
 }
 
-/** quem paga pelo cliente (ex.: o responsável de um menor): o boleto do Asaas sai no nome dele */
+/** quem paga pelo cliente (ex.: o responsável de um menor): o boleto sai no nome dele */
 function CartaoPagador({ ficha, aoMudar }: { ficha: FichaCobranca; aoMudar: (f: FichaCobranca) => void }) {
   const { notificar } = useAviso();
   const [aberto, definirAberto] = useState(false);

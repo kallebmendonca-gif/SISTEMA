@@ -648,7 +648,7 @@ const TITULO_ACAO_COMUM: Record<string, string> = {
   incluir_parcelas: 'Parcelas incluídas',
   importar_titulos: 'Parcelas trazidas do ADVBOX',
   descartar_importacao: 'Lançamentos do ADVBOX descartados',
-  ligar_cobranca_asaas: 'Boleto do Asaas ligado ao título',
+  ligar_cobranca_asaas: 'Boleto vinculado ao título',
   criar_titulo: 'Título criado',
   editar_titulo: 'Título alterado',
   excluir_titulo: 'Título excluído',

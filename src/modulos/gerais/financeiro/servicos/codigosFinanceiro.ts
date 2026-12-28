@@ -80,33 +80,35 @@ export const FORMAS_RECEBIMENTO: Record<string, string> = {
   pix: 'Pix',
   boleto: 'Boleto',
   cartao: 'Cartão',
-  asaas: 'Asaas',
+  asaas: 'Recebimento automático',
 };
 
-/** o Asaas primeiro: é por onde quase tudo entra; as outras formas são o que veio por fora dele */
-export const FORMAS_AUTOMATICAS = Object.keys(FORMAS_RECEBIMENTO)
-  .sort((a, b) => Number(b === 'asaas') - Number(a === 'asaas'))
-  .map((id) => ({ id, nome: id === 'asaas' ? 'Pelo Asaas' : id === 'dinheiro' ? 'Dinheiro' : `${FORMAS_RECEBIMENTO[id]} fora do Asaas` }));
+/** a conta do recebimento automático, de qualquer provedor (a chave gravada ainda é a do primeiro, o Asaas) */
+export const RECEBIMENTO_AUTOMATICO = { id: 'asaas', nome: 'Conta' };
+/** as formas do pagamento que uma pessoa registra */
+export const FORMAS_MANUAIS = ['dinheiro', 'pix', 'boleto', 'cartao'].map((id) => ({ id, nome: FORMAS_RECEBIMENTO[id] }));
 
-/** o que cai sozinho nesta conta, categoria ou centro */
+/** o que é destinado a esta conta, categoria ou centro */
 export function usosAutomaticos(cfg: ConfiguracaoFinanceiro, id: string | undefined): string[] {
   if (!id) return [];
   const nomes = (mapa: Record<string, string>, lista: Array<{ id: string; nome: string }>) => lista.filter((x) => mapa[x.id] === id).map((x) => x.nome);
   return [
-    ...nomes(cfg.contaPorForma, FORMAS_AUTOMATICAS),
+    ...(cfg.contaPorForma[RECEBIMENTO_AUTOMATICO.id] === id ? ['Recebimento automático'] : []),
+    ...nomes(cfg.contaPorForma, FORMAS_MANUAIS).map((nome) => `${nome}, registro manual`),
     ...nomes(cfg.categoriaPorModulo, cfg.modulosRecebimento),
     ...nomes(cfg.categoriaPorParte, cfg.partesRecebimento),
     ...(cfg.categoriaComissoes === id ? ['Comissões'] : []),
+    ...(cfg.categoriaTarifa === id ? ['Tarifa do recebimento automático'] : []),
     ...nomes(cfg.categoriaPorFolha, cfg.partesFolha),
-    ...(cfg.centroSede === id ? ['De quem não tem região'] : []),
+    ...(cfg.centroSede === id ? ['Colaboradores sem região'] : []),
   ];
 }
 
-/** quantas escolhas faltam nos lançamentos automáticos */
+/** quantas escolhas faltam no destino dos lançamentos */
 export function pendenciasAutomaticas(cfg: ConfiguracaoFinanceiro): { entra: number; sai: number } {
   const faltam = (mapa: Record<string, string>, lista: Array<{ id: string }>) => lista.filter((x) => !mapa[x.id]).length;
   return {
-    entra: faltam(cfg.contaPorForma, FORMAS_AUTOMATICAS) + faltam(cfg.categoriaPorModulo, cfg.modulosRecebimento),
+    entra: faltam(cfg.contaPorForma, [RECEBIMENTO_AUTOMATICO, ...FORMAS_MANUAIS]) + faltam(cfg.categoriaPorModulo, cfg.modulosRecebimento) + Number(cfg.categoriaTarifa === null),
     sai: faltam(cfg.categoriaPorFolha, cfg.partesFolha) + Number(!cfg.categoriaComissoes) + Number(!cfg.centroSede),
   };
 }

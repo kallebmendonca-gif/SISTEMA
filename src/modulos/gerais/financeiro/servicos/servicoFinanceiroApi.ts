@@ -1,6 +1,7 @@
 import { requisitarApi } from '../../../../nucleo/servicos/api/clienteApi';
 import type {
   ConfiguracaoFinanceiro,
+  ParcelaExtrato,
   RespostaExtrato,
   SituacaoExtrato,
   FiltrosLancamentos,
@@ -15,6 +16,16 @@ import type {
   RegimeDre,
   RespostaDre,
 } from '../tipos';
+
+const paraParcela = (t: Record<string, any>): ParcelaExtrato => ({
+  id: t.id,
+  cliente: t.cliente,
+  pagador: t.pagador ?? null,
+  descricao: t.descricao,
+  vencimento: t.vencimento ?? null,
+  saldo: t.saldo,
+  nomeConfere: Boolean(t.nome_confere),
+});
 
 export const servicoFinanceiroApi = {
   listarLancamentos(filtros: FiltrosLancamentos, porPagina = 50) {
@@ -56,7 +67,7 @@ export const servicoFinanceiroApi = {
   async listarExtrato(situacao: SituacaoExtrato, conta: string): Promise<RespostaExtrato> {
     const params = new URLSearchParams({ situacao });
     if (conta) params.set('conta', conta);
-    const r = await requisitarApi<{ itens: Record<string, any>[]; pendentes: number; pode_editar: boolean }>(`/financeiro/extrato?${params}`);
+    const r = await requisitarApi<{ itens: Record<string, any>[]; pendentes: number; pode_editar: boolean; pode_receber?: boolean }>(`/financeiro/extrato?${params}`);
     return {
       itens: r.itens.map((x) => ({
         id: x.id,
@@ -75,10 +86,18 @@ export const servicoFinanceiroApi = {
           vencimento: l.vencimento,
           pagoEm: l.pago_em ?? null,
         })),
+        parcelas: (x.parcelas ?? []).map(paraParcela),
+        daBaixa: Boolean(x.da_baixa),
       })),
       pendentes: r.pendentes,
       podeEditar: r.pode_editar,
+      podeReceber: Boolean(r.pode_receber),
     };
+  },
+  /** as parcelas em aberto de quem tem o nome ou o CPF, com o saldo do dia do depósito */
+  async buscarParcelas(busca: string, data: string): Promise<ParcelaExtrato[]> {
+    const r = await requisitarApi<{ itens: Record<string, any>[] }>(`/financeiro/extrato/parcelas?${new URLSearchParams({ busca, data })}`);
+    return r.itens.map(paraParcela);
   },
   importarExtrato(conta: string, conteudo: string) {
     return requisitarApi<{ importados: number; repetidos: number; conciliados: number }>('/financeiro/extrato', {
@@ -88,7 +107,7 @@ export const servicoFinanceiroApi = {
   },
   async tratarExtrato(
     id: string,
-    acao: 'conciliar' | 'lancar' | 'ignorar' | 'desfazer',
+    acao: 'conciliar' | 'receber' | 'lancar' | 'ignorar' | 'desfazer',
     corpo: Record<string, unknown> = {},
   ) {
     await requisitarApi(`/financeiro/extrato/${id}/${acao}`, { metodo: 'POST', corpo });

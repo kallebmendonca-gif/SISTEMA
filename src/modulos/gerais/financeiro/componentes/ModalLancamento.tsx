@@ -226,7 +226,7 @@ export function ModalLancamento({
         <Botao variante="secundaria" icone="pencil" onClick={() => definirModo('editar')}>
           Editar
         </Botao>
-        {!lancamento.pagoEm && (
+        {!lancamento.pagoEm && origem !== 'recebimento' && (
           <Botao icone="check" onClick={() => definirModo('pagar')}>
             {lancamento.tipo === 'receita' ? 'Receber' : 'Pagar'}
           </Botao>

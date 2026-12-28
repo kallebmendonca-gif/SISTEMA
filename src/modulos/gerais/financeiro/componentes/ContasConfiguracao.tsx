@@ -14,10 +14,10 @@ export interface PropriedadesListaConfiguracao {
   remover: (f: (a: ConfiguracaoFinanceiro) => ConfiguracaoFinanceiro) => void;
 }
 
-/** o que cai sozinho no item; sem nada, não aparece */
+/** o que é destinado ao item; sem nada, não aparece */
 export function CampoUsos({ cfg, id }: { cfg: ConfiguracaoFinanceiro; id?: string }) {
   const usos = usosAutomaticos(cfg, id);
-  return usos.length ? <CampoLeitura rotulo="Lançamentos automáticos" valor={usos.join('\n')} preLinha /> : null;
+  return usos.length ? <CampoLeitura rotulo="Recebe os lançamentos de" valor={usos.join('\n')} preLinha /> : null;
 }
 
 /** as contas do escritório: bancos, caixa e a transitória */

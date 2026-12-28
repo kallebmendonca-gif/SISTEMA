@@ -53,11 +53,11 @@ export default function TelaConfiguracao() {
         : [],
     },
     {
-      titulo: 'Lançamentos automáticos',
+      titulo: 'Destino dos lançamentos',
       secoes: financeiro
         ? [
-            { id: 'entra', rotulo: 'O cliente paga', icone: 'trending-up', pendentes: faltam.entra },
-            { id: 'sai', rotulo: 'A equipe recebe', icone: 'users', pendentes: faltam.sai },
+            { id: 'entra', rotulo: 'Recebimentos', icone: 'trending-up', pendentes: faltam.entra },
+            { id: 'sai', rotulo: 'Pagamentos à equipe', icone: 'users', pendentes: faltam.sai },
           ]
         : [],
     },

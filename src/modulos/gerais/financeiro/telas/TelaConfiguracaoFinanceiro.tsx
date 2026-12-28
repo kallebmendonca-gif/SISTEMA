@@ -12,8 +12,8 @@ const CARTOES = {
   contas: { titulo: 'Contas', erros: /^contas/ },
   plano: { titulo: 'Plano de contas', erros: /^(classes|categorias)/ },
   centros: { titulo: 'Centros de custo', erros: /^centros/ },
-  entra: { titulo: 'Quando o cliente paga', erros: /^(contaPorForma|categoriaPorModulo|categoriaPorParte)/ },
-  sai: { titulo: 'Quando o escritório paga a equipe', erros: /^(categoriaComissoes|categoriaPorFolha|centroSede)/ },
+  entra: { titulo: 'Recebimentos', erros: /^(contaPorForma|categoriaPorModulo|categoriaPorParte|categoriaTarifa)/ },
+  sai: { titulo: 'Pagamentos à equipe', erros: /^(categoriaComissoes|categoriaPorFolha|centroSede)/ },
 };
 
 export type SecaoFinanceiro = keyof typeof CARTOES;
