@@ -23,9 +23,6 @@ export async function buscarInicioDefeso(config: ConfigEscritorio): Promise<Resu
       return { id, filas, notificados: notificados.servicos };
     }),
   );
-  const comMetas = config.defeso.ciclos.filter((c) => c.metasAtivas);
-  const daMeta = comMetas.find((c) => c.id === config.defeso.cicloEntrada) ?? comMetas.at(-1);
-  const painel = daMeta ? await servicoDefesoApi.obterMetas(daMeta.id).catch(() => null) : null;
   // o ciclo só aparece quando há mais de um com o que tratar
   const varios = ciclos.filter((c) => c.filas.length > 0).length > 1;
   return {
@@ -52,9 +49,5 @@ export async function buscarInicioDefeso(config: ConfigEscritorio): Promise<Resu
         caminho: `/defeso/${c.id}?aba=${ID_ABA_REQUERIMENTOS}&etapa=${f.etapa}`,
       })),
     ),
-    metas: daMeta && painel ? {
-      caminho: `/defeso/${daMeta.id}`,
-      regioes: painel.regioes.filter((r) => r.meta > 0).map((r) => ({ regiao: r.id, feito: r.validados, meta: r.meta })),
-    } : null,
   };
 }

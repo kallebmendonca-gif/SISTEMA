@@ -80,16 +80,9 @@ export interface FilaInicio {
   regioes?: Array<string | null>;
 }
 
-/** a meta de cada região, para a visão Metas do mapa */
-export interface MetasInicio {
-  caminho: string;
-  regioes: Array<{ regiao: string; feito: number; meta: number }>;
-}
-
 export interface ResumoInicio {
   casos: CasoInicio[];
   filas: FilaInicio[];
-  metas?: MetasInicio | null;
 }
 
 /** o que o módulo conta ao Início, para quem tem a permissão */

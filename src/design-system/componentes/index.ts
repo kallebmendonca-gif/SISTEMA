@@ -127,6 +127,6 @@ export { DetalheMesa, ListaMesa, Mesa, MesaFormulario, useItemMesa } from './Mes
 export type { GrupoMesa, ItemMesa, SecaoMesa } from './Mesa';
 export { CadastroMesa } from './CadastroMesa';
 export type { EdicaoItem, ItemCadastro, PropriedadesCadastroMesa } from './CadastroMesa';
-export { MapaBases } from './MapaBases';
-export type { BaseNoMapa } from './MapaBases';
+export { MapaVivo } from './MapaVivo';
+export type { AreaNoMapa, LuzNoMapa } from './MapaVivo';
 export type { BarraFina, ParteArco, NumeroRecorte, PassoFluxo, PropriedadesCartaoPessoa } from './Nova';

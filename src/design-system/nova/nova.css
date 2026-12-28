@@ -475,64 +475,144 @@ html[data-visual='novo'] {
   .numero-kpi { font-size: 1.875rem; font-weight: 400; letter-spacing: -0.045em; }
 }
 
-/* ───────── início: o mapa das bases ───────── */
-.nova-inicio { display: grid; gap: 0.875rem; grid-template-columns: minmax(0, 2.6fr) minmax(17rem, 1fr); }
-.nova-palco { min-height: 38rem; overflow: hidden; }
-.nova-palco > .nova-chaves { position: relative; z-index: 1; align-self: flex-start; background: color-mix(in srgb, var(--nova-leve) 70%, transparent); backdrop-filter: blur(8px); }
-.nova-mapa { position: absolute; inset: 0; --lado: color-mix(in oklab, var(--nova-forte) 62%, black); }
-.nova-mapa svg { display: block; mask: linear-gradient(to bottom, transparent, #000 8%, #000 86%, transparent), linear-gradient(to right, transparent, #000 6%, #000 94%, transparent); mask-composite: intersect; }
-.nova-mapa .terra { fill: color-mix(in oklab, var(--cor-texto) 8%, var(--cor-superficie)); stroke: var(--cor-superficie); stroke-width: 1; }
-.nova-mapa .espessura { fill: color-mix(in oklab, var(--cor-texto) 22%, var(--cor-superficie)); transform: translateY(7px); }
-.nova-mapa .base { cursor: pointer; }
-.nova-mapa .base .lado { fill: var(--lado); }
-.nova-mapa .base .topo { transform: translateY(-5px); transition: transform 0.25s ease; }
-.nova-mapa .base .topo > path { stroke: var(--cor-superficie); stroke-width: 1; }
-.nova-mapa .cheio { stop-color: color-mix(in oklab, var(--nova-forte) 78%, var(--cor-superficie)); transition: stop-color 0.2s; }
-.nova-mapa .vazio { stop-color: color-mix(in oklab, var(--nova-forte) 24%, var(--cor-superficie)); }
-.nova-mapa .base .pontos { opacity: 0; transition: opacity 0.2s; }
-.nova-mapa pattern circle { fill: color-mix(in srgb, var(--nova-sobre) 55%, transparent); }
-.nova-mapa .base[data-apagada] { opacity: 0.45; }
-.nova-mapa .base[data-apontada] { opacity: 1; }
-.nova-mapa .base[data-apontada] .topo { transform: translateY(-8px); }
-.nova-mapa .base[data-ativa] .topo { transform: translateY(-11px); }
-.nova-mapa [data-ativa] > .cheio { stop-color: var(--nova-forte); }
-.nova-mapa .base[data-ativa] .pontos { opacity: 1; }
-.nova-mapa .fio { pointer-events: none; }
-.nova-mapa .fio path { stroke: var(--cor-texto); stroke-width: 1; opacity: 0.35; }
-.nova-mapa .fio circle { fill: var(--cor-superficie); stroke: var(--cor-texto); stroke-width: 1.5; }
-.nova-mapa .etiqueta { position: absolute; display: inline-flex; align-items: center; gap: 0.375rem; height: 1.875rem; padding: 0 0.75rem; transform: translate(-50%, -50%); border-radius: 999px; background: var(--cor-superficie); color: var(--cor-texto-suave); box-shadow: 0 0 0 1px var(--cor-borda), 0 8px 20px -10px color-mix(in srgb, var(--cor-texto) 45%, transparent); font-size: 0.8125rem; white-space: nowrap; font-variant-numeric: tabular-nums; transition: background 0.15s, color 0.15s; }
-.nova-mapa .etiqueta b { font-weight: 600; color: var(--cor-texto); }
-.nova-mapa .etiqueta i { width: 0.5rem; height: 0.5rem; border-radius: 999px; background: var(--cor-perigo); }
-.nova-mapa .etiqueta:hover { background: var(--nova-leve); }
-.nova-mapa .etiqueta[aria-pressed='true'], .nova-mapa .etiqueta[aria-pressed='true'] b { background: var(--cor-texto); color: var(--cor-superficie); }
-.nova-flutua { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 2rem; margin-top: auto; padding: 1rem 1.25rem; border-radius: 1.25rem; background: color-mix(in srgb, var(--cor-superficie) 86%, transparent); backdrop-filter: blur(14px); box-shadow: 0 0 0 1px var(--cor-borda), 0 24px 48px -28px color-mix(in srgb, var(--cor-texto) 60%, transparent); }
-.nova-flutua h2 { font-size: 1.1875rem; font-weight: 500; line-height: 1.25; letter-spacing: -0.025em; }
+/* ───────── início: a mesa de luz ───────── */
+/* escura nos dois modos: a luz é a cor da marca do escritório */
+.nova-palco {
+  --luz: color-mix(in oklab, var(--cor-lateral-logo) 88%, white);
+  --noite: color-mix(in oklab, var(--cor-heroi) 34%, black);
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 21.5rem; grid-template-rows: auto 1fr auto; gap: 1rem; min-height: max(41rem, calc(100vh - 11rem)); padding: 1.25rem; overflow: hidden; isolation: isolate; border-radius: 1.75rem; color: var(--nova-sobre);
+  background: radial-gradient(55% 70% at 38% 48%, color-mix(in oklab, var(--cor-heroi) 82%, black), transparent 100%), radial-gradient(40% 50% at 100% 0%, var(--cor-heroi-brilho), transparent 100%), var(--noite);
+}
+.nova-palco::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--luz) 9%, transparent) 96%, color-mix(in srgb, var(--luz) 45%, transparent)) no-repeat 0 -9rem / 100% 9rem; animation: varredura 9s linear infinite; }
+@keyframes varredura { to { background-position: 0 calc(100% + 9rem); } }
+.nova-palco > :not(.nova-mapa) { z-index: 1; }
+.nova-palco > .nova-chaves { grid-area: 1 / 1; justify-self: start; align-self: start; background: color-mix(in srgb, var(--nova-sobre) 12%, transparent); backdrop-filter: blur(12px); }
+.nova-palco > .nova-chaves button { padding: 0.4375rem 1.125rem; color: color-mix(in srgb, var(--nova-sobre) 76%, transparent); }
+.nova-palco > .nova-chaves button[aria-pressed='true'] { background: var(--luz); color: var(--cinza-950); box-shadow: 0 0 22px -4px var(--luz); }
+.nova-vidro { border: 1px solid color-mix(in srgb, var(--nova-sobre) 16%, transparent); border-radius: 1.375rem; background: color-mix(in srgb, var(--noite) 46%, transparent); backdrop-filter: blur(18px) saturate(1.3); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--nova-sobre) 14%, transparent); }
+.nova-vidro .rotulo { font-size: 0.8125rem; color: color-mix(in srgb, var(--nova-sobre) 68%, transparent); }
+.nova-vidro h2 { font-size: 1.1875rem; font-weight: 500; line-height: 1.25; letter-spacing: -0.025em; }
+.nova-vidro .nova-seta { background: color-mix(in srgb, var(--nova-sobre) 14%, transparent); color: inherit; }
+.nova-vidro .nova-seta:hover { background: color-mix(in srgb, var(--nova-sobre) 26%, transparent); }
+.nova-vidro.lateral { grid-area: 1 / 2 / 4 / 3; display: flex; min-height: 0; flex-direction: column; gap: 0.75rem; padding: 1.25rem; }
+.nova-vidro.lateral > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.nova-vidro.lateral > .nova-dinheiro { color: var(--luz); }
+.nova-flutua { grid-area: 3 / 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 2rem; padding: 1rem 1.25rem; }
 .nova-flutua > :first-child { min-width: 0; flex: 1 1 18rem; }
 .nova-flutua > :last-child:not(:first-child) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; }
 .nova-flutua strong { display: block; font-size: 1.375rem; font-weight: 400; letter-spacing: -0.035em; }
-.nova-flutua strong[data-alerta] { color: var(--cor-perigo); }
-.nova-flutua small { font-size: 0.8125rem; color: var(--cor-texto-suave); font-variant-numeric: tabular-nums; }
-.nova-bases { margin: 0.5rem -0.625rem 0; }
-.nova-painel:has(> .nova-bases) > header { min-height: 2rem; align-items: center; }
-.nova-bases button { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.25rem 0.75rem; width: 100%; padding: 0.625rem; border-radius: 0.875rem; text-align: left; font-size: 0.875rem; transition: background 0.15s; }
-.nova-bases button:hover { background: var(--nova-toque); }
-.nova-bases button[aria-pressed='true'] { background: var(--nova-fundo-heroi); color: var(--nova-sobre); }
-.nova-bases b { font-size: 1.125rem; font-weight: 400; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.nova-bases small { font-size: 0.75rem; color: var(--cor-texto-suave); font-variant-numeric: tabular-nums; }
-.nova-bases .nova-barra { position: absolute; inset: auto 0.625rem 0.1875rem; height: 0.1875rem; color: var(--nova-forte); }
-.nova-bases .nova-barra > span { min-width: 0; }
-.nova-bases [aria-pressed='true'] :is(small, .nova-barra) { color: inherit; }
-.nova-tratar.nova-rolagem { max-height: 31.5rem; }
+.nova-flutua strong[data-alerta] { color: var(--luz); }
+.nova-flutua small { font-size: 0.8125rem; color: color-mix(in srgb, var(--nova-sobre) 68%, transparent); font-variant-numeric: tabular-nums; }
+
+.nova-mapa { position: absolute; inset: 0; animation: acender 0.7s ease-out; }
+@keyframes acender { from { opacity: 0; transform: scale(0.96); } }
+.nova-mapa svg { display: block; }
+.nova-mapa pattern circle { fill: color-mix(in srgb, var(--nova-sobre) 30%, transparent); }
+.nova-mapa .terra { stroke: color-mix(in srgb, var(--nova-sobre) 13%, transparent); stroke-width: 0.75; }
+.nova-mapa .graus path { stroke: color-mix(in srgb, var(--nova-sobre) 9%, transparent); stroke-dasharray: 2 7; }
+.nova-mapa .graus text { font-size: 10px; fill: color-mix(in srgb, var(--nova-sobre) 42%, transparent); }
+.nova-mapa .area { cursor: pointer; transition: opacity 0.25s; }
+.nova-mapa .area[data-livre] { cursor: default; }
+.nova-mapa .area .base { fill: var(--luz); opacity: 0.55; filter: blur(9px); }
+.nova-mapa .area .lado { --subida: calc(var(--h) * var(--i) * -1); fill: color-mix(in oklab, var(--luz) calc(22% + var(--i) * 34%), var(--noite)); transform: translateY(var(--subida)); transition: transform 0.35s ease; animation: erguer 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.15s + var(--ordem) * 0.06s) backwards; }
+.nova-mapa .area .topo { fill: color-mix(in oklab, var(--luz) 80%, var(--cor-heroi)); stroke: color-mix(in oklab, var(--luz) 55%, white); stroke-width: 1; transform: translateY(calc(var(--h) * -1)); transition: transform 0.35s ease, fill 0.2s; animation: erguer 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.15s + var(--ordem) * 0.06s) backwards; }
+@keyframes erguer { from { transform: none; opacity: 0; } }
+.nova-mapa .area[data-apontada]:not([data-livre]) { --h: 15px !important; }
+.nova-mapa .area[data-ativa] { --h: 22px !important; }
+.nova-mapa .area[data-ativa] .topo { fill: var(--luz); }
+.nova-mapa .area[data-ativa] .base { opacity: 0.9; }
+.nova-mapa .area[data-apagada]:not([data-apontada]) { opacity: 0.38; }
+/* no Digital os estados são só o chão; quem brilha são as luzes */
+.nova-mapa .area[data-livre] .base { opacity: 0.12; }
+.nova-mapa .area[data-livre] .lado { fill: none; }
+.nova-mapa .area[data-livre] .topo { fill: color-mix(in srgb, var(--cor-heroi-brilho) 34%, transparent); stroke: color-mix(in srgb, var(--luz) 55%, transparent); }
+.nova-mapa .radar { pointer-events: none; }
+.nova-mapa .radar ellipse { fill: none; stroke: var(--luz); stroke-width: 1.25; opacity: 0; animation: radar 3.3s ease-out infinite; }
+@keyframes radar { from { transform: scale(0.1); opacity: 0.85; } to { transform: scale(1); opacity: 0; } }
+.nova-mapa .aceso { stop-color: var(--luz); }
+.nova-mapa .apagado { stop-color: var(--luz); stop-opacity: 0; }
+.nova-mapa .luzes circle { fill: color-mix(in oklab, var(--luz) 60%, white); }
+.nova-mapa .luzes .halo { fill: var(--luz); opacity: 0.28; animation: pulsar 3s ease-in-out var(--espera) infinite; }
+@keyframes pulsar { 50% { opacity: 0.6; } }
+.nova-mapa .fios { pointer-events: none; }
+.nova-mapa .fios path { stroke: color-mix(in srgb, var(--nova-sobre) 55%, transparent); }
+.nova-mapa .fios circle { fill: var(--nova-sobre); }
+.nova-mapa .etiqueta { position: absolute; display: inline-flex; align-items: center; gap: 0.375rem; height: 1.875rem; padding: 0 0.8125rem; transform: translate(-50%, -50%); border: 1px solid color-mix(in srgb, var(--nova-sobre) 22%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--noite) 62%, transparent); backdrop-filter: blur(10px); color: var(--nova-sobre); font-size: 0.8125rem; white-space: nowrap; transition: background 0.15s, color 0.15s, box-shadow 0.15s; }
+.nova-mapa .etiqueta i { width: 0.5rem; height: 0.5rem; border-radius: 999px; background: var(--cor-perigo); }
+.nova-mapa button.etiqueta:hover { background: color-mix(in srgb, var(--luz) 34%, var(--noite)); }
+.nova-mapa .etiqueta[aria-pressed='true'] { background: var(--luz); color: var(--cinza-950); box-shadow: 0 0 26px -4px var(--luz); }
+.nova-mapa span.etiqueta { pointer-events: none; }
+
+.nova-mapa .longe { position: absolute; inset: 0; transform-origin: 0 0; transition: transform 0.75s cubic-bezier(0.65, 0, 0.25, 1), opacity 0.35s ease 0.1s; }
+.nova-mapa .longe[data-perto] { opacity: 0; pointer-events: none; transition: transform 0.75s cubic-bezier(0.65, 0, 0.25, 1), opacity 0.45s ease 0.3s; }
+.nova-mapa .longe .etiqueta, .nova-mapa .longe .fios { transition: opacity 0.15s; }
+.nova-mapa .longe[data-perto] .etiqueta, .nova-mapa .longe[data-perto] .fios, .nova-mapa .longe[data-perto] .radar { opacity: 0; }
+.nova-mapa .perto, .nova-mapa .perto .desenho { position: absolute; inset: 0; }
+.nova-mapa .perto .desenho { transform-origin: 0 0; animation: chegar 0.75s cubic-bezier(0.65, 0, 0.25, 1) backwards; }
+.nova-mapa .perto .setores, .nova-mapa .perto .luzes { cursor: zoom-in; }
+.nova-mapa .perto [data-focada] svg, .nova-mapa .perto [data-focada] :is(.setores, .luzes) { cursor: zoom-out; }
+.nova-mapa .perto .desenho[data-lupa] { animation-name: focar; }
+.nova-mapa .perto .desenho[data-lupa] .setores { animation: none; }
+@keyframes focar { from { transform: var(--origem); } }
+.nova-mapa .perto[data-saindo] { pointer-events: none; }
+.nova-mapa .perto[data-saindo] .desenho { animation: partir 0.75s cubic-bezier(0.65, 0, 0.25, 1) forwards; }
+.nova-mapa .perto[data-saindo] .nomes, .nova-mapa .perto[data-saindo] .faltam { opacity: 0; transition: opacity 0.15s; }
+@keyframes chegar { from { transform: var(--origem); opacity: 0; } 55% { opacity: 1; } }
+@keyframes partir { 55% { opacity: 1; } to { transform: var(--origem); opacity: 0; } }
+@keyframes surgir { from { opacity: 0; } }
+.nova-mapa .espessura { fill: color-mix(in oklab, var(--luz) 26%, var(--noite)); filter: drop-shadow(0 0 22px color-mix(in srgb, var(--luz) 45%, transparent)); }
+.nova-mapa .chao { fill: color-mix(in oklab, var(--cor-heroi) 72%, var(--noite)); }
+.nova-mapa .contorno { fill: none; stroke: var(--luz); stroke-width: 1.5; stroke-linejoin: round; pointer-events: none; }
+.nova-mapa .setores { animation: surgir 0.5s ease; }
+.nova-mapa .setores path { stroke: color-mix(in srgb, var(--luz) 30%, transparent); stroke-width: 0.6; transition: fill 0.15s; }
+.nova-mapa .setores .rural { fill: transparent; }
+.nova-mapa .setores .urbano { fill: color-mix(in srgb, var(--luz) 16%, transparent); }
+.nova-mapa .setores .aceso { fill: color-mix(in srgb, var(--luz) 46%, transparent); stroke: color-mix(in srgb, var(--luz) 75%, transparent); }
+.nova-mapa .setores path:hover { fill: color-mix(in srgb, var(--luz) 66%, transparent); }
+.nova-mapa .perto .nomes { position: absolute; inset: 0; pointer-events: none; animation: surgir 0.35s ease 0.6s backwards; }
+.nova-mapa .perto .etiqueta { height: 1.5rem; padding: 0 0.5625rem; font-size: 0.75rem; }
+.nova-mapa .perto .etiqueta.apontada { z-index: 1; background: var(--luz); color: var(--cinza-950); }
+.nova-mapa .faltam { position: absolute; right: 1.25rem; bottom: 1.25rem; width: 17rem; max-width: calc(100% - 2.5rem); font-size: 0.8125rem; animation: surgir 0.35s ease 0.6s backwards; }
+.nova-mapa .faltam summary { padding: 0.625rem 1rem; cursor: pointer; }
+.nova-mapa .faltam ul { max-height: 16rem; margin: 0; padding: 0 1rem 0.75rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--nova-sobre) 30%, transparent) transparent; }
+.nova-mapa .faltam li { padding: 0.1875rem 0; color: color-mix(in srgb, var(--nova-sobre) 78%, transparent); }
+.nova-perto { grid-area: 1 / 1; display: flex; max-width: 100%; justify-self: start; align-self: start; align-items: center; gap: 0.75rem; padding: 0.375rem; border-radius: 999px; animation: surgir 0.35s ease 0.35s backwards; }
+.nova-perto h2 { min-width: 0; }
+.nova-perto .abrir { height: 2.25rem; padding: 0 1rem; border-radius: 999px; background: color-mix(in srgb, var(--nova-sobre) 14%, transparent); font-size: 0.875rem; white-space: nowrap; transition: background 0.15s, color 0.15s; }
+.nova-perto .abrir:hover { background: color-mix(in srgb, var(--nova-sobre) 26%, transparent); }
+.nova-perto .abrir[aria-pressed='true'] { background: var(--luz); color: var(--cinza-950); }
+.nova-perto .abrir b { margin-left: 0.25rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.nova-palco > .nova-chaves, .nova-palco > .lateral, .nova-palco > .nova-flutua { transition: transform 0.6s cubic-bezier(0.65, 0, 0.25, 1), visibility 0.6s; }
+.nova-palco[data-perto] > .nova-chaves { transform: translateY(-5rem); visibility: hidden; }
+@media (min-width: 64.01rem) {
+  .nova-palco[data-perto]:not([data-com-painel]) > .lateral { transform: translateX(calc(100% + 2rem)); visibility: hidden; }
+  .nova-palco[data-perto] > .nova-flutua { transform: translateY(calc(100% + 2rem)); visibility: hidden; }
+  .nova-palco[data-com-painel] .faltam { right: 24rem; }
+}
+
 .nova-rolagem { max-height: 26rem; margin: 0.5rem -0.625rem 0 0; padding-right: 0.625rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--cor-borda-forte) transparent; }
-.nova-tratar section + section { margin-top: 0.875rem; padding-top: 0.875rem; border-top: 1px solid var(--cor-borda); }
-.nova-tratar h3 { display: flex; justify-content: space-between; font-size: 0.8125rem; color: var(--cor-texto-suave); }
-.nova-tratar button { display: flex; width: calc(100% + 1.25rem); align-items: center; gap: 0.5rem; margin-inline: -0.625rem; padding: 0.5rem 0.625rem; border-radius: 0.75rem; text-align: left; font-size: 0.875rem; transition: background 0.15s; }
-.nova-tratar button:hover { background: var(--nova-toque); }
+.nova-vidro .nova-rolagem { flex: 1 1 0; min-height: 12rem; max-height: none; margin-top: 0; scrollbar-color: color-mix(in srgb, var(--nova-sobre) 30%, transparent) transparent; }
+.nova-tratar section + section { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid color-mix(in srgb, var(--nova-sobre) 14%, transparent); }
+.nova-tratar h3 { display: flex; justify-content: space-between; font-size: 0.8125rem; color: color-mix(in srgb, var(--nova-sobre) 64%, transparent); font-variant-numeric: tabular-nums; }
+.nova-tratar button { display: flex; width: calc(100% + 1.25rem); align-items: center; gap: 0.5rem; margin-inline: -0.625rem; padding: 0.4375rem 0.625rem; border-radius: 0.75rem; text-align: left; font-size: 0.875rem; transition: background 0.15s; }
+.nova-tratar button:hover { background: color-mix(in srgb, var(--nova-sobre) 12%, transparent); }
 .nova-tratar button > span { min-width: 0; flex: 1; }
 .nova-tratar button > b { font-weight: 500; font-variant-numeric: tabular-nums; }
-.nova-inicio[data-sem-mapa] .nova-palco { min-height: 0; }
-@media (max-width: 75rem) { .nova-inicio { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 48rem) { .nova-palco { min-height: 0; padding: 1rem; } .nova-palco:has(> .nova-mapa) { padding-top: 21rem; } .nova-mapa { inset: 0 0 auto; height: 21rem; } .nova-palco > .nova-chaves { position: absolute; top: 1rem; left: 1rem; } .nova-flutua > * { flex-basis: 100%; } }
+.nova-vidro .nova-vazio { color: color-mix(in srgb, var(--nova-sobre) 68%, transparent); }
+.nova-palco[data-sem-mapa] { min-height: 0; }
+@media (max-width: 64rem) {
+  .nova-palco { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; min-height: 0; padding: 1rem; }
+  .nova-palco:not([data-sem-mapa]) { padding-top: 24rem; }
+  .nova-mapa { inset: 0 0 auto; height: 24rem; }
+  .nova-palco > .nova-chaves { position: absolute; grid-area: auto; top: 1rem; left: 1rem; }
+  .nova-palco > .nova-vidro { grid-area: auto; }
+  .nova-palco > .nova-perto { position: absolute; top: 1rem; left: 1rem; max-width: calc(100% - 2rem); }
+  .nova-perto { padding-right: 1rem; }
+  .nova-perto .abrir { display: none; }
+  .nova-vidro .nova-rolagem { flex: none; max-height: 24rem; }
+}
+@media (max-width: 40rem) { .nova-mapa .etiqueta { height: 1.5rem; padding: 0 0.5rem; font-size: 0.6875rem; } }
+@media (prefers-reduced-motion: reduce) { .nova-mapa .longe, .nova-palco > * { transition: none !important; } .nova-palco::after, .nova-mapa, .nova-mapa * { animation: none !important; } }
 
 @media (max-width: 75rem) {
   .nova-colunas { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -52,14 +52,17 @@ export function limitesDe(municipios: Municipio[]): Limites | null {
 
 export type Projecao = (x: number, y: number) => [number, number];
 
+/** o mapa é visto de cima e um pouco de frente, como sobre uma mesa */
+export const INCLINACAO = 0.78;
+
 /** encaixa os limites na área que sobra das margens (topo, direita, base, esquerda) */
 export function projetar(l: Limites, largura: number, altura: number, [topo, direita, base, esquerda]: [number, number, number, number]): Projecao {
   const w = Math.max(1, largura - direita - esquerda);
   const h = Math.max(1, altura - topo - base);
-  const k = Math.min(w / (l.x1 - l.x0 || 1), h / (l.y1 - l.y0 || 1));
+  const k = Math.min(w / (l.x1 - l.x0 || 1), h / ((l.y1 - l.y0 || 1) * INCLINACAO));
   const ox = esquerda + (w - (l.x1 - l.x0) * k) / 2;
-  const oy = topo + (h - (l.y1 - l.y0) * k) / 2;
-  return (x, y) => [ox + (x - l.x0) * k, oy + (l.y1 - y) * k];
+  const oy = topo + (h - (l.y1 - l.y0) * k * INCLINACAO) / 2;
+  return (x, y) => [ox + (x - l.x0) * k, oy + (l.y1 - y) * k * INCLINACAO];
 }
 
 export const tracado = (municipios: Municipio[], p: Projecao) =>
@@ -96,6 +99,114 @@ export function centroDe(municipios: Municipio[]): [number, number] {
     }
   }
   return melhor;
+}
+
+/** as linhas de grau que cabem nos limites, de 3 a 6 em cada sentido */
+export function linhasDeGrau(l: Limites, folga = 1): { passo: number; longitudes: number[]; latitudes: number[] } {
+  const maior = Math.max(l.x1 - l.x0, l.y1 - l.y0) / 1000;
+  const passo = [0.1, 0.25, 0.5, 1, 2, 5, 10, 20].find((p) => maior / p <= 6) ?? 20;
+  const entre = (de: number, ate: number) => {
+    const saida: number[] = [];
+    for (let g = Math.ceil(de / 1000 / passo - folga * 6); g <= ate / 1000 / passo + folga * 6; g++) saida.push(g * passo);
+    return saida;
+  };
+  return { passo, longitudes: entre(l.x0, l.x1), latitudes: entre(l.y0, l.y1) };
+}
+
+/** "MA - ALCÂNTARA" → a sigla do estado e o município, sem acento */
+export function lerLocalidade(nome: string): { uf: string; municipio: string } | null {
+  const m = /^\s*([A-Z]{2})\s*-\s*(.+)$/.exec(nome);
+  return m ? { uf: m[1], municipio: simples(m[2]) } : null;
+}
+
+export const mesmoLugar = (a: string, b: string) => simples(a) === simples(b);
+
+/** quanto ampliar e deslocar um desenho feito em `de` para ele cair em cima do feito em `para` */
+export function aproximacao(de: Projecao, para: Projecao): { x: number; y: number; escala: number } {
+  const [a0, b0] = de(0, 0);
+  const [a1] = de(1000, 0);
+  const [c0, d0] = para(0, 0);
+  const [c1] = para(1000, 0);
+  const escala = (c1 - c0) / (a1 - a0);
+  return { x: c0 - a0 * escala, y: d0 - b0 * escala, escala };
+}
+
+/** um setor censitário: `l` são os lugares (bairro, vila, comunidade) a que ele pertence */
+export interface Setor {
+  u: number;
+  l: number[];
+  aneis: number[][];
+}
+
+/** a malha de um município, de public/mapas/setores */
+export interface Malha {
+  nome: string;
+  lugares: string[];
+  setores: Setor[];
+}
+
+/** "São Domingos do Capim" → sao-domingos-do-capim */
+export const nomeDeArquivo = (nome: string) =>
+  simples(nome)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+const LIGACOES = /\b(comunidade|comun|quilombola|vilarejo|vila|ilha|povoado|bairro|residencial|distrito|de|do|da|dos|das)\b/g;
+const essencia = (t: string) =>
+  simples(t)
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(LIGACOES, ' ')
+    .replace(/th/g, 't')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** uma letra trocada, a mais ou a menos */
+function quaseIgual(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1 || Math.min(a.length, b.length) < 8) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  const resto = (t: string, de: number) => t.slice(de);
+  return a.length === b.length ? resto(a, i + 1) === resto(b, i + 1) : a.length > b.length ? resto(a, i + 1) === resto(b, i) : resto(a, i) === resto(b, i + 1);
+}
+
+export interface LugarAchado {
+  nome: string;
+  municipio: string;
+  setores: Setor[];
+}
+
+/**
+ * Onde fica a localidade do cadastro dentro da malha. Na dúvida entre dois lugares, nenhum: um ponto no
+ * lugar errado é pior que a localidade na lista das que faltam.
+ */
+export function acharLugar(localidade: string, malhas: Malha[]): LugarAchado | null {
+  const lida = lerLocalidade(localidade);
+  // "PA - TRACUATEUA" é outro município: só vale se for um dos que estão no mapa
+  const chave = essencia(lida ? lida.municipio : localidade.split(' - ')[0]);
+  if (!chave) return null;
+  const sede = malhas.find((m) => essencia(m.nome) === chave);
+  if (sede) {
+    const urbanos = sede.setores.filter((s) => s.u && (s.l.length === 0 || s.l.some((i) => mesmoLugar(sede.lugares[i], sede.nome))));
+    return { nome: sede.nome, municipio: sede.nome, setores: urbanos.length ? urbanos : sede.setores };
+  }
+  if (lida) return null;
+  const todos = malhas.flatMap((m) => m.lugares.map((nome, i) => ({ m, nome, i, e: essencia(nome) })));
+  const unico = (r: typeof todos) => (r.length === 1 ? r[0] : null);
+  const iguais = todos.filter((t) => t.e === chave);
+  const a = iguais.length ? unico(iguais) : (unico(todos.filter((t) => quaseIgual(t.e, chave))) ?? unico(chave.length > 4 ? todos.filter((t) => t.e.startsWith(`${chave} `)) : []));
+  if (!a) return null;
+  const setores = a.m.setores.filter((s) => s.l.includes(a.i));
+  // o distrito cobre muita área rural; a vila é a parte urbana dele
+  const urbanos = setores.filter((s) => s.u);
+  return { nome: a.nome, municipio: a.m.nome, setores: urbanos.length ? urbanos : setores };
+}
+
+/** o meio do lugar, sempre dentro de um dos seus setores */
+export function meioDoLugar(setores: Setor[]): [number, number] {
+  const centros = setores.map((s) => centroDe([{ nome: '', aneis: s.aneis }]));
+  const mx = centros.reduce((n, c) => n + c[0], 0) / centros.length;
+  const my = centros.reduce((n, c) => n + c[1], 0) / centros.length;
+  return centros.reduce((a, b) => ((a[0] - mx) ** 2 + (a[1] - my) ** 2 <= (b[0] - mx) ** 2 + (b[1] - my) ** 2 ? a : b));
 }
 
 export interface Etiqueta {

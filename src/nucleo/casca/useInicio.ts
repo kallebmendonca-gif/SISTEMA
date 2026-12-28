@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAcessos, usuarioTemPermissao } from '../acessos';
 import { useConfiguracao } from '../configuracao';
 import { useModulos } from '../modulos/pontos-extensao';
-import type { FilaInicio, MetasInicio } from '../tipos';
+import type { FilaInicio } from '../tipos';
 import type { CasoDoModulo } from './organizarInicio';
 
 export interface FilasDoModulo {
@@ -19,7 +19,6 @@ export function useInicio() {
   const { modulosInicio } = useModulos();
   const [casos, definirCasos] = useState<CasoDoModulo[]>([]);
   const [modulos, definirModulos] = useState<FilasDoModulo[]>([]);
-  const [metas, definirMetas] = useState<MetasInicio | null>(null);
   const [falhas, definirFalhas] = useState<string[]>([]);
   // só na primeira carga: atualizar não apaga o que já está na tela
   const [carregando, definirCarregando] = useState(true);
@@ -35,7 +34,6 @@ export function useInicio() {
         r.status === 'fulfilled' ? [{ moduloId: modulosInicio[i].id, modulo: nome(modulosInicio[i]), ...r.value }] : [],
       );
       definirCasos(doModulo.flatMap(({ moduloId, modulo, casos }) => casos.map((c) => ({ ...c, moduloId, modulo }))));
-      definirMetas(doModulo.find((m) => m.metas)?.metas ?? null);
       definirModulos(
         doModulo
           .map(({ moduloId, modulo, filas }) => {
@@ -58,5 +56,5 @@ export function useInicio() {
     };
   }, [carregar]);
 
-  return { casos, modulos, metas, falhas, carregando, recarregar: () => void carregar() };
+  return { casos, modulos, falhas, carregando, recarregar: () => void carregar() };
 }
