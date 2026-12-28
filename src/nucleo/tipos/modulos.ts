@@ -76,8 +76,6 @@ export interface FilaInicio {
   rotulo: string;
   total: number;
   caminho: string;
-  /** a região (código, nome ou id) de cada um do total; o que não tem região fica fora do mapa */
-  regioes?: Array<string | null>;
 }
 
 export interface ResumoInicio {
@@ -85,7 +83,7 @@ export interface ResumoInicio {
   filas: FilaInicio[];
 }
 
-/** o que o módulo conta ao Início, para quem tem a permissão */
+/** o que o módulo conta aos prazos e pendências do Início, para quem tem a permissão */
 export interface InicioModulo {
   /** quando o módulo aparece no menu com outro nome */
   rotulo?: string;

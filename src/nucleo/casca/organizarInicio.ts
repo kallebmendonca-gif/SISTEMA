@@ -20,14 +20,12 @@ export function faixaDoPrazo(prazo: string, hoje = new Date()): FaixaPrazo {
   return dias < 0 ? 'vencidos' : dias <= 7 ? 'semana' : dias <= 30 ? 'mes' : 'depois';
 }
 
-/** o primeiro é o que ainda dá para cumprir; só com tudo vencido, o vencido há menos tempo. Os outros seguem por prazo */
-export function organizarCasos<T extends Pick<CasoInicio, 'prazo' | 'hora' | 'clienteNome'>>(casos: T[], hoje = new Date()): { primeiro: T | null; proximos: T[] } {
-  const ordem = [...casos].sort(
+/** por prazo, hora e nome: o vencido há mais tempo vem antes */
+export function ordenarCasos<T extends Pick<CasoInicio, 'prazo' | 'hora' | 'clienteNome'>>(casos: T[]): T[] {
+  return [...casos].sort(
     (a, b) =>
       a.prazo.localeCompare(b.prazo) ||
       (a.hora || '99').localeCompare(b.hora || '99') ||
       a.clienteNome.localeCompare(b.clienteNome, 'pt-BR'),
   );
-  const primeiro = ordem.find((c) => diasAtePrazo(c.prazo, hoje) >= 0) ?? ordem.at(-1) ?? null;
-  return { primeiro, proximos: ordem.filter((c) => c !== primeiro) };
 }

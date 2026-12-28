@@ -4,9 +4,7 @@ import { servicoPrevidenciarioApi, SITUACOES_PREV } from './servicoPrevidenciari
 
 /** os benefícios a requerer, com o prazo, e as exigências abertas */
 export async function buscarInicioPrevidenciario(config: ConfigEscritorio): Promise<ResumoInicio> {
-  const etapas = ['em_preparacao', 'exigencia', 'pendente_cliente'] as const;
-  const listas = await Promise.all(etapas.map((situacao) => servicoPrevidenciarioApi.listarFila({ situacao })));
-  const lista = listas[0];
+  const lista = await servicoPrevidenciarioApi.listarFila({ situacao: 'em_preparacao' });
   const rotulo = Object.fromEntries(config.previdenciario.beneficios.map((b) => [b.id, b.rotulo]));
   return {
     casos: lista.servicos
@@ -22,10 +20,9 @@ export async function buscarInicioPrevidenciario(config: ConfigEscritorio): Prom
         acao: 'Requerer o benefício',
         servico: { id: b.id, clienteId: b.clienteId },
       })),
-    filas: etapas.map((s, i) => ({
+    filas: (['em_preparacao', 'exigencia', 'pendente_cliente'] as const).map((s) => ({
       rotulo: SITUACOES_PREV[s].rotulo,
-      total: listas[i].total,
-      regioes: listas[i].servicos.map((b) => b.regiaoId),
+      total: lista.contagem[s] ?? 0,
       caminho: `/previdenciario?etapa=${s}`,
     })),
   };

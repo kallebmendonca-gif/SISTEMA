@@ -1,9 +1,12 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Botao, CabecalhoPagina, Chaves, Icone, MapaVivo, Mensagem } from '../../design-system';
 import { useUsuarioAtual } from '../acessos';
 import { useConfiguracao } from '../configuracao';
+import { useModulos } from '../modulos/pontos-extensao';
 import { useEstadoGuardado } from '../navegacao/estadoGuardado';
+import { PrazosInicio } from './PrazosInicio';
 import { useMapaInicio } from './useMapaInicio';
+import { useSubida } from './useSubida';
 
 type Visao = 'organico' | 'digital';
 
@@ -15,7 +18,7 @@ function saudacao(hora: number) {
   return 'Boa noite';
 }
 
-/** o Início é o mapa: onde estão as bases e os clientes do digital, sem números nem listas */
+/** o Início abre só com o mapa; ao subir a tela, ele some em desfoque e os prazos e pendências surgem de baixo */
 export function TelaInicio() {
   const usuario = useUsuarioAtual();
   const { config, tema } = useConfiguracao();
@@ -26,6 +29,13 @@ export function TelaInicio() {
   const visao: Visao = digital && visaoGuardada === 'digital' ? 'digital' : 'organico';
   const ativa = visao === 'organico' ? (organico.find((o) => o.id === escolhida) ?? null) : null;
   const primeiroNome = usuario?.nome.split(' ')[0] ?? '';
+
+  const { modulosInicio } = useModulos();
+  const comListas = modulosInicio.length > 0;
+  const inicio = useSubida<HTMLDivElement>();
+  const listas = useRef<HTMLElement>(null);
+  // o mapa primeiro: em conexão lenta, as listas não disputam com ele
+  const mapaPronto = !tema.mapa || organico.length > 0 || falhou;
 
   const perto = !!ativa;
   useEffect(() => {
@@ -38,7 +48,7 @@ export function TelaInicio() {
   }, [perto, definirEscolhida]);
 
   return (
-    <div className="space-y-3.5">
+    <div className="nova-inicio" ref={inicio} data-sem-mapa={!tema.mapa || undefined}>
       <CabecalhoPagina titulo={primeiroNome ? `${saudacao(new Date().getHours())}, ${primeiroNome}` : 'Início'} />
       {tema.mapa && (
         <section className="nova-palco" aria-label={config.escritorio.rotulos.unidades} data-perto={perto || undefined}>
@@ -87,6 +97,17 @@ export function TelaInicio() {
               <h2>{config.unidades.find((u) => u.id === ativa.id)?.nome ?? ativa.nome}</h2>
             </div>
           )}
+          {comListas && (
+            <button type="button" className="subir" onClick={() => listas.current?.scrollIntoView({ behavior: 'smooth' })}>
+              <Icone nome="chevron-up" tamanho={16} />
+              Prazos e pendências
+            </button>
+          )}
+        </section>
+      )}
+      {comListas && (
+        <section className="nova-subida" ref={listas} aria-label="Prazos e pendências">
+          {mapaPronto && <PrazosInicio />}
         </section>
       )}
     </div>

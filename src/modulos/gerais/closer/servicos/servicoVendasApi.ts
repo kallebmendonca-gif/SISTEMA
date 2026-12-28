@@ -28,7 +28,6 @@ export interface Venda {
   clienteId: string | null;
   clienteNome: string;
   clienteCpf: string;
-  regiaoId: string | null;
   produtos: ProdutoVenda[];
   /** a soma dos produtos */
   valor: number | null;
@@ -96,7 +95,6 @@ function mapear(v: Record<string, any>): Venda {
     clienteId: v.cliente_id ?? null,
     clienteNome: v.cliente_nome ?? '',
     clienteCpf: v.cliente_cpf ?? '',
-    regiaoId: v.regiao_id ?? null,
     produtos: (Array.isArray(v.produtos) ? v.produtos : []).map((p: Record<string, any>) => ({
       produto: p.produto ?? '',
       produtoNome: p.produto_nome ?? p.produto ?? '',
