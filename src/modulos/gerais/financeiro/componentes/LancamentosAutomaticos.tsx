@@ -1,6 +1,6 @@
-import { CartaoEditavel, Coluna, Colunas, Selecao, TituloSecao } from '../../../../design-system';
+import { CartaoEditavel, Selecao, TituloSecao } from '../../../../design-system';
 import type { EdicaoCartao } from '../../../../design-system';
-import { FORMAS_RECEBIMENTO, nomeConta, opcoesCategorias } from '../servicos/codigosFinanceiro';
+import { FORMAS_AUTOMATICAS, nomeConta, opcoesCategorias } from '../servicos/codigosFinanceiro';
 import type { ConfiguracaoFinanceiro } from '../tipos';
 
 interface Linha {
@@ -16,8 +16,9 @@ interface Linha {
 
 export interface PropriedadesLancamentosAutomaticos {
   cfg: ConfiguracaoFinanceiro;
-  entra: EdicaoCartao;
-  sai: EdicaoCartao;
+  /** o que o escritório recebe ou o que ele paga à equipe */
+  parte: 'entra' | 'sai';
+  cartao: EdicaoCartao;
   erros: Record<string, string>;
   atualizar: (mudar: (atual: ConfiguracaoFinanceiro) => ConfiguracaoFinanceiro) => void;
   limparErro: (campo: string) => void;
@@ -26,7 +27,7 @@ export interface PropriedadesLancamentosAutomaticos {
 type Mapa = 'contaPorForma' | 'categoriaPorModulo' | 'categoriaPorParte' | 'categoriaPorFolha';
 
 /** para onde vai, sozinho, o que o escritório recebe e o que ele tem a pagar */
-export function LancamentosAutomaticos({ cfg, entra, sai, erros, atualizar, limparErro }: PropriedadesLancamentosAutomaticos) {
+export function LancamentosAutomaticos({ cfg, parte, cartao, erros, atualizar, limparErro }: PropriedadesLancamentosAutomaticos) {
   const ativas = (lista: Array<{ id?: string; rotulo: string; ativo: boolean }>) =>
     lista.filter((x) => x.id && x.ativo).map((x) => ({ valor: x.id!, rotulo: x.rotulo }));
   const receitas = opcoesCategorias(cfg, 'receita');
@@ -45,7 +46,9 @@ export function LancamentosAutomaticos({ cfg, entra, sai, erros, atualizar, limp
     return categoria ? nomeConta(categoria) : [...cfg.contas, ...cfg.centros].find((x) => x.id === id)?.rotulo;
   };
 
-  const secao = (titulo: string, linhas: Linha[], editando: boolean, salvando: boolean) => (
+  const editando = cartao.editando;
+  const salvando = Boolean(cartao.salvando);
+  const secao = (titulo: string, linhas: Linha[]) => (
     <section className="space-y-1">
       <TituloSecao>{titulo}</TituloSecao>
       <dl>
@@ -81,13 +84,7 @@ export function LancamentosAutomaticos({ cfg, entra, sai, erros, atualizar, limp
   );
 
   const contas = ativas(cfg.contas);
-  // o Asaas primeiro: é por onde quase tudo entra; as outras formas são o que veio por fora dele
-  const formas = [
-    doMapa('contaPorForma', 'asaas', 'Pelo Asaas', contas),
-    ...Object.entries(FORMAS_RECEBIMENTO)
-      .filter(([id]) => id !== 'asaas')
-      .map(([id, nome]) => doMapa('contaPorForma', id, id === 'dinheiro' ? nome : `${nome} fora do Asaas`, contas)),
-  ];
+  const formas = FORMAS_AUTOMATICAS.map((f) => doMapa('contaPorForma', f.id, f.nome, contas));
   const deUm = (campo: 'categoriaComissoes' | 'centroSede', rotulo: string, opcoes: Linha['opcoes']): Linha => ({
     campo,
     rotulo,
@@ -96,39 +93,19 @@ export function LancamentosAutomaticos({ cfg, entra, sai, erros, atualizar, limp
     mudar: (a, v) => ({ ...a, [campo]: v || null }),
   });
 
-  return (
-    <Colunas>
-      <Coluna>
-        <CartaoEditavel {...entra} titulo="Quando o cliente paga" classNameCorpo="space-y-5">
-          {secao('O dinheiro entra na conta', formas, entra.editando, Boolean(entra.salvando))}
-          {secao(
-            'Os honorários são',
-            cfg.modulosRecebimento.map((m) => doMapa('categoriaPorModulo', m.id, m.nome, receitas)),
-            entra.editando,
-            Boolean(entra.salvando),
-          )}
-          {secao(
-            'O que vem junto é',
-            cfg.partesRecebimento.map((p) => doMapa('categoriaPorParte', p.id, p.nome, receitas, 'Igual aos honorários')),
-            entra.editando,
-            Boolean(entra.salvando),
-          )}
-        </CartaoEditavel>
-      </Coluna>
-      <Coluna>
-        <CartaoEditavel {...sai} titulo="Quando o escritório paga a equipe" classNameCorpo="space-y-5">
-          {secao(
-            'O gasto é',
-            [
-              deUm('categoriaComissoes', 'Comissões', gastos),
-              ...cfg.partesFolha.map((p) => doMapa('categoriaPorFolha', p.id, p.nome, gastos)),
-            ],
-            sai.editando,
-            Boolean(sai.salvando),
-          )}
-          {secao('O centro de custo é', [deUm('centroSede', 'De quem não tem região', ativas(cfg.centros))], sai.editando, Boolean(sai.salvando))}
-        </CartaoEditavel>
-      </Coluna>
-    </Colunas>
+  return parte === 'entra' ? (
+    <CartaoEditavel {...cartao} titulo="Quando o cliente paga" classNameCorpo="grid gap-x-12 gap-y-6 xl:grid-cols-2">
+      {secao('O dinheiro entra na conta', formas)}
+      {secao('Os honorários são', cfg.modulosRecebimento.map((m) => doMapa('categoriaPorModulo', m.id, m.nome, receitas)))}
+      {secao('O que vem junto é', cfg.partesRecebimento.map((p) => doMapa('categoriaPorParte', p.id, p.nome, receitas, 'Igual aos honorários')))}
+    </CartaoEditavel>
+  ) : (
+    <CartaoEditavel {...cartao} titulo="Quando o escritório paga a equipe" classNameCorpo="grid gap-x-12 gap-y-6 xl:grid-cols-2">
+      {secao('O gasto é', [
+        deUm('categoriaComissoes', 'Comissões', gastos),
+        ...cfg.partesFolha.map((p) => doMapa('categoriaPorFolha', p.id, p.nome, gastos)),
+      ])}
+      {secao('O centro de custo é', [deUm('centroSede', 'De quem não tem região', ativas(cfg.centros))])}
+    </CartaoEditavel>
   );
 }

@@ -221,7 +221,6 @@ describe('Telas de configuração em modo de leitura', () => {
       createElement(VisaoConfiguracaoCobranca, {
         regraInicial: { prazoHoras: '48', multa: '2,0', jurosMes: '1,0', porModulo: {}, regua: [], modulos: [], ordemAbatimento: ['encargos', 'taxa', 'adicional', 'honorarios'], faixasAtraso: '30, 60, 90' },
         podeEditar: true,
-        aoVoltar: () => {},
         aoSalvar: async (r) => r,
       }),
     );
@@ -233,7 +232,6 @@ describe('Telas de configuração em modo de leitura', () => {
       createElement(VisaoConfiguracaoCobranca, {
         regraInicial: { prazoHoras: '48', multa: '2,0', jurosMes: '1,0', porModulo: {}, regua: [], modulos: [], ordemAbatimento: ['encargos', 'taxa', 'adicional', 'honorarios'], faixasAtraso: '30, 60, 90' },
         podeEditar: false,
-        aoVoltar: () => {},
         aoSalvar: async (r) => r,
       }),
     );

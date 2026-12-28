@@ -83,6 +83,34 @@ export const FORMAS_RECEBIMENTO: Record<string, string> = {
   asaas: 'Asaas',
 };
 
+/** o Asaas primeiro: é por onde quase tudo entra; as outras formas são o que veio por fora dele */
+export const FORMAS_AUTOMATICAS = Object.keys(FORMAS_RECEBIMENTO)
+  .sort((a, b) => Number(b === 'asaas') - Number(a === 'asaas'))
+  .map((id) => ({ id, nome: id === 'asaas' ? 'Pelo Asaas' : id === 'dinheiro' ? 'Dinheiro' : `${FORMAS_RECEBIMENTO[id]} fora do Asaas` }));
+
+/** o que cai sozinho nesta conta, categoria ou centro */
+export function usosAutomaticos(cfg: ConfiguracaoFinanceiro, id: string | undefined): string[] {
+  if (!id) return [];
+  const nomes = (mapa: Record<string, string>, lista: Array<{ id: string; nome: string }>) => lista.filter((x) => mapa[x.id] === id).map((x) => x.nome);
+  return [
+    ...nomes(cfg.contaPorForma, FORMAS_AUTOMATICAS),
+    ...nomes(cfg.categoriaPorModulo, cfg.modulosRecebimento),
+    ...nomes(cfg.categoriaPorParte, cfg.partesRecebimento),
+    ...(cfg.categoriaComissoes === id ? ['Comissões'] : []),
+    ...nomes(cfg.categoriaPorFolha, cfg.partesFolha),
+    ...(cfg.centroSede === id ? ['De quem não tem região'] : []),
+  ];
+}
+
+/** quantas escolhas faltam nos lançamentos automáticos */
+export function pendenciasAutomaticas(cfg: ConfiguracaoFinanceiro): { entra: number; sai: number } {
+  const faltam = (mapa: Record<string, string>, lista: Array<{ id: string }>) => lista.filter((x) => !mapa[x.id]).length;
+  return {
+    entra: faltam(cfg.contaPorForma, FORMAS_AUTOMATICAS) + faltam(cfg.categoriaPorModulo, cfg.modulosRecebimento),
+    sai: faltam(cfg.categoriaPorFolha, cfg.partesFolha) + Number(!cfg.categoriaComissoes) + Number(!cfg.centroSede),
+  };
+}
+
 /** quem está do outro lado do lançamento */
 export const ROTULO_BENEFICIARIO: Record<TipoLancamento, string> = {
   receita: 'Pagador',

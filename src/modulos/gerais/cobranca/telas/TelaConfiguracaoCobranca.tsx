@@ -3,7 +3,6 @@ import {
   Alternador,
   AreaTexto,
   Botao,
-  CabecalhoPagina,
   Campo,
   CartaoEditavel,
   CampoLeitura,
@@ -11,17 +10,17 @@ import {
   EstadoErro,
   ListaCamposLeitura,
   Selecao,
-  Selo,
-  Coluna,
-  Colunas,
   useAviso,
   useCartoesEdicao,
   useModoEdicao,
-  Bloco,
+  DetalheMesa,
+  ListaMesa,
+  MesaFormulario,
+  useItemMesa,
 } from '../../../../design-system';
+import type { EdicaoCartao } from '../../../../design-system';
 import { useAcessos, usePermissao } from '../../../../nucleo/acessos';
 import { CartoesIntegracoes } from '../../../../nucleo/integracoes/CartaoIntegracao';
-import { useNavegacao } from '../../../../nucleo/navegacao';
 import {
   ROTULO_CANAL,
   ROTULO_PARTE_TITULO,
@@ -32,16 +31,9 @@ import {
   type RegraCobrancaEditavel,
 } from '../servicos/servicoCobrancaApi';
 
-const REGRA_VAZIA: RegraCobrancaEditavel = {
-  prazoHoras: '',
-  multa: '',
-  jurosMes: '',
-  porModulo: {},
-  regua: [],
-  modulos: [],
-  ordemAbatimento: ['encargos', 'taxa', 'adicional', 'honorarios'],
-  faixasAtraso: '',
-};
+export type SecaoCobranca = 'multa' | 'atraso' | 'lembretes' | 'integracoes';
+
+const ICONE_CANAL: Record<CanalRegua, string> = { whatsapp: 'message-circle', email: 'send', sms: 'smartphone', tarefa: 'check-circle' };
 
 /** "30, 60, 90" → "1 a 30 · 31 a 60 · 61 a 90 · mais de 90" */
 function faixasLegiveis(texto: string): string {
@@ -54,9 +46,9 @@ const VARIAVEIS_MODELO = '{nome} {descricao} {valor} {vencimento} {dias}';
 let sequencia = 0;
 
 export interface PropriedadesVisaoConfiguracaoCobranca {
+  secao?: Exclude<SecaoCobranca, 'integracoes'>;
   regraInicial: RegraCobrancaEditavel;
   podeEditar: boolean;
-  aoVoltar: () => void;
   aoSalvar: (regra: RegraCobrancaEditavel) => Promise<RegraCobrancaEditavel>;
 }
 
@@ -65,22 +57,22 @@ const CARTOES = {
   ordem: { titulo: 'Ordem de abatimento', erros: /^ordem/ },
   faixas: { titulo: 'Faixas de atraso da inadimplência', erros: /^faixas_atraso/ },
   modulos: { titulo: 'Multa e juros por módulo', erros: /^por_modulo/ },
-  regua: { titulo: 'Régua de lembretes', erros: /^regua/ },
+  regua: { titulo: 'Lembretes', erros: /^regua/ },
 };
 
 export function VisaoConfiguracaoCobranca({
+  secao = 'multa',
   regraInicial,
   podeEditar,
-  aoVoltar,
   aoSalvar,
 }: PropriedadesVisaoConfiguracaoCobranca) {
   const edicao = useModoEdicao(regraInicial);
-  const cartao = useCartoesEdicao(edicao, CARTOES, { podeEditar, aoSalvar: salvar });
+  const cartao = useCartoesEdicao(edicao, CARTOES, { podeEditar, aoSalvar: () => salvar() });
   const decimal = (v: string) =>
     v.replace(/[^\d,]/g, '').replace(/,(?=.*,)/g, '');
 
-  async function salvar() {
-    await edicao.executarSalvamento(async (rascunho) => aoSalvar(rascunho));
+  async function salvar(mudanca: (a: RegraCobrancaEditavel) => RegraCobrancaEditavel = (a) => a) {
+    await edicao.executarSalvamento(async (rascunho) => aoSalvar(mudanca(rascunho)));
   }
 
   const r = edicao.rascunho;
@@ -92,12 +84,6 @@ export function VisaoConfiguracaoCobranca({
     else porModulo[id] = novo;
     edicao.atualizarCampo('porModulo', porModulo);
   };
-  const mudarEtapa = (chave: string, mudanca: Partial<EtapaReguaEditavel>) =>
-    edicao.atualizarCampo(
-      'regua',
-      r.regua.map((e) => (e.chave === chave ? { ...e, ...mudanca } : e)),
-    );
-  const reguaOrdenada = [...regraInicial.regua].sort((a, b) => Number(a.dias) - Number(b.dias));
   const moverParte = (i: number, d: -1 | 1) => {
     const ordem = [...r.ordemAbatimento];
     [ordem[i], ordem[i + d]] = [ordem[i + d], ordem[i]];
@@ -105,135 +91,87 @@ export function VisaoConfiguracaoCobranca({
   };
   const ordemVista = cartao('ordem').editando ? r.ordemAbatimento : regraInicial.ordemAbatimento;
 
-  return (
-    <div className="space-y-4">
-      <CabecalhoPagina
-        titulo="Configuração"
-        trilha={['Início', 'Cobrança', 'Configuração']}
-        aoVoltar={aoVoltar}
+  if (secao === 'lembretes') {
+    return (
+      <ReguaLembretes
+        regua={edicao.editando ? r.regua : regraInicial.regua}
+        cartao={cartao('regua')}
+        erros={edicao.erros}
+        mudarRegua={(f) => edicao.atualizar((a) => ({ ...a, regua: f(a.regua) }))}
+        limparErro={edicao.limparErro}
+        remover={(chave) => void salvar((a) => ({ ...a, regua: a.regua.filter((x) => x.chave !== chave) }))}
       />
+    );
+  }
 
-      <Colunas>
-        <Coluna>
-          <CartaoEditavel
-            {...cartao('geral')}
-            titulo="Regra geral"
-          >
-            {cartao('geral').editando ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <Campo
-                  rotulo="Prazo após o recebimento (horas)"
-                  caixa="livre"
-                  inputMode="numeric"
-                  maxCaracteres={3}
-                  disabled={edicao.salvando}
-                  valor={edicao.rascunho.prazoHoras}
-                  aoMudar={(v) => {
-                    edicao.atualizarCampo('prazoHoras', v.replace(/\D/g, ''));
-                    edicao.limparErro('prazo_horas');
-                  }}
-                  erro={edicao.erros.prazo_horas}
-                />
-                <Campo
-                  rotulo="Multa (%)"
-                  caixa="livre"
-                  inputMode="decimal"
-                  maxCaracteres={6}
-                  disabled={edicao.salvando}
-                  valor={edicao.rascunho.multa}
-                  aoMudar={(v) => {
-                    edicao.atualizarCampo('multa', decimal(v));
-                    edicao.limparErro('multa');
-                  }}
-                  erro={edicao.erros.multa}
-                />
-                <Campo
-                  rotulo="Juros ao mês (%)"
-                  caixa="livre"
-                  inputMode="decimal"
-                  maxCaracteres={6}
-                  disabled={edicao.salvando}
-                  valor={edicao.rascunho.jurosMes}
-                  aoMudar={(v) => {
-                    edicao.atualizarCampo('jurosMes', decimal(v));
-                    edicao.limparErro('juros_mes');
-                  }}
-                  erro={edicao.erros.juros_mes}
-                />
-              </div>
-            ) : (
-              <ListaCamposLeitura colunas={3}>
-                <CampoLeitura
-                  rotulo="Prazo após o recebimento (horas)"
-                  valor={regraInicial.prazoHoras}
-                  tabular
-                />
-                <CampoLeitura
-                  rotulo="Multa (%)"
-                  valor={regraInicial.multa}
-                  tabular
-                />
-                <CampoLeitura
-                  rotulo="Juros ao mês (%)"
-                  valor={regraInicial.jurosMes}
-                  tabular
-                />
-              </ListaCamposLeitura>
-            )}
-          </CartaoEditavel>
-          <CartaoEditavel
-            {...cartao('faixas')}
-            titulo="Faixas de atraso da inadimplência"
-          >
-            {cartao('faixas').editando ? (
-              <div>
-                <Campo
-                  rotulo="Limites (dias)"
-                  caixa="livre"
-                  inputMode="numeric"
-                  maxCaracteres={60}
-                  placeholder="30, 60, 90"
-                  disabled={edicao.salvando}
-                  valor={r.faixasAtraso}
-                  aoMudar={(v) => {
-                    edicao.atualizarCampo('faixasAtraso', v.replace(/[^\d,\s]/g, ''));
-                    edicao.limparErro('faixas_atraso');
-                  }}
-                  erro={edicao.erros.faixas_atraso}
-                />
-              </div>
-            ) : (
-              <p className="text-sm tabular-nums text-texto">{faixasLegiveis(regraInicial.faixasAtraso)}</p>
-            )}
-          </CartaoEditavel>
-        </Coluna>
-        <Coluna>
-          <CartaoEditavel
-            {...cartao('ordem')}
-            titulo="Ordem de abatimento"
-          >
-            <ol className="divide-y divide-borda text-sm">
-              {ordemVista.map((parte, i) => (
-                <li key={parte} className="flex items-center justify-between gap-2 py-1.5">
-                  <span className="text-texto">
-                    <span className="mr-2 tabular-nums text-texto-suave">{i + 1}º</span>
-                    {ROTULO_PARTE_TITULO[parte]}
-                  </span>
-                  {cartao('ordem').editando && (
-                    <span className="flex items-center gap-1">
-                      <Botao variante="fantasma" tamanho="sm" icone="arrow-up" apenasIcone aria-label={`Subir ${ROTULO_PARTE_TITULO[parte]}`}
-                        disabled={edicao.salvando || i === 0} onClick={() => moverParte(i, -1)} />
-                      <Botao variante="fantasma" tamanho="sm" icone="arrow-down" apenasIcone aria-label={`Descer ${ROTULO_PARTE_TITULO[parte]}`}
-                        disabled={edicao.salvando || i === ordemVista.length - 1} onClick={() => moverParte(i, 1)} />
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ol>
-          </CartaoEditavel>
-        </Coluna>
-      </Colunas>
-
+  return secao === 'multa' ? (
+    <MesaFormulario>
+      <CartaoEditavel
+        {...cartao('geral')}
+        titulo="Regra geral"
+      >
+        {cartao('geral').editando ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <Campo
+              rotulo="Prazo após o recebimento (horas)"
+              caixa="livre"
+              inputMode="numeric"
+              maxCaracteres={3}
+              disabled={edicao.salvando}
+              valor={edicao.rascunho.prazoHoras}
+              aoMudar={(v) => {
+                edicao.atualizarCampo('prazoHoras', v.replace(/\D/g, ''));
+                edicao.limparErro('prazo_horas');
+              }}
+              erro={edicao.erros.prazo_horas}
+            />
+            <Campo
+              rotulo="Multa (%)"
+              caixa="livre"
+              inputMode="decimal"
+              maxCaracteres={6}
+              disabled={edicao.salvando}
+              valor={edicao.rascunho.multa}
+              aoMudar={(v) => {
+                edicao.atualizarCampo('multa', decimal(v));
+                edicao.limparErro('multa');
+              }}
+              erro={edicao.erros.multa}
+            />
+            <Campo
+              rotulo="Juros ao mês (%)"
+              caixa="livre"
+              inputMode="decimal"
+              maxCaracteres={6}
+              disabled={edicao.salvando}
+              valor={edicao.rascunho.jurosMes}
+              aoMudar={(v) => {
+                edicao.atualizarCampo('jurosMes', decimal(v));
+                edicao.limparErro('juros_mes');
+              }}
+              erro={edicao.erros.juros_mes}
+            />
+          </div>
+        ) : (
+          <ListaCamposLeitura colunas={3}>
+            <CampoLeitura
+              rotulo="Prazo após o recebimento (horas)"
+              valor={regraInicial.prazoHoras}
+              tabular
+            />
+            <CampoLeitura
+              rotulo="Multa (%)"
+              valor={regraInicial.multa}
+              tabular
+            />
+            <CampoLeitura
+              rotulo="Juros ao mês (%)"
+              valor={regraInicial.jurosMes}
+              tabular
+            />
+          </ListaCamposLeitura>
+        )}
+      </CartaoEditavel>
       {regraInicial.modulos.length > 0 && (
         <CartaoEditavel
           {...cartao('modulos')}
@@ -282,131 +220,182 @@ export function VisaoConfiguracaoCobranca({
           </div>
         </CartaoEditavel>
       )}
-
+    </MesaFormulario>
+  ) : (
+    <MesaFormulario>
       <CartaoEditavel
-        {...cartao('regua')}
-        titulo="Régua de lembretes"
-        acoesCabecalho={
-          cartao('regua').editando ? (
-            <Botao
-              variante="secundaria"
-              tamanho="sm"
-              icone="plus"
-              disabled={edicao.salvando || r.regua.length >= 20}
-              onClick={() =>
-                edicao.atualizarCampo('regua', [
-                  ...r.regua,
-                  { chave: `nova_${++sequencia}`, dias: '', canal: 'whatsapp', modelo: '', modeloWhatsapp: '', ativo: true },
-                ])
-              }
-            >
-              Etapa
-            </Botao>
-          ) : undefined
-        }
+        {...cartao('faixas')}
+        titulo="Faixas de atraso da inadimplência"
       >
-        {cartao('regua').editando ? (
-          <div className="space-y-3">
-            {edicao.erros.regua && <p className="text-sm text-perigo">{edicao.erros.regua}</p>}
-            {r.regua.map((e, i) => (
-              <Bloco key={e.chave}
-                disposicao="pilha" inativo={!e.ativo}
->
-                <div className="flex flex-wrap items-start gap-3">
-                  <Campo
-                    rotulo="Dias do vencimento"
-                    caixa="livre"
-                    inputMode="numeric"
-                    maxCaracteres={4}
-                    className="w-40"
-                    disabled={edicao.salvando}
-                    valor={e.dias}
-                    aoMudar={(v) => mudarEtapa(e.chave, { dias: v.replace(/[^\d-]/g, '').replace(/(?!^)-/g, '') })}
-                    erro={edicao.erros[`regua.${i}.dias`]}
-                  />
-                  <Selecao
-                    rotulo="Canal"
-                    className="w-40"
-                    valor={e.canal}
-                    aoMudar={(v) => mudarEtapa(e.chave, { canal: v as CanalRegua })}
-                    opcoes={Object.entries(ROTULO_CANAL).map(([valor, rotulo]) => ({ valor, rotulo }))}
-                    erro={edicao.erros[`regua.${i}.canal`]}
-                  />
-                  <div className="ml-auto flex items-center gap-2 pt-7">
-                    <Alternador
-                      ariaLabel="Ativa"
-                      ligado={e.ativo}
-                      desabilitado={edicao.salvando}
-                      aoMudar={(ativo) => mudarEtapa(e.chave, { ativo })}
-                    />
-                    <Botao
-                      variante="fantasma"
-                      tamanho="sm"
-                      icone="trash"
-                      apenasIcone
-                      aria-label="Remover etapa"
-                      disabled={edicao.salvando}
-                      onClick={() => edicao.atualizarCampo('regua', r.regua.filter((x) => x.chave !== e.chave))}
-                    />
-                  </div>
-                </div>
-                {e.canal === 'whatsapp' && (
-                  <Campo
-                    rotulo="Modelo aprovado do WhatsApp"
-                    caixa="livre"
-                    maxCaracteres={512}
-                    placeholder="lembrete_atraso"
-                    disabled={edicao.salvando}
-                    valor={e.modeloWhatsapp}
-                    aoMudar={(v) => mudarEtapa(e.chave, { modeloWhatsapp: v.toLowerCase().replace(/[^a-z0-9_]/g, '') })}
-                    erro={edicao.erros[`regua.${i}.modeloWhatsapp`]}
-                  />
-                )}
-                <AreaTexto
-                  rotulo="Mensagem"
-                  caixa="livre"
-                  linhas={2}
-                  maxCaracteres={1000}
-                  ajuda={VARIAVEIS_MODELO}
-                  valor={e.modelo}
-                  aoMudar={(v) => mudarEtapa(e.chave, { modelo: v })}
-                  erro={edicao.erros[`regua.${i}.modelo`]}
-                />
-              </Bloco>
-            ))}
+        {cartao('faixas').editando ? (
+          <div>
+            <Campo
+              rotulo="Limites (dias)"
+              caixa="livre"
+              inputMode="numeric"
+              maxCaracteres={60}
+              placeholder="30, 60, 90"
+              disabled={edicao.salvando}
+              valor={r.faixasAtraso}
+              aoMudar={(v) => {
+                edicao.atualizarCampo('faixasAtraso', v.replace(/[^\d,\s]/g, ''));
+                edicao.limparErro('faixas_atraso');
+              }}
+              erro={edicao.erros.faixas_atraso}
+            />
           </div>
-        ) : reguaOrdenada.length === 0 ? (
-          <p className="text-sm text-texto-suave">Nenhuma etapa</p>
         ) : (
-          <ul className="space-y-2">
-            {reguaOrdenada.map((e) => (
-              <Bloco key={e.chave} como="li" disposicao="pilha" inativo={!e.ativo}>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <span className="font-medium text-texto">
-                    {rotuloDiasRegua(Number(e.dias))} · {ROTULO_CANAL[e.canal]}
-                  </span>
-                  {!e.ativo && (
-                    <Selo tom="neutro">
-                      Inativa
-                    </Selo>
-                  )}
-                </div>
-                <p className="whitespace-pre-line text-sm text-texto-suave">{e.modelo}</p>
-                {e.canal === 'whatsapp' && e.modeloWhatsapp && (
-                  <p className="text-xs text-texto-suave">Modelo aprovado: {e.modeloWhatsapp}</p>
-                )}
-              </Bloco>
-            ))}
-          </ul>
+          <p className="text-sm tabular-nums text-texto">{faixasLegiveis(regraInicial.faixasAtraso)}</p>
         )}
       </CartaoEditavel>
-    </div>
+      <CartaoEditavel
+        {...cartao('ordem')}
+        titulo="Ordem de abatimento"
+      >
+        <ol className="divide-y divide-borda text-sm">
+          {ordemVista.map((parte, i) => (
+            <li key={parte} className="flex items-center justify-between gap-2 py-1.5">
+              <span className="text-texto">
+                <span className="mr-2 tabular-nums text-texto-suave">{i + 1}º</span>
+                {ROTULO_PARTE_TITULO[parte]}
+              </span>
+              {cartao('ordem').editando && (
+                <span className="flex items-center gap-1">
+                  <Botao variante="fantasma" tamanho="sm" icone="arrow-up" apenasIcone aria-label={`Subir ${ROTULO_PARTE_TITULO[parte]}`}
+                    disabled={edicao.salvando || i === 0} onClick={() => moverParte(i, -1)} />
+                  <Botao variante="fantasma" tamanho="sm" icone="arrow-down" apenasIcone aria-label={`Descer ${ROTULO_PARTE_TITULO[parte]}`}
+                    disabled={edicao.salvando || i === ordemVista.length - 1} onClick={() => moverParte(i, 1)} />
+                </span>
+              )}
+            </li>
+          ))}
+        </ol>
+      </CartaoEditavel>
+    </MesaFormulario>
+  );
+}
+
+/** os lembretes da cobrança, do mais cedo ao mais tarde */
+function ReguaLembretes({
+  regua,
+  cartao,
+  erros,
+  mudarRegua,
+  limparErro,
+  remover,
+}: {
+  regua: EtapaReguaEditavel[];
+  cartao: EdicaoCartao;
+  erros: Record<string, string>;
+  mudarRegua: (f: (a: EtapaReguaEditavel[]) => EtapaReguaEditavel[]) => void;
+  limparErro: (...chaves: string[]) => void;
+  remover: (chave: string) => void;
+}) {
+  // sem os dias, ainda sendo criado: por último
+  const dias = (e: EtapaReguaEditavel) => (/\d/.test(e.dias) ? Number(e.dias) : Infinity);
+  const quando = (e: EtapaReguaEditavel) => (/\d/.test(e.dias) ? rotuloDiasRegua(Number(e.dias)) : 'Lembrete novo');
+  const ordenada = [...regua].sort((a, b) => (dias(a) === dias(b) ? 0 : dias(a) - dias(b)));
+  const mesa = useItemMesa(ordenada, cartao.aoEditar);
+  const e = mesa.escolhido;
+  const i = e ? regua.indexOf(e) : -1;
+  const mudar = (campo: keyof EtapaReguaEditavel, valor: string | boolean) => {
+    mudarRegua((a) => a.map((x) => (x.chave === e?.chave ? { ...x, [campo]: valor } : x)));
+    limparErro(`regua.${i}.${campo}`);
+  };
+
+  return (
+    <ListaMesa
+      titulo="Lembretes"
+      quantos={regua.length}
+      escolhido={e?.chave ?? null}
+      aberto={mesa.aberto}
+      aoEscolher={mesa.escolher}
+      vazio="Nenhum lembrete"
+      itens={ordenada.map((x) => ({ chave: x.chave, titulo: quando(x), icone: ICONE_CANAL[x.canal], apoio: ROTULO_CANAL[x.canal], inativo: !x.ativo }))}
+      acoes={
+        cartao.podeEditar && (
+          <Botao
+            icone="plus"
+            disabled={regua.length >= 20}
+            onClick={() => {
+              const chave = `nova_${++sequencia}`;
+              mesa.incluir(chave, () => mudarRegua((a) => [...a, { chave, dias: '', canal: 'whatsapp', modelo: '', modeloWhatsapp: '', ativo: true }]));
+            }}
+          >
+            Lembrete
+          </Botao>
+        )
+      }
+    >
+      {e && (
+        <DetalheMesa
+          key={e.chave}
+          {...cartao}
+          tipo={ROTULO_CANAL[e.canal]}
+          titulo={quando(e)}
+          erroGeral={erros.regua ?? cartao.erroGeral}
+          aoRemover={e.id ? () => remover(e.chave) : undefined}
+          aoFechar={mesa.fechar}
+          leitura={
+            <>
+              <CampoLeitura rotulo="Mensagem" valor={e.modelo} preLinha />
+              {e.canal === 'whatsapp' && <CampoLeitura rotulo="Modelo aprovado do WhatsApp" valor={e.modeloWhatsapp} />}
+              <CampoLeitura rotulo="Situação" valor={e.ativo ? 'Ativo' : 'Desativado'} />
+            </>
+          }
+          edicao={
+            <>
+              <Campo
+                rotulo="Dias do vencimento"
+                caixa="livre"
+                inputMode="numeric"
+                maxCaracteres={4}
+                autoFocus
+                disabled={cartao.salvando}
+                valor={e.dias}
+                aoMudar={(v) => mudar('dias', v.replace(/[^\d-]/g, '').replace(/(?!^)-/g, ''))}
+                erro={erros[`regua.${i}.dias`]}
+              />
+              <Selecao
+                rotulo="Canal"
+                valor={e.canal}
+                aoMudar={(v) => mudar('canal', v)}
+                opcoes={Object.entries(ROTULO_CANAL).map(([valor, rotulo]) => ({ valor, rotulo }))}
+                erro={erros[`regua.${i}.canal`]}
+              />
+              {e.canal === 'whatsapp' && (
+                <Campo
+                  rotulo="Modelo aprovado do WhatsApp"
+                  caixa="livre"
+                  maxCaracteres={512}
+                  placeholder="lembrete_atraso"
+                  disabled={cartao.salvando}
+                  valor={e.modeloWhatsapp}
+                  aoMudar={(v) => mudar('modeloWhatsapp', v.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
+                  erro={erros[`regua.${i}.modeloWhatsapp`]}
+                />
+              )}
+              <AreaTexto
+                rotulo="Mensagem"
+                caixa="livre"
+                linhas={5}
+                maxCaracteres={1000}
+                ajuda={VARIAVEIS_MODELO}
+                valor={e.modelo}
+                aoMudar={(v) => mudar('modelo', v)}
+                erro={erros[`regua.${i}.modelo`]}
+              />
+              <Alternador rotulo="Ativo" ligado={e.ativo} desabilitado={cartao.salvando} aoMudar={(v) => mudar('ativo', v)} />
+            </>
+          }
+        />
+      )}
+    </ListaMesa>
   );
 }
 
 /** Prazo, multa e juros dos títulos em atraso, por módulo, e a régua de lembretes (do gestor). */
-export default function TelaConfiguracaoCobranca() {
-  const { voltar } = useNavegacao();
+export default function TelaConfiguracaoCobranca({ secao }: { secao: SecaoCobranca }) {
   const { recarregarSessao } = useAcessos();
   const podeEditar = usePermissao('cobranca:config:editar');
   const { notificar } = useAviso();
@@ -439,12 +428,15 @@ export default function TelaConfiguracaoCobranca() {
   }
   if (!original) return <EstadoCarregando />;
 
-  return (
-    <div className="space-y-4">
+  return secao === 'integracoes' ? (
+    <MesaFormulario>
+      <CartoesIntegracoes ids={['asaas', 'whatsapp', 'sms', 'email']} podeEditar={podeEditar} />
+    </MesaFormulario>
+  ) : (
     <VisaoConfiguracaoCobranca
-      regraInicial={original ?? REGRA_VAZIA}
+      secao={secao}
+      regraInicial={original}
       podeEditar={podeEditar}
-      aoVoltar={voltar}
       aoSalvar={async (regra) => {
         await servicoCobrancaApi.salvarRegra(regra);
         await recarregarSessao();
@@ -454,7 +446,5 @@ export default function TelaConfiguracaoCobranca() {
         return recarregada;
       }}
     />
-    <CartoesIntegracoes ids={['asaas', 'whatsapp', 'sms', 'email']} podeEditar={podeEditar} />
-    </div>
   );
 }

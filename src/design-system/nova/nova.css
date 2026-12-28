@@ -189,6 +189,54 @@ button.nova-linha:hover .nova-bola { background: var(--nova-leve); }
 .nova-conta svg { flex-shrink: 0; }
 .nova-conta > div { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; font-size: 0.875rem; font-weight: 500; }
 
+/* mesa: seções, lista e item aberto na altura da tela; só o miolo rola */
+.nova-mesa { display: grid; grid-template-columns: 14.5rem minmax(0, 1fr); height: calc(100dvh - 12.75rem); min-height: 30rem; overflow: hidden; border-radius: var(--raio-lg); background: var(--cor-superficie); box-shadow: var(--nova-sombra); }
+.mesa-secoes { display: flex; flex-direction: column; gap: 1.125rem; overflow-y: auto; padding: 1.25rem 0.875rem; border-right: 1px solid var(--cor-borda); }
+.mesa-secoes h2 { padding: 0 0.75rem 0.375rem; font-size: 0.75rem; color: var(--cor-texto-suave); }
+.mesa-secoes button { display: flex; width: 100%; align-items: center; gap: 0.625rem; padding: 0.5625rem 0.75rem; border-radius: 999px; font-size: 0.875rem; font-weight: 500; text-align: left; color: var(--cor-texto-suave); transition: background 0.15s, color 0.15s; }
+.mesa-secoes button svg { flex-shrink: 0; }
+.mesa-secoes button span { min-width: 0; flex: 1; }
+.mesa-secoes button:hover { color: var(--cor-texto); background: var(--nova-toque); }
+.mesa-secoes button[aria-current] { background: var(--cor-texto); color: var(--cor-superficie); }
+.mesa-secoes em { min-width: 1.25rem; padding: 0 0.3125rem; border-radius: 999px; background: var(--cor-perigo); color: var(--cor-sobre-situacao); font: 600 0.6875rem/1.25rem var(--fonte-base); text-align: center; }
+
+.mesa-area { display: grid; min-width: 0; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(19rem, 23rem); }
+.mesa-lista { display: flex; min-width: 0; min-height: 0; flex-direction: column; padding: 1.25rem 0.75rem 0 1.25rem; }
+.mesa-lista > header { display: flex; min-height: 2.5rem; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0 0.5rem 0.75rem; }
+.mesa-lista > header h2 { font-size: 1.25rem; font-weight: 500; letter-spacing: -0.03em; }
+.mesa-lista > header small { font-size: 0.9375rem; font-weight: 400; color: var(--cor-texto-suave); }
+.mesa-filtro { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem; padding: 0 0.5rem 0.75rem; }
+.mesa-lista > ul { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 1rem; scrollbar-width: thin; scrollbar-color: var(--cor-borda-forte) transparent; }
+.mesa-item { scroll-margin: 1rem; display: flex; width: 100%; min-width: 0; align-items: center; gap: 0.75rem; padding: 0.4375rem 0.5rem; border-radius: 1rem; font-size: 0.875rem; text-align: left; transition: background 0.15s; }
+.mesa-item:hover { background: var(--nova-toque); }
+.mesa-item[aria-current] { background: var(--nova-leve); }
+.mesa-item[aria-current] .nova-bola { background: var(--cor-superficie); }
+.mesa-item .nova-bola { width: 2.125rem; height: 2.125rem; font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
+.mesa-item strong { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.mesa-item small { flex-shrink: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8125rem; color: var(--cor-texto-suave); }
+html.escuro .mesa-item[aria-current] { background: var(--cor-superficie-elevada); }
+.mesa-item.filho { padding-left: 1.75rem; }
+.mesa-item.inativo { opacity: 0.6; }
+.mesa-ponta { flex-shrink: 0; color: var(--cor-texto-suave); transition: transform 0.15s; }
+.mesa-item[aria-expanded='false'] .mesa-ponta { transform: rotate(-90deg); }
+
+.mesa-detalhe { display: flex; min-width: 0; min-height: 0; flex-direction: column; margin: 0.875rem 0.875rem 0.875rem 0; overflow: hidden; border-radius: 1.25rem; background: var(--cor-superficie-elevada); }
+.mesa-detalhe > .heroi { flex-shrink: 0; gap: 0.5rem; padding: 1rem 1.25rem 1.25rem; border-radius: 1.25rem; box-shadow: none; }
+.mesa-detalhe > .heroi h3 { margin-top: 0.75rem; font-size: 1.5rem; line-height: 1.2; font-weight: 400; letter-spacing: -0.035em; overflow-wrap: anywhere; }
+.mesa-voltar { display: none; }
+.mesa-detalhe > form { display: flex; min-height: 0; flex: 1; flex-direction: column; }
+.mesa-rolagem { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 1rem; overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem; scrollbar-width: thin; scrollbar-color: var(--cor-borda-forte) transparent; }
+.mesa-detalhe footer { display: flex; flex-shrink: 0; align-items: center; justify-content: flex-end; gap: 0.5rem; padding: 0.75rem 1.25rem 1.125rem; }
+html[data-visual='novo'] .mesa-detalhe :is(.controle, .botao-secundaria) { background: var(--cor-superficie); box-shadow: none; }
+html[data-visual='novo'] .mesa-lista .controle { background: var(--nova-toque); box-shadow: none; }
+html[data-visual='novo'] .mesa-detalhe textarea.controle { border-radius: 1.125rem; }
+
+.mesa-formulario { min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.25rem 0.75rem 1rem; scrollbar-width: thin; scrollbar-color: var(--cor-borda-forte) transparent; }
+html[data-visual='novo'] .mesa-formulario .cartao { border-radius: 0; background: none; box-shadow: none; }
+.mesa-formulario .cartao + .cartao { border-top: 1px solid var(--cor-borda); }
+.mesa-formulario .cartao h3 { font-size: 1.25rem; font-weight: 500; letter-spacing: -0.03em; }
+.mesa-formulario .corpo-cartao > form > :last-child { position: sticky; bottom: -1rem; z-index: 1; padding-bottom: 1rem; background: var(--cor-superficie); }
+
 /* ───────── peças antigas vestidas com a identidade ───────── */
 .avatar-fila { display: none; }
 html[data-visual='novo'] {
@@ -237,8 +285,18 @@ html[data-visual='novo'] {
   .nova-carteira { grid-template-columns: minmax(0, 1fr); }
   .nova-direita .nova-busca { width: 10rem; }
   .nova-topo > .nova-sigla { min-width: 0; }
+  /* o item aberto toma o lugar da lista */
+  .mesa-area { grid-template-columns: minmax(0, 1fr); }
+  .mesa-area:not([data-aberto]) > .mesa-detalhe, .mesa-area[data-aberto] > .mesa-lista { display: none; }
+  .mesa-detalhe { margin-left: 0.875rem; }
+  .mesa-voltar { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-left: -0.5rem; border-radius: 999px; }
 }
 @media (max-width: 60rem) {
+  .nova-mesa { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .mesa-secoes { flex-direction: row; gap: 0.25rem; overflow: auto hidden; scrollbar-width: none; padding: 0.625rem; border-right: 0; border-bottom: 1px solid var(--cor-borda); }
+  .mesa-secoes > div { display: flex; flex-shrink: 0; gap: 0.25rem; }
+  .mesa-secoes h2 { display: none; }
+  .mesa-secoes button { width: auto; white-space: nowrap; }
   .nova-topo { flex-wrap: wrap; }
   .nova-topo > .nova-sigla { margin-right: auto; }
   .nova-direita { display: contents; }
@@ -255,5 +313,12 @@ html[data-visual='novo'] {
   .nova-cabecalho { padding: 1.25rem 0 1rem; }
   .nova-cabecalho h1 { font-size: 1.75rem; }
   .nova-cartoes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nova-mesa { height: calc(100dvh - 2rem); }
+  .mesa-lista { padding: 1rem 0.5rem 0; }
+  .mesa-lista > header { flex-wrap: wrap; }
+  .mesa-filtro .nova-chaves { width: 100%; }
+  .mesa-filtro .nova-chaves button { flex: 1 0 auto; padding-inline: 0.5rem; white-space: nowrap; }
+  .mesa-detalhe { margin: 0.625rem; }
+  .mesa-formulario { padding-inline: 0; }
   .nova-conta .nova-dinheiro { font-size: 1.25rem; }
 }
