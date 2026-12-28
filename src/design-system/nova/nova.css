@@ -1,5 +1,5 @@
 /*
- * Identidade nova: por enquanto só no Financeiro (html[data-visual='novo']).
+ * Identidade nova: por enquanto no Financeiro e nas Configurações (html[data-visual='novo']).
  * Toda cor sai do tema do escritório: --cor-heroi e --cor-heroi-brilho são a marca; o resto é mistura dela.
  */
 html[data-visual='novo'] {
@@ -95,6 +95,7 @@ html[data-visual='novo'] body { -webkit-font-smoothing: antialiased; letter-spac
 .nova-funcoes button:hover { color: var(--cor-texto); }
 .nova-funcoes button[aria-current] { background: var(--nova-fundo-heroi); color: var(--nova-sobre); }
 .nova-direita { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; min-width: 7rem; }
+.nova-sigla + .nova-direita { margin-left: auto; }
 .nova-direita .nova-busca { width: 14rem; }
 .nova-redondo { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; flex-shrink: 0; border-radius: 999px; background: var(--cor-superficie); color: var(--cor-texto); box-shadow: var(--nova-sombra); transition: background 0.15s; }
 .nova-redondo:hover { background: var(--nova-leve); }
@@ -102,9 +103,10 @@ html[data-visual='novo'] body { -webkit-font-smoothing: antialiased; letter-spac
 
 .nova-cabecalho { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 1.5rem; padding: 1.75rem 0 1.25rem; }
 #topo-titulo { min-width: 0; height: auto; }
-.nova-cabecalho nav { flex-direction: column; align-items: flex-start; gap: 0.125rem; }
-.nova-cabecalho nav > span { display: block; font-size: 0.875rem; color: var(--cor-texto-suave); }
-.nova-cabecalho nav > span > [aria-hidden] { display: none; }
+.nova-cabecalho nav { flex-wrap: wrap; gap: 0.125rem 0.5rem; }
+.nova-cabecalho nav > h1 { flex-basis: 100%; }
+.nova-cabecalho nav > span { display: inline-flex; font-size: 0.875rem; color: var(--cor-texto-suave); }
+.nova-cabecalho nav > span:has(+ h1) > [aria-hidden] { display: none; }
 .nova-cabecalho h1 { font-size: 2.125rem; line-height: 1.15; font-weight: 500; letter-spacing: -0.04em; }
 
 /* ───────── peças da identidade ───────── */
@@ -201,6 +203,8 @@ button.nova-linha:hover .nova-bola { background: var(--nova-leve); }
 .mesa-secoes em { min-width: 1.25rem; padding: 0 0.3125rem; border-radius: 999px; background: var(--cor-perigo); color: var(--cor-sobre-situacao); font: 600 0.6875rem/1.25rem var(--fonte-base); text-align: center; }
 
 .mesa-area { display: grid; min-width: 0; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(19rem, 23rem); }
+.mesa-area[data-largo] { grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr); }
+.mesa-area:not(:has(> .mesa-detalhe)) { grid-template-columns: minmax(0, 1fr); }
 .mesa-lista { display: flex; min-width: 0; min-height: 0; flex-direction: column; padding: 1.25rem 0.75rem 0 1.25rem; }
 .mesa-lista > header { display: flex; min-height: 2.5rem; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0 0.5rem 0.75rem; }
 .mesa-lista > header h2 { font-size: 1.25rem; font-weight: 500; letter-spacing: -0.03em; }
@@ -208,7 +212,7 @@ button.nova-linha:hover .nova-bola { background: var(--nova-leve); }
 .mesa-filtro { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem; padding: 0 0.5rem 0.75rem; }
 .mesa-lista > ul { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 1rem; scrollbar-width: thin; scrollbar-color: var(--cor-borda-forte) transparent; }
 .mesa-item { scroll-margin: 1rem; display: flex; width: 100%; min-width: 0; align-items: center; gap: 0.75rem; padding: 0.4375rem 0.5rem; border-radius: 1rem; font-size: 0.875rem; text-align: left; transition: background 0.15s; }
-.mesa-item:hover { background: var(--nova-toque); }
+.mesa-item:not(.fixo):hover { background: var(--nova-toque); }
 .mesa-item[aria-current] { background: var(--nova-leve); }
 .mesa-item[aria-current] .nova-bola { background: var(--cor-superficie); }
 .mesa-item .nova-bola { width: 2.125rem; height: 2.125rem; font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
@@ -286,7 +290,7 @@ html[data-visual='novo'] {
   .nova-direita .nova-busca { width: 10rem; }
   .nova-topo > .nova-sigla { min-width: 0; }
   /* o item aberto toma o lugar da lista */
-  .mesa-area { grid-template-columns: minmax(0, 1fr); }
+  .mesa-area, .mesa-area[data-largo] { grid-template-columns: minmax(0, 1fr); }
   .mesa-area:not([data-aberto]) > .mesa-detalhe, .mesa-area[data-aberto] > .mesa-lista { display: none; }
   .mesa-detalhe { margin-left: 0.875rem; }
   .mesa-voltar { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-left: -0.5rem; border-radius: 999px; }
@@ -316,6 +320,7 @@ html[data-visual='novo'] {
   .nova-mesa { height: calc(100dvh - 2rem); }
   .mesa-lista { padding: 1rem 0.5rem 0; }
   .mesa-lista > header { flex-wrap: wrap; }
+  .mesa-item strong { white-space: normal; }
   .mesa-filtro .nova-chaves { width: 100%; }
   .mesa-filtro .nova-chaves button { flex: 1 0 auto; padding-inline: 0.5rem; white-space: nowrap; }
   .mesa-detalhe { margin: 0.625rem; }

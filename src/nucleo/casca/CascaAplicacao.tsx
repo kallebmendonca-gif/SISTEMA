@@ -41,7 +41,9 @@ export function CascaAplicacao({ children }: { children: ReactNode }) {
   }, []);
 
   const itemAtivo = acharItem(itensMenu, caminhoAtual, buscaAtual)?.id;
-  if (itemAtivo && MODULOS_NOVOS.has(itemAtivo)) {
+  // a Configuração de todo módulo já veste a identidade nova
+  const configurando = aberta?.funcao.engrenagem || caminhoAtual.endsWith('/configuracao');
+  if (itemAtivo && (MODULOS_NOVOS.has(itemAtivo) || configurando)) {
     return (
       <>
         <CascaNova itens={itensMenu} itemAtivo={itemAtivo} aberta={aberta} aoAbrirMenuMobile={() => definirGavetaMobileAberta(true)}>

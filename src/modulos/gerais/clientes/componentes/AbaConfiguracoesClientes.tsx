@@ -1,441 +1,246 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  Botao,
-  CabecalhoCartao,
+  CadastroMesa,
   Campo,
   CampoLeitura,
-  Cartao,
   CartaoEditavel,
-  CorpoCartao,
   EstadoCarregando,
   EstadoErro,
-  EstadoVazio,
-  LinhaListaEditavel,
-  LinhaListaLeitura,
-  ListaCamposLeitura,
-  Modal,
+  MesaFormulario,
   Selecao,
-  Selo,
   useAviso,
   useModoEdicao,
-  Bloco,
 } from '../../../../design-system';
+import type { GrupoMesa } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
+import { PaginaConfiguracao } from '../../../../nucleo/casca/PaginaConfiguracao';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
+import { useNavegacao } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
-import {
-  useConfiguracaoClientes,
-  useLocalidadesRegiao,
-} from '../servicos/useClientes';
-import type { Localidade } from '../tipos';
+import { useConfiguracaoClientes, useLocalidadesRegiao } from '../servicos/useClientes';
+import type { Localidade, TipoDocumento } from '../tipos';
+
+type Secao = 'tipos' | 'localidades' | 'express';
+
+const GRUPOS: Array<GrupoMesa<Secao>> = [
+  {
+    titulo: 'Cadastros',
+    secoes: [
+      { id: 'tipos', rotulo: 'Tipos de documento', icone: 'file-text' },
+      { id: 'localidades', rotulo: 'Localidades', icone: 'building' },
+    ],
+  },
+  { titulo: 'Regras', secoes: [{ id: 'express', rotulo: 'Cadastro Express', icone: 'clock' }] },
+];
 
 export function AbaConfiguracoesClientes() {
-  const { config } = useConfiguracao();
-  const podeEditarConfig = usePermissao('clientes:configuracao:editar');
+  const { irPara } = useNavegacao();
+  const podeEditar = usePermissao('clientes:configuracao:editar');
+  const dados = useConfiguracaoClientes();
+
+  return (
+    <PaginaConfiguracao
+      trilha={['Clientes']}
+      aoVoltar={() => irPara('/clientes')}
+      grupos={GRUPOS}
+      carregando={dados.carregando}
+      erro={dados.erro}
+      aoTentarNovamente={() => void dados.recarregar()}
+    >
+      {(secao) =>
+        secao === 'tipos' ? (
+          <TiposDocumento tipos={dados.tiposDocumento} podeEditar={podeEditar} aoSalvar={dados.salvarTiposDocumento} />
+        ) : secao === 'localidades' ? (
+          <Localidades podeEditar={podeEditar} criar={dados.criarLocalidade} atualizar={dados.atualizarLocalidade} />
+        ) : (
+          <CadastroExpress dias={dados.reservaExpressDias} podeEditar={podeEditar} aoSalvar={dados.salvarReservaExpressDias} />
+        )
+      }
+    </PaginaConfiguracao>
+  );
+}
+
+interface TipoTela extends TipoDocumento {
+  chave: string;
+}
+const tiposParaTela = (l: TipoDocumento[]): TipoTela[] => l.map((t, i) => ({ ...t, chave: t.id ?? `tipo-${i}` }));
+
+function TiposDocumento({ tipos, podeEditar, aoSalvar }: { tipos: TipoDocumento[]; podeEditar: boolean; aoSalvar: (t: TipoDocumento[]) => Promise<TipoDocumento[]> }) {
   const { notificar } = useAviso();
+  const salvos = useMemo(() => tiposParaTela(tipos), [tipos]);
+  const edicao = useModoEdicao(salvos);
 
-  const {
-    reservaExpressDias,
-    carregando: carregandoCfg,
-    erro: erroCfg,
-    recarregar: recarregarCfg,
-    salvarReservaExpressDias,
-    tiposDocumento,
-    salvarTiposDocumento,
-    criarLocalidade,
-    atualizarLocalidade,
-  } = useConfiguracaoClientes();
+  const salvar = (mudanca: (a: TipoTela[]) => TipoTela[] = (a) => a): Promise<boolean> =>
+    edicao.executarSalvamento(async (rascunho) => {
+      const novos = await aoSalvar(mudanca(rascunho).map(({ chave: _chave, ...t }) => t));
+      notificar({ tom: 'sucesso', titulo: 'Configuração salva' });
+      return tiposParaTela(novos);
+    });
 
-  const edicaoExpress = useModoEdicao(String(reservaExpressDias));
-
-  const edicaoTipos = useModoEdicao(tiposDocumento);
-
-  const [regiaoSelecionada, definirRegiaoSelecionada] = useState(
-    config.unidades[0]?.id ?? '',
+  return (
+    <CadastroMesa
+      titulo="Tipos de documento"
+      tipo="Tipo"
+      vazio="Nenhum tipo"
+      lista="tipos_documento"
+      chaveErro={(i) => `tipos_documento.${i}`}
+      itens={edicao.editando ? edicao.rascunho : salvos}
+      cartao={{ ...edicao, podeEditar, aoEditar: edicao.editar, aoCancelar: edicao.cancelar, aoSalvar: async () => void (await salvar()) }}
+      erros={edicao.erros}
+      limparErro={edicao.limparErro}
+      mudarLista={edicao.atualizar}
+      novo={(chave) => ({ chave, rotulo: '', ativo: true })}
+      remover={(chave) => salvar((a) => a.filter((x) => x.chave !== chave))}
+      linha={() => ({ icone: 'file-text' })}
+    />
   );
-  const [novaLocalidadeNome, definirNovaLocalidadeNome] = useState('');
-  const [erroNovaLocalidade, definirErroNovaLocalidade] = useState<
-    string | undefined
-  >(undefined);
-  const [adicionandoLocalidade, definirAdicionandoLocalidade] = useState(false);
-  const [alterandoLocalidadeId, definirAlterandoLocalidadeId] = useState<
-    string | null
-  >(null);
+}
 
-  const [localidadeRenomear, definirLocalidadeRenomear] =
-    useState<Localidade | null>(null);
-  const [nomeRenomear, definirNomeRenomear] = useState('');
-  const [erroRenomear, definirErroRenomear] = useState<string | undefined>(
-    undefined,
-  );
+interface LocalidadeTela {
+  chave: string;
+  rotulo: string;
+  ativo: boolean;
+  clientes?: number;
+}
+const localidadesParaTela = (l: Localidade[]): LocalidadeTela[] => l.map((x) => ({ chave: x.id, rotulo: x.nome, ativo: x.ativa, clientes: x.clientes }));
 
-  useEffect(() => {
-    if (!regiaoSelecionada && config.unidades.length > 0) {
-      definirRegiaoSelecionada(config.unidades[0].id);
-    }
-  }, [regiaoSelecionada, config.unidades]);
+/** as localidades de uma região: cada uma é salva sozinha */
+function Localidades({
+  podeEditar,
+  criar,
+  atualizar,
+}: {
+  podeEditar: boolean;
+  criar: (regiaoId: string, nome: string) => Promise<Localidade>;
+  atualizar: (id: string, m: { nome?: string; ativa?: boolean }) => Promise<Localidade>;
+}) {
+  const { config } = useConfiguracao();
+  const { notificar } = useAviso();
+  const [regiao, definirRegiao] = useState(config.unidades[0]?.id ?? '');
+  const { localidades, carregando, erro, recarregar } = useLocalidadesRegiao(regiao || undefined, { todas: true });
+  const [salvos, definirSalvos] = useState<LocalidadeTela[]>([]);
+  useEffect(() => definirSalvos(localidadesParaTela(localidades)), [localidades]);
+  const edicao = useModoEdicao(salvos);
 
-  const {
-    localidades,
-    carregando: carregandoLocs,
-    erro: erroLocs,
-    recarregar: recarregarLocs,
-  } = useLocalidadesRegiao(regiaoSelecionada || undefined, { todas: true });
-
-  async function handleSalvarReservaExpressDias() {
-    const numero = Number(edicaoExpress.rascunho);
-    if (!Number.isInteger(numero) || numero < 1 || numero > 365) {
-      edicaoExpress.definirErros({
-        reserva_express_dias: 'Informe um número inteiro entre 1 e 365.',
-      });
+  async function salvar() {
+    const { rascunho } = edicao;
+    const i = rascunho.findIndex((x) => {
+      const antes = salvos.find((s) => s.chave === x.chave);
+      return !antes || antes.rotulo !== x.rotulo || antes.ativo !== x.ativo;
+    });
+    const x = rascunho[i];
+    if (!x) return;
+    const antes = salvos.find((s) => s.chave === x.chave);
+    const nome = x.rotulo.trim();
+    if (!nome) {
+      edicao.definirErros({ [`localidades.${i}.rotulo`]: 'Informe o nome' });
       return;
     }
+    const ok = await edicao.executarSalvamento(async () => {
+      try {
+        let nova: Localidade;
+        if (antes) {
+          nova = await atualizar(x.chave, { ...(nome !== antes.rotulo ? { nome } : {}), ...(x.ativo !== antes.ativo ? { ativa: x.ativo } : {}) });
+        } else {
+          nova = await criar(regiao, nome);
+          if (!x.ativo) nova = await atualizar(nova.id, { ativa: false });
+        }
+        const [salva] = localidadesParaTela([nova]);
+        const lista = [...salvos.filter((s) => s.chave !== x.chave), { ...salva, clientes: antes?.clientes ?? salva.clientes ?? 0 }];
+        lista.sort((a, b) => a.rotulo.localeCompare(b.rotulo, 'pt-BR'));
+        definirSalvos(lista);
+        return lista;
+      } catch (e) {
+        if (e instanceof ErroApi && e.campos?.nome) throw Object.assign(new Error(e.message), { campos: { [`localidades.${i}.rotulo`]: e.campos.nome } });
+        throw e;
+      }
+    });
+    if (ok) notificar({ tom: 'sucesso', titulo: antes ? 'Localidade salva' : 'Localidade adicionada' });
+  }
 
-    await edicaoExpress.executarSalvamento(async () => {
-      await salvarReservaExpressDias(numero);
+  const seletor = (
+    <Selecao
+      aria-label={config.escritorio.rotulos.unidade ?? 'Região'}
+      className="min-w-40 flex-1"
+      valor={regiao}
+      aoMudar={definirRegiao}
+      disabled={edicao.editando}
+      opcoes={config.unidades.map((u) => ({ valor: u.id, rotulo: u.nome }))}
+    />
+  );
+  if (erro) return <EstadoErro mensagem={erro} aoTentarNovamente={recarregar} />;
+  if (carregando && localidades.length === 0) return <EstadoCarregando />;
+
+  return (
+    <CadastroMesa
+      key={regiao}
+      titulo="Localidades"
+      tipo="Localidade"
+      genero="f"
+      vazio="Nenhuma localidade"
+      lista="localidades"
+      filtro={seletor}
+      itens={edicao.editando ? edicao.rascunho : salvos}
+      cartao={{ ...edicao, podeEditar: podeEditar && Boolean(regiao), aoEditar: edicao.editar, aoCancelar: edicao.cancelar, aoSalvar: salvar }}
+      erros={edicao.erros}
+      limparErro={edicao.limparErro}
+      mudarLista={edicao.atualizar}
+      novo={(chave) => ({ chave, rotulo: '', ativo: true })}
+      linha={(x) => ({ apoio: typeof x.clientes === 'number' ? `${x.clientes.toLocaleString('pt-BR')} ${x.clientes === 1 ? 'cliente' : 'clientes'}` : undefined })}
+      leitura={(x) => (
+        <>
+          <CampoLeitura rotulo={config.escritorio.rotulos.unidade ?? 'Região'} valor={config.unidades.find((u) => u.id === regiao)?.nome} />
+          {typeof x.clientes === 'number' && <CampoLeitura rotulo="Clientes" valor={x.clientes.toLocaleString('pt-BR')} tabular />}
+        </>
+      )}
+    />
+  );
+}
+
+function CadastroExpress({ dias, podeEditar, aoSalvar }: { dias: number; podeEditar: boolean; aoSalvar: (dias: number) => Promise<unknown> }) {
+  const { notificar } = useAviso();
+  const edicao = useModoEdicao(String(dias));
+
+  async function salvar() {
+    const numero = Number(edicao.rascunho);
+    if (!Number.isInteger(numero) || numero < 1 || numero > 365) {
+      edicao.definirErros({ reserva_express_dias: 'Informe um número inteiro entre 1 e 365.' });
+      return;
+    }
+    await edicao.executarSalvamento(async () => {
+      await aoSalvar(numero);
       notificar({ tom: 'sucesso', titulo: 'Configuração salva' });
       return String(numero);
     });
   }
 
-  async function handleSalvarTipos() {
-    await edicaoTipos.executarSalvamento(async (rascunho) => {
-      const salvos = await salvarTiposDocumento(rascunho);
-      notificar({ tom: 'sucesso', titulo: 'Configuração salva' });
-      return salvos;
-    });
-  }
-
-  async function handleCriarLocalidade() {
-    const nome = novaLocalidadeNome.trim();
-    if (!regiaoSelecionada || !nome) return;
-    definirAdicionandoLocalidade(true);
-    definirErroNovaLocalidade(undefined);
-    try {
-      await criarLocalidade(regiaoSelecionada, nome);
-      definirNovaLocalidadeNome('');
-      recarregarLocs();
-      notificar({ tom: 'sucesso', titulo: 'Localidade adicionada' });
-    } catch (e) {
-      const msg =
-        e instanceof ErroApi
-          ? e.campos?.nome || e.message
-          : e instanceof Error
-            ? e.message
-            : 'Erro ao adicionar localidade';
-      definirErroNovaLocalidade(msg);
-      notificar({ tom: 'perigo', titulo: msg });
-    } finally {
-      definirAdicionandoLocalidade(false);
-    }
-  }
-
-  async function handleAlternarAtiva(loc: Localidade) {
-    definirAlterandoLocalidadeId(loc.id);
-    try {
-      await atualizarLocalidade(loc.id, { ativa: !loc.ativa });
-      recarregarLocs();
-      notificar({
-        tom: 'sucesso',
-        titulo: loc.ativa ? 'Localidade desativada' : 'Localidade reativada',
-      });
-    } catch (e) {
-      notificar({
-        tom: 'perigo',
-        titulo: e instanceof Error ? e.message : 'Erro ao atualizar localidade',
-      });
-    } finally {
-      definirAlterandoLocalidadeId(null);
-    }
-  }
-
-  async function handleSalvarRenomear() {
-    if (!localidadeRenomear) return;
-    const nome = nomeRenomear.trim();
-    if (!nome) {
-      definirErroRenomear('Informe o nome');
-      return;
-    }
-    definirAlterandoLocalidadeId(localidadeRenomear.id);
-    definirErroRenomear(undefined);
-    try {
-      await atualizarLocalidade(localidadeRenomear.id, { nome });
-      definirLocalidadeRenomear(null);
-      recarregarLocs();
-      notificar({ tom: 'sucesso', titulo: 'Localidade renomeada' });
-    } catch (e) {
-      const msg =
-        e instanceof ErroApi
-          ? e.campos?.nome || e.message
-          : e instanceof Error
-            ? e.message
-            : 'Erro ao renomear localidade';
-      definirErroRenomear(msg);
-      notificar({ tom: 'perigo', titulo: msg });
-    } finally {
-      definirAlterandoLocalidadeId(null);
-    }
-  }
-
   return (
-    <div className="space-y-5">
+    <MesaFormulario>
       <CartaoEditavel
+        {...edicao}
         titulo="Cadastro Express"
-        podeEditar={podeEditarConfig && !carregandoCfg && !erroCfg}
-        editando={edicaoExpress.editando}
-        outroEmEdicao={edicaoExpress.outroEmEdicao}
-        mudou={edicaoExpress.mudou}
-        salvando={edicaoExpress.salvando}
-        erroGeral={edicaoExpress.erroGeral}
-        aoEditar={edicaoExpress.editar}
-        aoCancelar={edicaoExpress.cancelar}
-        aoSalvar={handleSalvarReservaExpressDias}
-        leitura={
-          carregandoCfg ? (
-            <EstadoCarregando variante="linhas" quantidade={1} />
-          ) : erroCfg ? (
-            <EstadoErro
-              mensagem={erroCfg}
-              aoTentarNovamente={recarregarCfg}
-            />
-          ) : (
-            <ListaCamposLeitura colunas={1}>
-              <CampoLeitura
-                rotulo="Reserva do Cadastro Express (dias)"
-                valor={String(reservaExpressDias)}
-                tabular
-              />
-            </ListaCamposLeitura>
-          )
-        }
+        podeEditar={podeEditar}
+        aoEditar={edicao.editar}
+        aoCancelar={edicao.cancelar}
+        aoSalvar={salvar}
+        leitura={<CampoLeitura rotulo="Reserva (dias)" valor={String(dias)} tabular />}
         edicao={
           <Campo
-            rotulo="Reserva do Cadastro Express (dias)"
+            rotulo="Reserva (dias)"
             tipo="numero"
             min={1}
             max={365}
-            disabled={edicaoExpress.salvando}
-            valor={edicaoExpress.rascunho}
+            className="max-w-48"
+            disabled={edicao.salvando}
+            valor={edicao.rascunho}
             aoMudar={(v) => {
-              edicaoExpress.atualizar(v);
-              edicaoExpress.limparErro('reserva_express_dias');
+              edicao.atualizar(v);
+              edicao.limparErro('reserva_express_dias');
             }}
-            erro={edicaoExpress.erros.reserva_express_dias}
+            erro={edicao.erros.reserva_express_dias}
           />
         }
       />
-
-      <CartaoEditavel
-        titulo="Tipos de documento"
-        podeEditar={podeEditarConfig && !carregandoCfg && !erroCfg}
-        editando={edicaoTipos.editando}
-        outroEmEdicao={edicaoTipos.outroEmEdicao}
-        mudou={edicaoTipos.mudou}
-        salvando={edicaoTipos.salvando}
-        erroGeral={edicaoTipos.erroGeral}
-        aoEditar={edicaoTipos.editar}
-        aoCancelar={edicaoTipos.cancelar}
-        aoSalvar={handleSalvarTipos}
-        leitura={
-          carregandoCfg ? (
-            <EstadoCarregando variante="linhas" quantidade={4} />
-          ) : erroCfg ? (
-            <EstadoErro mensagem={erroCfg} aoTentarNovamente={recarregarCfg} />
-          ) : (
-            <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 md:[&>:last-child:nth-child(odd)]:col-span-2">
-              {tiposDocumento.map((t) => (
-                <LinhaListaLeitura key={t.id} item={{ chave: t.id!, rotulo: t.rotulo, ativo: t.ativo }} />
-              ))}
-            </ul>
-          )
-        }
-        edicao={
-          <div className="space-y-2.5">
-            {edicaoTipos.rascunho.map((t, i) => (
-              <LinhaListaEditavel
-                key={t.id ?? `novo-${i}`}
-                item={{ chave: t.id ?? `novo-${i}`, rotulo: t.rotulo, ativo: t.ativo }}
-                rotuloItem="Tipo"
-                salvando={edicaoTipos.salvando}
-                erro={edicaoTipos.erros[`tipos_documento.${i}`]}
-                aoMudarRotulo={(rotulo) => {
-                  edicaoTipos.atualizar((atual) => atual.map((x, k) => (k === i ? { ...x, rotulo } : x)));
-                  edicaoTipos.limparErro(`tipos_documento.${i}`);
-                }}
-                aoMudarAtivo={(ativo) => edicaoTipos.atualizar((atual) => atual.map((x, k) => (k === i ? { ...x, ativo } : x)))}
-                aoRemover={() => edicaoTipos.atualizar((atual) => atual.filter((_, k) => k !== i))}
-              />
-            ))}
-            <Botao
-              variante="secundaria"
-              tamanho="sm"
-              icone="plus"
-              disabled={edicaoTipos.salvando}
-              onClick={() => edicaoTipos.atualizar((atual) => [...atual, { rotulo: '', ativo: true }])}
-            >
-              Tipo
-            </Botao>
-          </div>
-        }
-      />
-
-      <Cartao>
-        <CabecalhoCartao titulo="Localidades por região" />
-        <CorpoCartao>
-          <div className="space-y-4">
-            <Selecao
-              rotulo={config.escritorio.rotulos.unidade ?? 'Região'}
-              valor={regiaoSelecionada}
-              aoMudar={(v) => {
-                definirRegiaoSelecionada(v);
-                definirErroNovaLocalidade(undefined);
-              }}
-              placeholder="Selecionar região"
-              opcoes={config.unidades.map((u) => ({
-                valor: u.id,
-                rotulo: u.nome,
-              }))}
-            />
-            {regiaoSelecionada && (
-              <>
-                <div className="flex items-start gap-2">
-                  <div className="flex-1">
-                    <Campo
-                      rotulo="Nova localidade"
-                      valor={novaLocalidadeNome}
-                      aoMudar={(v) => {
-                        definirNovaLocalidadeNome(v);
-                        if (erroNovaLocalidade)
-                          definirErroNovaLocalidade(undefined);
-                      }}
-                      placeholder="Nome da localidade"
-                      erro={erroNovaLocalidade}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          void handleCriarLocalidade();
-                        }
-                      }}
-                    />
-                  </div>
-                  <div className="pt-6">
-                    <Botao
-                      variante="primaria"
-                      icone="plus"
-                      carregando={adicionandoLocalidade}
-                      disabled={
-                        !novaLocalidadeNome.trim() || adicionandoLocalidade
-                      }
-                      onClick={() => void handleCriarLocalidade()}
-                    >
-                      Adicionar
-                    </Botao>
-                  </div>
-                </div>
-                {carregandoLocs ? (
-                  <EstadoCarregando variante="linhas" quantidade={4} />
-                ) : erroLocs ? (
-                  <EstadoErro
-                    mensagem={erroLocs}
-                    aoTentarNovamente={recarregarLocs}
-                  />
-                ) : localidades.length === 0 ? (
-                  <EstadoVazio
-                    icone="building"
-                    titulo="Nenhuma localidade cadastrada"
-                  />
-                ) : (
-                  <Bloco como="ul" disposicao="lista">
-                    {localidades.map((loc) => (
-                      <li
-                        key={loc.id}
-                        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-sm"
-                      >
-                        <div className="min-w-0 space-y-0.5">
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium text-texto truncate">
-                              {loc.nome}
-                            </span>
-                            <Selo tom={loc.ativa ? 'sucesso' : 'neutro'}>
-                              {loc.ativa ? 'Ativa' : 'Inativa'}
-                            </Selo>
-                          </div>
-                          {typeof loc.clientes === 'number' && (
-                            <p className="text-xs text-texto-suave tabular-nums">
-                              {loc.clientes}{' '}
-                              {loc.clientes === 1 ? 'cliente' : 'clientes'}
-                            </p>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <Botao
-                            variante="secundaria"
-                            tamanho="sm"
-                            icone="edit"
-                            disabled={alterandoLocalidadeId === loc.id}
-                            onClick={() => {
-                              definirLocalidadeRenomear(loc);
-                              definirNomeRenomear(loc.nome);
-                              definirErroRenomear(undefined);
-                            }}
-                          >
-                            Renomear
-                          </Botao>
-                          <Botao
-                            variante="secundaria"
-                            tamanho="sm"
-                            carregando={alterandoLocalidadeId === loc.id}
-                            onClick={() => void handleAlternarAtiva(loc)}
-                          >
-                            {loc.ativa ? 'Desativar' : 'Reativar'}
-                          </Botao>
-                        </div>
-                      </li>
-                    ))}
-                  </Bloco>
-                )}
-              </>
-            )}
-          </div>
-        </CorpoCartao>
-      </Cartao>
-      <Modal
-        aberto={localidadeRenomear !== null}
-        aoFechar={() => definirLocalidadeRenomear(null)}
-        titulo="Renomear localidade"
-        tamanho="sm"
-        rodape={
-          <>
-            <Botao
-              variante="secundaria"
-              onClick={() => definirLocalidadeRenomear(null)}
-            >
-              Cancelar
-            </Botao>
-            <Botao
-              variante="primaria"
-              carregando={
-                localidadeRenomear !== null &&
-                alterandoLocalidadeId === localidadeRenomear.id
-              }
-              onClick={() => void handleSalvarRenomear()}
-            >
-              Salvar
-            </Botao>
-          </>
-        }
-      >
-        <Campo
-          rotulo="Nome da localidade"
-          obrigatorio
-          valor={nomeRenomear}
-          aoMudar={(v) => {
-            definirNomeRenomear(v);
-            if (erroRenomear) definirErroRenomear(undefined);
-          }}
-          erro={erroRenomear}
-        />
-      </Modal>
-    </div>
+    </MesaFormulario>
   );
 }

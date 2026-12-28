@@ -25,6 +25,19 @@ import {
 const AMBIENTE = { sandbox: 'Teste', producao: 'Produção' } as const;
 const TIPO_ASAAS = { UNDEFINED: 'Pix, boleto ou cartão', PIX: 'Pix', BOLETO: 'Boleto' } as const;
 
+/** a rotina grava as contagens em JSON ({"novas":2}); uma mensagem comum fica como veio */
+function lerDetalhe(detalhe: string): string {
+  if (!detalhe.startsWith('{')) return detalhe;
+  try {
+    const nomes: Record<string, string> = { historico: 'do histórico' };
+    return Object.entries(JSON.parse(detalhe) as Record<string, unknown>)
+      .map(([k, v]) => `${v} ${nomes[k] ?? k}`)
+      .join(' · ');
+  } catch {
+    return detalhe;
+  }
+}
+
 function Estado({ integracao }: { integracao: Integracao }) {
   const e = integracao.estado;
   if (!e) return null;
@@ -32,7 +45,7 @@ function Estado({ integracao }: { integracao: Integracao }) {
   return (
     <p className={`text-xs ${e.ok ? 'text-texto-suave' : 'text-perigo'}`}>
       {quando}
-      {e.detalhe ? ` · ${e.detalhe}` : ''}
+      {e.detalhe ? ` · ${lerDetalhe(e.detalhe)}` : ''}
     </p>
   );
 }

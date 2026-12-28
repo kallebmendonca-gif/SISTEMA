@@ -19,9 +19,14 @@ export interface SecaoMesa<Id extends string = string> {
   pendentes?: number;
 }
 
+export interface GrupoMesa<Id extends string = string> {
+  titulo: string;
+  secoes: Array<SecaoMesa<Id>>;
+}
+
 export interface PropriedadesMesa<Id extends string> {
   rotulo: string;
-  grupos: Array<{ titulo: string; secoes: Array<SecaoMesa<Id>> }>;
+  grupos: Array<GrupoMesa<Id>>;
   ativa: Id;
   aoEscolher: (id: Id) => void;
   children: ReactNode;
@@ -89,6 +94,10 @@ export interface PropriedadesListaMesa {
   acoes?: ReactNode;
   filtro?: ReactNode;
   vazio: string;
+  /** a linha que todo escritório tem, sempre por último e fora da edição */
+  fixo?: string;
+  /** o item tem tabela: ganha mais espaço que a lista */
+  detalheLargo?: boolean;
   /** o item aberto */
   children?: ReactNode;
 }
@@ -96,7 +105,7 @@ export interface PropriedadesListaMesa {
 const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const MINIMO_BUSCA = 8;
 
-export function ListaMesa({ titulo, quantos, itens, escolhido, aberto, aoEscolher, acoes, filtro, vazio, children }: PropriedadesListaMesa) {
+export function ListaMesa({ titulo, quantos, itens, escolhido, aberto, aoEscolher, acoes, filtro, vazio, fixo, detalheLargo, children }: PropriedadesListaMesa) {
   const [busca, definirBusca] = useState('');
   const listaRef = useRef<HTMLUListElement>(null);
   const primeira = useRef(true);
@@ -118,7 +127,7 @@ export function ListaMesa({ titulo, quantos, itens, escolhido, aberto, aoEscolhe
   }, [escolhido]);
 
   return (
-    <div className="mesa-area" data-aberto={aberto || undefined}>
+    <div className="mesa-area" data-aberto={aberto || undefined} data-largo={detalheLargo || undefined}>
       <section className="mesa-lista" aria-label={titulo}>
         <header>
           <h2>
@@ -134,7 +143,7 @@ export function ListaMesa({ titulo, quantos, itens, escolhido, aberto, aoEscolhe
             )}
           </div>
         )}
-        {vistos.length === 0 ? (
+        {vistos.length === 0 && (termo || !fixo) ? (
           <p className="nova-vazio">{termo ? 'Nada encontrado' : vazio}</p>
         ) : (
           <ul ref={listaRef}>
@@ -158,6 +167,15 @@ export function ListaMesa({ titulo, quantos, itens, escolhido, aberto, aoEscolhe
                 </button>
               </li>
             ))}
+            {fixo && !termo && (
+              <li className="mesa-item fixo">
+                <span className="nova-bola" aria-hidden="true">
+                  {iniciais(fixo)}
+                </span>
+                <strong>{fixo}</strong>
+                <small>Fixo</small>
+              </li>
+            )}
           </ul>
         )}
       </section>
@@ -298,16 +316,17 @@ export function useItemMesa<T extends { chave: string }>(itens: T[], aoEditar: (
   const { confirmarSaidaSeAlterado } = useGuardaEdicao();
   const [chave, definirChave] = useState<string | null>(null);
   const [aberto, definirAberto] = useState(false);
-  const antes = useRef<Set<string>>(new Set());
   const achado = itens.find((i) => i.chave === chave);
   const escolhido = achado ?? itens[0] ?? null;
 
   const chaves = useMemo(() => itens.map((i) => i.chave).join('|'), [itens]);
-  // o item novo ganha outra chave ao salvar: continua aberto; cancelado ou removido, volta à lista
+  const antes = useRef(new Set(itens.map((i) => i.chave)));
+  // o item salvo pode ganhar outra chave: continua aberto; cancelado ou removido, volta à lista
   useEffect(() => {
+    const anteriores = antes.current;
+    antes.current = new Set(itens.map((i) => i.chave));
     if (chave === null || achado) return;
-    const salvo = antes.current.size ? itens.find((i) => !antes.current.has(i.chave)) : undefined;
-    antes.current = new Set();
+    const salvo = itens.find((i) => !anteriores.has(i.chave));
     definirChave(salvo?.chave ?? null);
     if (!salvo) definirAberto(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -338,7 +357,6 @@ export function useItemMesa<T extends { chave: string }>(itens: T[], aoEditar: (
       confirmarSaidaSeAlterado(() =>
         // depois de o rascunho descartado sair de cena
         setTimeout(() => {
-          antes.current = new Set(itens.map((i) => i.chave));
           aoEditar();
           acrescentar();
           definirChave(nova);

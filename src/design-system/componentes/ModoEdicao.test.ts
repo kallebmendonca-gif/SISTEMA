@@ -184,10 +184,8 @@ describe('Telas de configuração em modo de leitura', () => {
   it('Previdenciário em leitura não renderiza inputs, alternadores nem botões de adição e exibe Editar com permissão', () => {
     const html = renderizarComProvedores(
       createElement(VisaoConfiguracaoPrevidenciario, {
-        tituloModulo: 'Previdenciário',
         dadosIniciais: dadosPrev,
         podeEditar: true,
-        aoVoltar: () => {},
         aoSalvar: async (c) => c,
       }),
     );
@@ -204,10 +202,8 @@ describe('Telas de configuração em modo de leitura', () => {
   it('Previdenciário sem permissão não exibe botão Editar', () => {
     const html = renderizarComProvedores(
       createElement(VisaoConfiguracaoPrevidenciario, {
-        tituloModulo: 'Previdenciário',
         dadosIniciais: dadosPrev,
         podeEditar: false,
-        aoVoltar: () => {},
         aoSalvar: async (c) => c,
       }),
     );

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CabecalhoPagina, EstadoCarregando, EstadoErro, Mesa } from '../../../../design-system';
-import type { SecaoMesa } from '../../../../design-system';
+import { EstadoCarregando, EstadoErro } from '../../../../design-system';
+import type { GrupoMesa, SecaoMesa } from '../../../../design-system';
+import { PaginaConfiguracao } from '../../../../nucleo/casca/PaginaConfiguracao';
 import { useModuloAlcancado } from '../../../../nucleo/modulos/useModuloAlcancado';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import TelaConfiguracaoCobranca, { type SecaoCobranca } from '../../cobranca/telas/TelaConfiguracaoCobranca';
@@ -23,7 +24,7 @@ const ehDaCobranca = (id: Secao): id is SecaoCobranca => DA_COBRANCA.some((s) =>
 export default function TelaConfiguracao() {
   const financeiro = useModuloAlcancado('financeiro', 'financeiro:config:editar');
   const cobranca = useModuloAlcancado('cobranca', 'cobranca:config:editar');
-  const { irPara, caminhoAtual, buscaAtual } = useNavegacao();
+  const { irPara } = useNavegacao();
   const [cfg, definirCfg] = useState<ConfiguracaoFinanceiro | null>(null);
   const [erro, definirErro] = useState<string | null>(null);
 
@@ -40,7 +41,7 @@ export default function TelaConfiguracao() {
   }, [financeiro, carregar]);
 
   const faltam = cfg ? pendenciasAutomaticas(cfg) : { entra: 0, sai: 0 };
-  const grupos: Array<{ titulo: string; secoes: Array<SecaoMesa<Secao>> }> = [
+  const grupos: Array<GrupoMesa<Secao>> = [
     {
       titulo: 'Cadastros',
       secoes: financeiro
@@ -62,17 +63,11 @@ export default function TelaConfiguracao() {
     },
     { titulo: 'Cobrança', secoes: cobranca ? DA_COBRANCA : [] },
   ];
-  const secoes = grupos.flatMap((g) => g.secoes);
-  // a seção fica no endereço: atualizar a página ou mandar o link abre a mesma
-  const pedida = new URLSearchParams(buscaAtual).get('secao');
-  const ativa = (secoes.find((s) => s.id === pedida) ?? secoes[0])?.id;
-  if (!ativa) return null;
 
   return (
-    <>
-      <CabecalhoPagina titulo="Configuração" trilha={['Início', 'Financeiro', 'Configuração']} aoVoltar={() => irPara(financeiro ? '/financeiro' : '/cobranca')} />
-      <Mesa rotulo="Configuração" grupos={grupos} ativa={ativa} aoEscolher={(id) => irPara(`${caminhoAtual}?secao=${id}`, { substituir: true })}>
-        {ehDaCobranca(ativa) ? (
+    <PaginaConfiguracao trilha={['Financeiro']} aoVoltar={() => irPara(financeiro ? '/financeiro' : '/cobranca')} grupos={grupos}>
+      {(ativa) =>
+        ehDaCobranca(ativa) ? (
           <TelaConfiguracaoCobranca secao={ativa} />
         ) : erro ? (
           <EstadoErro mensagem={erro} aoTentarNovamente={() => void carregar()} />
@@ -80,8 +75,8 @@ export default function TelaConfiguracao() {
           <TelaConfiguracaoFinanceiro secao={ativa} original={cfg} aoSalvar={definirCfg} />
         ) : (
           <EstadoCarregando />
-        )}
-      </Mesa>
-    </>
+        )
+      }
+    </PaginaConfiguracao>
   );
 }

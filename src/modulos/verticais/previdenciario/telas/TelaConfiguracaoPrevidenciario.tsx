@@ -1,20 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  CabecalhoPagina,
+  CadastroMesa,
   Campo,
-  CartaoEditavel,
   CampoLeitura,
-  CartaoListaEditavel,
-  EstadoCarregando,
-  EstadoErro,
+  CartaoEditavel,
+  MesaFormulario,
   ordenarInativosNoFim,
   useAviso,
   useCartoesEdicao,
   useModoEdicao,
-  Coluna,
-  Colunas,
 } from '../../../../design-system';
+import type { GrupoMesa } from '../../../../design-system';
 import { useAcessos, usePermissao } from '../../../../nucleo/acessos';
+import { PaginaConfiguracao } from '../../../../nucleo/casca/PaginaConfiguracao';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import {
@@ -27,58 +25,25 @@ import {
   type ItemConfigPrev,
 } from '../servicos/configuracaoPrevidenciario';
 
-interface ConfigCartaoLista {
-  chave: ChaveListaPrev;
-  titulo: string;
-  rotuloBotao: string;
-  placeholder: string;
-  genero: 'm' | 'f';
-  duasColunas?: boolean;
-  travarEmUso?: boolean;
-}
+type SecaoPrev = ChaveListaPrev | 'prazos';
 
-const CARTAO_BENEFICIOS: ConfigCartaoLista = {
-  chave: 'beneficios',
-  titulo: 'Benefícios',
-  rotuloBotao: 'Benefício',
-  placeholder: 'Nome do benefício',
-  genero: 'm',
+const GRUPOS: Array<GrupoMesa<SecaoPrev>> = [
+  {
+    titulo: 'Cadastros',
+    secoes: [
+      { id: 'beneficios', rotulo: 'Benefícios', icone: 'award' },
+      { id: 'categorias', rotulo: 'Categorias', icone: 'layers' },
+      { id: 'provas', rotulo: 'Provas', icone: 'file-check' },
+    ],
+  },
+  { titulo: 'Regras', secoes: [{ id: 'prazos', rotulo: 'Prazos', icone: 'clock' }] },
+];
+
+const LISTAS: Record<ChaveListaPrev, { titulo: string; tipo: string; genero: 'm' | 'f'; vazio: string; travarEmUso?: boolean }> = {
+  beneficios: { titulo: 'Benefícios', tipo: 'Benefício', genero: 'm', vazio: 'Nenhum benefício' },
+  categorias: { titulo: 'Categorias', tipo: 'Categoria', genero: 'f', vazio: 'Nenhuma categoria' },
+  provas: { titulo: 'Provas', tipo: 'Prova', genero: 'f', vazio: 'Nenhuma prova', travarEmUso: true },
 };
-
-const CARTAO_CATEGORIAS: ConfigCartaoLista = {
-  chave: 'categorias',
-  titulo: 'Categorias',
-  rotuloBotao: 'Categoria',
-  placeholder: 'Nome da categoria',
-  genero: 'f',
-};
-
-const CARTAO_PROVAS: ConfigCartaoLista = {
-  chave: 'provas',
-  titulo: 'Provas',
-  rotuloBotao: 'Prova',
-  placeholder: 'Nome da prova',
-  genero: 'f',
-  duasColunas: true,
-  travarEmUso: true,
-};
-
-function comparadorPrev(
-  a: ConfiguracaoPrevEditavel,
-  b: ConfiguracaoPrevEditavel,
-): boolean {
-  return !configuracaoPrevAlterada(a, b);
-}
-
-export interface PropriedadesVisaoConfiguracaoPrevidenciario {
-  tituloModulo: string;
-  dadosIniciais: ConfiguracaoPrevEditavel;
-  podeEditar: boolean;
-  aoVoltar: () => void;
-  aoSalvar: (
-    cfg: ConfiguracaoPrevEditavel,
-  ) => Promise<ConfiguracaoPrevEditavel>;
-}
 
 const CARTOES = {
   prazos: { titulo: 'Prazos', erros: /^prazo_/ },
@@ -87,168 +52,75 @@ const CARTOES = {
   provas: { titulo: 'Provas', erros: /^provas/ },
 };
 
-export function VisaoConfiguracaoPrevidenciario({
-  tituloModulo,
-  dadosIniciais,
-  podeEditar,
-  aoVoltar,
-  aoSalvar,
-}: PropriedadesVisaoConfiguracaoPrevidenciario) {
-  const edicao = useModoEdicao(dadosIniciais, { comparador: comparadorPrev });
-  const cartao = useCartoesEdicao(edicao, CARTOES, { podeEditar, aoSalvar: salvar });
+const iguais = (a: ConfiguracaoPrevEditavel, b: ConfiguracaoPrevEditavel) => !configuracaoPrevAlterada(a, b);
 
-  const contadorNovo = useRef(0);
+export interface PropriedadesVisaoConfiguracaoPrevidenciario {
+  secao?: SecaoPrev;
+  dadosIniciais: ConfiguracaoPrevEditavel;
+  podeEditar: boolean;
+  aoSalvar: (cfg: ConfiguracaoPrevEditavel) => Promise<ConfiguracaoPrevEditavel>;
+}
+
+export function VisaoConfiguracaoPrevidenciario({ secao = 'beneficios', dadosIniciais, podeEditar, aoSalvar }: PropriedadesVisaoConfiguracaoPrevidenciario) {
+  const edicao = useModoEdicao(dadosIniciais, { comparador: iguais });
+  const cartao = useCartoesEdicao(edicao, CARTOES, { podeEditar, aoSalvar: async () => void (await salvar()) });
   const cfg = edicao.editando ? edicao.rascunho : dadosIniciais;
 
-  function limparErroChave(chaveErro: string, lista: ChaveListaPrev) {
-    edicao.limparErro(chaveErro, lista);
-  }
-
-  function limparErrosLista(lista: ChaveListaPrev) {
-    edicao.definirErros((atual) => {
-      const prox: Record<string, string> = {};
-      for (const [k, v] of Object.entries(atual)) {
-        if (k !== lista && !k.startsWith(`${lista}.`)) {
-          prox[k] = v;
-        }
-      }
-      return prox;
-    });
-  }
-
-  function adicionarItem(lista: ChaveListaPrev) {
-    contadorNovo.current += 1;
-    const novaChave = `${lista}:novo:${contadorNovo.current}`;
-    const novo: ItemConfigPrev = {
-      chave: novaChave,
-      rotulo: '',
-      ativo: true,
-      emUso: false,
-    };
-    edicao.atualizar((atual) => ({
-      ...atual,
-      [lista]: ordenarInativosNoFim([...atual[lista], novo]),
-    }));
-    limparErrosLista(lista);
-  }
-
-  function alterarRotulo(
-    lista: ChaveListaPrev,
-    indice: number,
-    rotulo: string,
-  ) {
-    edicao.atualizar((atual) => ({
-      ...atual,
-      [lista]: atual[lista].map((item, i) =>
-        i === indice ? { ...item, rotulo } : item,
-      ),
-    }));
-    limparErroChave(`${lista}.${indice}.rotulo`, lista);
-  }
-
-  function alternarAtivo(
-    lista: ChaveListaPrev,
-    indice: number,
-    ativo: boolean,
-  ) {
-    edicao.atualizar((atual) => {
-      const atualizada = atual[lista].map((item, i) =>
-        i === indice ? { ...item, ativo } : item,
-      );
-      return {
-        ...atual,
-        [lista]: ordenarInativosNoFim(atualizada),
-      };
-    });
-    limparErrosLista(lista);
-  }
-
-  function removerItem(lista: ChaveListaPrev, indice: number) {
-    edicao.atualizar((atual) => ({
-      ...atual,
-      [lista]: atual[lista].filter((_, i) => i !== indice),
-    }));
-    limparErrosLista(lista);
-  }
-
-  async function salvar() {
-    const errosLocais = validarConfiguracaoPrev(edicao.rascunho);
-    if (Object.keys(errosLocais).length > 0) {
-      edicao.definirErros(errosLocais);
-      return;
+  async function salvar(mudanca: (a: ConfiguracaoPrevEditavel) => ConfiguracaoPrevEditavel = (a) => a): Promise<boolean> {
+    const novo = mudanca(edicao.rascunho);
+    const erros = validarConfiguracaoPrev(novo);
+    if (Object.keys(erros).length > 0) {
+      edicao.definirErros(erros);
+      return false;
     }
-
-    await edicao.executarSalvamento(async (rascunho) => aoSalvar(rascunho));
+    return edicao.executarSalvamento(() => aoSalvar(novo));
   }
 
-  function renderizarCartao(spec: ConfigCartaoLista) {
+  if (secao === 'prazos') {
     return (
-      <CartaoListaEditavel
-        {...cartao(spec.chave)}
-        titulo={spec.titulo}
-        rotuloItem={spec.rotuloBotao}
-        genero={spec.genero}
-        placeholder={spec.placeholder}
-        itens={cfg[spec.chave]}
-        duasColunas={spec.duasColunas}
-        travarEmUso={spec.travarEmUso}
-        erroItem={(i) => edicao.erros[`${spec.chave}.${i}.rotulo`]}
-        erroLista={edicao.erros[spec.chave]}
-        aoAdicionar={() => adicionarItem(spec.chave)}
-        aoMudarRotulo={(i, v) => alterarRotulo(spec.chave, i, v)}
-        aoMudarAtivo={(i, v) => alternarAtivo(spec.chave, i, v)}
-        aoRemover={(i) => removerItem(spec.chave, i)}
-      />
+      <MesaFormulario>
+        <CartaoEditavel {...cartao('prazos')} titulo="Prazos">
+          {cartao('prazos').editando ? (
+            <div className="flex items-start gap-2">
+              <Campo
+                rotulo="Requerimento"
+                tipo="numero"
+                className="w-24"
+                disabled={edicao.salvando}
+                valor={cfg.prazoRequerimentoHoras}
+                aoMudar={(v) => {
+                  edicao.atualizar((atual) => ({ ...atual, prazoRequerimentoHoras: v.replace(/\D/g, '').slice(0, 3) }));
+                  edicao.limparErro('prazo_requerimento_horas');
+                }}
+                erro={edicao.erros.prazo_requerimento_horas}
+              />
+              <span className="whitespace-nowrap pt-8 text-sm text-texto-suave">horas da aprovação</span>
+            </div>
+          ) : (
+            <CampoLeitura rotulo="Requerimento" valor={cfg.prazoRequerimentoHoras ? `${cfg.prazoRequerimentoHoras} horas da aprovação` : null} />
+          )}
+        </CartaoEditavel>
+      </MesaFormulario>
     );
   }
 
+  // os desativados vão para o fim: é a ordem em que a API devolve os erros
+  const mudarLista = (fazer: (l: ItemConfigPrev[]) => ItemConfigPrev[]) =>
+    edicao.atualizar((atual) => ({ ...atual, [secao]: ordenarInativosNoFim(fazer(atual[secao])) }));
+
   return (
-    <div className="space-y-5">
-      <CabecalhoPagina
-        titulo="Configuração"
-        trilha={['Início', tituloModulo, 'Configuração']}
-        aoVoltar={aoVoltar}
-      />
-
-      <CartaoEditavel
-        {...cartao('prazos')}
-        titulo="Prazos"
-      >
-        {cartao('prazos').editando ? (
-          <div className="flex items-start gap-2">
-            <Campo
-              rotulo="Requerimento"
-              tipo="numero"
-              className="w-24"
-              disabled={edicao.salvando}
-              valor={cfg.prazoRequerimentoHoras}
-              aoMudar={(v) => {
-                edicao.atualizar((atual) => ({ ...atual, prazoRequerimentoHoras: v.replace(/\D/g, '').slice(0, 3) }));
-                edicao.limparErro('prazo_requerimento_horas');
-              }}
-              erro={edicao.erros.prazo_requerimento_horas}
-            />
-            <span className="whitespace-nowrap pt-8 text-sm text-texto-suave">horas da aprovação</span>
-          </div>
-        ) : (
-          <CampoLeitura
-            rotulo="Requerimento"
-            valor={cfg.prazoRequerimentoHoras ? `${cfg.prazoRequerimentoHoras} horas da aprovação` : null}
-          />
-        )}
-      </CartaoEditavel>
-
-      <Colunas aPartirDe="xl">
-        <Coluna>
-          {renderizarCartao(CARTAO_BENEFICIOS)}
-        </Coluna>
-        <Coluna>
-          {renderizarCartao(CARTAO_CATEGORIAS)}
-        </Coluna>
-      </Colunas>
-
-      {renderizarCartao(CARTAO_PROVAS)}
-    </div>
+    <CadastroMesa
+      key={secao}
+      {...LISTAS[secao]}
+      lista={secao}
+      itens={cfg[secao]}
+      cartao={cartao(secao)}
+      erros={edicao.erros}
+      limparErro={edicao.limparErro}
+      mudarLista={mudarLista}
+      novo={(chave) => ({ chave, rotulo: '', ativo: true, emUso: false })}
+      remover={(chave) => salvar((a) => ({ ...a, [secao]: a[secao].filter((x) => x.chave !== chave) }))}
+    />
   );
 }
 
@@ -258,54 +130,44 @@ export default function TelaConfiguracaoPrevidenciario() {
   const { recarregarSessao } = useAcessos();
   const podeEditar = usePermissao('previdenciario:config:editar');
   const { notificar } = useAviso();
-
-  const [original, definirOriginal] = useState<ConfiguracaoPrevEditavel | null>(
-    null,
-  );
+  const [original, definirOriginal] = useState<ConfiguracaoPrevEditavel | null>(null);
   const [erroCarga, definirErroCarga] = useState<string | null>(null);
 
   async function carregar() {
     definirErroCarga(null);
     try {
-      const dados = await obterConfiguracaoPrev();
-      definirOriginal(dados);
+      definirOriginal(await obterConfiguracaoPrev());
     } catch (e) {
       definirErroCarga(e instanceof Error ? e.message : 'Erro ao carregar');
     }
   }
-
   useEffect(() => {
     void carregar();
   }, []);
 
-  if (erroCarga) {
-    return (
-      <EstadoErro
-        mensagem={erroCarga}
-        aoTentarNovamente={() => void carregar()}
-      />
-    );
-  }
-  if (!original) {
-    return <EstadoCarregando />;
-  }
-
-  const tituloModulo =
-    config.escritorio.rotulos.previdenciario ?? 'Previdenciário';
-
   return (
-    <VisaoConfiguracaoPrevidenciario
-      tituloModulo={tituloModulo}
-      dadosIniciais={original}
-      podeEditar={podeEditar}
+    <PaginaConfiguracao
+      trilha={[config.escritorio.rotulos.previdenciario ?? 'Previdenciário']}
       aoVoltar={() => irPara('/previdenciario')}
-      aoSalvar={async (cfg) => {
-        const salvo = await salvarConfiguracaoPrev(cfg);
-        definirOriginal(salvo);
-        await recarregarSessao();
-        notificar({ tom: 'sucesso', titulo: 'Configuração salva' });
-        return salvo;
-      }}
-    />
+      grupos={GRUPOS}
+      carregando={!original}
+      erro={erroCarga}
+      aoTentarNovamente={() => void carregar()}
+    >
+      {(secao) => (
+        <VisaoConfiguracaoPrevidenciario
+          secao={secao}
+          dadosIniciais={original!}
+          podeEditar={podeEditar}
+          aoSalvar={async (cfg) => {
+            const salvo = await salvarConfiguracaoPrev(cfg);
+            definirOriginal(salvo);
+            await recarregarSessao();
+            notificar({ tom: 'sucesso', titulo: 'Configuração salva' });
+            return salvo;
+          }}
+        />
+      )}
+    </PaginaConfiguracao>
   );
 }

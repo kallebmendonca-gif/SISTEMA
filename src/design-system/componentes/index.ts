@@ -72,18 +72,6 @@ export { Etapas } from './Etapas';
 export type { ItemEtapa } from './Etapas';
 export { LinhaDoTempo } from './LinhaDoTempo';
 export { TituloModulo } from './CabecalhoPagina';
-export {
-  CartaoListaEditavel,
-  LinhaListaEditavel,
-  LinhaListaLeitura,
-  useFocoItemNovo,
-} from './ListaEditavel';
-export type {
-  ItemListaEditavel,
-  PropriedadesCartaoListaEditavel,
-  PropriedadesLinhaListaEditavel,
-  PropriedadesLinhaListaLeitura,
-} from './ListaEditavel';
 export type { EventoLinhaDoTempo, MudancaLinhaDoTempo } from './LinhaDoTempo';
 export { LogoEscritorio } from './LogoEscritorio';
 export { LogoTracado } from './LogoTracado';
@@ -136,4 +124,6 @@ export { Retrato } from './Retrato';
 export type { PropriedadesRetrato } from './Retrato';
 export { CartaoConta, Chaves, Dinheiro, GraficoColunas, GraficoRitmo, LinhaItem, Medidor, Painel, BotaoPilula, Progresso, Seta } from './Nova';
 export { DetalheMesa, ListaMesa, Mesa, MesaFormulario, useItemMesa } from './Mesa';
-export type { ItemMesa, SecaoMesa } from './Mesa';
+export type { GrupoMesa, ItemMesa, SecaoMesa } from './Mesa';
+export { CadastroMesa } from './CadastroMesa';
+export type { EdicaoItem, ItemCadastro, PropriedadesCadastroMesa } from './CadastroMesa';

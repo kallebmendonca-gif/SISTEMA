@@ -1,26 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  Botao,
-  CabecalhoPagina,
+  CadastroMesa,
   Caixa,
   Campo,
+  CampoLeitura,
   CartaoEditavel,
-  CartaoListaEditavel,
-  EstadoCarregando,
-  EstadoErro,
-  LinhaListaEditavel,
-  LinhaListaLeitura,
+  ListaCamposLeitura,
+  MesaFormulario,
   Selecao,
   useAviso,
   useCartoesEdicao,
   useModoEdicao,
-  Coluna,
-  Colunas,
-  Bloco,
 } from '../../../../design-system';
-import { useNavegacao } from '../../../../nucleo/navegacao';
+import type { GrupoMesa } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
+import { PaginaConfiguracao } from '../../../../nucleo/casca/PaginaConfiguracao';
+import { useNavegacao } from '../../../../nucleo/navegacao';
 import { CartaoPainelTv } from '../componentes/CartaoPainelTv';
 import { DIAS_SEMANA, faixasEmTexto, lerFaixas, ORDEM_DIAS, PERM_CONFIGURAR } from '../servicos/codigosAtendimento';
 import { servicoAtendimentoApi } from '../servicos/servicoAtendimentoApi';
@@ -44,9 +39,8 @@ interface Formulario {
   alertaMin: string;
   frase: string;
   ultimas: string;
-  equipe: Array<{ pessoaId: string; nome: string; cargo: string; setores: string[]; guiche: string }>;
+  equipe: Array<{ chave: string; pessoaId: string; nome: string; cargo: string; setores: string[]; guiche: string }>;
 }
-type Lista = 'setores' | 'guiches' | 'prioridades';
 
 const comChave = <T extends { id: string }>(l: T[]) => l.map((x) => ({ ...x, chave: x.id }));
 
@@ -61,7 +55,7 @@ function paraFormulario(c: ConfiguracaoAtendimento): Formulario {
     alertaMin: String(c.alertaMin),
     frase: c.painel.frase,
     ultimas: String(c.painel.ultimas),
-    equipe: c.equipe.map((p) => ({ ...p, guiche: p.guiche ?? '' })),
+    equipe: c.equipe.map((p) => ({ ...p, chave: p.pessoaId, guiche: p.guiche ?? '' })),
   };
 }
 
@@ -97,12 +91,32 @@ const VAZIO: Formulario = {
 
 const CARTOES = {
   setores: { titulo: 'Setores', erros: /^setores/ },
-  agenda: { titulo: 'Agenda e espera', erros: /^agenda|^alertaMin/ },
   guiches: { titulo: 'Guichês', erros: /^guiches/ },
   prioridades: { titulo: 'Prioridades', erros: /^prioridades/ },
   equipe: { titulo: 'Equipe', erros: /^equipe/ },
-  chamada: { titulo: 'Chamada na TV', erros: /^painel/ },
+  agenda: { titulo: 'Agenda e espera', erros: /^agenda|^alertaMin/ },
+  chamada: { titulo: 'Chamada', erros: /^painel/ },
 };
+type Secao = Exclude<keyof typeof CARTOES, 'chamada'> | 'tv';
+
+const GRUPOS: Array<GrupoMesa<Secao>> = [
+  {
+    titulo: 'Cadastros',
+    secoes: [
+      { id: 'setores', rotulo: 'Setores', icone: 'building' },
+      { id: 'guiches', rotulo: 'Guichês', icone: 'inbox' },
+      { id: 'prioridades', rotulo: 'Prioridades', icone: 'sliders' },
+      { id: 'equipe', rotulo: 'Equipe', icone: 'users' },
+    ],
+  },
+  {
+    titulo: 'Funcionamento',
+    secoes: [
+      { id: 'agenda', rotulo: 'Agenda e espera', icone: 'calendar' },
+      { id: 'tv', rotulo: 'TV', icone: 'video' },
+    ],
+  },
+];
 
 export default function TelaConfiguracaoAtendimento() {
   const { irPara } = useNavegacao();
@@ -113,8 +127,7 @@ export default function TelaConfiguracaoAtendimento() {
   const [erroCarga, definirErroCarga] = useState<string | null>(null);
   const salvo = useMemo(() => (original ? paraFormulario(original) : VAZIO), [original]);
   const edicao = useModoEdicao(salvo);
-  const cartao = useCartoesEdicao(edicao, CARTOES, { podeEditar, aoSalvar: salvar });
-  const seq = useRef(0);
+  const cartao = useCartoesEdicao(edicao, CARTOES, { podeEditar, aoSalvar: async () => void (await salvar()) });
 
   async function carregar() {
     definirErroCarga(null);
@@ -128,299 +141,241 @@ export default function TelaConfiguracaoAtendimento() {
     void carregar();
   }, []);
 
-  if (erroCarga) return <EstadoErro mensagem={erroCarga} aoTentarNovamente={() => void carregar()} />;
-  if (!original) return <EstadoCarregando />;
-
-  const ed = edicao.editando;
-  const f = ed ? edicao.rascunho : salvo;
+  const f = edicao.editando ? edicao.rascunho : salvo;
   const e = edicao.erros;
-
-  const mudar = <K extends keyof Formulario>(k: K, v: Formulario[K], erro?: string) => {
+  const mudar = <K extends keyof Formulario>(k: K, v: Formulario[K], erro: string) => {
     edicao.atualizar((a) => ({ ...a, [k]: v }));
-    if (erro) edicao.limparErro(erro);
-  };
-  const mudarItem = (lista: Lista, i: number, campo: string, v: string | boolean) => {
-    edicao.atualizar((a) => ({ ...a, [lista]: (a[lista] as Item[]).map((x, idx) => (idx === i ? { ...x, [campo]: v } : x)) }));
-    edicao.limparErro(`${lista}.${i}.${campo}`, lista);
-  };
-  // incluir, tirar e mover trocam as posições: os erros por posição deixam de valer
-  const mudarLista = (lista: Lista, fazer: (l: Item[]) => Item[]) => {
-    edicao.atualizar((a) => ({ ...a, [lista]: fazer(a[lista] as Item[]) }));
-    edicao.limparErro(...Object.keys(e).filter((k) => k === lista || k.startsWith(`${lista}.`)));
-  };
-  const adicionar = (lista: Lista, extra: object = {}) => {
-    seq.current += 1;
-    const chave = `novo-${seq.current}`;
-    mudarLista(lista, (l) => [...l, { chave, rotulo: '', ativo: true, ...extra }]);
-  };
-  const remover = (lista: Lista, i: number) => mudarLista(lista, (l) => l.filter((_, idx) => idx !== i));
-  const mover = (i: number, passo: number) =>
-    mudarLista('prioridades', (l) => {
-      const n = [...l];
-      [n[i], n[i + passo]] = [n[i + passo], n[i]];
-      return n;
-    });
-  const mudarPessoa = (i: number, mudanca: Partial<Formulario['equipe'][number]>) => {
-    edicao.atualizar((a) => ({ ...a, equipe: a.equipe.map((p, idx) => (idx === i ? { ...p, ...mudanca } : p)) }));
-    edicao.limparErro(`equipe.${i}.guiche`);
+    edicao.limparErro(erro);
   };
 
-  async function salvar() {
-    await edicao.executarSalvamento(async (rascunho) => {
-      const c = await servicoAtendimentoApi.salvarConfiguracao(paraPayload(rascunho));
+  const salvar = (mudanca: (a: Formulario) => Formulario = (a) => a): Promise<boolean> =>
+    edicao.executarSalvamento(async (rascunho) => {
+      const c = await servicoAtendimentoApi.salvarConfiguracao(paraPayload(mudanca(rascunho)));
       definirOriginal(c);
       notificar({ tom: 'sucesso', titulo: 'Configuração salva' });
       return paraFormulario(c);
     });
-  }
 
-  const leitura = (rotulo: string, valor: ReactNode) => (
-    <p className="text-sm">
-      <span className="text-texto-suave">{rotulo}: </span>
-      <span className="font-medium">{valor}</span>
-    </p>
-  );
-  const erroLista = (k: string) =>
-    e[k] ? (
-      <p role="alert" className="text-sm text-perigo">
-        {e[k]}
-      </p>
-    ) : null;
-  const adicionarNoCabecalho = (lista: Lista, rotulo: string, aoClicar: () => void) =>
-    cartao(lista).editando ? (
-      <Botao variante="secundaria" tamanho="sm" icone="plus" disabled={edicao.salvando} onClick={aoClicar}>
-        {rotulo}
-      </Botao>
-    ) : undefined;
-  const linha = (lista: Lista, item: Item, i: number, rotuloItem: string, extras: ReactNode) => (
-    <LinhaListaEditavel
-      key={item.chave}
-      item={item}
-      rotuloItem={rotuloItem}
-      salvando={edicao.salvando}
-      erro={e[`${lista}.${i}.rotulo`]}
-      aoMudarRotulo={(v) => mudarItem(lista, i, 'rotulo', v)}
-      aoMudarAtivo={(v) => mudarItem(lista, i, 'ativo', v)}
-      aoRemover={() => remover(lista, i)}
-      extras={extras}
-    />
-  );
-  const setoresAtivos = f.setores.filter((s) => s.ativo && s.rotulo);
-  const guichesAtivos = f.guiches.filter((g) => g.ativo && g.rotulo);
   const nomes = (lista: Item[], chaves: string[]) => lista.filter((x) => chaves.includes(x.chave)).map((x) => x.rotulo).join(', ');
+  const comuns = { erros: e, limparErro: edicao.limparErro };
+
+  const conteudo = (secao: Secao) => {
+    switch (secao) {
+      case 'setores':
+        return (
+          <CadastroMesa
+            key={secao}
+            {...comuns}
+            titulo="Setores"
+            tipo="Setor"
+            vazio="Nenhum setor"
+            lista="setores"
+            itens={f.setores}
+            cartao={cartao('setores')}
+            mudarLista={(m) => edicao.atualizar((a) => ({ ...a, setores: m(a.setores) }))}
+            novo={(chave) => ({ chave, rotulo: '', ativo: true })}
+            remover={(chave) => salvar((a) => ({ ...a, setores: a.setores.filter((x) => x.chave !== chave) }))}
+            leitura={(x) => (
+              <CampoLeitura
+                rotulo="Quem atende"
+                valor={f.equipe.filter((p) => p.setores.includes(x.chave)).map((p) => p.nome).join('\n')}
+                preLinha
+              />
+            )}
+          />
+        );
+      case 'guiches':
+        return (
+          <CadastroMesa
+            key={secao}
+            {...comuns}
+            titulo="Guichês"
+            tipo="Guichê"
+            vazio="Nenhum guichê"
+            lista="guiches"
+            itens={f.guiches}
+            cartao={cartao('guiches')}
+            mudarLista={(m) => edicao.atualizar((a) => ({ ...a, guiches: m(a.guiches) }))}
+            novo={(chave) => ({ chave, rotulo: '', ativo: true, simultaneos: '1' })}
+            remover={(chave) => salvar((a) => ({ ...a, guiches: a.guiches.filter((x) => x.chave !== chave) }))}
+            linha={(x) => ({ icone: 'inbox', apoio: Number(x.simultaneos) > 1 ? `${x.simultaneos} ao mesmo tempo` : undefined })}
+            leitura={(x) => (
+              <>
+                <CampoLeitura rotulo="Clientes ao mesmo tempo" valor={x.simultaneos} tabular />
+                <CampoLeitura rotulo="Quem atende" valor={f.equipe.filter((p) => p.guiche === x.chave).map((p) => p.nome).join('\n')} preLinha />
+              </>
+            )}
+            edicao={(x, ed) => (
+              <Campo
+                rotulo="Clientes ao mesmo tempo"
+                tipo="numero"
+                disabled={ed.salvando}
+                valor={x.simultaneos}
+                aoMudar={(simultaneos) => ed.mudar({ simultaneos })}
+                erro={ed.erro('simultaneos')}
+              />
+            )}
+          />
+        );
+      case 'prioridades':
+        return (
+          <CadastroMesa
+            key={secao}
+            {...comuns}
+            titulo="Prioridades, na ordem da chamada"
+            tipo="Prioridade"
+            genero="f"
+            vazio="Nenhuma prioridade"
+            lista="prioridades"
+            ordenavel
+            itens={f.prioridades}
+            cartao={cartao('prioridades')}
+            mudarLista={(m) => edicao.atualizar((a) => ({ ...a, prioridades: m(a.prioridades) }))}
+            novo={(chave) => ({ chave, rotulo: '', ativo: true, letra: 'P' })}
+            remover={(chave) => salvar((a) => ({ ...a, prioridades: a.prioridades.filter((x) => x.chave !== chave) }))}
+            linha={(x, i) => ({ marca: String(i + 1), apoio: `${x.letra}001` })}
+            leitura={(x) => <CampoLeitura rotulo="Senha" valor={`${x.letra}001`} tabular />}
+            edicao={(x, ed) => (
+              <Campo
+                rotulo="Letra da senha"
+                maxLength={1}
+                disabled={ed.salvando}
+                valor={x.letra}
+                aoMudar={(letra) => ed.mudar({ letra })}
+                erro={ed.erro('letra')}
+              />
+            )}
+          />
+        );
+      case 'equipe':
+        return (
+          <CadastroMesa
+            key={secao}
+            {...comuns}
+            titulo="Equipe"
+            tipo="Atendente"
+            vazio="Nenhum cargo pode atender"
+            lista="equipe"
+            nome={(p) => p.nome}
+            itens={f.equipe}
+            cartao={cartao('equipe')}
+            mudarLista={(m) => edicao.atualizar((a) => ({ ...a, equipe: m(a.equipe) }))}
+            linha={(p) => ({ apoio: nomes(f.setores, p.setores) || 'Não atende' })}
+            leitura={(p) => (
+              <>
+                <CampoLeitura rotulo="Cargo" valor={p.cargo} />
+                <CampoLeitura rotulo="Setores" valor={nomes(f.setores, p.setores) || 'Não atende'} />
+                <CampoLeitura rotulo="Guichê" valor={nomes(f.guiches, [p.guiche]) || 'Sem guichê'} />
+              </>
+            )}
+            edicao={(p, ed) => {
+              const guiches = f.guiches.filter((g) => g.ativo && g.rotulo);
+              return (
+                <>
+                  <fieldset className="space-y-2">
+                    <legend className="mb-2 text-sm font-medium text-texto">Setores</legend>
+                    {f.setores
+                      .filter((s) => s.ativo && s.rotulo)
+                      .map((s) => (
+                        <Caixa
+                          key={s.chave}
+                          rotulo={s.rotulo}
+                          marcado={p.setores.includes(s.chave)}
+                          desabilitado={ed.salvando}
+                          aoMudar={(v) => ed.mudar({ setores: v ? [...p.setores, s.chave] : p.setores.filter((k) => k !== s.chave) })}
+                        />
+                      ))}
+                  </fieldset>
+                  <Selecao
+                    rotulo="Guichê"
+                    disabled={ed.salvando}
+                    valor={guiches.some((g) => g.chave === p.guiche) ? p.guiche : ''}
+                    aoMudar={(guiche) => ed.mudar({ guiche })}
+                    opcoes={[{ valor: '', rotulo: 'Sem guichê' }, ...guiches.map((g) => ({ valor: g.chave, rotulo: g.rotulo }))]}
+                    erro={ed.erro('guiche')}
+                  />
+                </>
+              );
+            }}
+          />
+        );
+      case 'agenda':
+        return (
+          <MesaFormulario>
+            <CartaoEditavel {...cartao('agenda')} titulo="Agenda e espera" classNameCorpo="space-y-5">
+              {cartao('agenda').editando ? (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <Campo rotulo="Duração (min)" tipo="numero" valor={f.duracao} aoMudar={(v) => mudar('duracao', v, 'agenda.duracao')} erro={e['agenda.duracao']} />
+                    <Campo rotulo="Por horário" tipo="numero" valor={f.porHorario} aoMudar={(v) => mudar('porHorario', v, 'agenda.porHorario')} erro={e['agenda.porHorario']} />
+                    <Campo rotulo="Alerta de espera (min)" tipo="numero" valor={f.alertaMin} aoMudar={(v) => mudar('alertaMin', v, 'alertaMin')} erro={e.alertaMin} />
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {ORDEM_DIAS.map((d) => (
+                      <Campo
+                        key={d}
+                        rotulo={DIAS_SEMANA[d]}
+                        placeholder="07:30-12:00, 14:00-17:30"
+                        valor={f.dias[d]}
+                        aoMudar={(v) => mudar('dias', { ...f.dias, [d]: v }, `agenda.dias.${d}`)}
+                        erro={e[`agenda.dias.${d}`]}
+                      />
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <ListaCamposLeitura colunas={3}>
+                  <CampoLeitura rotulo="Duração" valor={`${f.duracao} min`} tabular />
+                  <CampoLeitura rotulo="Agendamentos por horário" valor={f.porHorario} tabular />
+                  <CampoLeitura rotulo="Alerta de espera" valor={`${f.alertaMin} min`} tabular />
+                  {ORDEM_DIAS.filter((d) => f.dias[d]).map((d) => (
+                    <CampoLeitura key={d} rotulo={DIAS_SEMANA[d]} valor={f.dias[d]} tabular />
+                  ))}
+                </ListaCamposLeitura>
+              )}
+            </CartaoEditavel>
+          </MesaFormulario>
+        );
+      case 'tv':
+        return (
+          <MesaFormulario>
+            <CartaoEditavel {...cartao('chamada')} titulo="Chamada">
+              {cartao('chamada').editando ? (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
+                  <Campo
+                    rotulo="Frase falada"
+                    caixa="livre"
+                    maxCaracteres={200}
+                    ajuda="{guiche} e {atendente} são trocados na hora"
+                    valor={f.frase}
+                    aoMudar={(v) => mudar('frase', v, 'painel.frase')}
+                    erro={e['painel.frase']}
+                  />
+                  <Campo rotulo="Últimas chamadas" tipo="numero" valor={f.ultimas} aoMudar={(v) => mudar('ultimas', v, 'painel.ultimas')} erro={e['painel.ultimas']} />
+                </div>
+              ) : (
+                <ListaCamposLeitura colunas={2}>
+                  <CampoLeitura rotulo="Frase falada" valor={f.frase} />
+                  <CampoLeitura rotulo="Últimas chamadas" valor={f.ultimas} tabular />
+                </ListaCamposLeitura>
+              )}
+            </CartaoEditavel>
+            {podeEditar && original && <CartaoPainelTv configuracao={original} aoMudar={definirOriginal} />}
+          </MesaFormulario>
+        );
+    }
+  };
 
   return (
-    <div className="space-y-5">
-      <CabecalhoPagina
-        titulo="Configuração"
-        trilha={['Início', 'Atendimento', 'Configuração']}
-        aoVoltar={podeAtender ? () => irPara('/atendimento') : undefined}
-      />
-
-      <Colunas>
-        <Coluna>
-          <CartaoListaEditavel
-            {...cartao('setores')}
-            titulo="Setores"
-            rotuloItem="Setor"
-            itens={f.setores}
-            erroItem={(i) => e[`setores.${i}.rotulo`]}
-            erroLista={e.setores}
-            aoAdicionar={() => adicionar('setores')}
-            aoMudarRotulo={(i, v) => mudarItem('setores', i, 'rotulo', v)}
-            aoMudarAtivo={(i, v) => mudarItem('setores', i, 'ativo', v)}
-            aoRemover={(i) => remover('setores', i)}
-          />
-          <CartaoEditavel
-            {...cartao('agenda')}
-            titulo="Agenda e espera"
-            classNameCorpo={cartao('agenda').editando ? 'space-y-4' : 'space-y-2'}
-          >
-            {cartao('agenda').editando ? (
-              <>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  <Campo rotulo="Duração (min)" tipo="numero" valor={f.duracao} aoMudar={(v) => mudar('duracao', v, 'agenda.duracao')} erro={e['agenda.duracao']} />
-                  <Campo rotulo="Por horário" tipo="numero" valor={f.porHorario} aoMudar={(v) => mudar('porHorario', v, 'agenda.porHorario')} erro={e['agenda.porHorario']} />
-                  <Campo rotulo="Alerta de espera (min)" tipo="numero" valor={f.alertaMin} aoMudar={(v) => mudar('alertaMin', v, 'alertaMin')} erro={e.alertaMin} />
-                </div>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {ORDEM_DIAS.map((d) => (
-                    <Campo
-                      key={d}
-                      rotulo={DIAS_SEMANA[d]}
-                      placeholder="07:30-12:00, 14:00-17:30"
-                      valor={f.dias[d]}
-                      aoMudar={(v) => mudar('dias', { ...f.dias, [d]: v }, `agenda.dias.${d}`)}
-                      erro={e[`agenda.dias.${d}`]}
-                    />
-                  ))}
-                </div>
-              </>
-            ) : (
-              <>
-                {leitura('Duração', `${f.duracao} min`)}
-                {leitura('Agendamentos por horário', f.porHorario)}
-                {leitura('Alerta de espera', `${f.alertaMin} min`)}
-                {ORDEM_DIAS.filter((d) => f.dias[d]).map((d) => (
-                  <div key={d}>{leitura(DIAS_SEMANA[d], f.dias[d])}</div>
-                ))}
-              </>
-            )}
-          </CartaoEditavel>
-          <CartaoEditavel
-            {...cartao('chamada')}
-            titulo="Chamada na TV"
-          >
-            {cartao('chamada').editando ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
-                <Campo
-                  rotulo="Frase falada"
-                  caixa="livre"
-                  maxCaracteres={200}
-                  ajuda="{guiche} e {atendente} são trocados na hora"
-                  valor={f.frase}
-                  aoMudar={(v) => mudar('frase', v, 'painel.frase')}
-                  erro={e['painel.frase']}
-                />
-                <Campo rotulo="Últimas chamadas" tipo="numero" valor={f.ultimas} aoMudar={(v) => mudar('ultimas', v, 'painel.ultimas')} erro={e['painel.ultimas']} />
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {leitura('Frase falada', f.frase)}
-                {leitura('Últimas chamadas', f.ultimas)}
-              </div>
-            )}
-          </CartaoEditavel>
-        </Coluna>
-        <Coluna>
-          <CartaoEditavel
-            {...cartao('guiches')}
-            titulo="Guichês"
-            acoesCabecalho={adicionarNoCabecalho('guiches', 'Guichê', () => adicionar('guiches', { simultaneos: '1' }))}
-            classNameCorpo="space-y-2.5"
-          >
-            {cartao('guiches').editando ? (
-              f.guiches.map((g, i) =>
-                linha(
-                  'guiches',
-                  g,
-                  i,
-                  'Guichê',
-                  <Campo
-                    aria-label={`Clientes ao mesmo tempo: ${g.rotulo || 'guichê'}`}
-                    title="Clientes ao mesmo tempo"
-                    tipo="numero"
-                    icone="users"
-                    className="-mt-1.5 w-20"
-                    valor={g.simultaneos}
-                    aoMudar={(v) => mudarItem('guiches', i, 'simultaneos', v)}
-                    erro={e[`guiches.${i}.simultaneos`]}
-                  />,
-                ),
-              )
-            ) : (
-              <ul className="space-y-2.5">
-                {f.guiches.map((g) => (
-                  <LinhaListaLeitura
-                    key={g.chave}
-                    item={g}
-                    extras={Number(g.simultaneos) > 1 && <span className="text-xs text-texto-suave">{g.simultaneos} clientes ao mesmo tempo</span>}
-                  />
-                ))}
-              </ul>
-            )}
-            {erroLista('guiches')}
-          </CartaoEditavel>
-          <CartaoEditavel
-            {...cartao('prioridades')}
-            titulo="Prioridades, na ordem da chamada"
-            acoesCabecalho={adicionarNoCabecalho('prioridades', 'Prioridade', () => adicionar('prioridades', { letra: 'P' }))}
-            classNameCorpo="space-y-2.5"
-          >
-            {cartao('prioridades').editando ? (
-              f.prioridades.map((p, i) =>
-                linha(
-                  'prioridades',
-                  p,
-                  i,
-                  'Prioridade',
-                  <>
-                    <Campo
-                      aria-label={`Letra da senha: ${p.rotulo || 'prioridade'}`}
-                      title="Letra da senha"
-                      maxLength={1}
-                      className="-mt-1.5 w-14"
-                      valor={p.letra}
-                      aoMudar={(v) => mudarItem('prioridades', i, 'letra', v)}
-                      erro={e[`prioridades.${i}.letra`]}
-                    />
-                    <Botao variante="fantasma" tamanho="sm" icone="arrow-up" apenasIcone aria-label={`Subir ${p.rotulo}`} disabled={i === 0} onClick={() => mover(i, -1)} />
-                    <Botao
-                      variante="fantasma"
-                      tamanho="sm"
-                      icone="arrow-down"
-                      apenasIcone
-                      aria-label={`Descer ${p.rotulo}`}
-                      disabled={i === f.prioridades.length - 1}
-                      onClick={() => mover(i, 1)}
-                    />
-                  </>,
-                ),
-              )
-            ) : (
-              <ul className="space-y-2.5">
-                {f.prioridades.map((p) => (
-                  <LinhaListaLeitura key={p.chave} item={p} extras={<span className="text-xs tabular-nums text-texto-suave">{p.letra}001</span>} />
-                ))}
-              </ul>
-            )}
-            {erroLista('prioridades')}
-          </CartaoEditavel>
-        </Coluna>
-      </Colunas>
-
-      <CartaoEditavel
-        {...cartao('equipe')}
-        titulo="Equipe"
-        classNameCorpo="space-y-2.5"
-      >
-        {f.equipe.length === 0 && <p className="text-sm text-texto-suave">Nenhum cargo pode atender</p>}
-        {f.equipe.map((p, i) => (
-          <Bloco key={p.pessoaId} disposicao="linha" className="flex-wrap">
-            <div className="min-w-48">
-              <p className="font-medium">{p.nome}</p>
-              <p className="text-xs text-texto-suave">{p.cargo}</p>
-            </div>
-            {cartao('equipe').editando ? (
-              <>
-                <div className="flex flex-1 flex-wrap gap-x-5 gap-y-2">
-                  {setoresAtivos.map((s) => (
-                    <Caixa
-                      key={s.chave}
-                      rotulo={s.rotulo}
-                      marcado={p.setores.includes(s.chave)}
-                      desabilitado={edicao.salvando}
-                      aoMudar={(v) => mudarPessoa(i, { setores: v ? [...p.setores, s.chave] : p.setores.filter((x) => x !== s.chave) })}
-                    />
-                  ))}
-                </div>
-                <Selecao
-                  aria-label={`Guichê de ${p.nome}`}
-                  className="w-48"
-                  valor={guichesAtivos.some((g) => g.chave === p.guiche) ? p.guiche : ''}
-                  aoMudar={(v) => mudarPessoa(i, { guiche: v })}
-                  opcoes={[{ valor: '', rotulo: 'Sem guichê' }, ...guichesAtivos.map((g) => ({ valor: g.chave, rotulo: g.rotulo }))]}
-                  erro={e[`equipe.${i}.guiche`]}
-                />
-              </>
-            ) : (
-              <p className="text-texto-suave">{[nomes(f.setores, p.setores), nomes(f.guiches, [p.guiche])].filter(Boolean).join(' · ') || 'Não atende'}</p>
-            )}
-          </Bloco>
-        ))}
-      </CartaoEditavel>
-
-      {podeEditar && <CartaoPainelTv configuracao={original} aoMudar={definirOriginal} />}
-    </div>
+    <PaginaConfiguracao
+      trilha={['Atendimento']}
+      aoVoltar={podeAtender ? () => irPara('/atendimento') : undefined}
+      grupos={GRUPOS}
+      carregando={!original}
+      erro={erroCarga}
+      aoTentarNovamente={() => void carregar()}
+    >
+      {conteudo}
+    </PaginaConfiguracao>
   );
 }

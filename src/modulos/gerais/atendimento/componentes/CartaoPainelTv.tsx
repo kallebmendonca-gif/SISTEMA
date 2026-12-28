@@ -44,7 +44,7 @@ export function CartaoPainelTv({ configuracao, aoMudar }: { configuracao: Config
   return (
     <Cartao>
       <CabecalhoCartao
-        titulo="TV"
+        titulo="Link e vídeos"
         acoes={
           <BotaoArquivos variante="secundaria" tamanho="sm" icone="upload" aceita="video/mp4,video/webm" carregando={ocupado === 'video'} aoEscolher={(a) => void enviar(a)}>
             Enviar vídeo

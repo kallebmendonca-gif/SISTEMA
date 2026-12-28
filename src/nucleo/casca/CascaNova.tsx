@@ -84,7 +84,7 @@ export function CascaNova({
       <div className="nova-corpo">
         <header className="nova-topo">
           <Botao variante="fantasma" apenasIcone icone="menu" aria-label="Abrir menu" className="md:hidden" onClick={aoAbrirMenuMobile} />
-          <span className="nova-sigla">{aberta?.item.rotulo ?? tema.sigla}</span>
+          <span className="nova-sigla">{itens.find((i) => i.id === itemAtivo)?.rotulo ?? tema.sigla}</span>
           {aberta && (
             <nav className="nova-funcoes" aria-label={aberta.item.rotulo}>
               {funcoes

@@ -50,14 +50,13 @@ export default function TelaClientes() {
     return <AbaValidacao emAnalise={emAnalise} reservado={reservado} />;
   }
 
+  if (abaAtiva === 'configuracoes') return <AbaConfiguracoesClientes />;
+
   return (
     <ModeloLista titulo={rotuloAba} trilha={abaAtiva === 'clientes' ? [] : ['Clientes']}>
       {abaAtiva === 'clientes' && <AbaListaClientes />}
       {abaAtiva === 'validacao' && podeValidar && (
         <AbaValidacao emAnalise={emAnalise} reservado={reservado} />
-      )}
-      {abaAtiva === 'configuracoes' && podeConfigurar && (
-        <AbaConfiguracoesClientes />
       )}
     </ModeloLista>
   );
