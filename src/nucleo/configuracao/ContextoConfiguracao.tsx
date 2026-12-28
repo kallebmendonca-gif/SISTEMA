@@ -132,6 +132,7 @@ function montarConfiguracaoDeApi(
     .map((r) => ({
       id: r.id,
       escritorioId,
+      codigo: String(r.codigo),
       nome: r.nome,
       tipo: tipoUnidade,
     }));

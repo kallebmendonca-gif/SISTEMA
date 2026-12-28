@@ -3,6 +3,7 @@ import type { ModoTema } from '../../design-system/temas';
 export interface Unidade {
   id: string;
   escritorioId: string;
+  codigo: string;
   nome: string;
   tipo: string; // Ex.: 'Região', 'Sede', 'Filial' — sempre vindo da configuracao
 }

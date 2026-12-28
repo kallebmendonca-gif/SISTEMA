@@ -61,6 +61,8 @@ export interface CasoInicio {
   hora?: string | null;
   /** até quantos dias o prazo fica vermelho */
   proximo: number;
+  /** o código, o nome ou o id da região do cliente */
+  regiao?: string | null;
   responsavel?: string | null;
   /** o botão do caso que vence primeiro */
   acao: string;
@@ -74,11 +76,20 @@ export interface FilaInicio {
   rotulo: string;
   total: number;
   caminho: string;
+  /** a região (código, nome ou id) de cada um do total; o que não tem região fica fora do mapa */
+  regioes?: Array<string | null>;
+}
+
+/** a meta de cada região, para a visão Metas do mapa */
+export interface MetasInicio {
+  caminho: string;
+  regioes: Array<{ regiao: string; feito: number; meta: number }>;
 }
 
 export interface ResumoInicio {
   casos: CasoInicio[];
   filas: FilaInicio[];
+  metas?: MetasInicio | null;
 }
 
 /** o que o módulo conta ao Início, para quem tem a permissão */

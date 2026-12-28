@@ -43,6 +43,8 @@ export interface TemaEscritorio {
   fonteBase: string;
   fonteTitulo: string;
   logo: LogoTema;
+  /** o estado do mapa do Início: o arquivo de public/mapas; sem ele, o Início mostra só a lista das regiões */
+  mapa?: string;
   primitivos: Record<string, string>;
   semanticos: {
     claro: Record<string, string>;

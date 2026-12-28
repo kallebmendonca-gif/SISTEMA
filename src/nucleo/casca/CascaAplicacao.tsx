@@ -43,10 +43,11 @@ export function CascaAplicacao({ children }: { children: ReactNode }) {
   const itemAtivo = acharItem(itensMenu, caminhoAtual, buscaAtual)?.id;
   // a Configuração de todo módulo já veste a identidade nova
   const configurando = aberta?.funcao.engrenagem || caminhoAtual.endsWith('/configuracao');
-  if (itemAtivo && (MODULOS_NOVOS.has(itemAtivo) || configurando)) {
+  const noInicio = caminhoAtual === '/';
+  if (noInicio || (itemAtivo && (MODULOS_NOVOS.has(itemAtivo) || configurando))) {
     return (
       <>
-        <CascaNova itens={itensMenu} itemAtivo={itemAtivo} aberta={aberta} aoAbrirMenuMobile={() => definirGavetaMobileAberta(true)}>
+        <CascaNova itens={itensMenu} itemAtivo={noInicio ? 'inicio' : itemAtivo} aberta={aberta} aoAbrirMenuMobile={() => definirGavetaMobileAberta(true)}>
           <Suspense fallback={<EstadoCarregando variante="cartoes" quantidade={4} />}>{children}</Suspense>
         </CascaNova>
         <NavegacaoLateral

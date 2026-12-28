@@ -1,33 +1,40 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  Abas,
   Botao,
-  CabecalhoCartao,
+  BotaoPilula,
   CabecalhoPagina,
-  Cartao,
-  ClienteFila,
-  COLUNA_CLIENTE_FILA,
-  COLUNA_FILA,
+  Chaves,
+  DiaMarcado,
   EstadoCarregando,
-  EstadoVazio,
   Icone,
+  LinhaItem,
+  MapaBases,
   Mensagem,
-  PrazoFila,
-  Tabela,
-  corPrazo,
+  Numero,
+  NumerosRecorte,
+  Painel,
+  Progresso,
   diasAtePrazo,
   formatarDataBr,
   textoPrazo,
 } from '../../design-system';
-import type { ColunaTabela } from '../../design-system';
+import type { BaseNoMapa } from '../../design-system';
+import { municipiosDaRegiao } from '../../design-system/utilitarios/mapa';
+import type { Municipio } from '../../design-system/utilitarios/mapa';
 import { useUsuarioAtual } from '../acessos';
+import { useConfiguracao } from '../configuracao';
 import { useNavegacao } from '../navegacao';
 import { useEstadoGuardado, useRolagemGuardada } from '../navegacao/estadoGuardado';
 import { useServicoAberto } from '../servico';
 import { FAIXAS_PRAZO, faixaDoPrazo, organizarCasos } from './organizarInicio';
 import type { CasoDoModulo, FaixaPrazo } from './organizarInicio';
+import { acharRegiao, filasDaRegiao, metaDaRegiao, nomeCurto, totalDasFilas } from './regioesInicio';
 import { useInicio } from './useInicio';
 import type { FilasDoModulo } from './useInicio';
+
+type Visao = 'tratar' | 'metas';
+
+const n = (v: number) => v.toLocaleString('pt-BR');
 
 function saudacao(hora: number) {
   if (hora < 12) return 'Bom dia';
@@ -35,14 +42,71 @@ function saudacao(hora: number) {
   return 'Boa noite';
 }
 
+/** os contornos do estado do escritório (public/mapas); sem eles, fica a lista das regiões */
+function useMunicipios(mapa?: string) {
+  const [municipios, definir] = useState<Municipio[]>([]);
+  useEffect(() => {
+    if (!mapa) return;
+    let cancelado = false;
+    fetch(`/mapas/${mapa}.json`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((m) => !cancelado && definir(m))
+      .catch(() => undefined);
+    return () => {
+      cancelado = true;
+    };
+  }, [mapa]);
+  return municipios;
+}
+
 export function TelaInicio() {
   const usuario = useUsuarioAtual();
+  const { config, tema } = useConfiguracao();
   const { irPara } = useNavegacao();
   const { abrirNaFicha } = useServicoAberto();
-  const { casos, modulos, falhas, carregando, recarregar } = useInicio();
+  const { casos, modulos, metas, falhas, carregando, recarregar } = useInicio();
   const guardarRolagem = useRolagemGuardada('inicio', !carregando);
+  const municipios = useMunicipios(tema.mapa);
+  const [visaoGuardada, definirVisao] = useEstadoGuardado<Visao>('inicio.visao', 'tratar');
+  const [escolhida, definirEscolhida] = useEstadoGuardado<string | null>('inicio.regiao', null);
+  const unidades = config.unidades;
+  const visao: Visao = metas ? visaoGuardada : 'tratar';
+  const ativa = unidades.find((u) => u.id === escolhida) ?? null;
   const primeiroNome = usuario?.nome.split(' ')[0] ?? '';
-  const { primeiro, proximos } = useMemo(() => organizarCasos(casos), [casos]);
+
+  // quem trabalha só em algumas regiões vê o mapa inteiro, com os números das suas
+  const veTodas = !usuario?.unidades.length || usuario.permissoes.some((p) => p.escopo === 'todas');
+
+  const regioes = useMemo(
+    () =>
+      unidades.map((u) => {
+        const doCaso = casos.filter((c) => acharRegiao(c.regiao, unidades) === u.id);
+        return {
+          ...u,
+          municipios: municipiosDaRegiao(u.nome, municipios),
+          visivel: veTodas || Boolean(usuario?.unidades.includes(u.id)),
+          tratar: totalDasFilas(filasDaRegiao(modulos, u.id, unidades)),
+          meta: metaDaRegiao(metas, u.id, unidades),
+          alerta: doCaso.some((c) => diasAtePrazo(c.prazo) <= 7),
+        };
+      }),
+    [unidades, casos, modulos, metas, municipios, veTodas, usuario],
+  );
+  const noMapa = regioes.filter((r) => r.municipios.length);
+  const foraDoMapa = regioes.filter((r) => !r.municipios.length && (r.tratar > 0 || r.meta));
+
+  const bases = noMapa.map((r): BaseNoMapa => ({
+    id: r.id,
+    nome: nomeCurto(r.nome),
+    municipios: r.municipios,
+    valor: !r.visivel ? null : visao === 'tratar' ? n(r.tratar) : r.meta ? `${n(r.meta.feito)}/${n(r.meta.meta)}` : null,
+    parte: visao === 'metas' ? (r.meta ? Math.min(1, r.meta.feito / r.meta.meta) : 0) : undefined,
+    alerta: visao === 'tratar' && r.alerta,
+  }));
+
+  const daRegiao = useMemo(() => (ativa ? casos.filter((c) => acharRegiao(c.regiao, unidades) === ativa.id) : casos), [ativa, casos, unidades]);
+  const { primeiro } = useMemo(() => organizarCasos(daRegiao), [daRegiao]);
+  const filas = filasDaRegiao(modulos, ativa?.id ?? null, unidades);
 
   const abrir = (c: CasoDoModulo) => {
     guardarRolagem();
@@ -50,8 +114,23 @@ export function TelaInicio() {
     else if (c.caminho) irPara(c.caminho);
   };
 
+  const linhaRegiao = (r: (typeof regioes)[number]) => (
+    <li key={r.id}>
+      <button type="button" aria-pressed={r.id === ativa?.id} onClick={() => definirEscolhida(r.id === ativa?.id ? null : r.id)}>
+        <span>{r.nome}</span>
+        <b>
+          {!r.visivel ? '—' : visao === 'tratar' ? n(r.tratar) : r.meta ? n(r.meta.feito) : '—'}
+          {visao === 'metas' && r.visivel && r.meta && <small> / {n(r.meta.meta)}</small>}
+        </b>
+        {visao === 'metas' && r.visivel && r.meta && (
+          <Progresso parte={r.meta.feito / r.meta.meta} rotulo={`${r.nome}: na meta`} />
+        )}
+      </button>
+    </li>
+  );
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
       <CabecalhoPagina titulo={primeiroNome ? `${saudacao(new Date().getHours())}, ${primeiroNome}` : 'Início'} />
 
       {falhas.length > 0 && (
@@ -72,127 +151,154 @@ export function TelaInicio() {
         <EstadoCarregando variante="cartoes" quantidade={3} />
       ) : (
         <>
-          {primeiro ? <VencePrimeiro caso={primeiro} aoAbrir={() => abrir(primeiro)} /> : <EstadoVazio icone="check-circle" titulo="Nenhum prazo aberto" />}
-          {proximos.length > 0 && <Proximos casos={proximos} aoAbrir={abrir} />}
-          {modulos.length > 0 && <ATratar modulos={modulos} />}
+          <div className="nova-inicio" data-sem-mapa={!bases.length || undefined}>
+            <Painel className="nova-palco">
+              {bases.length > 0 && <MapaBases municipios={municipios} bases={bases} ativa={ativa?.id ?? null} aoEscolher={definirEscolhida} rotulo={config.escritorio.rotulos.unidades} />}
+              {metas && (
+                <Chaves
+                  rotulo="O que o mapa mostra"
+                  valor={visao}
+                  aoMudar={definirVisao}
+                  opcoes={[
+                    { id: 'tratar', rotulo: 'A tratar' },
+                    { id: 'metas', rotulo: 'Metas' },
+                  ]}
+                />
+              )}
+              <VencePrimeiro caso={primeiro} aoAbrir={abrir} />
+            </Painel>
+
+            <div className="nova-coluna">
+              <Painel
+                titulo={config.escritorio.rotulos.unidades}
+                acoes={
+                  ativa ? (
+                    <button type="button" className="nova-seta" aria-label="Mostrar todas" title="Mostrar todas" onClick={() => definirEscolhida(null)}>
+                      <Icone nome="x" tamanho={15} />
+                    </button>
+                  ) : undefined
+                }
+              >
+                <ul className="nova-bases">{(noMapa.length ? noMapa : regioes).map(linhaRegiao)}</ul>
+              </Painel>
+              {noMapa.length > 0 && foraDoMapa.length > 0 && (
+                <Painel titulo="Fora do mapa" className="grow-0!">
+                  <ul className="nova-bases">{foraDoMapa.map(linhaRegiao)}</ul>
+                </Painel>
+              )}
+            </div>
+          </div>
+
+          <div className="nova-colunas duas">
+            <Prazos key={ativa?.id ?? ''} casos={daRegiao} onde={ativa?.nome} aoAbrir={abrir} />
+            <ATratar modulos={filas} onde={ativa?.nome} />
+          </div>
         </>
       )}
     </div>
   );
 }
 
-function VencePrimeiro({ caso: c, aoAbrir }: { caso: CasoDoModulo; aoAbrir: () => void }) {
-  const dias = diasAtePrazo(c.prazo);
-  return (
-    <Cartao className="flex flex-wrap items-center justify-between gap-x-10 gap-y-6 p-6">
-      <div className="min-w-0 flex-[1_1_20rem] space-y-1.5">
-        <p className="text-sm text-texto-suave">Vence primeiro</p>
-        <h2 className="font-titulo text-2xl font-semibold tracking-tight text-texto">{c.clienteNome}</h2>
-        <p className="text-sm text-texto-suave">{[c.modulo, c.etapa, c.responsavel].filter(Boolean).join(' · ')}</p>
-        {c.falta && <p className="line-clamp-3 pt-1.5 text-base text-texto">{c.falta}</p>}
-      </div>
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+/** o cartão que flutua sobre o mapa: o prazo que vem antes de todos */
+function VencePrimeiro({ caso: c, aoAbrir }: { caso: CasoDoModulo | null; aoAbrir: (c: CasoDoModulo) => void }) {
+  if (!c)
+    return (
+      <div className="nova-flutua">
         <div>
-          <p className={`font-titulo text-3xl font-semibold tracking-tight tabular-nums ${corPrazo(dias, c.proximo)}`}>{textoPrazo(dias)}</p>
-          <p className="text-sm text-texto-suave tabular-nums">
+          <p className="rotulo">Vence primeiro</p>
+          <h2>Nenhum prazo aberto</h2>
+        </div>
+      </div>
+    );
+  return (
+    <div className="nova-flutua">
+      <div>
+        <p className="rotulo">Vence primeiro</p>
+        <h2>{c.clienteNome}</h2>
+        <p className="rotulo line-clamp-2">{[c.modulo, c.etapa, c.falta, c.responsavel].filter(Boolean).join(' · ')}</p>
+      </div>
+      <div>
+        <span>
+          <strong data-alerta={diasAtePrazo(c.prazo) <= c.proximo || undefined}>{textoPrazo(diasAtePrazo(c.prazo))}</strong>
+          <small>
             {formatarDataBr(c.prazo)}
             {c.hora ? ` · ${c.hora}` : ''}
-          </p>
-        </div>
-        <Botao variante="primaria" iconeDireita="arrow-right" onClick={aoAbrir}>
+          </small>
+        </span>
+        <BotaoPilula tom="escura" onClick={() => aoAbrir(c)}>
           {c.acao}
-        </Botao>
+        </BotaoPilula>
       </div>
-    </Cartao>
+    </div>
   );
 }
 
-const COLUNAS: ColunaTabela<CasoDoModulo>[] = [
-  {
-    id: 'cliente',
-    cabecalho: 'Cliente',
-    classeCelula: COLUNA_CLIENTE_FILA,
-    renderizar: (c) => (
-      <ClienteFila nome={c.clienteNome} apoio={`${c.modulo} · ${c.etapa}`} noCelular={<PrazoFila data={c.prazo} hora={c.hora} proximo={c.proximo} curto />} />
-    ),
-  },
-  {
-    id: 'prazo',
-    cabecalho: 'Prazo',
-    classeCabecalho: COLUNA_FILA,
-    classeCelula: COLUNA_FILA,
-    renderizar: (c) => <PrazoFila data={c.prazo} hora={c.hora} proximo={c.proximo} />,
-  },
-  {
-    id: 'falta',
-    cabecalho: 'O que falta',
-    classeCabecalho: 'hidden lg:table-cell',
-    classeCelula: 'hidden lg:table-cell w-2/5',
-    renderizar: (c) => (
-      <div className="space-y-0.5">
-        <p className="line-clamp-2">{c.falta ?? '—'}</p>
-        {c.responsavel && <p className="text-xs text-texto-suave">{c.responsavel}</p>}
-      </div>
-    ),
-  },
-];
-
-function Proximos({ casos, aoAbrir }: { casos: CasoDoModulo[]; aoAbrir: (c: CasoDoModulo) => void }) {
+function Prazos({ casos, onde, aoAbrir }: { casos: CasoDoModulo[]; onde?: string; aoAbrir: (c: CasoDoModulo) => void }) {
   const [faixa, definirFaixa] = useEstadoGuardado<FaixaPrazo | ''>('inicio.faixa', '');
-  const da = (f: FaixaPrazo) => casos.filter((c) => faixaDoPrazo(c.prazo) === f);
-  const visiveis = faixa ? da(faixa) : casos;
+  const { primeiro, proximos } = organizarCasos(casos);
+  const todos = primeiro ? [primeiro, ...proximos] : [];
+  const da = (f: FaixaPrazo) => todos.filter((c) => faixaDoPrazo(c.prazo) === f);
+  const visiveis = faixa ? da(faixa) : todos;
   return (
-    <section aria-label="Próximos prazos" className="space-y-4">
-      <Abas
-        variante="etapas"
-        ativa={faixa}
-        aoSelecionar={(id) => definirFaixa(id as FaixaPrazo | '')}
-        itens={[
-          { id: '', rotulo: 'Próximos', contador: casos.length },
-          ...FAIXAS_PRAZO.map((f) => ({ id: f.id, rotulo: f.rotulo, contador: da(f.id).length, alerta: f.id === 'vencidos' && da(f.id).length > 0 })),
-        ]}
-      />
-      <Tabela
-        key={faixa}
-        contagem={false}
-        dados={visiveis}
-        colunas={COLUNAS}
-        obterChave={(c) => `${c.moduloId}:${c.id}`}
-        itensPorPagina={8}
-        aoClicarLinha={aoAbrir}
-        vazioTitulo="Nenhum prazo"
-      />
-    </section>
+    <Painel titulo={onde ? `Prazos em ${onde}` : 'Prazos'}>
+      <div className="mt-3">
+        <NumerosRecorte
+          rotulo="Prazos"
+          ativo={faixa}
+          aoEscolher={(id) => definirFaixa(id as FaixaPrazo | '')}
+          itens={[{ id: '', rotulo: 'Todos', valor: todos.length }, ...FAIXAS_PRAZO.map((f) => ({ id: f.id, rotulo: f.rotulo, valor: da(f.id).length }))]}
+        />
+      </div>
+      {visiveis.length ? (
+        <div className="nova-rolagem">
+          {visiveis.map((c) => {
+            const dias = diasAtePrazo(c.prazo);
+            return (
+              <LinhaItem
+                key={`${c.moduloId}:${c.id}`}
+                marca={<DiaMarcado data={c.prazo} alerta={dias <= 7} />}
+                titulo={c.clienteNome}
+                apoio={[c.modulo, c.etapa, c.falta, c.responsavel].filter(Boolean).join(' · ')}
+                valor={textoPrazo(dias)}
+                valorApoio={c.hora ? `${formatarDataBr(c.prazo)} · ${c.hora}` : formatarDataBr(c.prazo)}
+                aoClicar={() => aoAbrir(c)}
+              />
+            );
+          })}
+        </div>
+      ) : (
+        <p className="nova-vazio">Nenhum prazo</p>
+      )}
+    </Painel>
   );
 }
 
 /** quanto há a tratar em cada módulo, por etapa */
-function ATratar({ modulos }: { modulos: FilasDoModulo[] }) {
+function ATratar({ modulos, onde }: { modulos: FilasDoModulo[]; onde?: string }) {
   const { irPara } = useNavegacao();
-  // a última linha nunca fica com um cartão sozinho, esticado
-  const largura = modulos.length === 4 ? '*:flex-[1_1_22rem]' : modulos.length === 7 ? '*:flex-[1_1_15rem]' : '*:flex-[1_1_17rem]';
   return (
-    <section aria-label="A tratar" className={`flex flex-wrap gap-4 *:min-w-0 ${largura}`}>
-      {modulos.map((m) => (
-        <Cartao key={m.moduloId}>
-          <CabecalhoCartao titulo={m.modulo} acoes={<span className="font-titulo text-2xl font-semibold text-texto tabular-nums">{m.total.toLocaleString('pt-BR')}</span>} />
-          <ul className="px-2 pb-2">
-            {m.filas.map((f) => (
-              <li key={f.rotulo}>
-                <button
-                  type="button"
-                  onClick={() => irPara(f.caminho)}
-                  className="flex w-full items-center gap-3 rounded-padrao px-3 py-2.5 text-left text-sm text-texto-suave transition-colors duration-150 hover:bg-superficie-elevada hover:text-texto cursor-pointer"
-                >
-                  <span className="min-w-0 flex-1 truncate">{f.rotulo}</span>
-                  <span className="font-medium text-texto tabular-nums">{f.total.toLocaleString('pt-BR')}</span>
+    <Painel titulo={onde ? `A tratar em ${onde}` : 'A tratar'} acoes={<Numero valor={totalDasFilas(modulos)} />}>
+      {modulos.length ? (
+        <div className="nova-rolagem nova-tratar">
+          {modulos.map((m) => (
+            <section key={m.moduloId}>
+              <h3>
+                {m.modulo}
+                <span>{n(m.total)}</span>
+              </h3>
+              {m.filas.map((f) => (
+                <button key={f.rotulo} type="button" onClick={() => irPara(f.caminho)}>
+                  <span>{f.rotulo}</span>
+                  <b>{n(f.total)}</b>
                   <Icone nome="chevron-right" tamanho={14} />
                 </button>
-              </li>
-            ))}
-          </ul>
-        </Cartao>
-      ))}
-    </section>
+              ))}
+            </section>
+          ))}
+        </div>
+      ) : (
+        <p className="nova-vazio">Nada a tratar</p>
+      )}
+    </Painel>
   );
 }
