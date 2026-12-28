@@ -318,7 +318,7 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
       ref={raiz}
       tabIndex={0}
       onKeyDown={aoTeclar}
-      className="@container rounded-lg bg-superficie outline-none focus-visible:ring-2 focus-visible:ring-primaria/40 [&:fullscreen>div]:h-dvh! [&:fullscreen>div]:rounded-none"
+      className="acervo @container rounded-lg bg-superficie outline-none focus-visible:ring-2 focus-visible:ring-primaria/40 [&:fullscreen>div]:h-dvh! [&:fullscreen>div]:rounded-none"
     >
       {envio && enviando && (
         <ModalEnviarDocumentos

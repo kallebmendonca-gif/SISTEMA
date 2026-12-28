@@ -607,7 +607,8 @@ export function mapearClienteDetalheApi(
   return {
     ...base,
     rg: lerTexto(dto.rg, extras.rg),
-    nascimento: lerTexto(dto.nascimento, extras.nascimento),
+    // vem com hora; o campo de data só aceita o dia
+    nascimento: lerTexto(dto.nascimento, extras.nascimento)?.slice(0, 10),
     sexo: lerTexto(dto.sexo, extras.sexo) as SexoCliente | undefined,
     estadoCivil: lerTexto(
       dto.estado_civil,

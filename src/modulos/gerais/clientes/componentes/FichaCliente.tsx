@@ -8,7 +8,7 @@ import {
   EstadoCarregando,
   EstadoErro,
   EstadoVazio,
-  LinhaDoTempo,
+  LinhaDoTempoPorDia,
   Modal,
   ModeloFicha,
   Retrato,
@@ -386,7 +386,7 @@ export function FichaCliente({
         ) : (
           <Cartao>
             <CorpoCartao>
-              <LinhaDoTempo
+              <LinhaDoTempoPorDia
                 eventos={historico.map((ev) => ({
                   id: ev.id,
                   ...descreverEvento(ev),

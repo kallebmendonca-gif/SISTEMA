@@ -276,6 +276,7 @@ export function Tabela<T>({
               return (
                 <tr
                   key={chave}
+                  data-marcada={marcada || undefined}
                   onClick={aoClicarLinha ? () => aoClicarLinha(item) : undefined}
                   className={juntarClasses(
                     'transition-colors duration-150',

@@ -70,7 +70,7 @@ export { PrazoDestaque } from './PrazoDestaque';
 export type { PropriedadesPrazoDestaque } from './PrazoDestaque';
 export { Etapas } from './Etapas';
 export type { ItemEtapa } from './Etapas';
-export { LinhaDoTempo } from './LinhaDoTempo';
+export { LinhaDoTempo, LinhaDoTempoPorDia } from './LinhaDoTempo';
 export { TituloModulo } from './CabecalhoPagina';
 export type { EventoLinhaDoTempo, MudancaLinhaDoTempo } from './LinhaDoTempo';
 export { LogoEscritorio } from './LogoEscritorio';

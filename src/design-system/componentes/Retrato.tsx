@@ -26,7 +26,7 @@ export function Retrato({ enderecos, nome, aoAbrir }: PropriedadesRetrato) {
       onClick={aoAbrir}
       disabled={!pronta}
       aria-label={pronta ? `Abrir a foto de ${nome}` : 'Sem foto'}
-      className="relative flex h-24 w-18 shrink-0 items-center justify-center overflow-hidden rounded-padrao bg-superficie text-texto-suave enabled:cursor-pointer"
+      className="retrato relative flex h-24 w-18 shrink-0 items-center justify-center overflow-hidden rounded-padrao bg-superficie text-texto-suave enabled:cursor-pointer"
     >
       {!pronta && <Icone nome="user" tamanho={28} />}
       {endereco && (

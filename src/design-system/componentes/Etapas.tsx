@@ -35,11 +35,11 @@ export function Etapas({ itens, atual, tom = 'info', className }: PropriedadesEt
           const ehAtual = i === atual;
           const ultima = i === itens.length - 1;
           return (
-            <li key={item.rotulo} aria-current={ehAtual ? 'step' : undefined} className={juntarClasses('min-w-0', ultima ? 'flex-none' : 'flex-1')}>
-              <div aria-hidden="true" className="flex h-5 items-center">
+            <li key={item.rotulo} aria-current={ehAtual ? 'step' : undefined} data-estado={ehAtual ? 'atual' : feita ? 'feita' : undefined} className={juntarClasses('etapa min-w-0', ultima ? 'flex-none' : 'flex-1')}>
+              <div aria-hidden="true" className="etapa-trilho flex h-5 items-center">
                 <span
                   className={juntarClasses(
-                    'shrink-0 rounded-full',
+                    'etapa-marca shrink-0 rounded-full',
                     ehAtual ? `h-5 w-5 ${CLASSE_ATUAL[tom]}` : feita ? 'h-3 w-3 bg-texto' : 'h-3 w-3 bg-borda-forte',
                   )}
                 />

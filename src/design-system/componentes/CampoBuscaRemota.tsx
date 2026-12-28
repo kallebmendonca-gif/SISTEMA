@@ -111,7 +111,7 @@ export function CampoBuscaRemota({
         }}
       />
       {(texto || carregando) && (
-        <div className={juntarClasses('absolute right-2', rotulo ? 'top-[30px]' : 'top-1.5')}>
+        <div className={juntarClasses('absolute right-2 flex h-campo items-center', rotulo ? 'top-[26px]' : 'top-0')}>
           {carregando ? (
             <Icone nome="loader" tamanho={14} className="m-1 animate-spin text-texto-suave" />
           ) : (

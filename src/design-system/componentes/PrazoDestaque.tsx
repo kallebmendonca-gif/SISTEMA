@@ -15,7 +15,7 @@ export function PrazoDestaque({ prazo, desde, proximo }: PropriedadesPrazoDestaq
   const corridos = desde ? -diasAtePrazo(desde) : 0;
   return (
     <div className={corPrazo(dias, proximo)}>
-      <p className="font-titulo text-4xl font-semibold tracking-tight tabular-nums">{textoPrazo(dias)}</p>
+      <p className="prazo-numero font-titulo text-4xl font-semibold tracking-tight tabular-nums">{textoPrazo(dias)}</p>
       <div aria-hidden="true" className="mt-4 h-2 overflow-hidden rounded-full bg-superficie-elevada">
         <div
           className="h-full rounded-full bg-current"

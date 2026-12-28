@@ -170,7 +170,7 @@ export function SeletorLocalidade({
         <div
           className={juntarClasses(
             'absolute right-2 flex items-center gap-1',
-            rotulo ? 'top-[30px]' : 'top-1.5',
+            rotulo ? 'top-[26px] h-campo' : 'top-0 h-campo',
           )}
         >
           {!bloqueado && (localidadeId || localidadeNova || textoDigitado) && (

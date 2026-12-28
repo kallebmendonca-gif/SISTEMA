@@ -1,5 +1,6 @@
 import { juntarClasses } from '../utilitarios/classes';
 import { Icone } from './Icone';
+import { DiaMarcado } from './Nova';
 import { Selo } from './Selo';
 import type { TomSemantico } from './Selo';
 
@@ -38,7 +39,44 @@ const CLASSE_MARCADOR: Record<TomSemantico, string> = {
   marca: 'bg-marca-suave text-marca',
 };
 
+const nomeDoMes = (mes: string) => {
+  const nome = new Date(`${mes}-15T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  return nome.charAt(0).toUpperCase() + nome.slice(1);
+};
+
 const ehLonga = (m: MudancaLinhaDoTempo) => m.para.length + (m.de?.length ?? 0) > 28;
+
+/** a mesma linha do tempo com o dia uma vez só, ao lado do que aconteceu nele; `data` vem como "23/12/2026 15:54" */
+export function LinhaDoTempoPorDia({ eventos }: { eventos: EventoLinhaDoTempo[] }) {
+  const meses: { mes: string; dias: { dia: string; eventos: EventoLinhaDoTempo[] }[] }[] = [];
+  for (const evento of eventos) {
+    const [dia, hora = ''] = evento.data.split(' ');
+    const [d, m, a] = dia.split('/');
+    const iso = `${a}-${m}-${d}`;
+    const mes = iso.slice(0, 7);
+    if (meses.at(-1)?.mes !== mes) meses.push({ mes, dias: [] });
+    const { dias } = meses[meses.length - 1];
+    if (dias.at(-1)?.dia !== iso) dias.push({ dia: iso, eventos: [] });
+    dias[dias.length - 1].eventos.push({ ...evento, data: hora });
+  }
+  return (
+    <div className="historia">
+      {meses.map(({ mes, dias }) => (
+        <section key={mes}>
+          <h3>{nomeDoMes(mes)}</h3>
+          <ol>
+            {dias.map(({ dia, eventos: doDia }) => (
+              <li key={dia}>
+                <DiaMarcado data={dia} />
+                <LinhaDoTempo eventos={doDia} className="min-w-0 flex-1" />
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </div>
+  );
+}
 
 export function LinhaDoTempo({ eventos, className }: PropriedadesLinhaDoTempo) {
   return (
