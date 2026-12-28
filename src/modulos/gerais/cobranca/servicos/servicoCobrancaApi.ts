@@ -146,7 +146,7 @@ export const ROTULO_SITUACAO_BOLETO: Record<SituacaoBoleto, string> = {
 };
 
 export interface Boleto {
-  /** a cobrança no Asaas; no "a gerar", o próprio título */
+  /** o boleto gerado; no "a gerar", o próprio título */
   id: string;
   tituloId: string;
   clienteId: string;
@@ -212,8 +212,8 @@ export interface TituloCobranca {
   partes: Record<ParteTitulo, { devido: number; pago: number; saldo: number }> | null;
   acordoId: string | null;
   recebimentos: Recebimento[];
-  /** a cobrança em aberto no Asaas */
-  asaas: { id: string; valor: number; vencimento: string; link: string | null; pix: string | null } | null;
+  /** o boleto em aberto */
+  boleto: { id: string; valor: number; vencimento: string; link: string | null; pix: string | null } | null;
   /** quanto o boleto cobraria hoje (antes de vencer também) */
   aCobrar: number;
   /** quando se espera receber: o vencimento ou, sem ele, a data programada do benefício */
@@ -296,7 +296,7 @@ export interface ImportacaoPendente {
   podeConfirmar: boolean;
 }
 
-/** boleto aberto no Asaas que não saiu do sistema */
+/** boleto aberto no provedor de cobrança que não saiu do sistema */
 export interface BoletoDeFora {
   id: string;
   valor: number;
@@ -307,7 +307,7 @@ export interface BoletoDeFora {
 
 export interface FichaCobranca {
   cliente: { id: string; nome: string; cpf: string; telefone: string | null };
-  /** quem paga pelo cliente (ex.: o responsável de um menor): é quem o Asaas cobra */
+  /** quem paga pelo cliente (ex.: o responsável de um menor): é quem recebe a cobrança */
   pagador: { nome: string; cpf: string } | null;
   servicos: ServicoCobranca[];
   opcoesServico: OpcaoServicoAnterior[];
@@ -322,7 +322,7 @@ export interface FichaCobranca {
   podeBaixar: boolean;
   podeContato: boolean;
   podeNegociar: boolean;
-  podeAsaas: boolean;
+  podeBoleto: boolean;
   tipoBoleto: TipoBoleto | null;
 }
 
@@ -442,7 +442,7 @@ const paraFicha = (r: Record<string, any>): FichaCobranca => ({
       origem: g.origem ?? null,
       registradoPor: g.registrado_por ?? null,
     })),
-    asaas: t.asaas ?? null,
+    boleto: t.boleto ?? t.asaas ?? null,
     aCobrar: t.a_cobrar ?? 0,
     vencimentoEsperado: t.vencimento_esperado ?? null,
     vencimentoSugerido: t.vencimento_sugerido ?? null,
@@ -474,7 +474,7 @@ const paraFicha = (r: Record<string, any>): FichaCobranca => ({
   podeBaixar: Boolean(r.pode_baixar),
   podeContato: Boolean(r.pode_contato),
   podeNegociar: Boolean(r.pode_negociar),
-  podeAsaas: Boolean(r.pode_asaas),
+  podeBoleto: Boolean(r.pode_boleto ?? r.pode_asaas),
   tipoBoleto: r.tipo_boleto ?? null,
 });
 
@@ -584,21 +584,22 @@ export const servicoCobrancaApi = {
   },
 
   /** outrasCobrancas: os boletos de fora que a pessoa viu e disse que são de outra cobrança */
-  async emitirAsaas(tituloId: string, dados: { vencimento: string; tipo: TipoBoleto; outrasCobrancas?: string[] }) {
+  // os caminhos com /asaas valem na API publicada e na nova (que também atende em /boleto e /boletos)
+  async gerarBoleto(tituloId: string, dados: { vencimento: string; tipo: TipoBoleto; outrasCobrancas?: string[] }) {
     const corpo = { vencimento: dados.vencimento, tipo: dados.tipo, outras_cobrancas: dados.outrasCobrancas ?? [] };
     return paraFicha(await requisitarApi(`/cobranca/titulos/${tituloId}/asaas`, { metodo: 'POST', corpo }));
   },
 
-  /** o boleto que já existe no Asaas passa a ser o do título */
-  async ligarAsaas(tituloId: string, asaasId: string) {
-    return paraFicha(await requisitarApi(`/cobranca/titulos/${tituloId}/asaas/ligar`, { metodo: 'POST', corpo: { asaas_id: asaasId } }));
+  /** o boleto que já existe no provedor passa a ser o do título */
+  async vincularBoleto(tituloId: string, boletoId: string) {
+    return paraFicha(await requisitarApi(`/cobranca/titulos/${tituloId}/asaas/ligar`, { metodo: 'POST', corpo: { boleto_id: boletoId, asaas_id: boletoId } }));
   },
 
   async decidirImportacoes(clienteId: string, acao: 'confirmar' | 'descartar', ids: string[]) {
     return paraFicha(await requisitarApi(`/cobranca/clientes/${clienteId}/importacoes`, { metodo: 'POST', corpo: { acao, ids } }));
   },
 
-  async alterarVencimentoAsaas(id: string, vencimento: string) {
+  async alterarVencimentoBoleto(id: string, vencimento: string) {
     return paraFicha(await requisitarApi(`/cobranca/asaas/${id}`, { metodo: 'PATCH', corpo: { vencimento } }));
   },
 
@@ -638,7 +639,7 @@ export const servicoCobrancaApi = {
     return requisitarApi<{ recebidas: number; alteradas: number; apagadas: number }>('/cobranca/boletos/conferir', { metodo: 'POST' });
   },
 
-  async cancelarAsaas(id: string) {
+  async cancelarBoleto(id: string) {
     return paraFicha(await requisitarApi(`/cobranca/asaas/${id}`, { metodo: 'DELETE' }));
   },
 

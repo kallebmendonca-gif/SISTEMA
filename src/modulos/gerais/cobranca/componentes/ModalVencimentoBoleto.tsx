@@ -22,7 +22,7 @@ export function ModalVencimentoBoleto({
     definirSalvando(true);
     definirErro(undefined);
     try {
-      const ficha = await servicoCobrancaApi.alterarVencimentoAsaas(boleto.id, vencimento);
+      const ficha = await servicoCobrancaApi.alterarVencimentoBoleto(boleto.id, vencimento);
       notificar({ tom: 'sucesso', titulo: 'Vencimento alterado' });
       aoSalvar(ficha);
     } catch (e) {

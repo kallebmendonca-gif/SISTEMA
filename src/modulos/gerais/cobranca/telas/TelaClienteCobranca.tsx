@@ -215,10 +215,10 @@ export default function TelaClienteCobranca() {
   if (!ficha) return <EstadoCarregando variante="ficha" />;
 
   const atrasado = ficha.titulos.filter((t) => t.situacao === 'atrasada').reduce((s, t) => s + (t.saldo ?? 0), 0);
-  const semBoleto = ficha.titulos.filter((t) => !t.acordoId && !t.asaas && t.aCobrar > 0);
+  const semBoleto = ficha.titulos.filter((t) => !t.acordoId && !t.boleto && t.aCobrar > 0);
   // antes de vencer o título já pode virar boleto, mas ainda não entra em acordo
   const negociaveis = ficha.podeNegociar ? titulosAbertos : [];
-  const selecionaveis = ficha.titulos.filter((t) => (ficha.podeAsaas && semBoleto.includes(t)) || negociaveis.includes(t));
+  const selecionaveis = ficha.titulos.filter((t) => (ficha.podeBoleto && semBoleto.includes(t)) || negociaveis.includes(t));
   const aGerar = semBoleto.filter((t) => selecionados.includes(t.id));
   const negociados = negociaveis.filter((t) => selecionados.includes(t.id)).map((t) => t.id);
   const paraGerar = (t: TituloCobranca): TituloAGerar => ({
@@ -253,7 +253,7 @@ export default function TelaClienteCobranca() {
           titulo="Serviços"
           acoes={
             <div className="flex flex-wrap items-center gap-2">
-              {ficha.podeAsaas && semBoleto.length > 0 && (
+              {ficha.podeBoleto && semBoleto.length > 0 && (
                 <Botao tamanho="sm" icone="plus" disabled={!aGerar.length} onClick={() => definirGerar(aGerar.map(paraGerar))}>
                   {aGerar.length > 1 ? `Gerar ${aGerar.length} boletos` : 'Gerar boleto'}
                 </Botao>
@@ -416,7 +416,7 @@ export default function TelaClienteCobranca() {
         rodape={
           tituloAtual && ficha.podeBaixar && !tituloAtual.acordoId ? (
             <>
-              {tituloAtual.livre && !tituloAtual.asaas && tituloAtual.recebimentos.length === 0 && (
+              {tituloAtual.livre && !tituloAtual.boleto && tituloAtual.recebimentos.length === 0 && (
                 <Botao
                   variante="perigo"
                   icone="trash"
@@ -565,39 +565,39 @@ export default function TelaClienteCobranca() {
                 </div>
               </Bloco>
             )}
-            {tituloAtual.asaas ? (
+            {tituloAtual.boleto ? (
               <Bloco disposicao="linha" className="flex-wrap">
                 <span className="tabular-nums">
-                  Boleto · {formatarMoedaBrl(tituloAtual.asaas.valor)} · vence {formatarDataBr(tituloAtual.asaas.vencimento)}
+                  Boleto · {formatarMoedaBrl(tituloAtual.boleto.valor)} · vence {formatarDataBr(tituloAtual.boleto.vencimento)}
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {tituloAtual.asaas.link && (
-                    <BotaoLink href={tituloAtual.asaas.link} variante="secundaria" tamanho="sm" externo icone="external-link">Abrir</BotaoLink>
+                  {tituloAtual.boleto.link && (
+                    <BotaoLink href={tituloAtual.boleto.link} variante="secundaria" tamanho="sm" externo icone="external-link">Abrir</BotaoLink>
                   )}
-                  {tituloAtual.asaas.pix && (
+                  {tituloAtual.boleto.pix && (
                     <Botao
                       variante="secundaria"
                       tamanho="sm"
                       icone="copy"
                       onClick={() => {
-                        void navigator.clipboard.writeText(tituloAtual.asaas!.pix!);
+                        void navigator.clipboard.writeText(tituloAtual.boleto!.pix!);
                         notificar({ tom: 'sucesso', titulo: 'Pix copia e cola copiado' });
                       }}
                     >
                       Pix copia e cola
                     </Botao>
                   )}
-                  {ficha.podeAsaas && (
-                    <Botao variante="secundaria" tamanho="sm" icone="calendar" onClick={() => definirVencimento(tituloAtual.asaas)}>
+                  {ficha.podeBoleto && (
+                    <Botao variante="secundaria" tamanho="sm" icone="calendar" onClick={() => definirVencimento(tituloAtual.boleto)}>
                       Vencimento
                     </Botao>
                   )}
-                  {ficha.podeAsaas && (
+                  {ficha.podeBoleto && (
                     <Botao
                       variante="fantasma"
                       tamanho="sm"
                       disabled={salvando}
-                      onClick={() => void executar(() => servicoCobrancaApi.cancelarAsaas(tituloAtual.asaas!.id), 'Boleto cancelado')}
+                      onClick={() => void executar(() => servicoCobrancaApi.cancelarBoleto(tituloAtual.boleto!.id), 'Boleto cancelado')}
                     >
                       Cancelar boleto
                     </Botao>
@@ -605,7 +605,7 @@ export default function TelaClienteCobranca() {
                 </div>
               </Bloco>
             ) : (
-              ficha.podeAsaas &&
+              ficha.podeBoleto &&
               !tituloAtual.acordoId &&
               tituloAtual.aCobrar > 0 && (
                 <Botao

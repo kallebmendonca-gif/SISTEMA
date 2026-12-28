@@ -25,7 +25,7 @@ export function ModalGerarBoletos({
   aoFechar: () => void;
   /** quantos saíram, a última ficha devolvida e quantos ficaram com erro (esses continuam no diálogo) */
   aoGerar: (quantos: number, ficha: FichaCobranca | null, faltam: number) => void;
-  /** um boleto que já existia no Asaas ficou com o título */
+  /** um boleto que já existia no provedor ficou com o título */
   aoLigar: (ficha: FichaCobranca, faltam: number) => void;
 }) {
   const [fila, definirFila] = useState(titulos);
@@ -35,7 +35,7 @@ export function ModalGerarBoletos({
   const [tipo, definirTipo] = useState<TipoBoleto>(tipoPadrao);
   const [erros, definirErros] = useState<Record<string, string>>({});
   const [feitos, definirFeitos] = useState<number | null>(null);
-  // os boletos abertos no Asaas que não saíram daqui: a pessoa usa um deles ou diz que é outra cobrança
+  // os boletos abertos no provedor que não saíram daqui: a pessoa usa um deles ou diz que é outra cobrança
   const [deFora, definirDeFora] = useState<Record<string, BoletoDeFora[]>>({});
   const [outras, definirOutras] = useState<Record<string, string[]>>({});
   const [ligando, definirLigando] = useState<string | null>(null);
@@ -63,7 +63,7 @@ export function ModalGerarBoletos({
       if (!ativo.current) return;
       definirFeitos(i);
       try {
-        ficha = await servicoCobrancaApi.emitirAsaas(t.tituloId, { vencimento: datas[t.tituloId], tipo, outrasCobrancas: outras[t.tituloId] });
+        ficha = await servicoCobrancaApi.gerarBoleto(t.tituloId, { vencimento: datas[t.tituloId], tipo, outrasCobrancas: outras[t.tituloId] });
         saiu++;
       } catch (e) {
         const achados = e instanceof ErroApi && e.codigo === 'boleto_de_fora' ? (e.dados?.erro as { boletos?: BoletoDeFora[] })?.boletos : null;
@@ -82,7 +82,7 @@ export function ModalGerarBoletos({
   async function usar(t: TituloAGerar, boleto: BoletoDeFora) {
     definirLigando(boleto.id);
     try {
-      const ficha = await servicoCobrancaApi.ligarAsaas(t.tituloId, boleto.id);
+      const ficha = await servicoCobrancaApi.vincularBoleto(t.tituloId, boleto.id);
       if (!ativo.current) return;
       // o boleto usado sai também das outras parcelas do cliente
       const restam = Object.fromEntries(Object.entries(deFora).map(([k, l]) => [k, l.filter((b) => b.id !== boleto.id)]));

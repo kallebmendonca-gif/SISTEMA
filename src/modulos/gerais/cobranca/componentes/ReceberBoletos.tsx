@@ -36,7 +36,7 @@ export interface PropriedadesReceberBoletos {
   aoMudar: () => void;
 }
 
-/** Os boletos do Asaas: o que falta gerar ou o que já saiu (em aberto, vencido, pago e cancelado). */
+/** Os boletos: o que falta gerar ou o que já saiu (em aberto, vencido, pago e cancelado). */
 export function ReceberBoletos({ emitidos, filtro, barra, aoMudar }: PropriedadesReceberBoletos) {
   const { irPara } = useNavegacao();
   const { notificar } = useAviso();
@@ -271,7 +271,7 @@ export function ReceberBoletos({ emitidos, filtro, barra, aoMudar }: Propriedade
             onClick={() =>
               cancelar &&
               void executar(async () => {
-                await servicoCobrancaApi.cancelarAsaas(cancelar.id);
+                await servicoCobrancaApi.cancelarBoleto(cancelar.id);
                 return 'Boleto cancelado';
               }, 'Erro ao cancelar')
             }
