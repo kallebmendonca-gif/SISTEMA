@@ -5,7 +5,9 @@ import {
   EstadoErro,
   Filtros,
   formatarMoedaBrl,
+  GraficoColunas,
   Kpi,
+  Painel,
   Selecao,
   GradeKpis,
   TabelaLivre,
@@ -137,6 +139,15 @@ export function AbaDre({ configuracao: cfg }: { configuracao: ConfiguracaoFinanc
               </>
             )}
           </GradeKpis>
+
+          <Painel titulo={soGastos ? 'Gastos por mês' : 'Receitas por mês'}>
+            <GraficoColunas
+              className="mt-4 h-64"
+              nome={soGastos ? 'Gastos' : 'Receitas'}
+              destaque={ano === anoAtual ? new Date().getMonth() : undefined}
+              dados={NOMES_MESES.map((rotulo, i) => ({ rotulo, valor: (soGastos ? gastos! : dados.resultado.receitas).valores[i] ?? 0 }))}
+            />
+          </Painel>
 
           <Cartao className="overflow-hidden">
             <TabelaLivre moldura={false} className="min-w-[1240px]">

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Abas, EstadoCarregando, EstadoErro, formatarMoedaBrl, GradeKpis, Kpi, NoTopo, Selecao } from '../../../../design-system';
+import { Abas, CartaoConta, Dinheiro, EstadoCarregando, EstadoErro, NoTopo, Painel, Selecao } from '../../../../design-system';
 import { useEstadoGuardado } from '../../../../nucleo/navegacao/estadoGuardado';
 import { hojeIso, limitesDoMes, mesAtual, opcoesMeses } from '../servicos/codigosFinanceiro';
 import { servicoFinanceiroApi } from '../servicos/servicoFinanceiroApi';
@@ -58,15 +58,22 @@ export function AbaBancos({ configuracao: cfg, podeEditar }: { configuracao: Con
         <EstadoCarregando />
       ) : (
         <>
-          {/* no celular, o que há a resolver vem antes dos saldos */}
-          <div className="order-last sm:order-none">
-            <GradeKpis>
-              <Kpi rotulo="Saldo total" valor={formatarMoedaBrl(total)} />
+          <div className="nova-carteira">
+            <div className="nova-bolso">
+              <Painel>
+                <p className="text-base font-medium">Saldo total</p>
+                <div>
+                  <Dinheiro valor={total} tamanho="lg" />
+                  <p className="rotulo mt-2">{contas.length} contas</p>
+                </div>
+              </Painel>
+            </div>
+            <div className="nova-cartoes">
               {contas.map((c) => (
-                <Kpi key={c.id} rotulo={c.rotulo} valor={formatarMoedaBrl(c.saldo)} />
+                <CartaoConta key={c.id} nome={c.rotulo} saldo={c.saldo} />
               ))}
-              {dados.semConta !== 0 && <Kpi rotulo="Sem conta" valor={formatarMoedaBrl(dados.semConta)} critico />}
-            </GradeKpis>
+              {dados.semConta !== 0 && <CartaoConta nome="Sem conta" saldo={dados.semConta} falta icone="alert-triangle" />}
+            </div>
           </div>
 
           <Abas

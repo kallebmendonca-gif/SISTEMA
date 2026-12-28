@@ -77,7 +77,7 @@ export function Selecao({
           required={obrigatorio}
           aria-invalid={erro ? true : undefined}
           className={juntarClasses(
-            'w-full h-campo appearance-none rounded-padrao bg-superficie pl-3 pr-8 text-sm text-texto',
+            'controle w-full h-campo appearance-none rounded-padrao bg-superficie pl-3 pr-8 text-sm text-texto',
             'border transition-colors duration-150',
             erro ? 'border-perigo' : 'border-borda-forte hover:border-primaria/60',
             'focus:border-primaria focus:outline-none',

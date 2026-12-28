@@ -60,7 +60,7 @@ export function Abas({
       role="tablist"
       className={juntarClasses(
         'flex w-full min-w-0 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-        etapas ? 'gap-2' : 'abas gap-1 max-sm:gap-0 rounded-full bg-superficie p-1',
+        etapas ? 'etapas gap-2' : 'abas gap-1 max-sm:gap-0 rounded-full bg-superficie p-1',
         className,
       )}
     >
@@ -96,7 +96,7 @@ export function Abas({
             {etapas && (
               <span
                 className={juntarClasses(
-                  'font-titulo text-2xl leading-tight font-semibold tabular-nums',
+                  'etapa-numero font-titulo text-2xl leading-tight font-semibold tabular-nums',
                   !selecionada && (item.alerta ? 'text-perigo' : 'text-texto'),
                 )}
               >
@@ -104,7 +104,7 @@ export function Abas({
               </span>
             )}
             {!etapas && item.icone && <Icone nome={item.icone} tamanho={15} className="max-sm:hidden" />}
-            <span>{item.rotulo}</span>
+            <span className={etapas ? 'etapa-nome' : undefined}>{item.rotulo}</span>
             {etapas && item.apoio && <span className={juntarClasses('text-xs font-normal tabular-nums', selecionada ? 'opacity-70' : 'text-texto-suave')}>{item.apoio}</span>}
             {!etapas && item.contador != null && (
               <span className={juntarClasses('text-xs font-normal tabular-nums', selecionada ? 'opacity-70' : 'text-texto-suave')}>{item.contador}</span>

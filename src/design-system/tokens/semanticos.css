@@ -24,6 +24,9 @@
   --cor-lateral-logo: var(--cor-lateral-texto);
   /* cartão em destaque sobre a moldura (degradê) */
   --cor-lateral-destaque: color-mix(in srgb, var(--cor-lateral) 84%, white);
+  /* a marca nos destaques da identidade nova: o painel principal, a nuvem do fundo e os gráficos */
+  --cor-heroi: var(--cor-lateral);
+  --cor-heroi-brilho: color-mix(in oklab, var(--cor-heroi) 66%, white);
   --cor-logo-normal: var(--cor-logo);
 
   --cor-sucesso: var(--verde-600);

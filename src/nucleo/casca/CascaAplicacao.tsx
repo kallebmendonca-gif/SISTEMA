@@ -5,6 +5,7 @@ import { useConfiguracao } from '../configuracao';
 import { useModulos } from '../modulos/pontos-extensao';
 import { useNavegacao } from '../navegacao';
 import { BarraSuperior } from './BarraSuperior';
+import { CascaNova, MODULOS_NOVOS } from './CascaNova';
 import { FuncoesModulo } from './FuncoesModulo';
 import { acharFuncao, acharItem } from './funcaoAtual';
 import { NavegacaoLateral } from './NavegacaoLateral';
@@ -39,12 +40,34 @@ export function CascaAplicacao({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('resize', aoRedimensionar);
   }, []);
 
+  const itemAtivo = acharItem(itensMenu, caminhoAtual, buscaAtual)?.id;
+  if (itemAtivo && MODULOS_NOVOS.has(itemAtivo)) {
+    return (
+      <>
+        <CascaNova itens={itensMenu} itemAtivo={itemAtivo} aberta={aberta} aoAbrirMenuMobile={() => definirGavetaMobileAberta(true)}>
+          <Suspense fallback={<EstadoCarregando variante="cartoes" quantidade={4} />}>{children}</Suspense>
+        </CascaNova>
+        <NavegacaoLateral
+          soGaveta
+          itens={itensMenu}
+          itemAtivo={itemAtivo}
+          comLinha={Boolean(linha)}
+          recolhida={false}
+          aoAlternarRecolhida={() => undefined}
+          gavetaMobileAberta={gavetaMobileAberta}
+          aoFecharGavetaMobile={() => definirGavetaMobileAberta(false)}
+        />
+        <ServicoSobreposto />
+      </>
+    );
+  }
+
   return (
     <div className="flex min-h-screen bg-fundo text-texto">
       {config.casca.navegacao === 'lateral' && (
         <NavegacaoLateral
           itens={itensMenu}
-          itemAtivo={acharItem(itensMenu, caminhoAtual, buscaAtual)?.id}
+          itemAtivo={itemAtivo}
           comLinha={Boolean(linha)}
           recolhida={recolhida}
           aoAlternarRecolhida={() => definirRecolhida((atual) => !atual)}

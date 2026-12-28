@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { juntarClasses } from '../utilitarios/classes';
 import { formatarDataBr } from '../utilitarios/mascaras';
+import { iniciais } from '../utilitarios/iniciais';
 import { corPrazo, diaLocal, diasAtePrazo, textoDias, textoPrazo } from '../utilitarios/prazos';
 
 export interface PropriedadesPrazoFila {
@@ -34,11 +35,16 @@ export function PrazoFila({ data, tipo = 'prazo', hora, proximo, curto }: Propri
 /** quem é o registro; no celular, a etapa e o prazo descem para baixo do nome, porque as outras colunas não cabem */
 export function ClienteFila({ nome, apoio, noCelular }: { nome: ReactNode; apoio?: ReactNode; noCelular?: ReactNode }) {
   return (
-    <>
+    <span className="cliente-fila block">
+      {typeof nome === 'string' && (
+        <span className="avatar-fila" aria-hidden="true">
+          {iniciais(nome)}
+        </span>
+      )}
       <span className="block truncate font-medium text-texto">{nome}</span>
       {apoio && <span className="block truncate text-xs font-normal text-texto-suave tabular-nums">{apoio}</span>}
       {noCelular && <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-normal md:hidden">{noCelular}</span>}
-    </>
+    </span>
   );
 }
 

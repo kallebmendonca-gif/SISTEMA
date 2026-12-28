@@ -1,0 +1,275 @@
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { juntarClasses } from '../utilitarios/classes';
+import { iniciais } from '../utilitarios/iniciais';
+import { formatarMoedaBrl } from '../utilitarios/mascaras';
+import { Icone } from './Icone';
+
+/* As peças da identidade nova (design-system/nova/nova.css). */
+
+export interface PropriedadesPainel {
+  titulo?: ReactNode;
+  /** quantos, ao lado do título */
+  quantos?: number;
+  acoes?: ReactNode;
+  /** o painel de destaque, na cor do escritório */
+  heroi?: boolean;
+  aoClicar?: () => void;
+  className?: string;
+  children?: ReactNode;
+}
+
+export function Painel({ titulo, quantos, acoes, heroi, aoClicar, className, children }: PropriedadesPainel) {
+  const classe = juntarClasses('nova-painel', heroi && 'heroi', className);
+  const conteudo = (
+    <>
+      {(titulo || acoes) && (
+        <header>
+          <h2>
+            {titulo}
+            {quantos !== undefined && <small> ({quantos.toLocaleString('pt-BR')})</small>}
+          </h2>
+          {acoes}
+        </header>
+      )}
+      {children}
+    </>
+  );
+  return aoClicar ? (
+    <button type="button" className={classe} onClick={aoClicar}>
+      {conteudo}
+    </button>
+  ) : (
+    <section className={classe}>{conteudo}</section>
+  );
+}
+
+/** o valor grande, com a moeda e os centavos apagados; sem valor conhecido, um traço, nunca zero */
+export function Dinheiro({ valor, tamanho = 'md' }: { valor: number | null; tamanho?: 'md' | 'lg' | 'xl' }) {
+  if (valor === null) return <span className={`nova-dinheiro t-${tamanho}`}>—</span>;
+  const [inteiro, centavos] = Math.abs(valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split(',');
+  return (
+    <span className={`nova-dinheiro t-${tamanho}`}>
+      <small>R$</small>
+      {valor < 0 && '−'}
+      {inteiro}
+      <small>,{centavos}</small>
+    </span>
+  );
+}
+
+export function Progresso({ parte, rotulo }: { parte: number; rotulo: string }) {
+  const cem = Math.round(Math.min(1, Math.max(0, parte)) * 100);
+  return (
+    <div className="nova-barra" role="progressbar" aria-label={rotulo} aria-valuenow={cem} aria-valuemin={0} aria-valuemax={100}>
+      <span style={{ width: `${cem}%` }} />
+    </div>
+  );
+}
+
+export function BotaoPilula({
+  tom = 'clara',
+  icone,
+  children,
+  ...resto
+}: { tom?: 'clara' | 'escura' | 'vidro' | 'papel'; icone?: string } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button type="button" {...resto} className={juntarClasses('nova-pilula', tom, resto.className)}>
+      {icone && <Icone nome={icone} tamanho={16} />}
+      {children}
+    </button>
+  );
+}
+
+export function Seta({ rotulo, aoClicar }: { rotulo: string; aoClicar: () => void }) {
+  return (
+    <button type="button" className="nova-seta" aria-label={rotulo} title={rotulo} onClick={aoClicar}>
+      <Icone nome="arrow-right" tamanho={15} className="-rotate-45" />
+    </button>
+  );
+}
+
+export function Chaves<T extends string>({ rotulo, opcoes, valor, aoMudar }: { rotulo: string; opcoes: Array<{ id: T; rotulo: string }>; valor: T; aoMudar: (id: T) => void }) {
+  return (
+    <div className="nova-chaves" role="group" aria-label={rotulo}>
+      {opcoes.map((o) => (
+        <button key={o.id} type="button" aria-pressed={o.id === valor} onClick={() => aoMudar(o.id)}>
+          {o.rotulo}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export interface PropriedadesLinhaItem {
+  icone?: string;
+  titulo: string;
+  apoio?: string;
+  valor?: ReactNode;
+  valorApoio?: ReactNode;
+  tom?: 'cheia' | 'alerta';
+  aoClicar?: () => void;
+}
+
+/** a linha das listas: a bola com o ícone (ou as iniciais), quem é e quanto */
+export function LinhaItem({ icone, titulo, apoio, valor, valorApoio, tom, aoClicar }: PropriedadesLinhaItem) {
+  const conteudo = (
+    <>
+      <span className={juntarClasses('nova-bola', tom)} aria-hidden="true">
+        {icone ? <Icone nome={icone} tamanho={16} /> : iniciais(titulo)}
+      </span>
+      <span className="meio">
+        <strong>{titulo}</strong>
+        {apoio && <small>{apoio}</small>}
+      </span>
+      {(valor || valorApoio) && (
+        <span className="fim">
+          {valor && <strong>{valor}</strong>}
+          {valorApoio && <small>{valorApoio}</small>}
+        </span>
+      )}
+    </>
+  );
+  return aoClicar ? (
+    <button type="button" className="nova-linha" onClick={aoClicar}>
+      {conteudo}
+    </button>
+  ) : (
+    <div className="nova-linha">{conteudo}</div>
+  );
+}
+
+export interface ParteMedidor {
+  rotulo: string;
+  valor: number;
+  cor: string;
+}
+
+/** o meio círculo repartido, com o total no meio e a legenda embaixo */
+export function Medidor({ partes, rotulo }: { partes: ParteMedidor[]; rotulo: string }) {
+  const total = partes.reduce((s, p) => s + p.valor, 0);
+  const vivas = partes.filter((p) => p.valor > 0);
+  const raio = 88;
+  const folga = 7;
+  const util = 180 - folga * Math.max(0, vivas.length - 1);
+  const ponto = (graus: number) => {
+    const r = ((180 + graus) * Math.PI) / 180;
+    return `${(100 + raio * Math.cos(r)).toFixed(2)} ${(98 + raio * Math.sin(r)).toFixed(2)}`;
+  };
+  let onde = 0;
+  return (
+    <>
+      <div className="relative mx-auto mt-3 w-full max-w-64">
+        <svg viewBox="0 0 200 104" aria-hidden="true" className="block w-full">
+          {!vivas.length && <path d={`M${ponto(0)}A${raio} ${raio} 0 0 1 ${ponto(180)}`} fill="none" stroke="var(--nova-leve)" strokeWidth="7" strokeLinecap="round" />}
+          {vivas.map((p) => {
+            const de = onde;
+            const ate = de + Math.max(1, (p.valor / total) * util);
+            onde = ate + folga;
+            return <path key={p.rotulo} d={`M${ponto(de)}A${raio} ${raio} 0 0 1 ${ponto(Math.min(ate, 180))}`} fill="none" stroke={p.cor} strokeWidth="7" strokeLinecap="round" />;
+          })}
+        </svg>
+        <div className="absolute inset-x-0 bottom-0 text-center">
+          <Dinheiro valor={total} tamanho="md" />
+          <p className="mt-1 text-xs text-texto-suave">{rotulo}</p>
+        </div>
+      </div>
+      <ul className="nova-legenda mt-5">
+        {partes.map((p) => (
+          <li key={p.rotulo}>
+            <i style={{ background: p.cor }} />
+            <span>{p.rotulo}</span>
+            <span>{formatarMoedaBrl(p.valor)}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+const curto = (v: number) => (Math.abs(v) >= 1000 ? `${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : v.toLocaleString('pt-BR'));
+const EIXO = { stroke: 'var(--cor-texto-suave)', fontSize: 12, tickLine: false, axisLine: false } as const;
+
+interface PropriedadesDica {
+  active?: boolean;
+  label?: string | number;
+  payload?: ReadonlyArray<{ value?: unknown; name?: unknown }>;
+}
+function DicaGrafico({ active, payload, label }: PropriedadesDica) {
+  if (!active || !payload?.length) return null;
+  return (
+    <div className="nova-dica">
+      {payload.map((p) => (
+        <p key={String(p.name)}>
+          <span>{String(p.name)}</span>
+          <b>{formatarMoedaBrl(Number(p.value))}</b>
+        </p>
+      ))}
+      <span>{label}</span>
+    </div>
+  );
+}
+
+/** o que aconteceu, cheio, e o que se espera, tracejado */
+export function GraficoRitmo({ dados, rotulos, className }: { dados: Array<{ rotulo: string; feito: number; previsto: number }>; rotulos: { feito: string; previsto: string }; className?: string }) {
+  return (
+    <div className={className ?? 'mt-4 min-h-52 flex-1'}>
+      <ResponsiveContainer width="100%" height="100%" minHeight={208}>
+        <AreaChart data={dados} margin={{ top: 8, right: 4, left: -8, bottom: 0 }}>
+          <defs>
+            <linearGradient id="nova-area" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--nova-forte)" stopOpacity={0.32} />
+              <stop offset="100%" stopColor="var(--nova-forte)" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid stroke="var(--cor-borda)" vertical={false} />
+          <XAxis dataKey="rotulo" {...EIXO} minTickGap={36} />
+          <YAxis {...EIXO} width={62} tickFormatter={curto} tickCount={4} />
+          <Tooltip content={<DicaGrafico />} cursor={{ stroke: 'var(--nova-meio)', strokeDasharray: '4 4' }} />
+          <Area type="monotone" dataKey="previsto" name={rotulos.previsto} stroke="var(--nova-meio)" strokeWidth={1.5} strokeDasharray="5 5" fill="none" />
+          <Area type="monotone" dataKey="feito" name={rotulos.feito} stroke="var(--nova-forte)" strokeWidth={2} fill="url(#nova-area)" />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/** colunas largas e claras, com a que importa na cor cheia */
+export function GraficoColunas({ dados, nome, destaque, className }: { dados: Array<{ rotulo: string; valor: number }>; nome: string; destaque?: number; className?: string }) {
+  return (
+    <div className={className ?? 'mt-4 min-h-52 flex-1'}>
+      <ResponsiveContainer width="100%" height="100%" minHeight={208}>
+        <BarChart data={dados} margin={{ top: 8, right: 4, left: -8, bottom: 0 }} barCategoryGap="16%">
+          <defs>
+            <linearGradient id="nova-coluna" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--nova-forte)" />
+              <stop offset="100%" stopColor="var(--nova-forte)" stopOpacity={0.45} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid stroke="var(--cor-borda)" vertical={false} />
+          <XAxis dataKey="rotulo" {...EIXO} interval="equidistantPreserveStart" minTickGap={6} />
+          <YAxis {...EIXO} width={62} tickFormatter={curto} tickCount={4} />
+          <Tooltip content={<DicaGrafico />} cursor={{ fill: 'var(--nova-toque)', radius: 12 }} />
+          <Bar dataKey="valor" name={nome} radius={[10, 10, 10, 10]} maxBarSize={72} activeBar={{ fill: 'url(#nova-coluna)' }}>
+            {dados.map((d, i) => (
+              <Cell key={d.rotulo} fill={i === destaque ? 'url(#nova-coluna)' : 'var(--nova-leve)'} />
+            ))}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/** a conta como cartão de banco: na cor do escritório quando tem saldo */
+export function CartaoConta({ nome, saldo, falta, icone = 'landmark' }: { nome: string; saldo: number; falta?: boolean; icone?: string }) {
+  return (
+    <div className={juntarClasses('nova-conta', falta ? 'falta' : saldo !== 0 && 'com-saldo')}>
+      <div>
+        {nome}
+        <Icone nome={icone} tamanho={17} className="opacity-60" />
+      </div>
+      <Dinheiro valor={saldo} tamanho="md" />
+    </div>
+  );
+}

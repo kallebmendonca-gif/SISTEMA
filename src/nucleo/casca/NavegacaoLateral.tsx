@@ -15,6 +15,8 @@ export interface PropriedadesNavegacaoLateral {
   aoAlternarRecolhida: () => void;
   gavetaMobileAberta: boolean;
   aoFecharGavetaMobile: () => void;
+  /** só a gaveta do celular: a moldura nova tem o próprio trilho */
+  soGaveta?: boolean;
 }
 
 /**
@@ -30,6 +32,7 @@ export function NavegacaoLateral({
   aoAlternarRecolhida,
   gavetaMobileAberta,
   aoFecharGavetaMobile,
+  soGaveta = false,
 }: PropriedadesNavegacaoLateral) {
   const { config, tema } = useConfiguracao();
   const { caminhoAtual, irPara } = useNavegacao();
@@ -89,6 +92,7 @@ export function NavegacaoLateral({
   const rotuloRecolher = recolhida ? 'Abrir menu' : 'Recolher menu';
   return (
     <>
+      {!soGaveta && (
       <aside
         aria-label="Barra lateral de navegação"
         className={juntarClasses(
@@ -122,6 +126,7 @@ export function NavegacaoLateral({
         {renderizarModulos(recolhida, false)}
         <MenuUsuario compacto={recolhida} />
       </aside>
+      )}
 
       <div className="md:hidden">
         <Gaveta aberto={gavetaMobileAberta} aoFechar={aoFecharGavetaMobile} titulo={tema.nomeEscritorio} lado="esquerda">

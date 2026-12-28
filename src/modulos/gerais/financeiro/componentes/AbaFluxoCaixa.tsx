@@ -7,8 +7,10 @@ import {
   EstadoErro,
   formatarDataBr,
   formatarMoedaBrl,
+  GraficoRitmo,
   Kpi,
   NoTopo,
+  Painel,
   Selecao,
   Tabela,
   GradeKpis,
@@ -106,6 +108,14 @@ export function AbaFluxoCaixa() {
             <Kpi rotulo="Saldo no fim" valor={formatarMoedaBrl(ultimo?.saldo ?? dados.saldoInicial)} />
             <Kpi rotulo="Saldo previsto" valor={formatarMoedaBrl(ultimo?.saldoPrevisto ?? dados.saldoInicial)} />
           </GradeKpis>
+
+          <Painel titulo="Saldo no mês">
+            <GraficoRitmo
+              className="mt-4 h-64"
+              rotulos={{ feito: 'Saldo', previsto: 'Previsto' }}
+              dados={dados.dias.map((d) => ({ rotulo: formatarDataBr(d.data).slice(0, 5), feito: d.saldo, previsto: d.saldoPrevisto }))}
+            />
+          </Painel>
 
           <Cartao>
             <CabecalhoCartao

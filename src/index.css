@@ -2,6 +2,7 @@
 @import "./design-system/tokens/primitivos.css";
 @import "./design-system/tokens/semanticos.css";
 @import "./design-system/tokens/componentes.css";
+@import "./design-system/nova/nova.css";
 
 @custom-variant escuro (&:where(.escuro, .escuro *));
 

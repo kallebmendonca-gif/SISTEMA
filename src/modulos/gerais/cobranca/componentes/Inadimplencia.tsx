@@ -4,6 +4,8 @@ import {
   EstadoErro,
   Filtros,
   formatarMoedaBrl,
+  GraficoColunas,
+  Painel,
   Selecao,
   Tabela,
 } from '../../../../design-system';
@@ -98,6 +100,10 @@ export function Inadimplencia() {
               />
             }
           />
+
+          <Painel titulo="Vencido por tempo de atraso">
+            <GraficoColunas className="mt-4 h-56" nome="Vencido" destaque={dados.faixas.reduce((m, f, i, todas) => (f.valor > todas[m].valor ? i : m), 0)} dados={dados.faixas.map((f) => ({ rotulo: rotuloFaixa(f), valor: f.valor }))} />
+          </Painel>
 
           <Tabela
             contagem={false}

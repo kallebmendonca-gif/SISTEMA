@@ -134,3 +134,4 @@ export { ListaDados } from './ListaDados';
 export type { DadoLista } from './ListaDados';
 export { Retrato } from './Retrato';
 export type { PropriedadesRetrato } from './Retrato';
+export { CartaoConta, Chaves, Dinheiro, GraficoColunas, GraficoRitmo, LinhaItem, Medidor, Painel, BotaoPilula, Progresso, Seta } from './Nova';

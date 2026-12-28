@@ -12,9 +12,10 @@ import { AbaBancos } from '../componentes/AbaBancos';
 import { AbaLancamentos } from '../componentes/AbaLancamentos';
 import { AbaResultado } from '../componentes/AbaResultado';
 import { servicoFinanceiroApi } from '../servicos/servicoFinanceiroApi';
+import { VisaoGeral } from '../componentes/VisaoGeral';
 import type { ConfiguracaoFinanceiro } from '../tipos';
 
-const ABAS = { receber: 'Receber', pagar: 'Pagar', bancos: 'Bancos', resultado: 'Resultado' } as const;
+const ABAS = { geral: 'Visão geral', receber: 'Receber', pagar: 'Pagar', bancos: 'Bancos', resultado: 'Resultado' } as const;
 type AbaFinanceiro = keyof typeof ABAS;
 /** os endereços de antes das quatro áreas */
 const ANTIGAS: Record<string, { aba: AbaFinanceiro; parte: string }> = {
@@ -34,7 +35,7 @@ export default function TelaFinanceiro() {
   // a função vem da linha do alto (?aba=)
   const daUrl = new URLSearchParams(buscaAtual).get('aba');
   const antiga = ANTIGAS[daUrl ?? ''];
-  const aba: AbaFinanceiro = daUrl && daUrl in ABAS ? (daUrl as AbaFinanceiro) : (antiga?.aba ?? 'receber');
+  const aba: AbaFinanceiro = daUrl && daUrl in ABAS ? (daUrl as AbaFinanceiro) : (antiga?.aba ?? 'geral');
 
   // com a Cobrança, o Receber é o dela, que traz também estas receitas; endereço antigo vai para o atual
   const destino = aba === 'receber' && temCobranca ? '/cobranca' : antiga ? `/financeiro?aba=${aba}` : null;
@@ -60,14 +61,13 @@ export default function TelaFinanceiro() {
 
   return (
     <div className="space-y-5">
-      <CabecalhoPagina
-        titulo={ABAS[aba]}
-        trilha={['Início', 'Financeiro', ABAS[aba]]}
-      />
+      {aba !== 'geral' && <CabecalhoPagina titulo={ABAS[aba]} trilha={['Início', 'Financeiro', ABAS[aba]]} />}
       {erro ? (
         <EstadoErro mensagem={erro} aoTentarNovamente={() => void carregar()} />
       ) : !cfg || destino ? (
         <EstadoCarregando />
+      ) : aba === 'geral' ? (
+        <VisaoGeral configuracao={cfg} podeEditar={podeEditar} />
       ) : aba === 'receber' || aba === 'pagar' ? (
         <AbaLancamentos key={aba} tipo={aba === 'receber' ? 'receita' : 'despesa'} configuracao={cfg} podeEditar={podeEditar} />
       ) : aba === 'bancos' ? (

@@ -259,10 +259,10 @@ test('Financeiro em quatro áreas e uma Configuração; quem tem só um lado nã
   const financeiro = ['financeiro:lancamento:ver', 'financeiro:config:editar'];
   const cobranca = ['cobranca:parcela:ver', 'cobranca:config:editar'];
   assert.deepEqual(menu(...financeiro, ...cobranca), [
-    ['financeiro', '/cobranca', ['/cobranca', '/financeiro?aba=pagar', '/financeiro?aba=bancos', '/financeiro?aba=resultado', '/financeiro/configuracao']],
+    ['financeiro', '/financeiro', ['/financeiro', '/cobranca', '/financeiro?aba=pagar', '/financeiro?aba=bancos', '/financeiro?aba=resultado', '/financeiro/configuracao']],
   ]);
   assert.deepEqual(menu(...cobranca), [['cobranca', '/cobranca', ['/cobranca', '/cobranca/inadimplencia', '/cobranca/configuracao']]]);
   assert.deepEqual(menu(...financeiro), [
-    ['financeiro', '/financeiro', ['/financeiro', '/financeiro?aba=pagar', '/financeiro?aba=bancos', '/financeiro?aba=resultado', '/financeiro/configuracao']],
+    ['financeiro', '/financeiro', ['/financeiro', '/financeiro?aba=receber', '/financeiro?aba=pagar', '/financeiro?aba=bancos', '/financeiro?aba=resultado', '/financeiro/configuracao']],
   ]);
 });

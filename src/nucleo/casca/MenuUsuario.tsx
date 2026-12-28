@@ -6,7 +6,7 @@ import { useNavegacao } from '../navegacao';
 import { ModalTrocarSenha } from './ModalTrocarSenha';
 
 /** quem está no sistema e o modo de cor, no pé da barra lateral */
-export function MenuUsuario({ compacto }: { compacto: boolean }) {
+export function MenuUsuario({ compacto, noTopo = false }: { compacto: boolean; noTopo?: boolean }) {
   const { modo, alternarModo } = useConfiguracao();
   const { usuarioAtual, sair } = useAcessos();
   const { irPara } = useNavegacao();
@@ -31,7 +31,7 @@ export function MenuUsuario({ compacto }: { compacto: boolean }) {
 
   const rotuloModo = modo === 'escuro' ? 'Modo claro' : 'Modo escuro';
   return (
-    <div className={juntarClasses('sobre-marca relative flex shrink-0 items-center gap-1 bg-lateral py-2', compacto ? 'justify-center px-2' : 'px-3')}>
+    <div className={noTopo ? 'relative shrink-0' : juntarClasses('sobre-marca relative flex shrink-0 items-center gap-1 bg-lateral py-2', compacto ? 'justify-center px-2' : 'px-3')}>
       {usuarioAtual && (
         <div ref={raiz} className={juntarClasses('relative', !compacto && 'min-w-0 flex-1')}>
           <button
@@ -42,7 +42,7 @@ export function MenuUsuario({ compacto }: { compacto: boolean }) {
             onClick={() => definirAberto((v) => !v)}
             className="flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-full p-1 transition-colors hover:bg-superficie-elevada"
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-superficie-elevada text-xs font-semibold text-texto">
+            <span className="iniciais-usuario flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-superficie-elevada text-xs font-semibold text-texto">
               {usuarioAtual.nome
                 .split(' ')
                 .filter(Boolean)
@@ -57,7 +57,10 @@ export function MenuUsuario({ compacto }: { compacto: boolean }) {
         <div
           role="dialog"
           aria-label="Menu do usuário"
-          className="fora-da-marca absolute bottom-full left-0 z-50 mb-2 w-64 space-y-2.5 rounded-lg border border-borda-forte bg-superficie p-3 shadow-flutuante"
+          className={juntarClasses(
+            noTopo ? 'absolute top-full right-0 mt-2' : 'absolute bottom-full left-0 mb-2',
+            'fora-da-marca z-50 w-64 space-y-2.5 rounded-lg border border-borda-forte bg-superficie p-3 shadow-flutuante',
+          )}
         >
           <div className="min-w-0 px-1">
             <p className="truncate text-sm font-medium text-texto">{usuarioAtual.nome}</p>
@@ -65,7 +68,7 @@ export function MenuUsuario({ compacto }: { compacto: boolean }) {
           </div>
           <div className="space-y-1 border-t border-borda pt-2">
             {/* recolhida, o modo de cor vem para cá */}
-            {compacto && (
+            {compacto && !noTopo && (
               <Botao variante="fantasma" tamanho="sm" icone={modo === 'escuro' ? 'sun' : 'moon'} className="w-full justify-start" onClick={alternarModo}>
                 {rotuloModo}
               </Botao>

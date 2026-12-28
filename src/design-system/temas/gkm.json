@@ -52,6 +52,7 @@
     "--gkm-vinho-600": "hsl(359 62% 35%)",
     "--gkm-vinho-700": "hsl(359 69% 29%)",
     "--gkm-vinho-800": "hsl(359 70% 23%)",
+    "--gkm-vinho-brilho": "hsl(8 58% 50%)",
     "--gkm-vinho-900": "hsl(359 45% 14%)",
     "--gkm-dourado-50": "hsl(41 52% 95%)",
     "--gkm-dourado-300": "hsl(41 55% 66%)",
@@ -80,6 +81,8 @@
   },
   "semanticos": {
     "claro": {
+      "--cor-heroi": "var(--gkm-vinho-700)",
+      "--cor-heroi-brilho": "var(--gkm-vinho-brilho)",
       "--cor-fundo": "var(--gkm-neutro-fundo)",
       "--cor-superficie": "var(--gkm-neutro-0)",
       "--cor-superficie-elevada": "var(--gkm-neutro-100)",
@@ -107,6 +110,8 @@
       "--cor-lateral-destaque": "hsl(359 56% 39%)"
     },
     "escuro": {
+      "--cor-heroi": "var(--gkm-vinho-700)",
+      "--cor-heroi-brilho": "var(--gkm-vinho-brilho)",
       "--cor-fundo": "var(--gkm-neutro-950)",
       "--cor-superficie": "var(--gkm-neutro-850)",
       "--cor-superficie-elevada": "var(--gkm-neutro-750)",

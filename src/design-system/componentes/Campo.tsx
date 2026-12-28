@@ -346,7 +346,7 @@ export function Campo({
             erroEfetivo ? idErro : ajuda ? idAjuda : undefined
           }
           className={juntarClasses(
-            'w-full h-campo rounded-padrao bg-superficie text-sm text-texto placeholder:text-texto-suave',
+            'controle w-full h-campo rounded-padrao bg-superficie text-sm text-texto placeholder:text-texto-suave',
             'border transition-colors duration-150',
             erroEfetivo
               ? 'border-perigo'

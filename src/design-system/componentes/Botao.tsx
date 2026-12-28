@@ -30,13 +30,13 @@ export interface PropriedadesBotaoLink
 
 const CLASSES_VARIANTE: Record<VarianteBotao, string> = {
   primaria:
-    'bg-primaria text-primaria-texto border border-transparent hover:bg-primaria-hover',
+    'botao-primaria bg-primaria text-primaria-texto border border-transparent hover:bg-primaria-hover',
   secundaria:
-    'bg-superficie text-texto border border-borda-forte hover:bg-superficie-elevada',
+    'botao-secundaria bg-superficie text-texto border border-borda-forte hover:bg-superficie-elevada',
   fantasma:
-    'bg-transparent text-texto-suave border border-transparent hover:bg-superficie-elevada hover:text-texto',
+    'botao-fantasma bg-transparent text-texto-suave border border-transparent hover:bg-superficie-elevada hover:text-texto',
   perigo:
-    'bg-perigo-suave text-perigo border border-perigo/30 hover:bg-perigo hover:text-primaria-texto',
+    'botao-perigo bg-perigo-suave text-perigo border border-perigo/30 hover:bg-perigo hover:text-primaria-texto',
 };
 
 const CLASSES_TAMANHO: Record<TamanhoBotao, string> = {
@@ -52,7 +52,7 @@ const CLASSES_APENAS_ICONE: Record<TamanhoBotao, string> = {
 };
 
 const CLASSES_BASE =
-  'inline-flex items-center justify-center rounded-padrao font-medium whitespace-nowrap shrink-0 transition-colors duration-150';
+  'botao inline-flex items-center justify-center rounded-padrao font-medium whitespace-nowrap shrink-0 transition-colors duration-150';
 
 /** link com aparência de botão: baixar, abrir em outra aba (nunca um Botao dentro de um link) */
 export function BotaoLink({

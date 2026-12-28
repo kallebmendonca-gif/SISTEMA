@@ -36,7 +36,7 @@ export function Kpi({ rotulo, valor, descricao, variacao, tom = 'neutro', critic
         {aoClicar && <Icone nome="arrow-right" tamanho={16} className="shrink-0" />}
       </span>
       <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className={juntarClasses('font-titulo text-2xl font-semibold tracking-tight tabular-nums', critico ? 'text-perigo' : 'text-texto')}>
+        <span className={juntarClasses('numero-kpi font-titulo text-2xl font-semibold tracking-tight tabular-nums', critico ? 'text-perigo' : 'text-texto')}>
           {valor}
         </span>
         {variacao && <span className={juntarClasses('whitespace-nowrap text-xs font-medium tabular-nums', CLASSE_VARIACAO[tom])}>{variacao}</span>}

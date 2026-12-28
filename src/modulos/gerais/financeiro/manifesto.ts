@@ -30,7 +30,8 @@ export const manifestoFinanceiro: ManifestoModulo = {
       permissao: 'financeiro:lancamento:ver',
       subitens: [
         // com a Cobrança ligada, o Receber é o dela (os clientes e, dentro, estas receitas)
-        { id: 'receber', rotulo: 'Receber', caminho: '/financeiro', permissao: 'financeiro:lancamento:ver' },
+        { id: 'geral', rotulo: 'Visão geral', caminho: '/financeiro', permissao: 'financeiro:lancamento:ver' },
+        { id: 'receber', rotulo: 'Receber', caminho: '/financeiro?aba=receber', permissao: 'financeiro:lancamento:ver' },
         { id: 'pagar', rotulo: 'Pagar', caminho: '/financeiro?aba=pagar', permissao: 'financeiro:lancamento:ver' },
         { id: 'bancos', rotulo: 'Bancos', caminho: '/financeiro?aba=bancos', permissao: 'financeiro:lancamento:ver' },
         { id: 'resultado', rotulo: 'Resultado', caminho: '/financeiro?aba=resultado', permissao: 'financeiro:lancamento:ver' },
