@@ -4,7 +4,7 @@ import type {
   ItemMenu,
   ManifestoModulo,
 } from '../../../nucleo/tipos';
-import { ID_ABA_METAS, ROTULO_ABA_METAS, SITUACOES_DEFESO } from './servicos/codigosDefeso';
+import { ID_ABA_REQUERIMENTOS, SITUACOES_DEFESO } from './servicos/codigosDefeso';
 import { descreverEventoDefeso } from './servicos/historicoDefeso';
 
 const TelaDefeso = lazy(() => import('./telas/TelaDefeso'));
@@ -13,7 +13,6 @@ const DialogoServicoDefeso = lazy(() => import('./componentes/DialogoServicoDefe
 
 /** o Defeso aparece uma vez; o ciclo se escolhe dentro dele, e /defeso abre o último escolhido */
 export function gerarMenuDefeso(config: ConfigEscritorio): ItemMenu[] {
-  const metas = config.defeso.ciclos.some((c) => c.metasAtivas);
   return [
     {
       id: 'defeso',
@@ -23,8 +22,8 @@ export function gerarMenuDefeso(config: ConfigEscritorio): ItemMenu[] {
       secao: 'casos',
       permissao: 'defeso:cliente:ver',
       subitens: [
-        { id: 'requerimentos', rotulo: 'Requerimentos', caminho: '/defeso', comInternas: true },
-        ...(metas ? [{ id: 'metas', rotulo: ROTULO_ABA_METAS, caminho: `/defeso?aba=${ID_ABA_METAS}`, comInternas: true }] : []),
+        { id: 'geral', rotulo: 'Visão geral', caminho: '/defeso', comInternas: true },
+        { id: 'requerimentos', rotulo: 'Requerimentos', caminho: `/defeso?aba=${ID_ABA_REQUERIMENTOS}`, comInternas: true },
         { id: 'configuracao', rotulo: 'Configuração', caminho: '/defeso/configuracao', permissao: 'defeso:config:editar', engrenagem: true },
       ],
     },

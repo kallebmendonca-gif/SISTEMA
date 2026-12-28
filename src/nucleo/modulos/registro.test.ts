@@ -161,16 +161,16 @@ test('desativar um modulo na configuracao remove menu, rotas e contribuicoes', (
   assert.equal(origens.length, 0);
 });
 
-test('o Defeso aparece uma vez no menu, com quantos ciclos houver; Metas só com algum ciclo de metas ligadas', () => {
+test('o Defeso aparece uma vez no menu, com quantos ciclos houver, e as mesmas funções com ou sem metas', () => {
   const config = criarConfigBase();
   const [item, ...outros] = gerarMenuDefeso(config);
   assert.equal(outros.length, 0);
   assert.equal(item.caminho, '/defeso');
   assert.equal(item.rotulo, 'Defeso');
-  assert.deepEqual(item.subitens?.map((x) => x.id), ['requerimentos', 'metas', 'configuracao']);
+  assert.deepEqual(item.subitens?.map((x) => x.id), ['geral', 'requerimentos', 'configuracao']);
 
   config.defeso.ciclos[1].metasAtivas = false;
-  assert.deepEqual(gerarMenuDefeso(config)[0].subitens?.map((x) => x.id), ['requerimentos', 'configuracao']);
+  assert.deepEqual(gerarMenuDefeso(config)[0].subitens?.map((x) => x.id), ['geral', 'requerimentos', 'configuracao']);
 });
 
 test('todo módulo do menu está num grupo que existe', () => {

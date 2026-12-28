@@ -152,8 +152,7 @@ export const ETAPA_PEDE: Record<SituacaoDefeso, Array<'requerimento' | 'notifica
 /** nomes que podem mudar depois — centralizados aqui */
 export const ID_ABA_TRATAR = 'tratar';
 export const ROTULO_ABA_TRATAR = 'A tratar';
-export const ID_ABA_METAS = 'metas';
-export const ROTULO_ABA_METAS = 'Metas';
+export const ID_ABA_REQUERIMENTOS = 'requerimentos';
 
 export const SITUACOES_META: Record<SituacaoMeta, { rotulo: string; tom: TomSemantico }> = {
   batida: { rotulo: 'Meta batida', tom: 'sucesso' },

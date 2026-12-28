@@ -1,5 +1,5 @@
 import type { ConfigEscritorio, ResumoInicio } from '../../../../nucleo/tipos';
-import { ID_ABA_TRATAR, ROTULO_ABA_TRATAR, rotuloCiclo } from './codigosDefeso';
+import { ID_ABA_REQUERIMENTOS, ID_ABA_TRATAR, ROTULO_ABA_TRATAR, rotuloCiclo } from './codigosDefeso';
 import { servicoDefesoApi } from './servicoDefesoApi';
 
 /** os notificados de todos os ciclos, com o prazo, e o que ainda não foi requerido */
@@ -40,7 +40,7 @@ export async function buscarInicioDefeso(config: ConfigEscritorio): Promise<Resu
       c.filas.map((f) => ({
         rotulo: varios ? `${f.rotulo} ${rotuloCiclo(c.id)}` : f.rotulo,
         total: f.total,
-        caminho: `/defeso/${c.id}?etapa=${f.etapa}`,
+        caminho: `/defeso/${c.id}?aba=${ID_ABA_REQUERIMENTOS}&etapa=${f.etapa}`,
       })),
     ),
   };

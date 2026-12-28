@@ -58,6 +58,11 @@ export function Dinheiro({ valor, tamanho = 'md' }: { valor: number | null; tama
   );
 }
 
+/** o número grande que não é dinheiro; sem valor conhecido, um traço, nunca zero */
+export function Numero({ valor, tamanho = 'md' }: { valor: number | null; tamanho?: 'md' | 'lg' | 'xl' }) {
+  return <span className={`nova-dinheiro t-${tamanho}`}>{valor === null ? '—' : valor.toLocaleString('pt-BR')}</span>;
+}
+
 export function Progresso({ parte, rotulo }: { parte: number; rotulo: string }) {
   const cem = Math.round(Math.min(1, Math.max(0, parte)) * 100);
   return (
@@ -103,6 +108,8 @@ export function Chaves<T extends string>({ rotulo, opcoes, valor, aoMudar }: { r
 
 export interface PropriedadesLinhaItem {
   icone?: string;
+  /** no lugar da bola (ex.: DiaMarcado) */
+  marca?: ReactNode;
   titulo: string;
   apoio?: string;
   valor?: ReactNode;
@@ -112,12 +119,14 @@ export interface PropriedadesLinhaItem {
 }
 
 /** a linha das listas: a bola com o ícone (ou as iniciais), quem é e quanto */
-export function LinhaItem({ icone, titulo, apoio, valor, valorApoio, tom, aoClicar }: PropriedadesLinhaItem) {
+export function LinhaItem({ icone, marca, titulo, apoio, valor, valorApoio, tom, aoClicar }: PropriedadesLinhaItem) {
   const conteudo = (
     <>
-      <span className={juntarClasses('nova-bola', tom)} aria-hidden="true">
-        {icone ? <Icone nome={icone} tamanho={16} /> : iniciais(titulo)}
-      </span>
+      {marca ?? (
+        <span className={juntarClasses('nova-bola', tom)} aria-hidden="true">
+          {icone ? <Icone nome={icone} tamanho={16} /> : iniciais(titulo)}
+        </span>
+      )}
       <span className="meio">
         <strong>{titulo}</strong>
         {apoio && <small>{apoio}</small>}
@@ -271,5 +280,193 @@ export function CartaoConta({ nome, saldo, falta, icone = 'landmark' }: { nome: 
       </div>
       <Dinheiro valor={saldo} tamanho="md" />
     </div>
+  );
+}
+
+const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+/** a folhinha do calendário: o dia e o mês (AAAA-MM-DD) */
+export function DiaMarcado({ data, alerta }: { data: string; alerta?: boolean }) {
+  return (
+    <span className={juntarClasses('nova-dia', alerta && 'alerta')} aria-hidden="true">
+      <b>{data.slice(8, 10)}</b>
+      {MESES_CURTOS[Number(data.slice(5, 7)) - 1]}
+    </span>
+  );
+}
+
+/** o meio círculo em gomos: quanto do caminho já foi, com o número no meio */
+export function MedidorGomos({ parte, children, rotulo }: { parte: number | null; children: ReactNode; rotulo: string }) {
+  const gomos = 23;
+  const cheios = parte === null ? 0 : Math.round(Math.min(1, Math.max(0, parte)) * gomos);
+  return (
+    <div className="relative mx-auto w-full max-w-72" role="img" aria-label={rotulo}>
+      <svg viewBox="0 0 200 108" aria-hidden="true" className="block w-full">
+        {Array.from({ length: gomos }, (_, i) => (
+          <rect
+            key={i}
+            x="4"
+            y="96.5"
+            width="25"
+            height="7"
+            rx="3.5"
+            transform={`rotate(${(i * 180) / (gomos - 1)} 100 100)`}
+            fill={i < cheios ? 'var(--nova-forte)' : 'var(--nova-leve)'}
+          />
+        ))}
+      </svg>
+      <div className="absolute inset-x-0 bottom-0 text-center">{children}</div>
+    </div>
+  );
+}
+
+export interface BarraFina {
+  rotulo: string;
+  /** o que já foi: barra cheia */
+  feito?: number;
+  /** o que se espera: barra translúcida */
+  previsto?: number;
+  /** onde se chega no ritmo de agora: a parte acesa da barra translúcida */
+  ritmo?: number;
+}
+
+/** barras finas para dentro do painel de destaque: o que foi, cheio; o que falta, translúcido */
+export function BarrasFinas({ dados, nomes, marcada, rotuloMarcada }: { dados: BarraFina[]; nomes: { feito: string; previsto?: string; ritmo?: string }; marcada?: number; rotuloMarcada?: string }) {
+  const teto = Math.max(1, ...dados.map((d) => Math.max(d.feito ?? 0, d.previsto ?? 0, d.ritmo ?? 0)));
+  const alto = (v: number) => `${Math.max(2, (v / teto) * 100)}%`;
+  const temRitmo = dados.some((d) => d.feito === undefined && d.ritmo !== undefined);
+  return (
+    <div className="nova-finas">
+      <ul>
+        {dados.map((d, i) => (
+          <li key={`${d.rotulo}-${i}`} data-marcada={i === marcada || undefined} data-lado={i < dados.length / 2 ? 'esq' : 'dir'}>
+            {d.feito !== undefined ? (
+              <i className="cheia" style={{ height: alto(d.feito) }} />
+            ) : (
+              <>
+                <i style={{ height: alto(d.previsto ?? 0) }} />
+                {d.ritmo !== undefined && <i className="ritmo" style={{ height: alto(d.ritmo) }} />}
+              </>
+            )}
+            <span className="nova-dica">
+              {d.feito !== undefined ? (
+                <>
+                  <span>{nomes.feito}</span>
+                  <b>{d.feito.toLocaleString('pt-BR')}</b>
+                </>
+              ) : (
+                <>
+                  <span>{nomes.previsto}</span>
+                  <b>{(d.previsto ?? 0).toLocaleString('pt-BR')}</b>
+                  {d.ritmo !== undefined && (
+                    <>
+                      <span>{nomes.ritmo}</span>
+                      <b>{d.ritmo.toLocaleString('pt-BR')}</b>
+                    </>
+                  )}
+                </>
+              )}
+              <span>{d.rotulo}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p aria-hidden="true">
+        <span>{dados[0]?.rotulo}</span>
+        {marcada !== undefined && marcada > 0 && marcada < dados.length - 1 && (
+          <span style={{ position: 'absolute', left: `${((marcada + 0.5) / dados.length) * 100}%`, transform: 'translateX(-50%)' }}>{rotuloMarcada}</span>
+        )}
+        <span>{dados.length > 1 && dados.at(-1)?.rotulo}</span>
+      </p>
+      {nomes.previsto && (
+        <div className="legenda">
+          <span>
+            <i className="cheia" />
+            {nomes.feito}
+          </span>
+          <span>
+            <i />
+            {nomes.previsto}
+          </span>
+          {temRitmo && (
+            <span>
+              <i className="ritmo" />
+              {nomes.ritmo}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export interface PassoFluxo {
+  id: string;
+  rotulo: string;
+  valor: number | null;
+  cor: string;
+  apoio?: ReactNode;
+}
+
+/** as etapas de um caminho, uma levando à outra */
+export function Fluxo({ passos, rotulo, aoAbrir }: { passos: PassoFluxo[]; rotulo: string; aoAbrir: (id: string) => void }) {
+  const comApoio = passos.some((p) => p.apoio);
+  return (
+    <ol className="nova-fluxo" aria-label={rotulo}>
+      {passos.map((p) => (
+        <li key={p.id}>
+          <button type="button" data-vazio={p.valor === 0 || undefined} onClick={() => aoAbrir(p.id)}>
+            <span className="nome">
+              <i style={{ background: p.cor }} />
+              {p.rotulo}
+            </span>
+            <Numero valor={p.valor} tamanho="lg" />
+            {comApoio && <small>{p.apoio ?? '\u00a0'}</small>}
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** quanto de quanto: o nome, "319 / 700", a barra e o que mais importa */
+export function CartaoMedida({ titulo, selo, feito, de, dados }: { titulo: string; selo?: ReactNode; feito: number; de: number | null; dados?: Array<{ rotulo: string; valor: ReactNode }> }) {
+  return (
+    <article className="nova-painel nova-medida">
+      <header>
+        <h3>{titulo}</h3>
+        {selo}
+      </header>
+      <p className="quanto">
+        <Numero valor={feito} tamanho="md" />
+        {de !== null && <span>/ {de.toLocaleString('pt-BR')}</span>}
+        {de !== null && de > 0 && <b>{((feito / de) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</b>}
+      </p>
+      {de !== null && de > 0 && (
+        <div className="text-[color:var(--nova-forte)]">
+          <Progresso parte={feito / de} rotulo={`${titulo}: alcançado`} />
+        </div>
+      )}
+      {dados && dados.length > 0 && (
+        <dl>
+          {dados.map((d) => (
+            <div key={d.rotulo}>
+              <dt>{d.rotulo}</dt>
+              <dd>{d.valor}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </article>
+  );
+}
+
+/** onde o registro está no caminho, em pontos ligados */
+export function PontosCaminho({ total, feitos, tom, rotulo }: { total: number; feitos: number; tom?: 'alerta' | 'perigo' | 'sucesso'; rotulo: string }) {
+  return (
+    <span className={juntarClasses('nova-pontos', tom)} role="img" aria-label={rotulo}>
+      {Array.from({ length: total }, (_, i) => (
+        <i key={i} data-feito={i < feitos || undefined} data-atual={i === feitos - 1 || undefined} />
+      ))}
+    </span>
   );
 }
