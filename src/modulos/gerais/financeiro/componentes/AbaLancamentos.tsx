@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Abas,
   Botao,
   Filtros,
   formatarDataBr,
   formatarMoedaBrl,
-  Kpi,
   NoTopo,
   Selecao,
   Selo,
   Tabela,
-  GradeKpis,
 } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import {
@@ -18,6 +17,7 @@ import {
   ondeDoLancamento,
   opcoesCategorias,
   opcoesMeses,
+  ORIGENS_LANCAMENTO,
   ROTULO_CATEGORIA,
   SITUACOES_LANCAMENTO,
 } from '../servicos/codigosFinanceiro';
@@ -25,28 +25,34 @@ import { servicoFinanceiroApi } from '../servicos/servicoFinanceiroApi';
 import type {
   ConfiguracaoFinanceiro,
   Lancamento,
+  OrigemLancamento,
   RespostaLancamentos,
   TipoLancamento,
 } from '../tipos';
 import { ModalLancamento } from './ModalLancamento';
 
 const POR_PAGINA = 50;
+const ORIGENS: Record<TipoLancamento, OrigemLancamento[]> = { receita: ['manual', 'recebimento'], despesa: ['manual', 'folha', 'comissao'] };
 
 export interface PropriedadesAbaLancamentos {
   /** receita: a receber; despesa: a pagar */
   tipo: TipoLancamento;
   configuracao: ConfiguracaoFinanceiro;
   podeEditar: boolean;
+  /** dentro de uma tela que já tem etapas: a escolha da situação fica discreta */
+  dentro?: boolean;
+  aoMudar?: () => void;
 }
 
 /** contas a receber ou a pagar: o que está em aberto, atrasado e o que já foi pago */
-export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: PropriedadesAbaLancamentos) {
+export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar, dentro, aoMudar }: PropriedadesAbaLancamentos) {
   const [busca, definirBusca] = useState('');
   const [situacao, definirSituacao] = useState('em_aberto');
   const [conta, definirConta] = useState('');
   const [categoria, definirCategoria] = useState('');
   // o centro de custo do gasto ou a região da receita
   const [onde, definirOnde] = useState('');
+  const [origem, definirOrigem] = useState('');
   const [mes, definirMes] = useState('');
   const [pagina, definirPagina] = useState(1);
   const [dados, definirDados] = useState<RespostaLancamentos | null>(null);
@@ -61,7 +67,7 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
     try {
       definirDados(
         await servicoFinanceiroApi.listarLancamentos(
-          { busca, tipo, situacao, conta, categoria, [tipo === 'receita' ? 'regiao' : 'centro']: onde, ...(mes ? limitesDoMes(mes) : {}), pagina },
+          { busca, tipo, situacao, conta, categoria, origem, [tipo === 'receita' ? 'regiao' : 'centro']: onde, ...(mes ? limitesDoMes(mes) : {}), pagina },
           POR_PAGINA,
         ),
       );
@@ -70,14 +76,14 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
     } finally {
       definirCarregando(false);
     }
-  }, [busca, tipo, situacao, conta, categoria, onde, mes, pagina]);
+  }, [busca, tipo, situacao, conta, categoria, origem, onde, mes, pagina]);
 
   useEffect(() => {
     const t = setTimeout(() => void carregar(), busca ? 300 : 0);
     return () => clearTimeout(t);
   }, [carregar, busca]);
 
-  useEffect(() => definirPagina(1), [busca, tipo, situacao, conta, categoria, onde, mes]);
+  useEffect(() => definirPagina(1), [busca, tipo, situacao, conta, categoria, origem, onde, mes]);
   const todasCategorias = tipo === 'receita' ? 'Todos os tipos de receita' : 'Todos os tipos de gasto';
   const todosOnde = tipo === 'receita' ? 'Todas as regiões' : 'Todos os centros de custo';
 
@@ -132,7 +138,7 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
         renderizar: (l) => <span className="tabular-nums font-medium text-texto">{formatarMoedaBrl(l.valor)}</span>,
       },
       {
-        id: 'situacao',
+        id: 'selo',
         cabecalho: 'Situação',
         alinhamento: 'direita',
         renderizar: (l) => (
@@ -146,54 +152,43 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
   );
 
   const resumo = dados?.resumo;
+  const [emAberto, atrasado, pago] = !resumo
+    ? [0, 0, 0]
+    : tipo === 'receita'
+      ? [resumo.aReceber, resumo.receberAtrasado, resumo.recebido]
+      : [resumo.aPagar, resumo.pagarAtrasado, resumo.pago];
+  const etapas = [
+    { id: 'atrasado', rotulo: 'Atrasado', valor: atrasado },
+    { id: 'em_aberto', rotulo: tipo === 'receita' ? 'A receber' : 'A pagar', valor: emAberto },
+    { id: 'pago', rotulo: tipo === 'receita' ? 'Recebido' : 'Pago', valor: pago },
+    { id: '', rotulo: 'Tudo', valor: emAberto + pago },
+  ];
 
   return (
     <div className="space-y-4">
       <NoTopo lugar="seletores">
         <Selecao aria-label="Mês" className="w-44" valor={mes} aoMudar={definirMes} opcoes={[{ valor: '', rotulo: 'Todos os meses' }, ...opcoesMeses()]} />
       </NoTopo>
-      <GradeKpis>
-        {tipo === 'receita' ? (
-          <>
-            <Kpi rotulo="A receber" valor={formatarMoedaBrl(resumo?.aReceber ?? 0)} />
-            <Kpi rotulo="Atrasado" valor={formatarMoedaBrl(resumo?.receberAtrasado ?? 0)} critico={(resumo?.receberAtrasado ?? 0) > 0} />
-            <Kpi rotulo="Recebido" valor={formatarMoedaBrl(resumo?.recebido ?? 0)} />
-          </>
-        ) : (
-          <>
-            <Kpi rotulo="A pagar" valor={formatarMoedaBrl(resumo?.aPagar ?? 0)} />
-            <Kpi rotulo="Atrasado" valor={formatarMoedaBrl(resumo?.pagarAtrasado ?? 0)} critico={(resumo?.pagarAtrasado ?? 0) > 0} />
-            <Kpi rotulo="Pago" valor={formatarMoedaBrl(resumo?.pago ?? 0)} />
-          </>
-        )}
-      </GradeKpis>
+      <Abas
+        variante={dentro ? 'internas' : 'etapas'}
+        itens={etapas.map((e) => ({ ...e, contador: resumo && formatarMoedaBrl(e.valor), alerta: e.id === 'atrasado' && e.valor > 0 }))}
+        ativa={situacao}
+        aoSelecionar={definirSituacao}
+      />
 
       <Filtros
         busca={busca}
         aoMudarBusca={definirBusca}
         placeholderBusca={tipo === 'receita' ? 'Descrição, pagador ou processo' : 'Descrição, beneficiário ou processo'}
-        temFiltroAtivo={Boolean(busca || situacao !== 'em_aberto' || conta || categoria || onde)}
+        temFiltroAtivo={Boolean(busca || conta || categoria || origem || onde)}
         aoLimpar={() => {
           definirBusca('');
-          definirSituacao('em_aberto');
           definirConta('');
           definirCategoria('');
           definirOnde('');
+          definirOrigem('');
         }}
         selecoes={[
-          {
-            id: 'situacao',
-            rotulo: 'Em aberto',
-            padrao: 'em_aberto',
-            valor: situacao,
-            aoMudar: (v) => definirSituacao(v),
-            opcoes: [
-              { valor: 'em_aberto', rotulo: 'Em aberto' },
-              { valor: 'atrasado', rotulo: 'Atrasados' },
-              { valor: 'pago', rotulo: tipo === 'receita' ? 'Recebidos' : 'Pagos' },
-              { valor: '', rotulo: 'Todas as situações' },
-            ],
-          },
           { id: 'conta', rotulo: 'Todas as contas', padrao: '', valor: conta, aoMudar: definirConta, opcoes: opcoesLista(cfg.contas, 'Todas as contas') },
           {
             id: 'categoria',
@@ -210,6 +205,17 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
             valor: onde,
             aoMudar: definirOnde,
             opcoes: opcoesLista(tipo === 'receita' ? cfg.regioes.map((x) => ({ id: x.id, rotulo: x.nome })) : cfg.centros, todosOnde),
+          },
+          {
+            id: 'origem',
+            rotulo: 'Todas as origens',
+            padrao: '',
+            valor: origem,
+            aoMudar: definirOrigem,
+            opcoes: [
+              { valor: '', rotulo: 'Todas as origens' },
+              ...ORIGENS[tipo].map((o) => ({ valor: o, rotulo: ORIGENS_LANCAMENTO[o] })),
+            ],
           },
         ]}
         acoes={
@@ -244,7 +250,10 @@ export function AbaLancamentos({ tipo, configuracao: cfg, podeEditar }: Propried
           definirAberto(null);
           definirNovo(null);
         }}
-        aoMudar={() => void carregar()}
+        aoMudar={() => {
+          void carregar();
+          aoMudar?.();
+        }}
       />
     </div>
   );

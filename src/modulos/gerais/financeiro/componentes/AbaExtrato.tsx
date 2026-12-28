@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Abas,
   Botao,
   Campo,
   CampoArquivo,
@@ -19,12 +18,6 @@ import { opcoesCategorias, ROTULO_CATEGORIA } from '../servicos/codigosFinanceir
 import { servicoFinanceiroApi } from '../servicos/servicoFinanceiroApi';
 import type { ConfiguracaoFinanceiro, ItemExtrato, SituacaoExtrato, TipoLancamento } from '../tipos';
 
-const ABAS: Record<SituacaoExtrato, string> = {
-  pendente: 'Pendentes',
-  conciliado: 'Conciliados',
-  ignorado: 'Ignorados',
-};
-
 /** o OFX dos bancos brasileiros costuma vir em Windows-1252 */
 async function lerArquivo(arquivo: File): Promise<string> {
   const bytes = await arquivo.arrayBuffer();
@@ -33,14 +26,18 @@ async function lerArquivo(arquivo: File): Promise<string> {
   return new TextDecoder(latino ? 'windows-1252' : 'utf-8').decode(bytes);
 }
 
+export interface PropriedadesAbaExtrato {
+  configuracao: ConfiguracaoFinanceiro;
+  situacao: SituacaoExtrato;
+  aoMudar: () => void;
+}
+
 /** O extrato do banco importado e conferido com os lançamentos. */
-export function AbaExtrato({ configuracao }: { configuracao: ConfiguracaoFinanceiro }) {
+export function AbaExtrato({ configuracao, situacao, aoMudar }: PropriedadesAbaExtrato) {
   const { notificar } = useAviso();
   const contas = configuracao.contas.filter((c) => c.ativo);
-  const [situacao, definirSituacao] = useState<SituacaoExtrato>('pendente');
   const [conta, definirConta] = useState('');
   const [itens, definirItens] = useState<ItemExtrato[]>([]);
-  const [pendentes, definirPendentes] = useState(0);
   const [podeEditar, definirPodeEditar] = useState(false);
   const [carregando, definirCarregando] = useState(true);
   const [erro, definirErro] = useState<string | null>(null);
@@ -63,7 +60,6 @@ export function AbaExtrato({ configuracao }: { configuracao: ConfiguracaoFinance
     try {
       const r = await servicoFinanceiroApi.listarExtrato(situacao, conta);
       definirItens(r.itens);
-      definirPendentes(r.pendentes);
       definirPodeEditar(r.podeEditar);
     } catch (e) {
       definirErro(e instanceof Error ? e.message : 'Erro ao carregar');
@@ -86,6 +82,7 @@ export function AbaExtrato({ configuracao }: { configuracao: ConfiguracaoFinance
       definirConciliar(null);
       definirLancar(null);
       definirRecarga((n) => n + 1);
+      aoMudar();
     } catch (e) {
       if (e instanceof ErroApi && e.campos) definirErros(e.campos);
       notificar({ tom: 'perigo', titulo: e instanceof Error ? e.message : 'Erro ao salvar' });
@@ -127,17 +124,6 @@ export function AbaExtrato({ configuracao }: { configuracao: ConfiguracaoFinance
 
   return (
     <div className="space-y-4">
-      <Abas
-        variante="internas"
-        itens={(Object.keys(ABAS) as SituacaoExtrato[]).map((id) => ({
-          id,
-          rotulo: ABAS[id],
-          contador: id === 'pendente' ? pendentes : undefined,
-        }))}
-        ativa={situacao}
-        aoSelecionar={(id) => definirSituacao(id as SituacaoExtrato)}
-      />
-
       <Filtros
         recorte={
           contas.length > 1 && (

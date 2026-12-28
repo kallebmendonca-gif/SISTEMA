@@ -1,25 +1,21 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Abas,
   Botao,
-  CabecalhoPagina,
   Filtros,
   formatarDataBr,
   formatarMoedaBrl,
-  Kpi,
   MenuAcoes,
   Modal,
   Tabela,
   useAviso,
-  GradeKpis,
   BotaoLink,
 } from '../../../../design-system';
-import type { ColunaTabela, ItemMenuAcoes } from '../../../../design-system';
-import { useEscopoPermissao, usePermissao, useUsuarioAtual } from '../../../../nucleo/acessos';
-import { useConfiguracao } from '../../../../nucleo/configuracao';
+import type { ColunaTabela, ItemMenuAcoes, PropriedadesFiltros } from '../../../../design-system';
+import { usePermissao } from '../../../../nucleo/acessos';
 import { useNavegacao } from '../../../../nucleo/navegacao';
-import { ModalGerarBoletos } from '../componentes/ModalGerarBoletos';
-import { ModalVencimentoBoleto } from '../componentes/ModalVencimentoBoleto';
+import { ModalGerarBoletos } from './ModalGerarBoletos';
+import { ModalVencimentoBoleto } from './ModalVencimentoBoleto';
 import {
   ROTULO_SITUACAO_BOLETO,
   servicoCobrancaApi,
@@ -28,22 +24,25 @@ import {
   type SituacaoBoleto,
 } from '../servicos/servicoCobrancaApi';
 
-const ORDEM = Object.keys(ROTULO_SITUACAO_BOLETO) as SituacaoBoleto[];
+const EMITIDOS: SituacaoBoleto[] = ['em_aberto', 'vencido', 'pago', 'cancelado'];
 const contar = (n: number, um: string, varios: string) => (n ? `${n} ${n === 1 ? um : varios}` : '');
 
-/** Os boletos do Asaas: o que falta gerar, o que está em aberto, vencido, pago e cancelado. */
-export default function TelaBoletos() {
-  const { config } = useConfiguracao();
+export interface PropriedadesReceberBoletos {
+  /** false: as parcelas sem boleto, para gerar */
+  emitidos: boolean;
+  filtro: { modulo: string; regiaoId: string; busca: string };
+  barra: PropriedadesFiltros;
+  /** um boleto foi gerado, ligado, pago, alterado ou cancelado */
+  aoMudar: () => void;
+}
+
+/** Os boletos do Asaas: o que falta gerar ou o que já saiu (em aberto, vencido, pago e cancelado). */
+export function ReceberBoletos({ emitidos, filtro, barra, aoMudar }: PropriedadesReceberBoletos) {
   const { irPara } = useNavegacao();
   const { notificar } = useAviso();
-  const usuario = useUsuarioAtual();
-  const escopo = useEscopoPermissao('cobranca:parcela:ver');
   const podeConfigurar = usePermissao('cobranca:config:editar');
-  const [situacao, definirSituacao] = useState<SituacaoBoleto>('a_gerar');
-  const [modulo, definirModulo] = useState('');
-  const [regiaoId, definirRegiaoId] = useState('');
-  const [busca, definirBusca] = useState('');
-  const [buscaFeita, definirBuscaFeita] = useState('');
+  const [situacao, definirSituacao] = useState<SituacaoBoleto>(emitidos ? 'em_aberto' : 'a_gerar');
+  const { modulo, regiaoId, busca } = filtro;
   const [pagina, definirPagina] = useState(1);
   const [lista, definirLista] = useState<ListaBoletos | null>(null);
   const [carregando, definirCarregando] = useState(true);
@@ -56,35 +55,31 @@ export default function TelaBoletos() {
   const [ocupado, definirOcupado] = useState(false);
   const pedido = useRef(0);
 
-  useEffect(() => {
-    const t = window.setTimeout(() => definirBuscaFeita(busca), 300);
-    return () => window.clearTimeout(t);
-  }, [busca]);
-  useEffect(() => definirPagina(1), [situacao, modulo, regiaoId, buscaFeita]);
-  useEffect(() => definirMarcados(new Map()), [situacao, modulo, regiaoId, buscaFeita]);
+  useEffect(() => definirPagina(1), [situacao, modulo, regiaoId, busca]);
+  useEffect(() => definirMarcados(new Map()), [situacao, modulo, regiaoId, busca]);
 
   const carregar = useCallback(async () => {
     const meu = ++pedido.current;
     definirCarregando(true);
     definirErro(null);
     try {
-      const r = await servicoCobrancaApi.listarBoletos({ situacao, modulo, regiaoId, busca: buscaFeita, pagina });
+      const r = await servicoCobrancaApi.listarBoletos({ situacao, modulo, regiaoId, busca, pagina });
       if (meu === pedido.current) definirLista(r);
     } catch (e) {
       if (meu === pedido.current) definirErro(e instanceof Error ? e.message : 'Erro ao carregar');
     } finally {
       if (meu === pedido.current) definirCarregando(false);
     }
-  }, [situacao, modulo, regiaoId, buscaFeita, pagina]);
+  }, [situacao, modulo, regiaoId, busca, pagina]);
 
   useEffect(() => {
     void carregar();
   }, [carregar]);
 
-  const regioes = useMemo(
-    () => (escopo === 'todas' ? config.unidades : config.unidades.filter((u) => usuario?.unidades.includes(u.id))),
-    [config.unidades, escopo, usuario],
-  );
+  const recarregar = () => {
+    aoMudar();
+    return carregar();
+  };
   const boletos = lista?.situacao === situacao ? lista.boletos : [];
   const resumo = lista?.resumo;
   const podeGerar = Boolean(lista?.podeGerar);
@@ -94,7 +89,7 @@ export default function TelaBoletos() {
     try {
       notificar({ tom: 'sucesso', titulo: await acao() });
       definirCancelar(null);
-      await carregar();
+      await recarregar();
     } catch (e) {
       notificar({ tom: 'perigo', titulo: e instanceof Error ? e.message : falha });
     } finally {
@@ -165,52 +160,21 @@ export default function TelaBoletos() {
 
   return (
     <div className="space-y-4">
-      <CabecalhoPagina titulo="Boletos" trilha={['Início', 'Clientes', 'Boletos']} aoVoltar={() => irPara('/cobranca')} />
-
-      <GradeKpis>
-        <Kpi rotulo="A gerar" valor={formatarMoedaBrl(resumo?.a_gerar.valor ?? 0)} />
-        <Kpi rotulo="Em aberto" valor={formatarMoedaBrl(resumo?.em_aberto.valor ?? 0)} />
-        <Kpi rotulo="Vencido" valor={formatarMoedaBrl(resumo?.vencido.valor ?? 0)} critico={(resumo?.vencido.valor ?? 0) > 0} />
-        <Kpi rotulo="Pago" valor={formatarMoedaBrl(resumo?.pago.valor ?? 0)} />
-      </GradeKpis>
-
-      <Abas
-        variante="etapas"
-        itens={ORDEM.map((s) => ({ id: s, rotulo: ROTULO_SITUACAO_BOLETO[s], contador: resumo?.[s].quantos ?? 0 }))}
-        ativa={situacao}
-        aoSelecionar={(id) => definirSituacao(id as SituacaoBoleto)}
-      />
+      {emitidos && (
+        <Abas
+          variante="internas"
+          itens={EMITIDOS.map((s) => ({
+            id: s,
+            rotulo: ROTULO_SITUACAO_BOLETO[s],
+            contador: resumo && `${resumo[s].quantos} · ${formatarMoedaBrl(resumo[s].valor)}`,
+          }))}
+          ativa={situacao}
+          aoSelecionar={(id) => definirSituacao(id as SituacaoBoleto)}
+        />
+      )}
 
       <Filtros
-        busca={busca}
-        aoMudarBusca={definirBusca}
-        placeholderBusca="Nome ou CPF"
-        temFiltroAtivo={Boolean(busca || modulo || regiaoId)}
-        aoLimpar={() => {
-          definirBusca('');
-          definirModulo('');
-          definirRegiaoId('');
-        }}
-        selecoes={[
-          {
-            id: 'modulo',
-            rotulo: 'Todos os módulos',
-            valor: modulo,
-            aoMudar: definirModulo,
-            opcoes: (lista?.modulos ?? []).map((m) => ({ valor: m.id, rotulo: m.nome })),
-          },
-          ...(regioes.length > 1
-            ? [
-                {
-                  id: 'regiao',
-                  rotulo: `Todas as ${(config.escritorio.rotulos.unidades ?? 'regiões').toLowerCase()}`,
-                  valor: regiaoId,
-                  aoMudar: definirRegiaoId,
-                  opcoes: regioes.map((u) => ({ valor: u.id, rotulo: u.nome })),
-                },
-              ]
-            : []),
-        ]}
+        {...barra}
         acoes={
           lista && !lista.ligado ? (
             podeConfigurar && (
@@ -275,13 +239,13 @@ export default function TelaBoletos() {
             if (faltam) notificar({ tom: 'perigo', titulo: contar(faltam, 'boleto não saiu', 'boletos não saíram') });
             else definirGerar(null);
             definirMarcados(new Map());
-            void carregar();
+            void recarregar();
           }}
           aoLigar={(_ficha, faltam) => {
             notificar({ tom: 'sucesso', titulo: 'Boleto ligado ao título' });
             if (!faltam) definirGerar(null);
             definirMarcados(new Map());
-            void carregar();
+            void recarregar();
           }}
         />
       )}
@@ -291,7 +255,7 @@ export default function TelaBoletos() {
           aoFechar={() => definirVencimento(null)}
           aoSalvar={() => {
             definirVencimento(null);
-            void carregar();
+            void recarregar();
           }}
         />
       )}

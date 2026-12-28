@@ -3,6 +3,9 @@ import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateA
 // vale enquanto a página está aberta: recarregar começa do zero
 const guardados = new Map<string, unknown>();
 
+/** deixa pronto o valor com que uma tela ainda fechada vai abrir */
+export const guardarEstado = (chave: string, valor: unknown) => void guardados.set(chave, valor);
+
 /** useState que continua com o último valor quando a tela é aberta de novo */
 export function useEstadoGuardado<T>(chave: string, inicial: T): [T, Dispatch<SetStateAction<T>>] {
   const [valor, definir] = useState<T>(() => (guardados.has(chave) ? (guardados.get(chave) as T) : inicial));

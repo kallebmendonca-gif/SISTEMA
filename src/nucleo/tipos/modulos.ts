@@ -35,6 +35,8 @@ export interface SubitemMenu {
   comInternas?: boolean;
   /** o parâmetro da busca que abre uma ficha dentro da função (ex.: cadastro): com ele, as abas do módulo saem */
   fichaPor?: string;
+  /** dentro de outro módulo, toma o lugar da função dele de mesmo id; sem isto, a de mesmo id do outro é a que fica */
+  substitui?: boolean;
   // o item de menu de onde a função veio; o motor preenche
   origem?: string;
   // pendências da função: número na linha e ao lado do módulo na lateral (exibir recebe o total)

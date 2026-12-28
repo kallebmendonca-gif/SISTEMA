@@ -77,7 +77,8 @@ export interface ListaCobranca {
   total: number;
   pagina: number;
   porPagina: number;
-  contagem: Partial<Record<SituacaoCobranca, number>>;
+  /** a_confirmar: clientes com lançamento do ADVBOX por confirmar, à parte da situação */
+  contagem: Partial<Record<SituacaoCobranca | 'a_confirmar', number>>;
   indicadores: { atrasados: number; aReceber: number; encargos: number; aVencer: number };
   modulos: Array<{ id: string; nome: string }>;
   /** os ciclos do Defeso com clientes, do mais novo para o mais antigo */
@@ -87,7 +88,7 @@ export interface ListaCobranca {
 export interface FiltrosCobranca {
   modulo: string;
   ciclo: string;
-  situacao: SituacaoCobranca | '';
+  situacao: SituacaoCobranca | 'a_confirmar' | '';
   regiaoId: string;
   busca: string;
   pagina: number;

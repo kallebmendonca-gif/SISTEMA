@@ -214,7 +214,7 @@ export default function TelaClienteCobranca() {
     <div className="space-y-4">
       <CabecalhoPagina
         titulo={ficha.cliente.nome}
-        trilha={['Início', 'Clientes', ficha.cliente.nome]}
+        trilha={['Início', 'Receber', ficha.cliente.nome]}
         aoVoltar={() => irPara('/cobranca')}
         acoes={
           <Botao variante="secundaria" icone="user" onClick={() => irPara(`/clientes/${ficha.cliente.id}`)}>

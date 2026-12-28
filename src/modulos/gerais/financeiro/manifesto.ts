@@ -2,7 +2,7 @@ import { lazy } from 'react';
 import type { ManifestoModulo } from '../../../nucleo/tipos';
 
 const TelaFinanceiro = lazy(() => import('./telas/TelaFinanceiro'));
-const TelaConfiguracaoFinanceiro = lazy(() => import('./telas/TelaConfiguracaoFinanceiro'));
+const TelaConfiguracao = lazy(() => import('./telas/TelaConfiguracao'));
 
 export const manifestoFinanceiro: ManifestoModulo = {
   id: 'financeiro',
@@ -18,7 +18,7 @@ export const manifestoFinanceiro: ManifestoModulo = {
   ],
   rotas: [
     { caminho: '/financeiro', permissao: 'financeiro:lancamento:ver', componente: TelaFinanceiro },
-    { caminho: '/financeiro/configuracao', permissao: 'financeiro:config:editar', componente: TelaConfiguracaoFinanceiro },
+    { caminho: '/financeiro/configuracao', permissao: 'financeiro:config:editar', componente: TelaConfiguracao },
   ],
   menu: () => [
     {
@@ -29,12 +29,11 @@ export const manifestoFinanceiro: ManifestoModulo = {
       secao: 'financeiro',
       permissao: 'financeiro:lancamento:ver',
       subitens: [
-        { id: 'receber', rotulo: 'A receber', caminho: '/financeiro', permissao: 'financeiro:lancamento:ver' },
-        { id: 'pagar', rotulo: 'A pagar', caminho: '/financeiro?aba=pagar', permissao: 'financeiro:lancamento:ver' },
-        { id: 'tesouraria', rotulo: 'Tesouraria', caminho: '/financeiro?aba=tesouraria', permissao: 'financeiro:lancamento:ver' },
-        { id: 'fluxo', rotulo: 'Fluxo de caixa', caminho: '/financeiro?aba=fluxo', permissao: 'financeiro:lancamento:ver' },
-        { id: 'dre', rotulo: 'DRE', caminho: '/financeiro?aba=dre', permissao: 'financeiro:lancamento:ver' },
-        { id: 'extrato', rotulo: 'Extrato', caminho: '/financeiro?aba=extrato', permissao: 'financeiro:lancamento:ver' },
+        // com a Cobrança ligada, o Receber é o dela (os clientes e, dentro, estas receitas)
+        { id: 'receber', rotulo: 'Receber', caminho: '/financeiro', permissao: 'financeiro:lancamento:ver' },
+        { id: 'pagar', rotulo: 'Pagar', caminho: '/financeiro?aba=pagar', permissao: 'financeiro:lancamento:ver' },
+        { id: 'bancos', rotulo: 'Bancos', caminho: '/financeiro?aba=bancos', permissao: 'financeiro:lancamento:ver' },
+        { id: 'resultado', rotulo: 'Resultado', caminho: '/financeiro?aba=resultado', permissao: 'financeiro:lancamento:ver' },
         { id: 'configuracao', rotulo: 'Configuração', caminho: '/financeiro/configuracao', permissao: 'financeiro:config:editar', engrenagem: true },
       ],
     },

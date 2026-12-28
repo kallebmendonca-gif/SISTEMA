@@ -52,8 +52,17 @@ export function gerarMenuPorManifestos(
     const lista = pai.subitens?.length
       ? [...pai.subitens]
       : [{ id: pai.id, rotulo: pai.rotulo, caminho: pai.caminho, permissao: pai.permissao, origem: pai.id }];
+    const novas = secoes.filter((s) => {
+      const igual = lista.findIndex((x) => x.id === s.id);
+      if (igual < 0) return true;
+      if (s.substitui) {
+        if (lista[igual].caminho === pai.caminho) pai.caminho = s.caminho;
+        lista[igual] = s;
+      }
+      return false;
+    });
     const depois = lista.findIndex((s) => s.id === item.dentroDe!.depois);
-    lista.splice(depois < 0 ? lista.length : depois + 1, 0, ...secoes);
+    lista.splice(depois < 0 ? lista.length : depois + 1, 0, ...novas);
     pai.subitens = lista;
     return false;
   });

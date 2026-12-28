@@ -1,140 +1,69 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AreaTexto,
   Botao,
-  CabecalhoCartao,
   Campo,
   CampoLeitura,
-  Cartao,
   converterMoedaBrl,
-  EstadoCarregando,
-  EstadoErro,
+  Filtros,
   formatarDataBr,
   formatarMoedaBrl,
-  Kpi,
   ListaCamposLeitura,
   Modal,
-  NoTopo,
   Selecao,
   Tabela,
   useAviso,
-  GradeKpis,
 } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
-import { limitesDoMes, mesAtual, opcoesMeses } from '../servicos/codigosFinanceiro';
+import { hojeIso } from '../servicos/codigosFinanceiro';
 import { servicoFinanceiroApi } from '../servicos/servicoFinanceiroApi';
-import type { ConfiguracaoFinanceiro, RespostaTesouraria, Transferencia } from '../tipos';
+import type { ConfiguracaoFinanceiro, Transferencia } from '../tipos';
 
-const hojeIso = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-
-export interface PropriedadesAbaTesouraria {
+export interface PropriedadesTransferencias {
+  itens: Transferencia[];
   configuracao: ConfiguracaoFinanceiro;
   podeEditar: boolean;
+  aoMudar: () => void;
 }
 
-/** tesouraria: o saldo de cada conta no fim do mês e o dinheiro que passou de uma conta para outra */
-export function AbaTesouraria({ configuracao: cfg, podeEditar }: PropriedadesAbaTesouraria) {
-  const [mes, definirMes] = useState(mesAtual());
-  const [dados, definirDados] = useState<RespostaTesouraria | null>(null);
-  const [erro, definirErro] = useState<string | null>(null);
+const COLUNAS: ColunaTabela<Transferencia>[] = [
+  { id: 'data', cabecalho: 'Data', renderizar: (t) => <span className="tabular-nums">{formatarDataBr(t.data)}</span> },
+  { id: 'de', cabecalho: 'De', renderizar: (t) => <span className="text-texto">{t.deRotulo}</span> },
+  { id: 'para', cabecalho: 'Para', renderizar: (t) => <span className="text-texto">{t.paraRotulo}</span> },
+  {
+    id: 'valor',
+    cabecalho: 'Valor',
+    alinhamento: 'direita',
+    renderizar: (t) => <span className="tabular-nums font-medium">{formatarMoedaBrl(t.valor)}</span>,
+  },
+];
+
+/** o dinheiro que passou de uma conta para outra no mês */
+export function Transferencias({ itens, configuracao: cfg, podeEditar, aoMudar }: PropriedadesTransferencias) {
+  const [busca, definirBusca] = useState('');
   const [nova, definirNova] = useState(false);
   const [aberta, definirAberta] = useState<Transferencia | null>(null);
-
-  const carregar = useCallback(async () => {
-    definirErro(null);
-    try {
-      const { de, ate } = limitesDoMes(mes);
-      // o mês corrente vai até hoje
-      const fim = mes === mesAtual() ? hojeIso() : ate;
-      definirDados(await servicoFinanceiroApi.obterTesouraria(de, fim));
-    } catch (e) {
-      definirErro(e instanceof Error ? e.message : 'Erro ao carregar');
-    }
-  }, [mes]);
-
-  useEffect(() => {
-    definirDados(null);
-    void carregar();
-  }, [carregar]);
-
-  const colunas = useMemo<ColunaTabela<Transferencia>[]>(
-    () => [
-      { id: 'data', cabecalho: 'Data', renderizar: (t) => <span className="tabular-nums">{formatarDataBr(t.data)}</span> },
-      { id: 'de', cabecalho: 'De', renderizar: (t) => <span className="text-texto">{t.deRotulo}</span> },
-      { id: 'para', cabecalho: 'Para', renderizar: (t) => <span className="text-texto">{t.paraRotulo}</span> },
-      {
-        id: 'valor',
-        cabecalho: 'Valor',
-        alinhamento: 'direita',
-        renderizar: (t) => <span className="tabular-nums font-medium">{formatarMoedaBrl(t.valor)}</span>,
-      },
-    ],
-    [],
-  );
-
-  // a conta desativada só aparece se ainda tem saldo
-  const contas = (dados?.contas ?? []).filter((c) => c.saldo !== 0 || cfg.contas.some((x) => x.id === c.id && x.ativo));
-  const total = contas.reduce((s, c) => s + c.saldo, 0) + (dados?.semConta ?? 0);
+  const termo = busca.trim().toLocaleLowerCase('pt-BR');
+  const achadas = itens.filter((t) => !termo || `${t.deRotulo} ${t.paraRotulo} ${t.observacao}`.toLocaleLowerCase('pt-BR').includes(termo));
 
   return (
     <div className="space-y-4">
-      <NoTopo lugar="seletores">
-        <Selecao aria-label="Mês" className="w-44" valor={mes} aoMudar={definirMes} opcoes={opcoesMeses()} />
-      </NoTopo>
-
-      {erro ? (
-        <EstadoErro mensagem={erro} aoTentarNovamente={() => void carregar()} />
-      ) : !dados ? (
-        <EstadoCarregando />
-      ) : (
-        <>
-          <GradeKpis>
-            <Kpi rotulo="Saldo total" valor={formatarMoedaBrl(total)} />
-            {contas.map((c) => (
-              <Kpi key={c.id} rotulo={c.rotulo} valor={formatarMoedaBrl(c.saldo)} />
-            ))}
-            {dados.semConta !== 0 && <Kpi rotulo="Sem conta" valor={formatarMoedaBrl(dados.semConta)} critico />}
-          </GradeKpis>
-
-          <Cartao>
-            <CabecalhoCartao
-              titulo="Transferências"
-              acoes={
-                podeEditar && (
-                  <Botao icone="arrow-left-right" onClick={() => definirNova(true)}>
-                    Nova transferência
-                  </Botao>
-                )
-              }
-            />
-            <Tabela
-              compacta
-              dados={dados.itens}
-              colunas={colunas}
-              obterChave={(t) => t.id}
-              aoClicarLinha={definirAberta}
-              vazioTitulo="Nenhuma transferência"
-            />
-          </Cartao>
-        </>
-      )}
-
-      <ModalNovaTransferencia
-        aberto={nova}
-        configuracao={cfg}
-        aoFechar={() => definirNova(false)}
-        aoMudar={() => void carregar()}
+      <Filtros
+        busca={busca}
+        aoMudarBusca={definirBusca}
+        placeholderBusca="Conta ou observação"
+        acoes={
+          podeEditar && (
+            <Botao icone="arrow-left-right" onClick={() => definirNova(true)}>
+              Nova transferência
+            </Botao>
+          )
+        }
       />
-      <ModalTransferencia
-        transferencia={aberta}
-        podeEditar={podeEditar}
-        aoFechar={() => definirAberta(null)}
-        aoMudar={() => void carregar()}
-      />
+      <Tabela compacta dados={achadas} colunas={COLUNAS} obterChave={(t) => t.id} aoClicarLinha={definirAberta} vazioTitulo="Nenhuma transferência" />
+      <ModalNovaTransferencia aberto={nova} configuracao={cfg} aoFechar={() => definirNova(false)} aoMudar={aoMudar} />
+      <ModalTransferencia transferencia={aberta} podeEditar={podeEditar} aoFechar={() => definirAberta(null)} aoMudar={aoMudar} />
     </div>
   );
 }

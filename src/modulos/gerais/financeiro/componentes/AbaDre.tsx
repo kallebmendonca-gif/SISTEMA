@@ -52,7 +52,7 @@ export function AbaDre({ configuracao: cfg }: { configuracao: ConfiguracaoFinanc
 
   const linha = (rotulo: string, v: ValoresDre, classe: string, recuo = '') => (
     <tr className={classe}>
-      <td className={`sticky left-0 bg-superficie ${recuo}`}>{rotulo}</td>
+      <td className={`sm:sticky left-0 z-10 bg-superficie sm:min-w-64 ${recuo}`}>{rotulo}</td>
       {v.valores.map((x, i) => (
         <td key={i} className="text-right tabular-nums">
           {valorCelula(x)}
@@ -68,6 +68,8 @@ export function AbaDre({ configuracao: cfg }: { configuracao: ConfiguracaoFinanc
     valores: dados.resultado.custos.valores.map((v, i) => v + dados.resultado.despesas.valores[i]),
     total: dados.resultado.custos.total + dados.resultado.despesas.total,
   };
+
+  const semGastos = Boolean(dados && gastos && dados.resultado.receitas.total && gastos.valores.every((v) => !v));
 
   return (
     <div className="space-y-4">
@@ -120,21 +122,27 @@ export function AbaDre({ configuracao: cfg }: { configuracao: ConfiguracaoFinanc
             ) : (
               <>
                 <Kpi rotulo="Receitas" valor={formatarMoedaBrl(dados.resultado.receitas.total)} />
-                <Kpi rotulo="Lucro bruto" valor={formatarMoedaBrl(dados.resultado.lucroBruto.total)} />
-                <Kpi
-                  rotulo="Resultado"
-                  valor={formatarMoedaBrl(dados.resultado.resultado.total)}
-                  critico={dados.resultado.resultado.total < 0}
-                />
+                <Kpi rotulo="Custos e despesas" valor={formatarMoedaBrl(gastos!.total)} />
+                {!semGastos && <Kpi rotulo="Lucro bruto" valor={formatarMoedaBrl(dados.resultado.lucroBruto.total)} />}
+                {semGastos ? (
+                  // sem nenhum gasto no ano, receita menos zero pareceria lucro
+                  <Kpi rotulo="Resultado" valor="—" descricao="Nenhum gasto lançado" />
+                ) : (
+                  <Kpi
+                    rotulo="Resultado"
+                    valor={formatarMoedaBrl(dados.resultado.resultado.total)}
+                    critico={dados.resultado.resultado.total < 0}
+                  />
+                )}
               </>
             )}
           </GradeKpis>
 
           <Cartao className="overflow-hidden">
-            <TabelaLivre moldura={false} className="min-w-[1000px]">
+            <TabelaLivre moldura={false} className="min-w-[1240px]">
               <thead>
                 <tr>
-                  <th className="sticky left-0 bg-superficie">Conta</th>
+                  <th className="sm:sticky left-0 z-10 bg-superficie">Conta</th>
                   {NOMES_MESES.map((m) => (
                     <th key={m} className="text-right">
                       {m}
@@ -155,12 +163,12 @@ export function AbaDre({ configuracao: cfg }: { configuracao: ConfiguracaoFinanc
                         ))}
                       </Fragment>
                     ))}
-                    {g.grupo === 'custo' && !soGastos && linha('Lucro bruto', dados.resultado.lucroBruto, 'font-semibold text-texto')}
+                    {g.grupo === 'custo' && !soGastos && !semGastos && linha('Lucro bruto', dados.resultado.lucroBruto, 'font-semibold text-texto')}
                   </Fragment>
                 ))}
                 {soGastos
                   ? linha('Total', gastos!, 'font-semibold text-texto')
-                  : linha(
+                  : !semGastos && linha(
                       'Resultado',
                       dados.resultado.resultado,
                       `font-semibold ${dados.resultado.resultado.total < 0 ? 'text-perigo' : 'text-sucesso'}`,

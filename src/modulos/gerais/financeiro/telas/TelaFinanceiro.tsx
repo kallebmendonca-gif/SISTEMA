@@ -5,34 +5,45 @@ import {
   EstadoErro,
 } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
+import { useModuloAlcancado } from '../../../../nucleo/modulos/useModuloAlcancado';
+import { guardarEstado } from '../../../../nucleo/navegacao/estadoGuardado';
 import { useNavegacao } from '../../../../nucleo/navegacao';
-import { AbaDre } from '../componentes/AbaDre';
-import { AbaExtrato } from '../componentes/AbaExtrato';
-import { AbaFluxoCaixa } from '../componentes/AbaFluxoCaixa';
+import { AbaBancos } from '../componentes/AbaBancos';
 import { AbaLancamentos } from '../componentes/AbaLancamentos';
-import { AbaTesouraria } from '../componentes/AbaTesouraria';
+import { AbaResultado } from '../componentes/AbaResultado';
 import { servicoFinanceiroApi } from '../servicos/servicoFinanceiroApi';
 import type { ConfiguracaoFinanceiro } from '../tipos';
 
-const ABAS = {
-  receber: 'A receber',
-  pagar: 'A pagar',
-  tesouraria: 'Tesouraria',
-  fluxo: 'Fluxo de caixa',
-  dre: 'DRE',
-  extrato: 'Extrato',
-} as const;
+const ABAS = { receber: 'Receber', pagar: 'Pagar', bancos: 'Bancos', resultado: 'Resultado' } as const;
 type AbaFinanceiro = keyof typeof ABAS;
+/** os endereços de antes das quatro áreas */
+const ANTIGAS: Record<string, { aba: AbaFinanceiro; parte: string }> = {
+  tesouraria: { aba: 'bancos', parte: 'transferencias' },
+  extrato: { aba: 'bancos', parte: 'pendente' },
+  fluxo: { aba: 'resultado', parte: 'fluxo' },
+  dre: { aba: 'resultado', parte: 'dre' },
+};
 
 export default function TelaFinanceiro() {
-  const { buscaAtual } = useNavegacao();
+  const { buscaAtual, irPara } = useNavegacao();
+  const temCobranca = useModuloAlcancado('cobranca', 'cobranca:parcela:ver');
   const podeEditar = usePermissao('financeiro:lancamento:editar');
   const [cfg, definirCfg] = useState<ConfiguracaoFinanceiro | null>(null);
   const [erro, definirErro] = useState<string | null>(null);
 
   // a função vem da linha do alto (?aba=)
   const daUrl = new URLSearchParams(buscaAtual).get('aba');
-  const aba: AbaFinanceiro = daUrl && daUrl in ABAS ? (daUrl as AbaFinanceiro) : 'receber';
+  const antiga = ANTIGAS[daUrl ?? ''];
+  const aba: AbaFinanceiro = daUrl && daUrl in ABAS ? (daUrl as AbaFinanceiro) : (antiga?.aba ?? 'receber');
+
+  // com a Cobrança, o Receber é o dela, que traz também estas receitas; endereço antigo vai para o atual
+  const destino = aba === 'receber' && temCobranca ? '/cobranca' : antiga ? `/financeiro?aba=${aba}` : null;
+  useEffect(() => {
+    if (!destino) return;
+    if (antiga) guardarEstado(`${antiga.aba}.parte`, antiga.parte);
+    irPara(destino, { substituir: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [destino]);
 
   const carregar = useCallback(async () => {
     definirErro(null);
@@ -55,18 +66,14 @@ export default function TelaFinanceiro() {
       />
       {erro ? (
         <EstadoErro mensagem={erro} aoTentarNovamente={() => void carregar()} />
-      ) : !cfg ? (
+      ) : !cfg || destino ? (
         <EstadoCarregando />
       ) : aba === 'receber' || aba === 'pagar' ? (
         <AbaLancamentos key={aba} tipo={aba === 'receber' ? 'receita' : 'despesa'} configuracao={cfg} podeEditar={podeEditar} />
-      ) : aba === 'tesouraria' ? (
-        <AbaTesouraria configuracao={cfg} podeEditar={podeEditar} />
-      ) : aba === 'fluxo' ? (
-        <AbaFluxoCaixa />
-      ) : aba === 'extrato' ? (
-        <AbaExtrato configuracao={cfg} />
+      ) : aba === 'bancos' ? (
+        <AbaBancos configuracao={cfg} podeEditar={podeEditar} />
       ) : (
-        <AbaDre configuracao={cfg} />
+        <AbaResultado configuracao={cfg} />
       )}
     </div>
   );

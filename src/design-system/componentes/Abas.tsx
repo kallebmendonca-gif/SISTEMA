@@ -9,6 +9,8 @@ export interface ItemAba {
   rotulo: string;
   icone?: string;
   contador?: ReactNode;
+  /** só nas etapas: o valor em dinheiro da etapa, embaixo do nome */
+  apoio?: string;
   /** o número pede atenção (prazo vencido ou perto) */
   alerta?: boolean;
   desabilitada?: boolean;
@@ -103,6 +105,7 @@ export function Abas({
             )}
             {!etapas && item.icone && <Icone nome={item.icone} tamanho={15} className="max-sm:hidden" />}
             <span>{item.rotulo}</span>
+            {etapas && item.apoio && <span className={juntarClasses('text-xs font-normal tabular-nums', selecionada ? 'opacity-70' : 'text-texto-suave')}>{item.apoio}</span>}
             {!etapas && item.contador != null && (
               <span className={juntarClasses('text-xs font-normal tabular-nums', selecionada ? 'opacity-70' : 'text-texto-suave')}>{item.contador}</span>
             )}

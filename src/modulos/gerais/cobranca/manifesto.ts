@@ -2,11 +2,11 @@ import { lazy } from 'react';
 import type { ManifestoModulo } from '../../../nucleo/tipos';
 
 const TelaCobranca = lazy(() => import('./telas/TelaCobranca'));
-const TelaConfiguracaoCobranca = lazy(() => import('./telas/TelaConfiguracaoCobranca'));
+const TelaConfiguracao = lazy(() => import('../financeiro/telas/TelaConfiguracao'));
 const TelaClienteCobranca = lazy(() => import('./telas/TelaClienteCobranca'));
-const TelaBoletos = lazy(() => import('./telas/TelaBoletos'));
-const TelaLembretesCobranca = lazy(() => import('./telas/TelaLembretesCobranca'));
 const TelaInadimplencia = lazy(() => import('./telas/TelaInadimplencia'));
+
+const TelaEnderecoAntigo = lazy(() => import('./telas/TelaEnderecoAntigo'));
 
 export const manifestoCobranca: ManifestoModulo = {
   id: 'cobranca',
@@ -28,6 +28,8 @@ export const manifestoCobranca: ManifestoModulo = {
     { chave: 'cobranca:config:editar', rotulo: 'Editar prazo, multa, juros e régua de lembretes' },
   ],
   rotas: [
+    { caminho: '/cobranca/boletos', permissao: 'cobranca:parcela:ver', componente: TelaEnderecoAntigo },
+    { caminho: '/cobranca/lembretes', permissao: 'cobranca:parcela:ver', componente: TelaEnderecoAntigo },
     {
       caminho: '/cobranca',
       permissao: 'cobranca:parcela:ver',
@@ -36,17 +38,7 @@ export const manifestoCobranca: ManifestoModulo = {
     {
       caminho: '/cobranca/configuracao',
       permissao: 'cobranca:config:editar',
-      componente: TelaConfiguracaoCobranca,
-    },
-    {
-      caminho: '/cobranca/boletos',
-      permissao: 'cobranca:parcela:ver',
-      componente: TelaBoletos,
-    },
-    {
-      caminho: '/cobranca/lembretes',
-      permissao: 'cobranca:parcela:ver',
-      componente: TelaLembretesCobranca,
+      componente: TelaConfiguracao,
     },
     {
       caminho: '/cobranca/inadimplencia',
@@ -62,16 +54,17 @@ export const manifestoCobranca: ManifestoModulo = {
   menu: () => [
     {
       id: 'cobranca',
-      rotulo: 'Clientes',
+      rotulo: 'Cobrança',
       caminho: '/cobranca',
       icone: 'credit-card',
       secao: 'financeiro',
       permissao: 'cobranca:parcela:ver',
-      dentroDe: { item: 'financeiro', depois: 'pagar' },
+      dentroDe: { item: 'financeiro', depois: 'receber' },
       subitens: [
-        { id: 'cobranca', rotulo: 'Clientes', caminho: '/cobranca', permissao: 'cobranca:parcela:ver' },
-        { id: 'inadimplencia', rotulo: 'Inadimplência', caminho: '/cobranca/inadimplencia', permissao: 'cobranca:parcela:ver' },
-        { id: 'configuracao-cobranca', rotulo: 'Configuração da cobrança', caminho: '/cobranca/configuracao', permissao: 'cobranca:config:editar', engrenagem: true },
+        { id: 'receber', rotulo: 'Receber', caminho: '/cobranca', permissao: 'cobranca:parcela:ver', substitui: true },
+        // dentro do Financeiro, a inadimplência fica no Resultado
+        { id: 'resultado', rotulo: 'Inadimplência', caminho: '/cobranca/inadimplencia', permissao: 'cobranca:parcela:ver' },
+        { id: 'configuracao', rotulo: 'Configuração', caminho: '/cobranca/configuracao', permissao: 'cobranca:config:editar', engrenagem: true },
       ],
     },
   ],

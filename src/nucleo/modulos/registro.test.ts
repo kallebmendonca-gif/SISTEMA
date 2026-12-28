@@ -232,8 +232,37 @@ test('o item que vai dentro de outro vira seções dele, na posição indicada; 
   // cada função guarda de que módulo veio: a engrenagem é a dele
   assert.deepEqual(menu[0].subitens?.map((s) => s.origem), ['financeiro', 'financeiro', 'cobranca', 'cobranca', 'financeiro']);
 
+  // função de mesmo id: toma o lugar a que pede; a outra some, e o módulo abre na que ficou
+  const comIguais: ManifestoModulo = { ...cobranca, menu: () => cobranca.menu(config).map((i) => ({ ...i, subitens: [
+    { id: 'receber', rotulo: 'Receber', caminho: '/cobranca', substitui: true },
+    { id: 'fluxo', rotulo: 'Inadimplência', caminho: '/cobranca/inadimplencia' },
+  ] })) };
+  const [junto] = gerarMenuPorManifestos([financeiro, comIguais], config, USUARIO_GESTOR);
+  assert.deepEqual(junto.subitens?.map((s) => [s.id, s.caminho]), [['receber', '/cobranca'], ['pagar', '/financeiro?aba=pagar'], ['fluxo', '/financeiro?aba=fluxo']]);
+  assert.equal(junto.caminho, '/cobranca');
+
   // sem o Financeiro, a Cobrança fica sozinha; a seção que o usuário não alcança some e, com uma só, não há seções
   config.escritorio.modulosAtivos = ['cobranca'];
   const sozinha = gerarMenuPorManifestos([financeiro, cobranca], config, { ...USUARIO_GESTOR, permissoes: [{ chave: 'cobranca:x:ver', escopo: 'todas' }] });
   assert.deepEqual(sozinha.map((i) => [i.id, i.subitens]), [['cobranca', undefined]]);
+});
+
+test('Financeiro em quatro áreas e uma Configuração; quem tem só um lado não perde acesso', () => {
+  const config = criarConfigBase();
+  config.escritorio.modulosAtivos = ['financeiro', 'cobranca'];
+  const menu = (...codigos: string[]) =>
+    gerarMenuPorManifestos(MANIFESTOS_MODULOS, config, {
+      ...USUARIO_GESTOR,
+      permissoes: codigos.map((chave) => ({ chave, escopo: 'todas' as const })),
+    }).map((i) => [i.id, i.caminho, i.subitens?.map((s) => s.caminho)]);
+
+  const financeiro = ['financeiro:lancamento:ver', 'financeiro:config:editar'];
+  const cobranca = ['cobranca:parcela:ver', 'cobranca:config:editar'];
+  assert.deepEqual(menu(...financeiro, ...cobranca), [
+    ['financeiro', '/cobranca', ['/cobranca', '/financeiro?aba=pagar', '/financeiro?aba=bancos', '/financeiro?aba=resultado', '/financeiro/configuracao']],
+  ]);
+  assert.deepEqual(menu(...cobranca), [['cobranca', '/cobranca', ['/cobranca', '/cobranca/inadimplencia', '/cobranca/configuracao']]]);
+  assert.deepEqual(menu(...financeiro), [
+    ['financeiro', '/financeiro', ['/financeiro', '/financeiro?aba=pagar', '/financeiro?aba=bancos', '/financeiro?aba=resultado', '/financeiro/configuracao']],
+  ]);
 });

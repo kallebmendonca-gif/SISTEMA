@@ -10,19 +10,17 @@ import {
   EstadoCarregando,
   EstadoErro,
   formatarMoedaBrl,
-  Selecao,
   Selo,
   useAviso,
   useCartoesEdicao,
   useModoEdicao,
-  TituloSecao,
   Bloco,
 } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { CentrosDeCusto } from '../componentes/CentrosDeCusto';
+import { LancamentosAutomaticos } from '../componentes/LancamentosAutomaticos';
 import { PlanoDeContas } from '../componentes/PlanoDeContas';
-import { FORMAS_RECEBIMENTO, nomeConta, opcoesCategorias } from '../servicos/codigosFinanceiro';
 import { servicoFinanceiroApi } from '../servicos/servicoFinanceiroApi';
 import type { ConfiguracaoFinanceiro } from '../tipos';
 
@@ -50,7 +48,8 @@ const CARTOES = {
   contas: { titulo: 'Contas', erros: /^contas/ },
   plano: { titulo: 'Plano de contas', erros: /^(classes|categorias)/ },
   centros: { titulo: 'Centros de custo', erros: /^centros/ },
-  automaticos: { titulo: 'Lançamentos automáticos', erros: /^(contaPor|categoriaPor|categoriaComissoes|centroSede)/ },
+  entra: { titulo: 'Quando o cliente paga', erros: /^(contaPorForma|categoriaPorModulo|categoriaPorParte)/ },
+  sai: { titulo: 'Quando o escritório paga a equipe', erros: /^(categoriaComissoes|categoriaPorFolha|centroSede)/ },
 };
 
 export default function TelaConfiguracaoFinanceiro() {
@@ -94,18 +93,6 @@ export default function TelaConfiguracaoFinanceiro() {
       return salvo;
     });
   }
-
-  const opcoes = (lista: Array<{ id?: string; rotulo: string; ativo: boolean }>) => [
-    { valor: '', rotulo: '—' },
-    ...lista.filter((x) => x.id && x.ativo).map((x) => ({ valor: x.id!, rotulo: x.rotulo })),
-  ];
-  const rotuloDe = (lista: Array<{ id?: string; rotulo: string }>, id: string | null | undefined) =>
-    (id && lista.find((x) => x.id === id)?.rotulo) || '—';
-  const rotuloCategoria = (id: string | null | undefined) => {
-    const c = id ? cfg.categorias.find((x) => x.id === id) : undefined;
-    return c ? nomeConta(c) : '—';
-  };
-  const opcoesTipo = (tipo: 'receita' | 'despesa') => [{ valor: '', rotulo: '—' }, ...opcoesCategorias(cfg, tipo)];
 
   return (
     <div className="space-y-5">
@@ -237,148 +224,14 @@ export default function TelaConfiguracaoFinanceiro() {
         chaveNova={chaveNova}
       />
 
-      <CartaoEditavel
-        {...cartao('automaticos')}
-        titulo="Lançamentos automáticos"
-        classNameCorpo="space-y-5"
-      >
-        <div className="space-y-2">
-          <TituloSecao>Recebimentos: conta pela forma</TituloSecao>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {Object.entries(FORMAS_RECEBIMENTO).map(([forma, rotulo]) =>
-              cartao('automaticos').editando ? (
-                <Selecao
-                  key={forma}
-                  rotulo={rotulo}
-                  valor={cfg.contaPorForma[forma] ?? ''}
-                  aoMudar={(v) => {
-                    edicao.atualizar((a) => ({ ...a, contaPorForma: { ...a.contaPorForma, [forma]: v } }));
-                    edicao.limparErro(`contaPorForma.${forma}`);
-                  }}
-                  opcoes={opcoes(cfg.contas)}
-                  erro={e[`contaPorForma.${forma}`]}
-                />
-              ) : (
-                <p key={forma} className="text-sm">
-                  <span className="text-texto-suave">{rotulo}: </span>
-                  <span className="font-medium">{rotuloDe(cfg.contas, cfg.contaPorForma[forma])}</span>
-                </p>
-              ),
-            )}
-          </div>
-        </div>
-        <div className="space-y-2">
-          <TituloSecao>Recebimentos: tipo de receita pela origem</TituloSecao>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {cfg.modulosRecebimento.map((m) =>
-              cartao('automaticos').editando ? (
-                <Selecao
-                  key={m.id}
-                  rotulo={m.nome}
-                  valor={cfg.categoriaPorModulo[m.id] ?? ''}
-                  aoMudar={(v) => {
-                    edicao.atualizar((a) => ({ ...a, categoriaPorModulo: { ...a.categoriaPorModulo, [m.id]: v } }));
-                    edicao.limparErro(`categoriaPorModulo.${m.id}`);
-                  }}
-                  opcoes={opcoesTipo('receita')}
-                  erro={e[`categoriaPorModulo.${m.id}`]}
-                />
-              ) : (
-                <p key={m.id} className="text-sm">
-                  <span className="text-texto-suave">{m.nome}: </span>
-                  <span className="font-medium">{rotuloCategoria(cfg.categoriaPorModulo[m.id])}</span>
-                </p>
-              ),
-            )}
-          </div>
-        </div>
-        <div className="space-y-2">
-          <TituloSecao>Recebimentos: tipo de receita pela parte</TituloSecao>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {cfg.partesRecebimento.map((m) =>
-              cartao('automaticos').editando ? (
-                <Selecao
-                  key={m.id}
-                  rotulo={m.nome}
-                  valor={cfg.categoriaPorParte[m.id] ?? ''}
-                  aoMudar={(v) => {
-                    edicao.atualizar((a) => ({ ...a, categoriaPorParte: { ...a.categoriaPorParte, [m.id]: v } }));
-                    edicao.limparErro(`categoriaPorParte.${m.id}`);
-                  }}
-                  opcoes={opcoesTipo('receita')}
-                  erro={e[`categoriaPorParte.${m.id}`]}
-                />
-              ) : (
-                <p key={m.id} className="text-sm">
-                  <span className="text-texto-suave">{m.nome}: </span>
-                  <span className="font-medium">{rotuloCategoria(cfg.categoriaPorParte[m.id])}</span>
-                </p>
-              ),
-            )}
-          </div>
-        </div>
-        <div className="space-y-2">
-          <TituloSecao>Comissões fechadas</TituloSecao>
-          {cartao('automaticos').editando ? (
-            <Selecao
-              aria-label="Tipo de gasto das comissões"
-              className="max-w-xs"
-              valor={cfg.categoriaComissoes ?? ''}
-              aoMudar={(v) => {
-                edicao.atualizar((a) => ({ ...a, categoriaComissoes: v || null }));
-                edicao.limparErro('categoriaComissoes');
-              }}
-              opcoes={opcoesTipo('despesa')}
-              erro={e.categoriaComissoes}
-            />
-          ) : (
-            <p className="text-sm font-medium">{rotuloCategoria(cfg.categoriaComissoes)}</p>
-          )}
-        </div>
-        <div className="space-y-2">
-          <TituloSecao>Folha de pagamento</TituloSecao>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {cfg.partesFolha.map((m) =>
-              cartao('automaticos').editando ? (
-                <Selecao
-                  key={m.id}
-                  rotulo={m.nome}
-                  valor={cfg.categoriaPorFolha[m.id] ?? ''}
-                  aoMudar={(v) => {
-                    edicao.atualizar((a) => ({ ...a, categoriaPorFolha: { ...a.categoriaPorFolha, [m.id]: v } }));
-                    edicao.limparErro(`categoriaPorFolha.${m.id}`);
-                  }}
-                  opcoes={opcoesTipo('despesa')}
-                  erro={e[`categoriaPorFolha.${m.id}`]}
-                />
-              ) : (
-                <p key={m.id} className="text-sm">
-                  <span className="text-texto-suave">{m.nome}: </span>
-                  <span className="font-medium">{rotuloCategoria(cfg.categoriaPorFolha[m.id])}</span>
-                </p>
-              ),
-            )}
-          </div>
-        </div>
-        <div className="space-y-2">
-          <TituloSecao>Gastos sem região: centro de custo</TituloSecao>
-          {cartao('automaticos').editando ? (
-            <Selecao
-              aria-label="Centro de custo dos gastos sem região"
-              className="max-w-xs"
-              valor={cfg.centroSede ?? ''}
-              aoMudar={(v) => {
-                edicao.atualizar((a) => ({ ...a, centroSede: v || null }));
-                edicao.limparErro('centroSede');
-              }}
-              opcoes={opcoes(cfg.centros)}
-              erro={e.centroSede}
-            />
-          ) : (
-            <p className="text-sm font-medium">{rotuloDe(cfg.centros, cfg.centroSede)}</p>
-          )}
-        </div>
-      </CartaoEditavel>
+      <LancamentosAutomaticos
+        cfg={cfg}
+        entra={cartao('entra')}
+        sai={cartao('sai')}
+        erros={e}
+        atualizar={edicao.atualizar}
+        limparErro={edicao.limparErro}
+      />
     </div>
   );
 }

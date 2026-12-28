@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Botao,
-  CabecalhoPagina,
   Filtros,
   formatarDataBr,
   formatarMoedaBrl,
@@ -21,7 +20,7 @@ import {
 } from '../servicos/servicoCobrancaApi';
 
 /** A régua de hoje: o lembrete de cada título em aberto, com a mensagem pronta. */
-export default function TelaLembretesCobranca() {
+export function ReceberLembretes({ aoMudar }: { aoMudar: () => void }) {
   const { irPara } = useNavegacao();
   const { notificar } = useAviso();
   const podeRegistrar = usePermissao('cobranca:contato:registrar');
@@ -54,6 +53,7 @@ export default function TelaLembretesCobranca() {
       await servicoCobrancaApi.marcarLembrete(l);
       definirItens((x) => x.filter((i) => i.tituloId !== l.tituloId));
       notificar({ tom: 'sucesso', titulo: 'Lembrete feito' });
+      aoMudar();
     } catch (e) {
       notificar({ tom: 'perigo', titulo: e instanceof Error ? e.message : 'Erro ao registrar' });
     } finally {
@@ -110,12 +110,6 @@ export default function TelaLembretesCobranca() {
 
   return (
     <div className="space-y-4">
-      <CabecalhoPagina
-        titulo="Lembretes"
-        trilha={['Início', 'Clientes', 'Lembretes']}
-        aoVoltar={() => irPara('/cobranca')}
-      />
-
       <Filtros
         busca={busca}
         aoMudarBusca={definirBusca}

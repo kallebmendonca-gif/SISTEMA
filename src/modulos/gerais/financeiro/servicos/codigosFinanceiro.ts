@@ -109,6 +109,8 @@ export function opcoesMeses(hoje: Date = new Date()): Array<{ valor: string; rot
   return out;
 }
 
+export const hojeIso = (hoje: Date = new Date()) => `${mesAtual(hoje)}-${String(hoje.getDate()).padStart(2, '0')}`;
+
 export const mesAtual = (hoje: Date = new Date()) =>
   `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
 

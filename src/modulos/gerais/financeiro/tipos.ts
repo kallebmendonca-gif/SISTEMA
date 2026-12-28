@@ -57,6 +57,7 @@ export interface FiltrosLancamentos {
   situacao?: string;
   conta?: string;
   categoria?: string;
+  origem?: string;
   /** só dos gastos */
   centro?: string;
   /** só das receitas */
