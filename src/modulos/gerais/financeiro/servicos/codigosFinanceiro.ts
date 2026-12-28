@@ -23,8 +23,8 @@ export const SITUACOES_LANCAMENTO: Record<SituacaoLancamento, { rotulo: string; 
 };
 
 export const ORIGENS_LANCAMENTO: Record<OrigemLancamento, string> = {
-  manual: 'Lançado aqui',
-  recebimento: 'Cobrança',
+  manual: 'Lançamento manual',
+  recebimento: 'Pagamento de cliente',
   comissao: 'Comissões',
   folha: 'Departamento Pessoal',
 };

@@ -122,7 +122,7 @@ export { ListaDados } from './ListaDados';
 export type { DadoLista } from './ListaDados';
 export { Retrato } from './Retrato';
 export type { PropriedadesRetrato } from './Retrato';
-export { ArcoPartes, BarrasFinas, CartaoConta, CartaoMedida, CartaoPessoa, Chaves, DiaMarcado, Dinheiro, Fluxo, GraficoColunas, GraficoRitmo, LinhaItem, Medidor, MedidorGomos, Numero, NumerosRecorte, Painel, PontosCaminho, BotaoPilula, Progresso, Ondas, Seta, TrilhaPontos } from './Nova';
+export { ArcoPartes, BarrasFinas, CartaoConta, CartaoMedida, CartaoPessoa, Chaves, ColunasVidro, DiaMarcado, Dinheiro, Fluxo, GraficoColunas, GraficoRitmo, LinhaItem, MalhaPontos, Medidor, MedidorGomos, Numero, NumerosRecorte, Painel, PontosCaminho, BotaoPilula, Progresso, Ondas, Seta, TrilhaPontos } from './Nova';
 export { DetalheMesa, ListaMesa, Mesa, MesaFormulario, useItemMesa } from './Mesa';
 export type { GrupoMesa, ItemMesa, SecaoMesa } from './Mesa';
 export { CadastroMesa } from './CadastroMesa';

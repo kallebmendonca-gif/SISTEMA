@@ -487,8 +487,56 @@ html[data-visual='novo'] .mesa-formulario .cartao { border-radius: 0; background
 .nova-mudou .aberto li button:hover:not(:disabled) { background: var(--nova-sobre); color: var(--cinza-950); }
 .nova-mudou .aberto button:disabled { opacity: 0.5; }
 .nova-mudou .aberto > footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; padding: 1rem 1.5rem 1.375rem; }
+/* ───────── recebidos: as colunas de vidro e a malha de pontos ───────── */
+.nova-entrou { grid-template-columns: 18rem minmax(0, 1fr); min-height: 17rem; }
+.nova-entrou .mes { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: -0.375rem; font-size: 0.875rem; }
+.nova-entrou .mes span { min-width: 8.5rem; text-align: center; }
+.nova-entrou .mes span::first-letter, .nova-entrou > .resumo > p::first-letter { text-transform: uppercase; }
+.nova-entrou .mes span { display: inline-block; }
+.nova-entrou .mes button { display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 999px; transition: background 0.15s; }
+.nova-entrou .mes button:hover:not(:disabled) { background: color-mix(in srgb, var(--nova-sobre) 14%, transparent); }
+.nova-entrou .mes button:disabled { opacity: 0.3; }
+
+.nova-vidros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: center; }
+.nova-vidros > button { --cor: var(--luz); display: flex; min-width: 0; align-items: center; justify-content: center; gap: 1.25rem; padding: 0.25rem 1rem 0.25rem 0.5rem; border-radius: 1.375rem; text-align: left; transition: background 0.2s, opacity 0.2s; }
+.nova-vidros > button[data-conteudo='liquido'] { --cor: var(--fio); }
+.nova-vidros > button:hover, .nova-vidros > button[aria-pressed='true'] { background: color-mix(in srgb, var(--nova-sobre) 7%, transparent); }
+.nova-vidros[data-escolhida] > button[aria-pressed='false'] { opacity: 0.45; }
+.nova-vidros svg { width: 7.5rem; flex-shrink: 0; overflow: visible; }
+.nova-vidros .chao { fill: var(--cor); opacity: 0.22; filter: blur(7px); }
+.nova-vidros .vidro polygon { fill: color-mix(in srgb, var(--nova-sobre) 6%, transparent); stroke: color-mix(in srgb, var(--nova-sobre) 16%, transparent); stroke-width: 0.6; }
+.nova-vidros .aresta { fill: color-mix(in srgb, var(--nova-sobre) 9%, transparent); stroke: color-mix(in srgb, var(--nova-sobre) 40%, transparent); stroke-width: 0.7; }
+.nova-vidros .topo { stop-color: var(--cor); }
+.nova-vidros .fundo { stop-color: var(--cor); stop-opacity: 0.18; }
+.nova-vidros .cheio { transform-origin: 50% 174px; animation: encher-vidro 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--cor) 55%, transparent)); }
+.nova-vidros .cheio line { stroke: var(--cor); stroke-width: 1.5; stroke-linecap: round; }
+.nova-vidros .cheio line:nth-child(3n) { opacity: 0.45; }
+.nova-vidros .cheio line:nth-child(3n + 1) { opacity: 0.75; }
+.nova-vidros .cheio polygon { stroke: none; }
+.nova-vidros .cheio .tona { fill: color-mix(in srgb, var(--cor) 78%, var(--nova-sobre)); }
+.nova-vidros button > span { display: grid; min-width: 0; gap: 0.1875rem; justify-items: start; }
+.nova-vidros b { font-size: 0.875rem; font-weight: 500; color: var(--cor); font-variant-numeric: tabular-nums; }
+.nova-vidros strong { font-size: 1rem; font-weight: 500; }
+.nova-vidros small { font-size: 0.8125rem; color: color-mix(in srgb, var(--nova-sobre) 70%, transparent); }
+@keyframes encher-vidro { from { transform: scaleY(0.05); opacity: 0; } }
+
+.nova-malha { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-self: end; }
+.nova-malha > button { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 0.3125rem; min-width: 0; padding: 0.375rem 0 0; border-radius: 0.75rem; color: color-mix(in srgb, var(--nova-sobre) 72%, transparent); font-size: 0.75rem; transition: opacity 0.2s, background 0.15s; }
+.nova-malha i { width: 0.6875rem; max-width: 78%; aspect-ratio: 1; border-radius: 999px; background: color-mix(in srgb, var(--nova-sobre) 9%, transparent); }
+.nova-malha i[data-aceso] { background: color-mix(in srgb, var(--luz) 80%, transparent); }
+.nova-malha i[data-ponta] { background: var(--fio); box-shadow: 0 0 10px color-mix(in srgb, var(--fio) 60%, transparent); }
+.nova-malha > button:hover:not(:disabled) { background: color-mix(in srgb, var(--nova-sobre) 8%, transparent); }
+.nova-malha > button:disabled { cursor: default; }
+.nova-malha[data-escolhida] > button[aria-pressed='false'] { opacity: 0.4; }
+.nova-malha span { display: grid; justify-items: center; margin-top: 0.25rem; line-height: 1.35; }
+.nova-malha small { font-size: 0.6875rem; color: var(--fio); white-space: pre; }
+
+/* automático na cor do escritório; manual no dourado */
+.nova-registro { width: 0.5rem; height: 0.5rem; flex-shrink: 0; border-radius: 999px; background: var(--cor-heroi-brilho); }
+.nova-registro[data-manual] { background: var(--cor-lateral-logo); }
+
 @media (max-width: 64rem) {
-  .nova-noite { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .nova-noite, .nova-entrou { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
   .nova-noite > .resumo > button { margin: 0.25rem 0 0; }
   .nova-mudou { grid-template-columns: minmax(0, 1fr); height: auto; max-height: none; }
   .nova-mudou > ul { padding: 0; }
@@ -496,6 +544,13 @@ html[data-visual='novo'] .mesa-formulario .cartao { border-radius: 0; background
 }
 @media (max-width: 48rem) {
   .nova-noite { padding: 1.25rem; }
+  .nova-vidros { gap: 0.25rem; align-items: start; }
+  .nova-vidros > button { flex-direction: column; gap: 0.5rem; padding: 0.5rem 0.25rem; text-align: center; }
+  .nova-vidros > button > span { justify-items: center; }
+  .nova-vidros svg { width: 5.75rem; }
+  .nova-vidros .nova-dinheiro { font-size: 1.25rem; }
+  .nova-malha > button > span { font-size: 0; }
+  .nova-malha > button > span small { font-size: 0.6875rem; }
   .nova-ondas > button { font-size: 0.6875rem; }
   .nova-ondas > button b { font-size: 0.75rem; }
 }

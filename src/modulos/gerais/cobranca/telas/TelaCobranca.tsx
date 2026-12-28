@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Abas, CabecalhoPagina, formatarMoedaBrl } from '../../../../design-system';
+import { Abas, CabecalhoPagina, Chaves, formatarMoedaBrl } from '../../../../design-system';
 import type { FiltroSelecao, ItemAba, PropriedadesFiltros } from '../../../../design-system';
 import { useEscopoPermissao, useUsuarioAtual } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
@@ -12,6 +12,7 @@ import { servicoFinanceiroApi } from '../../financeiro/servicos/servicoFinanceir
 import { ReceberBoletos } from '../componentes/ReceberBoletos';
 import { ReceberClientes } from '../componentes/ReceberClientes';
 import { ReceberLembretes } from '../componentes/ReceberLembretes';
+import { Recebidos } from '../componentes/Recebidos';
 import { cartoesReceber, etapaDaSituacao, type EtapaReceber, type ResumoReceber } from '../servicos/etapasReceber';
 import { ROTULO_SITUACAO_COBRANCA, servicoCobrancaApi, type SituacaoCobranca } from '../servicos/servicoCobrancaApi';
 
@@ -19,13 +20,14 @@ const RESUMO_VAZIO: ResumoReceber = { lista: null, boletos: null, lembretes: nul
 /** as situações que não têm etapa própria: filtro de Todos */
 const SITUACOES_TODOS: SituacaoCobranca[] = ['devendo', 'aguardando', 'em_dia', 'sem_cobranca'];
 
-/** Receber: o que falta resolver primeiro (atrasados, sem boleto, lembretes, a confirmar), depois a consulta. */
+/** Receber: o que falta resolver primeiro (atrasados, sem boleto, lembretes, a confirmar), depois a consulta; ao lado, o que já entrou. */
 export default function TelaCobranca() {
   const { config } = useConfiguracao();
   const usuario = useUsuarioAtual();
   const escopo = useEscopoPermissao('cobranca:parcela:ver');
   const veReceitas = useModuloAlcancado('financeiro', 'financeiro:lancamento:ver');
 
+  const [parte, definirParte] = useEstadoGuardado<'a_receber' | 'recebidos'>('cobranca.parte', 'a_receber');
   const [etapa, definirEtapa] = useEstadoGuardado<EtapaReceber>('cobranca.etapa', 'atrasada');
   const [modulo, definirModulo] = useEstadoGuardado('cobranca.modulo', '');
   const [ciclo, definirCiclo] = useEstadoGuardado('cobranca.ciclo', '');
@@ -50,6 +52,7 @@ export default function TelaCobranca() {
   };
   useEtapaPedida((pedida) => {
     limpar();
+    definirParte('a_receber');
     const destino = etapaDaSituacao(pedida);
     definirEtapa(destino.etapa);
     definirSituacao(destino.situacao);
@@ -92,11 +95,12 @@ export default function TelaCobranca() {
     alerta: c.id === 'atrasada' && Boolean(c.quantos),
   }));
 
-  const deClientes = !['sem_boleto', 'boletos', 'lembretes', 'outras'].includes(etapa);
+  const jaEntrou = parte === 'recebidos';
+  const deClientes = !jaEntrou && !['sem_boleto', 'boletos', 'lembretes', 'outras'].includes(etapa);
   const modulos = resumo.lista?.modulos ?? [];
   const ciclos = resumo.lista?.ciclos ?? [];
   const selecoes: FiltroSelecao[] = [
-    ...(etapa === 'todos'
+    ...(!jaEntrou && etapa === 'todos'
       ? [
           {
             id: 'situacao',
@@ -143,17 +147,40 @@ export default function TelaCobranca() {
     aoMudarBusca: definirBusca,
     placeholderBusca: 'Nome ou CPF',
     selecoes,
-    temFiltroAtivo: Boolean(regiaoId || busca || modulo || (etapa === 'todos' && situacao)),
+    temFiltroAtivo: Boolean(regiaoId || busca || modulo || (!jaEntrou && etapa === 'todos' && situacao)),
     aoLimpar: limpar,
   };
 
   return (
     <div className="space-y-4">
-      <CabecalhoPagina titulo="Receber" trilha={['Início', 'Financeiro', 'Receber']} />
+      <CabecalhoPagina
+        titulo="Receber"
+        trilha={['Início', 'Financeiro', 'Receber']}
+        seletores={
+          <Chaves
+            rotulo="Parte do Receber"
+            opcoes={[
+              { id: 'a_receber', rotulo: 'A receber' },
+              { id: 'recebidos', rotulo: 'Recebidos' },
+            ]}
+            valor={parte}
+            aoMudar={definirParte}
+          />
+        }
+      />
 
-      <Abas variante="etapas" itens={itens} ativa={etapa} aoSelecionar={(id) => definirEtapa(id as EtapaReceber)} />
+      {!jaEntrou && <Abas variante="etapas" itens={itens} ativa={etapa} aoSelecionar={(id) => definirEtapa(id as EtapaReceber)} />}
 
-      {etapa === 'lembretes' ? (
+      {jaEntrou ? (
+        <Recebidos
+          filtro={{ modulo, regiaoId, busca: buscaFeita }}
+          barra={barra}
+          aoAbrirOutras={() => {
+            definirParte('a_receber');
+            definirEtapa('outras');
+          }}
+        />
+      ) : etapa === 'lembretes' ? (
         <ReceberLembretes aoMudar={carregarResumo} />
       ) : etapa === 'outras' ? (
         <OutrasReceitas aoMudar={carregarResumo} />

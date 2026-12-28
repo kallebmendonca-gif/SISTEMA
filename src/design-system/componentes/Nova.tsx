@@ -660,3 +660,119 @@ export function Ondas({ pontos, ativo, rotulo, aoEscolher }: { pontos: PontoOnda
     </div>
   );
 }
+
+export interface ColunaVidro {
+  id: string;
+  nome: string;
+  /** nulo: ainda não chegou */
+  valor: number | null;
+  apoio: string;
+  /** o que enche a coluna */
+  conteudo: 'feixes' | 'liquido';
+}
+
+/* o prisma: a face de cima é um losango de 92 x 28; a base fica 132 abaixo */
+const PRISMA = { e: 4, c: 50, d: 96, meio: 14, base: 160, alto: 132 };
+const losango = (y: number) => `${PRISMA.e},${y} ${PRISMA.c},${y + PRISMA.meio} ${PRISMA.d},${y} ${PRISMA.c},${y - PRISMA.meio}`;
+const faces = (y: number) => [
+  `${PRISMA.e},${y} ${PRISMA.c},${y + PRISMA.meio} ${PRISMA.c},${PRISMA.base + PRISMA.meio} ${PRISMA.e},${PRISMA.base}`,
+  `${PRISMA.c},${y + PRISMA.meio} ${PRISMA.d},${y} ${PRISMA.d},${PRISMA.base} ${PRISMA.c},${PRISMA.base + PRISMA.meio}`,
+];
+/** os feixes: sempre no mesmo lugar, cada um com a sua altura */
+const FEIXES = Array.from({ length: 34 }, (_, i) => {
+  const x = 7 + (i * 86) / 33;
+  const fundo = ((i * 7) % 11) / 11;
+  const folga = PRISMA.meio * (1 - Math.abs(x - PRISMA.c) / 46);
+  return { x, pe: PRISMA.base + folga * (1 - 2 * fundo), parte: 0.62 + (((i * 5) % 13) / 12) * 0.38 };
+});
+
+/** colunas de vidro que se enchem com a parte de cada uma; escolher uma filtra, escolher de novo desfaz */
+export function ColunasVidro({ colunas, ativo, rotulo, aoEscolher }: { colunas: ColunaVidro[]; ativo: string; rotulo: string; aoEscolher: (id: string) => void }) {
+  const total = colunas.reduce((n, c) => n + (c.valor ?? 0), 0);
+  return (
+    <div className="nova-vidros" role="group" aria-label={rotulo} data-escolhida={ativo ? true : undefined}>
+      {colunas.map((c) => {
+        const parte = total > 0 && c.valor ? c.valor / total : 0;
+        const altura = parte && Math.max(6, parte * (PRISMA.alto - 10));
+        const y = PRISMA.base - altura;
+        return (
+          <button key={c.id} type="button" aria-pressed={c.id === ativo} data-conteudo={c.conteudo} onClick={() => aoEscolher(c.id === ativo ? '' : c.id)}>
+            <svg viewBox="0 0 100 190" aria-hidden="true">
+              <defs>
+                <linearGradient id={`vidro-${c.id}`} x1="0" y1={y} x2="0" y2={PRISMA.base + PRISMA.meio} gradientUnits="userSpaceOnUse">
+                  <stop offset="0" className="topo" />
+                  <stop offset="1" className="fundo" />
+                </linearGradient>
+              </defs>
+              <ellipse className="chao" cx="50" cy="172" rx="48" ry="13" />
+              <g className="vidro">
+                <polygon points={losango(PRISMA.base)} />
+                {faces(PRISMA.base - PRISMA.alto).map((p) => (
+                  <polygon key={p} points={p} />
+                ))}
+              </g>
+              {altura > 0 && (
+                <g key={altura} className="cheio" fill={`url(#vidro-${c.id})`} stroke={`url(#vidro-${c.id})`}>
+                  {c.conteudo === 'feixes' ? (
+                    FEIXES.map((f) => <line key={f.x} x1={f.x} x2={f.x} y1={f.pe} y2={f.pe - altura * f.parte} />)
+                  ) : (
+                    <>
+                      {faces(y).map((p) => (
+                        <polygon key={p} points={p} />
+                      ))}
+                      <polygon className="tona" points={losango(y)} />
+                    </>
+                  )}
+                </g>
+              )}
+              <g className="aresta">
+                <polygon points={losango(PRISMA.base - PRISMA.alto)} />
+                <line x1="50" x2="50" y1={PRISMA.base - PRISMA.alto + PRISMA.meio} y2={PRISMA.base + PRISMA.meio} />
+              </g>
+            </svg>
+            <span>
+              <b>{total > 0 ? `${Math.round(parte * 100)}%` : c.valor === null ? '—' : '0%'}</b>
+              <strong>{c.nome}</strong>
+              <Dinheiro valor={c.valor} />
+              <small>{c.valor === null ? ' ' : c.apoio}</small>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export interface PontoMalha {
+  id: string;
+  rotulo: string;
+  /** o ano, onde ele começa */
+  grupo?: string;
+  /** o que o leitor de tela e a dica dizem */
+  nome: string;
+  valor: number;
+}
+const LINHAS_MALHA = 9;
+
+/** a malha de pontos ao longo do tempo: acendem de baixo para cima; escolher um mês filtra, escolher de novo desfaz */
+export function MalhaPontos({ pontos, ativo, rotulo, aoEscolher }: { pontos: PontoMalha[]; ativo: string; rotulo: string; aoEscolher: (id: string) => void }) {
+  const maior = Math.max(1, ...pontos.map((p) => p.valor));
+  return (
+    <div className="nova-malha" role="group" aria-label={rotulo} data-escolhida={ativo ? true : undefined}>
+      {pontos.map((p) => {
+        const acesos = p.valor > 0 ? Math.max(1, Math.round((p.valor / maior) * LINHAS_MALHA)) : 0;
+        return (
+          <button key={p.id} type="button" aria-pressed={p.id === ativo} aria-label={p.nome} title={p.nome} disabled={!p.valor} onClick={() => aoEscolher(p.id === ativo ? '' : p.id)}>
+            {Array.from({ length: LINHAS_MALHA }, (_, i) => (
+              <i key={i} data-aceso={LINHAS_MALHA - i <= acesos || undefined} data-ponta={LINHAS_MALHA - i === acesos || undefined} />
+            ))}
+            <span>
+              {p.rotulo}
+              <small>{p.grupo ?? ' '}</small>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
