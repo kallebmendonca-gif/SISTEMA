@@ -4,6 +4,7 @@ import { usePermissao } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { servicosNucleo } from '../../../../nucleo/servicos';
 import type {
+  FiltroPendenciaCliente,
   MarcacaoChecklist,
   CadastroApp,
   Cliente,
@@ -49,6 +50,50 @@ export function useIndicadores() {
     };
   }, [config.escritorio.id, podeVer]);
   return { podeVer, pessoas };
+}
+
+/** quantos clientes há em cada recorte de pendência, na região escolhida; nulo enquanto não se sabe */
+export function useContagemClientes(
+  recortes: readonly FiltroPendenciaCliente[],
+  regiaoId: string,
+  localidadeId: string,
+): Partial<Record<FiltroPendenciaCliente, number>> {
+  const { config } = useConfiguracao();
+  const escritorioId = config.escritorio.id;
+  const [numeros, definirNumeros] = useState<Partial<Record<FiltroPendenciaCliente, number>>>({});
+  const [versao, definirVersao] = useState(0);
+  const chave = recortes.join('|');
+
+  useEffect(() => {
+    const atualizar = () => definirVersao((v) => v + 1);
+    ouvintesMudanca.add(atualizar);
+    return () => {
+      ouvintesMudanca.delete(atualizar);
+    };
+  }, []);
+
+  useEffect(() => {
+    const controlador = new AbortController();
+    const { signal } = controlador;
+    definirNumeros({});
+    for (const pendencia of chave.split('|') as FiltroPendenciaCliente[]) {
+      servicoClientes
+        .listar(escritorioId, {
+          regiaoId: regiaoId || undefined,
+          localidadeId: localidadeId || undefined,
+          situacao: 'ativo',
+          pendencia,
+          pagina: 1,
+          porPagina: 1,
+          signal,
+        })
+        .then((r) => !signal.aborted && definirNumeros((n) => ({ ...n, [pendencia]: r.total })))
+        .catch(() => undefined); // sem o número, fica o traço
+    }
+    return () => controlador.abort();
+  }, [escritorioId, chave, regiaoId, localidadeId, versao]);
+
+  return numeros;
 }
 
 export function useListaClientes(filtros: FiltrosClientes) {

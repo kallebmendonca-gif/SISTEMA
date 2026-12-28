@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { juntarClasses } from '../utilitarios/classes';
@@ -280,6 +281,78 @@ export function CartaoConta({ nome, saldo, falta, icone = 'landmark' }: { nome: 
       </div>
       <Dinheiro valor={saldo} tamanho="md" />
     </div>
+  );
+}
+
+export interface NumeroRecorte {
+  id: string;
+  rotulo: string;
+  /** nulo enquanto não se sabe: traço, nunca zero */
+  valor: number | null;
+}
+
+/** os números da tela, soltos no fundo: cada um mostra a lista só com os registros dele */
+export function NumerosRecorte({ itens, ativo, rotulo, aoEscolher }: { itens: NumeroRecorte[]; ativo: string; rotulo: string; aoEscolher: (id: string) => void }) {
+  return (
+    <ul className="nova-numeros" aria-label={rotulo}>
+      {itens.map((n) => (
+        <li key={n.id}>
+          <button type="button" aria-pressed={n.id === ativo} onClick={() => aoEscolher(n.id)}>
+            <Numero valor={n.valor} tamanho="lg" />
+            <span>{n.rotulo}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export interface PropriedadesCartaoPessoa {
+  nome: string;
+  apoio?: ReactNode;
+  /** endereços da foto, na ordem de tentativa; sem foto, as iniciais */
+  foto?: string[];
+  /** sobre a foto: há quanto tempo espera */
+  tempo?: ReactNode;
+  selos?: ReactNode;
+  dados: Array<{ rotulo: string; valor: ReactNode }>;
+  aoAbrir: () => void;
+}
+
+/** alguém que espera uma decisão: o rosto, quem é e o que se sabe dele; o cartão inteiro abre */
+export function CartaoPessoa({ nome, apoio, foto = [], tempo, selos, dados, aoAbrir }: PropriedadesCartaoPessoa) {
+  const [tentativa, definirTentativa] = useState(0);
+  const chave = foto.join('|');
+  useEffect(() => definirTentativa(0), [chave]);
+  const endereco = foto[tentativa];
+  return (
+    <article className="nova-pessoa">
+      <div className="rosto">
+        <span aria-hidden="true">{iniciais(nome)}</span>
+        {endereco && <img key={endereco} src={endereco} alt="" loading="lazy" onError={() => definirTentativa((t) => t + 1)} />}
+        <i aria-hidden="true">
+          <Icone nome="arrow-up-right" tamanho={16} />
+        </i>
+        {tempo && <em>{tempo}</em>}
+      </div>
+      <div className="quem">
+        <h3>
+          <button type="button" onClick={aoAbrir}>
+            {nome}
+          </button>
+        </h3>
+        {apoio && <p>{apoio}</p>}
+        {selos && <div className="mt-2 flex flex-wrap gap-1 empty:hidden">{selos}</div>}
+      </div>
+      <dl>
+        {dados.map((d) => (
+          <div key={d.rotulo}>
+            <dt>{d.rotulo}</dt>
+            <dd>{d.valor || '—'}</dd>
+          </div>
+        ))}
+      </dl>
+    </article>
   );
 }
 

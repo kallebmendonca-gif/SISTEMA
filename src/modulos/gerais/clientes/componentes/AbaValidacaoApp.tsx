@@ -3,11 +3,9 @@ import type { ReactNode } from "react";
 import {
   Filtros,
   Selo,
-  Tabela,
   navegacaoNaFila,
   haQuanto,
 } from "../../../../design-system";
-import type { ColunaTabela } from "../../../../design-system";
 import { useConfiguracao } from "../../../../nucleo/configuracao";
 import { useNavegacao } from "../../../../nucleo/navegacao";
 import { useEstadoGuardado } from "../../../../nucleo/navegacao/estadoGuardado";
@@ -17,6 +15,7 @@ import {
   useFilaValidacaoApp,
 } from "../servicos/useClientes";
 import type { CadastroApp, SituacaoCadastroApp } from "../tipos";
+import { GradePessoas } from "./GradePessoas";
 import { PainelAnaliseCadastroApp } from "./PainelAnaliseCadastroApp";
 
 const ROTULO_ORIGEM_ENTRADA = {
@@ -24,6 +23,14 @@ const ROTULO_ORIGEM_ENTRADA = {
   base: "Base",
   ficha: "Novo serviço",
 } as const;
+
+const ORDENS = [
+  { valor: "antigos", rotulo: "Mais antigos primeiro" },
+  { valor: "recentes", rotulo: "Mais recentes primeiro" },
+  { valor: "nome", rotulo: "Nome" },
+  { valor: "regiao", rotulo: "Região" },
+  { valor: "enviadoPor", rotulo: "Enviado por" },
+];
 
 const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -44,6 +51,7 @@ export function AbaValidacaoApp({ abas }: { abas?: ReactNode }) {
   const [situacao, definirSituacao] = useEstadoGuardado<SituacaoCadastroApp | "todas">("validacao.situacao", "em_analise");
   const [regiaoId, definirRegiaoId] = useEstadoGuardado("validacao.regiaoId", "");
   const [enviadoPor, definirEnviadoPor] = useEstadoGuardado("validacao.enviadoPor", "");
+  const [ordem, definirOrdem] = useEstadoGuardado("validacao.ordem", "antigos");
   const [mapaFuncionarios, definirMapaFuncionarios] = useState<
     Record<string, string>
   >({});
@@ -95,7 +103,9 @@ export function AbaValidacaoApp({ abas }: { abas?: ReactNode }) {
     [mapaFuncionarios],
   );
 
-  const lista = useMemo(() => {
+  const nomeRegiao = (c: CadastroApp) => c.regiaoNome || mapaUnidades[c.regiaoId] || c.regiaoId;
+
+  const encontrados = useMemo(() => {
     const termo = semAcento(busca.trim());
     const digitos = busca.replace(/\D/g, "");
     if (!termo) return cadastros;
@@ -106,85 +116,19 @@ export function AbaValidacaoApp({ abas }: { abas?: ReactNode }) {
     );
   }, [cadastros, busca]);
 
-  const nomeRegiao = (c: CadastroApp) => c.regiaoNome || mapaUnidades[c.regiaoId] || c.regiaoId;
+  const lista = useMemo(() => {
+    const porTexto = (de: (c: CadastroApp) => string) => (a: CadastroApp, b: CadastroApp) => de(a).localeCompare(de(b), "pt-BR");
+    const porChegada = (a: CadastroApp, b: CadastroApp) => new Date(a.recebidoEm).getTime() - new Date(b.recebidoEm).getTime();
+    const comparar =
+      ordem === "nome" ? porTexto((c) => c.nome)
+      : ordem === "regiao" ? porTexto(nomeRegiao)
+      : ordem === "enviadoPor" ? porTexto((c) => c.enviadoPorNome)
+      : ordem === "recentes" ? (a: CadastroApp, b: CadastroApp) => porChegada(b, a)
+      : porChegada;
+    return [...encontrados].sort(comparar);
+  }, [encontrados, ordem, mapaUnidades]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const colunas: ColunaTabela<CadastroApp>[] = [
-    {
-      id: "nome",
-      cabecalho: "Nome",
-      ordenavel: true,
-      valorOrdenacao: (c) => c.nome,
-      renderizar: (c) => (
-        <span className="block">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            {c.nome}
-            {c.versao > 1 && <Selo tom="alerta">Versão {c.versao}</Selo>}
-            {/* depois de aprovado, todo cadastro tem cliente: só informa enquanto se decide */}
-            {c.clienteExistenteId && c.situacao === "em_analise" && <Selo tom="neutro">Atualização</Selo>}
-          </span>
-          <span className="block text-xs font-normal tabular-nums text-texto-suave">{c.cpf}</span>
-          {/* no celular, o que as colunas escondidas mostram */}
-          <span className="block text-xs font-normal text-texto-suave md:hidden">
-            {[nomeRegiao(c), rotuloSetorPedido(c.servico?.modulo), ROTULO_ORIGEM_ENTRADA[c.origem]].join(" · ")}
-          </span>
-          <span className="block text-xs font-normal text-texto-suave md:hidden">{c.enviadoPorNome}</span>
-        </span>
-      ),
-    },
-    {
-      id: "regiao",
-      cabecalho: config.escritorio.rotulos.unidade ?? "Região",
-      ordenavel: true,
-      valorOrdenacao: nomeRegiao,
-      classeCabecalho: "hidden md:table-cell",
-      classeCelula: "hidden md:table-cell",
-      renderizar: nomeRegiao,
-    },
-    {
-      id: "servico",
-      cabecalho: "Serviço",
-      classeCabecalho: "hidden md:table-cell",
-      classeCelula: "hidden md:table-cell",
-      renderizar: (c) => rotuloSetorPedido(c.servico?.modulo),
-    },
-    {
-      id: "origem",
-      cabecalho: "Origem",
-      classeCabecalho: "hidden lg:table-cell",
-      classeCelula: "hidden lg:table-cell",
-      renderizar: (c) => ROTULO_ORIGEM_ENTRADA[c.origem],
-    },
-    {
-      id: "enviadoPor",
-      cabecalho: "Enviado por",
-      ordenavel: true,
-      valorOrdenacao: (c) => c.enviadoPorNome,
-      classeCabecalho: "hidden md:table-cell",
-      classeCelula: "hidden md:table-cell",
-      renderizar: (c) => c.enviadoPorNome,
-    },
-    {
-      id: "recebido",
-      cabecalho: "Recebido",
-      ordenavel: true,
-      valorOrdenacao: (c) => -new Date(c.recebidoEm).getTime(),
-      classeCelula: "whitespace-nowrap tabular-nums",
-      renderizar: (c) => <span title={formatarDataHoraBr(c.recebidoEm)}>{haQuanto(c.recebidoEm)}</span>,
-    },
-  ];
-  // na fila de sempre todos estão em análise: a coluna só aparece quando o filtro muda isso
-  if (situacao !== "em_analise") {
-    colunas.push({
-      id: "situacao",
-      cabecalho: "Situação",
-      renderizar: (c) => {
-        const sit = ESTILO_SITUACAO_CADASTRO_APP[c.situacao] ?? ESTILO_SITUACAO_CADASTRO_APP.em_analise;
-        return <Selo tom={sit.tom}>{sit.rotulo}</Selo>;
-      },
-    });
-  }
-
-  const temFiltro = Boolean(busca || situacao !== "em_analise" || regiaoId || enviadoPor);
+  const temFiltro = Boolean(busca || situacao !== "em_analise" || regiaoId || enviadoPor || ordem !== "antigos");
 
   if (abertoId) {
     return (
@@ -229,6 +173,7 @@ export function AbaValidacaoApp({ abas }: { abas?: ReactNode }) {
           definirSituacao("em_analise");
           definirRegiaoId("");
           definirEnviadoPor("");
+          definirOrdem("antigos");
         }}
       selecoes={[
         {
@@ -265,20 +210,49 @@ export function AbaValidacaoApp({ abas }: { abas?: ReactNode }) {
           aoMudar: definirEnviadoPor,
           opcoes: funcionarios,
         },
+        {
+          id: "ordem",
+          rotulo: "Ordem",
+          valor: ordem,
+          padrao: "antigos",
+          aoMudar: (v) => definirOrdem(v || "antigos"),
+          opcoes: ORDENS,
+        },
       ]}
       />
-      <Tabela
-        dados={lista}
-        colunas={colunas}
-        obterChave={(c) => c.id}
-        itensPorPagina={50}
+      <GradePessoas
+        itens={lista}
         carregando={carregando && cadastros.length === 0}
         erro={erro}
         aoTentarNovamente={recarregar}
-        aoClicarLinha={(c) => abrir(c.id)}
         contagem={temFiltro}
         vazioTitulo={temFiltro ? "Nenhum cadastro encontrado" : "Nenhum cadastro para validar"}
-        compacta
+        aoAbrir={(c) => abrir(c.id)}
+        pessoa={(c) => ({
+          nome: c.nome,
+          apoio: c.cpf,
+          foto: { tipo: "cadastro", id: c.id },
+          tempo: <span title={formatarDataHoraBr(c.recebidoEm)}>{haQuanto(c.recebidoEm)}</span>,
+          selos: (
+            <>
+              {/* na fila de sempre todos estão em análise: a situação só aparece quando o filtro muda isso */}
+              {situacao !== "em_analise" && (
+                <Selo tom={(ESTILO_SITUACAO_CADASTRO_APP[c.situacao] ?? ESTILO_SITUACAO_CADASTRO_APP.em_analise).tom}>
+                  {(ESTILO_SITUACAO_CADASTRO_APP[c.situacao] ?? ESTILO_SITUACAO_CADASTRO_APP.em_analise).rotulo}
+                </Selo>
+              )}
+              {c.versao > 1 && <Selo tom="alerta">Versão {c.versao}</Selo>}
+              {/* depois de aprovado, todo cadastro tem cliente: só informa enquanto se decide */}
+              {c.clienteExistenteId && c.situacao === "em_analise" && <Selo tom="neutro">Atualização</Selo>}
+            </>
+          ),
+          dados: [
+            { rotulo: "Serviço", valor: rotuloSetorPedido(c.servico?.modulo) },
+            { rotulo: config.escritorio.rotulos.unidade ?? "Região", valor: nomeRegiao(c) },
+            { rotulo: "Origem", valor: ROTULO_ORIGEM_ENTRADA[c.origem] },
+            { rotulo: "Enviado por", valor: c.enviadoPorNome },
+          ],
+        })}
       />
     </div>
   );

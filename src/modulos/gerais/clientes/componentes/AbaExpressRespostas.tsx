@@ -4,11 +4,9 @@ import {
   Filtros,
   PainelItemAberto,
   Selo,
-  Tabela,
   navegacaoNaFila,
   haQuanto,
 } from '../../../../design-system';
-import type { ColunaTabela } from '../../../../design-system';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import {
   OPCOES_SITUACAO_EXPRESS,
@@ -19,13 +17,24 @@ import {
 } from '../servicos/codigosClientes';
 import { useFilaExpressRespostas } from '../servicos/useClientes';
 import type { FiltroSituacaoExpress, RespostaExpress } from '../tipos';
+import { GradePessoas } from './GradePessoas';
 import { PainelDetalheExpress } from './PainelDetalheExpress';
+
+const ORDENS = [
+  { valor: 'recentes', rotulo: 'Mais recentes primeiro' },
+  { valor: 'antigos', rotulo: 'Mais antigos primeiro' },
+  { valor: 'reserva', rotulo: 'Reserva que vence antes' },
+  { valor: 'nome', rotulo: 'Nome' },
+  { valor: 'regiao', rotulo: 'Região' },
+  { valor: 'indicadoPor', rotulo: 'Indicado por' },
+];
 
 /** lista das respostas do Express; a escolhida abre no lugar dela */
 export function AbaExpressRespostas({ abas }: { abas?: ReactNode }) {
   const { config } = useConfiguracao();
 
   const [situacao, definirSituacao] = useState<FiltroSituacaoExpress>('reservado');
+  const [ordem, definirOrdem] = useState('recentes');
   const [busca, definirBusca] = useState('');
   const [abertoId, definirAbertoId] = useState<string | null>(null);
 
@@ -36,15 +45,28 @@ export function AbaExpressRespostas({ abas }: { abas?: ReactNode }) {
     [config.unidades],
   );
 
+  const nomeRegiao = (r: RespostaExpress) => r.regiaoNome || (r.regiaoId ? mapaUnidades[r.regiaoId] : '') || '—';
+  const lista = useMemo(() => {
+    const porTexto = (de: (r: RespostaExpress) => string) => (a: RespostaExpress, b: RespostaExpress) => de(a).localeCompare(de(b), 'pt-BR');
+    const porResposta = (a: RespostaExpress, b: RespostaExpress) => new Date(a.respondidoEm).getTime() - new Date(b.respondidoEm).getTime();
+    const comparar =
+      ordem === 'nome' ? porTexto((r) => r.nome)
+      : ordem === 'regiao' ? porTexto(nomeRegiao)
+      : ordem === 'indicadoPor' ? porTexto((r) => r.indicadoPorNome)
+      : ordem === 'reserva' ? porTexto((r) => r.reservaAte ?? '9999')
+      : ordem === 'antigos' ? porResposta
+      : (a: RespostaExpress, b: RespostaExpress) => porResposta(b, a);
+    return [...respostas].sort(comparar);
+  }, [respostas, ordem, mapaUnidades]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (abertoId) {
     return (
-      <PainelItemAberto rotuloVoltar="Express" aoVoltar={() => definirAbertoId(null)} navegacao={navegacaoNaFila(respostas, abertoId, definirAbertoId)}>
+      <PainelItemAberto rotuloVoltar="Express" aoVoltar={() => definirAbertoId(null)} navegacao={navegacaoNaFila(lista, abertoId, definirAbertoId)}>
         <PainelDetalheExpress respostaId={abertoId} aoFechar={() => definirAbertoId(null)} />
       </PainelItemAberto>
     );
   }
 
-  const nomeRegiao = (r: RespostaExpress) => r.regiaoNome || (r.regiaoId ? mapaUnidades[r.regiaoId] : '') || '—';
   const ReservadoAte = ({ r }: { r: RespostaExpress }) =>
     r.reservaAte ? (
       <span className={r.situacao === 'reservado' && reservaPrestesAVencer(r.reservaAte) ? 'text-alerta' : undefined}>{formatarDataIsoBr(r.reservaAte)}</span>
@@ -52,77 +74,7 @@ export function AbaExpressRespostas({ abas }: { abas?: ReactNode }) {
       <>—</>
     );
 
-  const colunas: ColunaTabela<RespostaExpress>[] = [
-    {
-      id: 'nome',
-      cabecalho: 'Nome',
-      ordenavel: true,
-      valorOrdenacao: (r) => r.nome,
-      renderizar: (r) => (
-        <span className="block">
-          {r.nome}
-          <span className="block text-xs font-normal tabular-nums text-texto-suave">{r.cpf}</span>
-          {/* no celular, o que as colunas escondidas mostram */}
-          <span className="block text-xs font-normal text-texto-suave md:hidden">
-            {[r.telefone, nomeRegiao(r)].filter(Boolean).join(' · ')}
-          </span>
-          <span className="block text-xs font-normal text-texto-suave md:hidden">{r.indicadoPorNome}</span>
-        </span>
-      ),
-    },
-    {
-      id: 'telefone',
-      cabecalho: 'Telefone',
-      classeCabecalho: 'hidden lg:table-cell',
-      classeCelula: 'hidden lg:table-cell whitespace-nowrap tabular-nums',
-      renderizar: (r) => r.telefone || '—',
-    },
-    {
-      id: 'regiao',
-      cabecalho: config.escritorio.rotulos.unidade ?? 'Região',
-      ordenavel: true,
-      valorOrdenacao: nomeRegiao,
-      classeCabecalho: 'hidden md:table-cell',
-      classeCelula: 'hidden md:table-cell',
-      renderizar: nomeRegiao,
-    },
-    {
-      id: 'indicadoPor',
-      cabecalho: 'Indicado por',
-      ordenavel: true,
-      valorOrdenacao: (r) => r.indicadoPorNome,
-      classeCabecalho: 'hidden md:table-cell',
-      classeCelula: 'hidden md:table-cell',
-      renderizar: (r) => r.indicadoPorNome,
-    },
-    {
-      id: 'respondido',
-      cabecalho: 'Respondido',
-      ordenavel: true,
-      valorOrdenacao: (r) => -new Date(r.respondidoEm).getTime(),
-      classeCabecalho: 'hidden md:table-cell',
-      classeCelula: 'hidden md:table-cell whitespace-nowrap tabular-nums',
-      renderizar: (r) => <span title={formatarDataHoraBr(r.respondidoEm)}>{haQuanto(r.respondidoEm)}</span>,
-    },
-    {
-      id: 'reservadoAte',
-      cabecalho: 'Reservado até',
-      ordenavel: true,
-      valorOrdenacao: (r) => r.reservaAte ?? '',
-      classeCabecalho: 'hidden sm:table-cell',
-      classeCelula: 'hidden sm:table-cell whitespace-nowrap tabular-nums',
-      renderizar: (r) => <ReservadoAte r={r} />,
-    },
-    {
-      id: 'situacao',
-      cabecalho: 'Situação',
-      renderizar: (r) => {
-        const sit = situacaoNaFilaExpress(r);
-        return <Selo tom={sit.tom}>{sit.rotulo}</Selo>;
-      },
-    },
-  ];
-  const temFiltro = Boolean(situacao !== 'reservado' || busca.trim());
+  const temFiltro = Boolean(situacao !== 'reservado' || busca.trim() || ordem !== 'recentes');
 
   return (
     <div className="space-y-4">
@@ -135,6 +87,7 @@ export function AbaExpressRespostas({ abas }: { abas?: ReactNode }) {
         aoLimpar={() => {
           definirSituacao('reservado');
           definirBusca('');
+          definirOrdem('recentes');
         }}
         selecoes={[
           {
@@ -145,20 +98,39 @@ export function AbaExpressRespostas({ abas }: { abas?: ReactNode }) {
             aoMudar: (v) => definirSituacao((v || 'todas') as FiltroSituacaoExpress),
             opcoes: OPCOES_SITUACAO_EXPRESS.map((o) => ({ valor: o.valor, rotulo: o.rotulo })),
           },
+          {
+            id: 'ordem-express',
+            rotulo: 'Ordem',
+            valor: ordem,
+            padrao: 'recentes',
+            aoMudar: (v) => definirOrdem(v || 'recentes'),
+            opcoes: ORDENS,
+          },
         ]}
       />
-      <Tabela
-        dados={respostas}
-        colunas={colunas}
-        obterChave={(r) => r.id}
-        itensPorPagina={50}
+      <GradePessoas
+        itens={lista}
         carregando={carregando && respostas.length === 0}
         erro={erro}
         aoTentarNovamente={recarregar}
-        aoClicarLinha={(r) => definirAbertoId(r.id)}
         contagem={temFiltro}
         vazioTitulo={temFiltro ? 'Nenhuma resposta encontrada' : 'Nenhuma resposta do Express'}
-        compacta
+        aoAbrir={(r) => definirAbertoId(r.id)}
+        pessoa={(r) => {
+          const sit = situacaoNaFilaExpress(r);
+          return {
+            nome: r.nome,
+            apoio: r.cpf,
+            tempo: <span title={formatarDataHoraBr(r.respondidoEm)}>{haQuanto(r.respondidoEm)}</span>,
+            selos: <Selo tom={sit.tom}>{sit.rotulo}</Selo>,
+            dados: [
+              { rotulo: 'Telefone', valor: r.telefone },
+              { rotulo: config.escritorio.rotulos.unidade ?? 'Região', valor: nomeRegiao(r) },
+              { rotulo: 'Indicado por', valor: r.indicadoPorNome },
+              { rotulo: 'Reservado até', valor: <ReservadoAte r={r} /> },
+            ],
+          };
+        }}
       />
     </div>
   );

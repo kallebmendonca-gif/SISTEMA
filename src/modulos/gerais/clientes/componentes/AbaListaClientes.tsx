@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react';
 import {
   Botao,
+  COLUNA_CLIENTE_FILA,
+  ClienteFila,
   EstadoCarregando,
   EstadoErro,
   EstadoVazio,
   Filtros,
   Icone,
+  NumerosRecorte,
   Selo,
   Tabela,
   useAviso,
@@ -32,6 +35,7 @@ import {
   selosPendencia,
 } from '../servicos/codigosClientes';
 import {
+  useContagemClientes,
   useIndicadores,
   useListaClientes,
   useLocalidadesRegiao,
@@ -55,6 +59,14 @@ const ICONE_MODULO_SERVICO: Record<string, string> = {
 };
 
 const POR_PAGINA_PADRAO = 50;
+
+/** os números no alto: os clientes ativos e cada pendência */
+const RECORTES: Array<{ id: FiltroPendenciaCliente; rotulo: string }> = [
+  { id: '', rotulo: 'Clientes ativos' },
+  { id: 'qualquer', rotulo: 'Com pendência' },
+  ...OPCOES_PENDENCIA.map((o) => ({ id: o.valor, rotulo: o.rotulo })),
+];
+const IDS_RECORTES = RECORTES.map((r) => r.id);
 
 /** serviço é informação, não alerta: texto com o ícone do módulo. Cor, nesta lista, só na pendência */
 function ServicosCliente({ servicos = [] }: { servicos?: ServicoClienteApiItem[] }) {
@@ -132,6 +144,8 @@ export function AbaListaClientes() {
     pagina,
     porPagina: POR_PAGINA_PADRAO,
   });
+
+  const numeros = useContagemClientes(IDS_RECORTES, regiaoId, localidadeId);
 
   const guardarRolagem = useRolagemGuardada('clientes', !carregando);
   const abrir = (id: string) => {
@@ -307,16 +321,13 @@ export function AbaListaClientes() {
         cabecalho: 'Nome',
         ordenavel: true,
         valorOrdenacao: (c) => c.nome,
-        classeCelula: 'min-w-52 xl:whitespace-nowrap',
+        classeCelula: `min-w-52 ${COLUNA_CLIENTE_FILA}`,
         renderizar: (c) => (
-          <span className="block">
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              {c.nome}
-              {/* ativo é o normal: só o inativo ganha selo */}
-              {c.situacao !== 'ativo' && <Selo tom="neutro">Inativo</Selo>}
-            </span>
-            <span className="block text-xs font-normal tabular-nums text-texto-suave">{c.cpf}</span>
-          </span>
+          <ClienteFila
+            nome={c.nome}
+            // ativo é o normal: só o inativo ganha selo
+            apoio={c.situacao === 'ativo' ? c.cpf : <>{c.cpf} <Selo tom="neutro">Inativo</Selo></>}
+          />
         ),
       },
       {
@@ -455,7 +466,7 @@ export function AbaListaClientes() {
           definirPagina(1);
         },
         opcoes: [
-          { valor: 'qualquer', rotulo: 'Qualquer pendência' },
+          { valor: 'qualquer', rotulo: 'Com pendência' },
           ...OPCOES_PENDENCIA.map((o) => ({
             valor: o.valor,
             rotulo: o.rotulo,
@@ -521,6 +532,16 @@ export function AbaListaClientes() {
 
   return (
     <div className="space-y-4">
+      <NumerosRecorte
+        rotulo="Clientes ativos e pendências"
+        itens={RECORTES.map((r) => ({ ...r, valor: numeros[r.id] ?? null }))}
+        ativo={situacao === 'ativo' ? pendencia : '-'}
+        aoEscolher={(id) => {
+          definirSituacao('ativo');
+          definirPendencia(id as FiltroPendenciaCliente);
+          definirPagina(1);
+        }}
+      />
       <Filtros
         busca={busca}
         aoMudarBusca={(v) => {

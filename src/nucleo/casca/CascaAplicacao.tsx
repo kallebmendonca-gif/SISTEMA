@@ -43,9 +43,7 @@ export function CascaAplicacao({ children }: { children: ReactNode }) {
   const itemAtivo = acharItem(itensMenu, caminhoAtual, buscaAtual)?.id;
   // a Configuração de todo módulo já veste a identidade nova
   const configurando = aberta?.funcao.engrenagem || caminhoAtual.endsWith('/configuracao');
-  // e a ficha do cliente com a edição dela, aonde todos os módulos levam (a lista e a Validação ainda não)
-  const naFichaCliente = /^\/clientes\/(?!novo$)[^/]+(\/editar)?$/.test(caminhoAtual);
-  if (itemAtivo && (MODULOS_NOVOS.has(itemAtivo) || configurando || naFichaCliente)) {
+  if (itemAtivo && (MODULOS_NOVOS.has(itemAtivo) || configurando)) {
     return (
       <>
         <CascaNova itens={itensMenu} itemAtivo={itemAtivo} aberta={aberta} aoAbrirMenuMobile={() => definirGavetaMobileAberta(true)}>

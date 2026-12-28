@@ -9,7 +9,7 @@ import type { FuncaoAberta } from './funcaoAtual';
 import { MenuUsuario } from './MenuUsuario';
 
 /** os módulos que já vestem a identidade nova */
-export const MODULOS_NOVOS = new Set(['financeiro', 'cobranca', 'defeso']);
+export const MODULOS_NOVOS = new Set(['financeiro', 'cobranca', 'defeso', 'clientes']);
 
 /**
  * A moldura da identidade nova: trilho flutuante de ícones (abre ao passar o mouse), as funções do módulo em
@@ -92,6 +92,7 @@ export function CascaNova({
                 .map((s) => (
                   <button key={s.id} type="button" aria-current={s.id === aberta.funcao.id ? 'page' : undefined} onClick={() => irPara(s.caminho)}>
                     {s.rotulo}
+                    {s.Contador && <s.Contador exibir={(n) => <em>{n > 99 ? '99+' : n}</em>} />}
                   </button>
                 ))}
             </nav>

@@ -203,6 +203,11 @@ export function ConferenciaGuiada({
               {conferidos} de {itens.length}
             </span>
           </div>
+          <div className="conferencia-gomos px-3" aria-hidden="true">
+            {ordemDaTrilha(itens).map((i) => (
+              <i key={i.id} data-situacao={i.situacao} />
+            ))}
+          </div>
           {grupos.map((g) => (
             <div key={g.rotulo} role="group" aria-label={g.rotulo}>
               <p className="px-3 pb-1 text-xs text-texto-suave">{g.rotulo}</p>

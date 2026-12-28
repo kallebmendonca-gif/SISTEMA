@@ -22,7 +22,7 @@ export function Opcao({ selecionada, forma = 'bloco', role, className, children,
       aria-checked={role === 'radio' ? selecionada : undefined}
       aria-pressed={role === 'radio' ? undefined : selecionada}
       className={juntarClasses(
-        'cursor-pointer border transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+        'opcao cursor-pointer border transition-colors disabled:cursor-not-allowed disabled:opacity-50',
         CLASSES_FORMA[forma],
         selecionada ? 'border-texto bg-texto text-fundo' : 'border-borda text-texto hover:bg-superficie-elevada',
         className,
