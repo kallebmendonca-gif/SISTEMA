@@ -28,7 +28,6 @@ import {
   ROTULO_TIPO_RGP,
   TOM_SITUACAO_RGP,
   calcularDiasDesde,
-  descreverEventoTratamento,
   filtrarHistoricoTratamento,
   formatarDiasTratamento,
   normalizarErrosSalvarRgp,
@@ -41,7 +40,9 @@ import {
 } from '../servicos/codigosDefeso';
 import { servicoDefesoApi } from '../servicos/servicoDefesoApi';
 import type { EventoRequerimento, RequerimentoDefeso } from '../tipos';
+import { descreverEventoDefeso } from '../servicos/historicoDefeso';
 import { CamposRgp } from './CamposRgp';
+import { CartaoEntrada } from './CartaoEntrada';
 
 export interface PropriedadesTratamentoRgp {
   requerimento: RequerimentoDefeso;
@@ -103,7 +104,8 @@ export function TratamentoRgp({
   }, [requerimento]);
 
   const historicoFiltrado = useMemo(
-    () => filtrarHistoricoTratamento(historico),
+    // o do RGP e as correções da entrada no ciclo
+    () => historico.filter((ev) => ev.acao === 'editar_requerimento' || filtrarHistoricoTratamento([ev]).length > 0),
     [historico],
   );
 
@@ -244,16 +246,13 @@ export function TratamentoRgp({
             </div>
           }
         />
+        <CartaoEntrada requerimento={requerimento} podeEditar={podeEditar} aoSalvar={aoRecarregar} />
       </Coluna>
       <Coluna>
         <Cartao>
           <CabecalhoCartao titulo="Tratamento" />
           <CorpoCartao className="space-y-4">
-            <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
-              <div>
-                <dt className="text-xs text-texto-suave">Ciclo</dt>
-                <dd className="mt-1 text-texto tabular-nums">{rotuloCiclo}</dd>
-              </div>
+            <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-xs text-texto-suave">Setor</dt>
                 <dd className="mt-1">
@@ -293,7 +292,7 @@ export function TratamentoRgp({
                 <LinhaDoTempo
                   eventos={historicoFiltrado.map((ev) => ({
                     id: ev.id,
-                    ...descreverEventoTratamento(ev),
+                    ...descreverEventoDefeso(ev),
                     autor: ev.autor ?? undefined,
                     data: formatarDataHoraBr(ev.em),
                   }))}

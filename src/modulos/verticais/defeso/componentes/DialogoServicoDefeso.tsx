@@ -45,6 +45,7 @@ import {
 } from '../servicos/codigosDefeso';
 import { ModalServico, ServicoNaFicha } from '../../../gerais/clientes/componentes/ModalServico';
 import { BotaoRecursoServico } from '../../../gerais/recursos/componentes/BotaoRecursoServico';
+import { CamposEntrada } from './CamposEntrada';
 import { CartaoExigencia } from './CartaoExigencia';
 import { CartaoOQueFazer } from './CartaoOQueFazer';
 import { CartaoParcelas } from './CartaoParcelas';
@@ -169,8 +170,6 @@ export default function DialogoServicoDefeso({ servicoId, aoFechar }: { servicoI
   const portaria = config.defeso.portarias.find((p) => p.id === req.portaria);
   // a entrada no ciclo se corrige até o requerimento sair (o servidor confere o mesmo)
   const entradaEditavel = req.situacao === 'em_preparacao' || req.situacao === 'preparado';
-  const portariasValidas = config.defeso.portarias.filter((p) => p.ativa && p.inicio && p.fim);
-  const periodos = portariasValidas.find((p) => p.id === etapa.portaria)?.periodos ?? [];
   const diasPrazo =
     req.situacao === 'notificado' && req.prazoNotificacao ? diasAtePrazo(req.prazoNotificacao) : null;
   const vencida = diasPrazo !== null && diasPrazo < 0;
@@ -285,47 +284,7 @@ export default function DialogoServicoDefeso({ servicoId, aoFechar }: { servicoI
         edicao={
           <div className="space-y-4">
             {entradaEditavel ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Selecao
-                  rotulo="Ciclo"
-                  disabled={edicao.salvando}
-                  valor={etapa.ciclo}
-                  aoMudar={(ciclo) => mudar({ ciclo }, ['ciclo'])}
-                  opcoes={config.defeso.ciclos.map((c) => ({ valor: c.id, rotulo: rotuloCiclo(c.id) }))}
-                  erro={edicao.erros.ciclo}
-                />
-                <Selecao
-                  rotulo="Classificação"
-                  disabled={edicao.salvando}
-                  valor={etapa.tipoCliente}
-                  aoMudar={(tipoCliente) => mudar({ tipoCliente }, ['tipo_cliente'])}
-                  opcoes={Object.entries(ROTULO_TIPO_CLIENTE).map(([valor, rotulo]) => ({ valor, rotulo }))}
-                  erro={edicao.erros.tipo_cliente}
-                />
-                <Selecao
-                  rotulo="Portaria"
-                  disabled={edicao.salvando}
-                  valor={etapa.portaria}
-                  aoMudar={(p) => {
-                    // o período escolhido só fica se a nova portaria também o tiver
-                    const nova = portariasValidas.find((x) => x.id === p);
-                    mudar(
-                      { portaria: p, primeiroRecebimento: nova?.periodos.includes(etapa.primeiroRecebimento) ? etapa.primeiroRecebimento : '' },
-                      ['portaria', 'primeiro_recebimento'],
-                    );
-                  }}
-                  opcoes={portariasValidas.map((p) => ({ valor: p.id, rotulo: rotuloPortaria(p) }))}
-                  erro={edicao.erros.portaria}
-                />
-                <Selecao
-                  rotulo="1º recebimento"
-                  disabled={edicao.salvando || periodos.length === 0}
-                  valor={etapa.primeiroRecebimento}
-                  aoMudar={(primeiroRecebimento) => mudar({ primeiroRecebimento }, ['primeiro_recebimento'])}
-                  opcoes={periodos.map((p) => ({ valor: p, rotulo: p }))}
-                  erro={edicao.erros.primeiro_recebimento}
-                />
-              </div>
+              <CamposEntrada valor={etapa} aoMudar={mudar} erros={edicao.erros} desabilitado={edicao.salvando} />
             ) : (
               <ListaCamposLeitura colunas={3} className="grid-cols-2">
                 {entrada.map(([rotulo, valor]) => (

@@ -34,6 +34,9 @@ function valorLegivel(campo: string, v: unknown): string {
   return String(v);
 }
 
+/** só eles mudaram: foi a entrada no ciclo, não o requerimento */
+const CAMPOS_ENTRADA = ['ciclo', 'tipo_cliente', 'portaria', 'primeiro_recebimento'];
+
 const ORDEM_MUDANCA = [
   'situacao', 'parcelas', 'requerimento_em', 'protocolo', 'notificado_em', 'exigencia', 'deferido_em', 'motivo',
   'reap', 'gps', 'ciclo', 'tipo_cliente', 'portaria', 'primeiro_recebimento',
@@ -55,7 +58,9 @@ export function descreverEventoDefeso(ev: { acao: string; dados: Record<string, 
     return descreverEventoTratamento({ acao: ev.acao, dados: ev.dados as Record<string, Mudanca> | null });
   const titulo =
     ev.acao === 'editar_requerimento'
-      ? 'Requerimento alterado'
+      ? Object.keys(ev.dados ?? {}).every((k) => CAMPOS_ENTRADA.includes(k))
+        ? 'Entrada no ciclo alterada'
+        : 'Requerimento alterado'
       : ev.acao === 'abrir_servico'
         ? 'Entrou no ciclo'
         : tituloAcaoHistorico(ev.acao);

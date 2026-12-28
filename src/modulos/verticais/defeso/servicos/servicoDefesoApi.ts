@@ -4,6 +4,7 @@ import type { TomSemantico } from '../../../../design-system';
 import type {
   CobrancaServico,
   ConfiguracaoDefesoEditavel,
+  EntradaDefeso,
   EtapaRequerimento,
   EventoRequerimento,
   RequerimentoDefeso,
@@ -439,6 +440,19 @@ export const servicoDefesoApi = {
     await requisitarApi(`/defeso/servicos/${encodeURIComponent(id)}/parcelas/${numero}`, {
       metodo: 'PATCH',
       corpo: { previsto_em: previstoEm || null },
+    });
+  },
+
+  /** corrige a entrada no ciclo sem mexer na etapa nem no RGP */
+  async salvarEntrada(id: string, e: EntradaDefeso): Promise<void> {
+    await requisitarApi(`/defeso/servicos/${encodeURIComponent(id)}`, {
+      metodo: 'PATCH',
+      corpo: {
+        ciclo: e.ciclo || null,
+        tipo_cliente: e.tipoCliente || null,
+        portaria: e.portaria || null,
+        primeiro_recebimento: e.primeiroRecebimento || null,
+      },
     });
   },
 

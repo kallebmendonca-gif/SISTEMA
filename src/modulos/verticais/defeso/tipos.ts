@@ -275,13 +275,16 @@ export interface EventoRequerimento {
   autor: string | null;
 }
 
-/** a etapa como a tela edita (datas em AAAA-MM-DD) */
-export interface EtapaRequerimento {
-  /** a entrada no ciclo: corrige-se até o requerimento sair */
+/** a entrada no ciclo: corrige-se até o requerimento sair */
+export interface EntradaDefeso {
   ciclo: string;
   tipoCliente: string;
   portaria: string;
   primeiroRecebimento: string;
+}
+
+/** a etapa como a tela edita (datas em AAAA-MM-DD) */
+export interface EtapaRequerimento extends EntradaDefeso {
   situacao: SituacaoDefeso;
   reap: boolean;
   gps: boolean;
