@@ -5,6 +5,7 @@
 @import "./design-system/nova/nova.css";
 @import "./design-system/nova/comissoes.css";
 @import "./design-system/nova/ged.css";
+@import "./design-system/nova/previdenciario.css";
 @import "./design-system/nova/video.css";
 
 @custom-variant escuro (&:where(.escuro, .escuro *));

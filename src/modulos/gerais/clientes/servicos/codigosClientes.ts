@@ -653,6 +653,8 @@ export function formatarEventoHistorico(
 
 const TITULO_ACAO_COMUM: Record<string, string> = {
   abrir_servico: 'Serviço aberto',
+  enviar_judicial: 'Enviado ao Judicial',
+  cancelar_envio_judicial: 'Envio ao Judicial cancelado',
   registrar_servico_anterior: 'Serviço anterior cadastrado no Financeiro',
   excluir_servico_anterior: 'Serviço anterior excluído do Financeiro',
   incluir_parcelas: 'Parcelas incluídas',

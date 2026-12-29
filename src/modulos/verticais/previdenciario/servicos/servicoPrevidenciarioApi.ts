@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useMudancaServico } from '../../../../nucleo/servico/mudanca';
 import { requisitarApi } from '../../../../nucleo/servicos/api/clienteApi';
 import type { TomSemantico } from '../../../../design-system';
-import { diaLocal, ordenarFila } from '../../../../design-system/utilitarios/prazos';
+import { ordenarPorVez } from './vezPrevidenciario';
 
 export type SituacaoPrev =
   | 'em_preparacao'
@@ -65,8 +65,14 @@ export interface BeneficioPrev {
   requerimentoEm: string | null;
   protocolo: string | null;
   exigencia: string | null;
+  /** quando o INSS abriu a exigência, ou desde quando se espera o cliente */
+  exigenciaEm: string | null;
+  exigenciaPrazo: string | null;
   concedidoEm: string | null;
   motivo: string | null;
+  encerradoEm: string | null;
+  /** o envio ao Judicial em pé e o processo que nasceu dele */
+  judicial: { enviadoEm: string | null; recebidoEm: string | null; processoId: string | null } | null;
   podeEditar: boolean;
   etapaTravada: boolean;
   recursoId: string | null;
@@ -86,11 +92,12 @@ export interface ListaPrev {
   pagina: number;
   porPagina: number;
   contagem: Partial<Record<SituacaoPrev, number>>;
-  avisos: { vencidos: number; exigencias: number };
+  avisos: { vencidos: number; vencidosCliente: number };
 }
 
 export interface FiltrosPrev {
-  situacao?: SituacaoPrev | '';
+  /** uma situação ou várias, separadas por vírgula */
+  situacao?: string;
   beneficio?: string;
   categoria?: string;
   regiaoId?: string;
@@ -107,6 +114,8 @@ export interface EtapaPrev {
   requerimentoHora: string;
   protocolo: string;
   exigencia: string;
+  exigenciaEm: string;
+  exigenciaPrazo: string;
   concedidoEm: string;
   motivo: string;
 }
@@ -115,6 +124,7 @@ const texto = (v: unknown) => (typeof v === 'string' ? v : v === null || v === u
 const textoOuNulo = (v: unknown) => (v === null || v === undefined || v === '' ? null : String(v));
 
 function mapear(d: Record<string, unknown>): BeneficioPrev {
+  const judicial = d.judicial as Record<string, unknown> | null | undefined;
   const situacao = (ORDEM_SITUACOES_PREV as string[]).includes(texto(d.situacao)) ? (d.situacao as SituacaoPrev) : 'em_preparacao';
   return {
     id: texto(d.id),
@@ -136,8 +146,14 @@ function mapear(d: Record<string, unknown>): BeneficioPrev {
     requerimentoEm: textoOuNulo(d.requerimento_em),
     protocolo: textoOuNulo(d.protocolo),
     exigencia: textoOuNulo(d.exigencia),
+    exigenciaEm: textoOuNulo(d.exigencia_em),
+    exigenciaPrazo: textoOuNulo(d.exigencia_prazo),
     concedidoEm: textoOuNulo(d.concedido_em),
     motivo: textoOuNulo(d.motivo),
+    encerradoEm: textoOuNulo(d.encerrado_em),
+    judicial: judicial
+      ? { enviadoEm: textoOuNulo(judicial.enviado_em), recebidoEm: textoOuNulo(judicial.recebido_em), processoId: textoOuNulo(judicial.processo_id) }
+      : null,
     podeEditar: d.pode_editar === true,
     etapaTravada: d.etapa_travada === true,
     recursoId: textoOuNulo(d.recurso_id),
@@ -150,28 +166,11 @@ export const etapaDe = (b: BeneficioPrev): EtapaPrev => ({
   requerimentoHora: b.requerimentoEm?.slice(11, 16) ?? '',
   protocolo: b.protocolo ?? '',
   exigencia: b.exigencia ?? '',
+  exigenciaEm: b.exigenciaEm ?? '',
+  exigenciaPrazo: b.exigenciaPrazo ?? '',
   concedidoEm: b.concedidoEm ?? '',
   motivo: b.motivo ?? '',
 });
-
-const ORDEM_ESPERA: Record<SituacaoPrev, number> = {
-  em_preparacao: 0,
-  exigencia: 1,
-  pendente_cliente: 1,
-  em_analise: 2,
-  em_recurso: 3,
-  indeferido: 4,
-  concedido: 5,
-};
-
-/** a requerer pelo prazo, depois o que depende de resposta e o que aguarda o INSS há mais tempo; concluídos por último */
-export function ordenarFilaPrev<T extends Pick<BeneficioPrev, 'situacao' | 'nome' | 'prazoRequerimento' | 'requerimentoEm'>>(itens: T[]): T[] {
-  return ordenarFila(itens, (b) => ({
-    nome: b.nome,
-    prazo: b.situacao === 'em_preparacao' ? diaLocal(b.prazoRequerimento) : null,
-    espera: b.requerimentoEm,
-  })).sort((a, b) => ORDEM_ESPERA[a.situacao] - ORDEM_ESPERA[b.situacao]);
-}
 
 export const servicoPrevidenciarioApi = {
   /** a lista inteira em ordem de trabalho */
@@ -183,7 +182,7 @@ export const servicoPrevidenciarioApi = {
         servicoPrevidenciarioApi.listar({ ...filtros, pagina: i + 2, porPagina }),
       ),
     );
-    return { ...primeira, servicos: ordenarFilaPrev([primeira, ...outras].flatMap((p) => p.servicos)) };
+    return { ...primeira, servicos: ordenarPorVez([primeira, ...outras].flatMap((p) => p.servicos)) };
   },
 
   async listar(f: FiltrosPrev): Promise<ListaPrev> {
@@ -202,7 +201,7 @@ export const servicoPrevidenciarioApi = {
       pagina?: number;
       por_pagina?: number;
       contagem?: Record<string, number> | null;
-      avisos?: { vencidos?: number; exigencias?: number } | null;
+      avisos?: { vencidos?: number; vencidos_cliente?: number } | null;
     }>(`/previdenciario/servicos?${p.toString()}`);
     return {
       servicos: Array.isArray(r?.servicos) ? r.servicos.map(mapear) : [],
@@ -210,7 +209,7 @@ export const servicoPrevidenciarioApi = {
       pagina: r?.pagina ?? 1,
       porPagina: r?.por_pagina ?? 50,
       contagem: r?.contagem ?? {},
-      avisos: { vencidos: r?.avisos?.vencidos ?? 0, exigencias: r?.avisos?.exigencias ?? 0 },
+      avisos: { vencidos: r?.avisos?.vencidos ?? 0, vencidosCliente: r?.avisos?.vencidos_cliente ?? 0 },
     };
   },
 
@@ -231,14 +230,24 @@ export const servicoPrevidenciarioApi = {
         requerimento_em: data ? `${data}T${e.requerimentoHora.trim() || '00:00'}` : null,
         protocolo: e.protocolo.trim() || null,
         exigencia: pede.includes('exigencia') ? e.exigencia.trim() || null : null,
+        exigencia_em: pede.includes('exigencia') ? e.exigenciaEm || null : null,
+        exigencia_prazo: pede.includes('exigencia') ? e.exigenciaPrazo || null : null,
         concedido_em: pede.includes('concessao') ? e.concedidoEm || null : null,
         motivo: pede.includes('motivo') ? e.motivo.trim() || null : null,
       },
     });
   },
+
+  async enviarAoJudicial(id: string): Promise<void> {
+    await requisitarApi(`/previdenciario/servicos/${encodeURIComponent(id)}/judicial`, { metodo: 'POST' });
+  },
+
+  async cancelarEnvioAoJudicial(id: string): Promise<void> {
+    await requisitarApi(`/previdenciario/servicos/${encodeURIComponent(id)}/judicial`, { metodo: 'DELETE' });
+  },
 };
 
-const VAZIA: ListaPrev = { servicos: [], total: 0, pagina: 1, porPagina: 50, contagem: {}, avisos: { vencidos: 0, exigencias: 0 } };
+const VAZIA: ListaPrev = { servicos: [], total: 0, pagina: 1, porPagina: 50, contagem: {}, avisos: { vencidos: 0, vencidosCliente: 0 } };
 
 /** benefícios em andamento, com contagem por situação e avisos; a busca espera o usuário parar de digitar */
 export function useListaPrev(filtros: FiltrosPrev & { busca: string }) {
@@ -282,11 +291,11 @@ export function useListaPrev(filtros: FiltrosPrev & { busca: string }) {
   return { ...lista, carregando, erro, recarregar: () => void carregar() };
 }
 
-/** "em 5h" / "há 3h": tempo até (ou desde) o fim do prazo do requerimento */
+/** "Faltam 5h" / "Vencido há 3h": tempo até (ou desde) o fim do prazo do requerimento */
 export function tempoPrazo(prazoIso: string, agora = Date.now()): string {
   const ms = new Date(prazoIso).getTime() - agora;
   if (Number.isNaN(ms)) return '';
   const horas = Math.ceil(Math.abs(ms) / 3_600_000);
   const quanto = horas >= 48 ? `${Math.round(horas / 24)} dias` : `${horas}h`;
-  return ms >= 0 ? `Vence em ${quanto}` : `Venceu há ${quanto}`;
+  return ms >= 0 ? `${horas === 1 ? 'Falta' : 'Faltam'} ${quanto}` : `Vencido há ${quanto}`;
 }

@@ -24,6 +24,8 @@ import {
 } from '../../../gerais/clientes/servicos/codigosClientes';
 import { ModalServico, ServicoNaFicha } from '../../../gerais/clientes/componentes/ModalServico';
 import { BotaoRecursoServico } from '../../../gerais/recursos/componentes/BotaoRecursoServico';
+import { BotaoJudicial } from './BotaoJudicial';
+import { somarDias } from '../servicos/vezPrevidenciario';
 import { descreverEventoPrev } from '../servicos/historicoPrevidenciario';
 import {
   etapaDe,
@@ -44,6 +46,8 @@ const ETAPA_VAZIA: EtapaPrev = {
   requerimentoHora: '',
   protocolo: '',
   exigencia: '',
+  exigenciaEm: '',
+  exigenciaPrazo: '',
   concedidoEm: '',
   motivo: '',
 };
@@ -107,6 +111,15 @@ export default function DialogoBeneficio({ servicoId, aoFechar }: { servicoId: s
     (c) => c.id === ben.categoria,
   );
 
+  /** a data da exigência traz o prazo da Configuração, enquanto ninguém escreveu outro */
+  const diasExigencia = config.previdenciario.prazoExigenciaDias ?? 0;
+  const prazoPelaData = (data: string): Partial<EtapaPrev> => {
+    if (etapa.situacao !== 'exigencia' || !diasExigencia) return {};
+    const automatico = etapa.exigenciaEm ? somarDias(etapa.exigenciaEm, diasExigencia) : '';
+    if (etapa.exigenciaPrazo && etapa.exigenciaPrazo !== automatico) return {};
+    return { exigenciaPrazo: data ? somarDias(data, diasExigencia) : '' };
+  };
+
   async function salvar() {
     if (!ben) return;
     edicao.definirSalvando(true);
@@ -141,7 +154,7 @@ export default function DialogoBeneficio({ servicoId, aoFechar }: { servicoId: s
         </dt>
         <dd
           className={`mt-1 tabular-nums ${
-            ben.vencido ? 'font-medium text-perigo' : 'text-texto'
+            ben.vencido && ben.situacao === 'em_preparacao' ? 'font-medium text-perigo' : 'text-texto'
           }`}
         >
           {formatarDataHoraBr(ben.prazoRequerimento)}
@@ -173,6 +186,8 @@ export default function DialogoBeneficio({ servicoId, aoFechar }: { servicoId: s
     <CartaoEditavel
       titulo="Benefício no INSS"
       acoesCabecalho={
+        <>
+        <BotaoJudicial beneficio={ben} podeEditar={ben.podeEditar} tamanho="sm" />
         <BotaoRecursoServico
           modulo="previdenciario"
           servicoId={ben.id}
@@ -182,6 +197,7 @@ export default function DialogoBeneficio({ servicoId, aoFechar }: { servicoId: s
           podeEditarServico={ben.podeEditar}
           tamanho="sm"
         />
+        </>
       }
       podeEditar={ben.podeEditar}
       editando={edicao.editando}
@@ -240,6 +256,24 @@ export default function DialogoBeneficio({ servicoId, aoFechar }: { servicoId: s
                   className="sm:col-span-2"
                 />
               )}
+              {pedeLeitura.includes('exigencia') && (
+                <>
+                  <CampoLeitura
+                    rotulo={ben.situacao === 'pendente_cliente' ? 'Pendente desde' : 'Data da exigência'}
+                    valor={etapaSalva.exigenciaEm ? formatarDataIsoBr(etapaSalva.exigenciaEm) : null}
+                    tabular
+                  />
+                  <CampoLeitura
+                    rotulo="Cumprir até"
+                    valor={
+                      etapaSalva.exigenciaPrazo ? (
+                        <span className={ben.vencido ? 'font-medium text-perigo' : undefined}>{formatarDataIsoBr(etapaSalva.exigenciaPrazo)}</span>
+                      ) : null
+                    }
+                    tabular
+                  />
+                </>
+              )}
               {pedeLeitura.includes('concessao') && (
                 <CampoLeitura
                   rotulo="Data da concessão"
@@ -272,7 +306,14 @@ export default function DialogoBeneficio({ servicoId, aoFechar }: { servicoId: s
               disabled={edicao.salvando || ben.etapaTravada}
               valor={etapa.situacao}
               aoMudar={(v) =>
-                mudar({ situacao: v as SituacaoPrev }, ['situacao'])
+                mudar(
+                  {
+                    situacao: v as SituacaoPrev,
+                    // a espera do cliente começa hoje, salvo se já vinha de uma exigência
+                    ...(v === 'pendente_cliente' && !etapa.exigenciaEm ? { exigenciaEm: hojeIso() } : {}),
+                  },
+                  ['situacao'],
+                )
               }
               opcoes={ORDEM_SITUACOES_PREV.map((s) => ({
                 valor: s,
@@ -341,6 +382,30 @@ export default function DialogoBeneficio({ servicoId, aoFechar }: { servicoId: s
                 erro={edicao.erros.exigencia}
                 className="sm:col-span-2"
               />
+            )}
+            {pedeEdicao.includes('exigencia') && (
+              <>
+                <Campo
+                  rotulo={etapa.situacao === 'pendente_cliente' ? 'Pendente desde' : 'Data da exigência'}
+                  obrigatorio
+                  tipo="data"
+                  max={hojeIso()}
+                  disabled={edicao.salvando}
+                  valor={etapa.exigenciaEm}
+                  aoMudar={(v) => mudar({ exigenciaEm: v, ...prazoPelaData(v) }, ['exigencia_em', 'exigencia_prazo'])}
+                  erro={edicao.erros.exigencia_em}
+                />
+                <Campo
+                  rotulo="Cumprir até"
+                  obrigatorio={etapa.situacao === 'exigencia'}
+                  tipo="data"
+                  min={etapa.exigenciaEm || undefined}
+                  disabled={edicao.salvando}
+                  valor={etapa.exigenciaPrazo}
+                  aoMudar={(v) => mudar({ exigenciaPrazo: v }, ['exigencia_prazo'])}
+                  erro={edicao.erros.exigencia_prazo}
+                />
+              </>
             )}
             {pedeEdicao.includes('concessao') && (
               <Campo

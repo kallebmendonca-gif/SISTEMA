@@ -48,6 +48,8 @@ export interface ConfiguracaoPrevidenciario {
   beneficios: OpcaoConfig[];
   categorias: OpcaoConfig[];
   provas: OpcaoConfig[];
+  /** dias para cumprir a exigência do INSS, contados da data dela */
+  prazoExigenciaDias?: number | null;
 }
 
 export interface SecaoMenuConfig {

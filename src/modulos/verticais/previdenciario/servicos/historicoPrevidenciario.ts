@@ -7,6 +7,8 @@ const ROTULO_CAMPO: Record<string, string> = {
   requerimento_em: 'Requerimento',
   protocolo: 'Protocolo',
   exigencia: 'Exigência',
+  exigencia_em: 'Data da exigência',
+  exigencia_prazo: 'Prazo da exigência',
   concedido_em: 'Concessão',
   motivo: 'Motivo',
 };
@@ -19,7 +21,7 @@ function valorLegivel(campo: string, v: unknown): string {
     return SITUACOES_PREV[v as SituacaoPrev]?.rotulo ?? String(v);
   if (campo === 'requerimento_em')
     return `${formatarDataIsoBr(String(v).slice(0, 10))} ${String(v).slice(11, 16)}`;
-  if (campo === 'concedido_em') return formatarDataIsoBr(String(v));
+  if (['concedido_em', 'exigencia_em', 'exigencia_prazo'].includes(campo)) return formatarDataIsoBr(String(v));
   return String(v);
 }
 

@@ -13,6 +13,7 @@ export interface ConfiguracaoPrevApi {
   categorias: ItemConfigPrevApi[];
   provas: ItemConfigPrevApi[];
   prazo_requerimento_horas?: number | null;
+  prazo_exigencia_dias?: number | null;
 }
 
 export interface ItemConfigPrev {
@@ -30,6 +31,8 @@ export interface ConfiguracaoPrevEditavel {
   provas: ItemConfigPrev[];
   /** horas, da aprovação na validação, para abrir o requerimento no INSS */
   prazoRequerimentoHoras: string;
+  /** dias, da data da exigência, para cumpri-la */
+  prazoExigenciaDias: string;
 }
 
 export interface ItemConfigPrevPayload {
@@ -43,6 +46,7 @@ export interface ConfiguracaoPrevPayload {
   categorias: ItemConfigPrevPayload[];
   provas: ItemConfigPrevPayload[];
   prazo_requerimento_horas: number | null;
+  prazo_exigencia_dias: number | null;
 }
 
 export type ChaveListaPrev = 'beneficios' | 'categorias' | 'provas';
@@ -66,6 +70,7 @@ export function mapearConfiguracaoPrev(
     categorias: mapLista(api.categorias, 'categoria'),
     provas: mapLista(api.provas, 'prova'),
     prazoRequerimentoHoras: typeof api.prazo_requerimento_horas === 'number' ? String(api.prazo_requerimento_horas) : '',
+    prazoExigenciaDias: typeof api.prazo_exigencia_dias === 'number' ? String(api.prazo_exigencia_dias) : '',
   };
 }
 
@@ -91,6 +96,7 @@ export function montarPayloadConfiguracaoPrev(
     categorias: limpar(cfg.categorias),
     provas: limpar(cfg.provas),
     prazo_requerimento_horas: cfg.prazoRequerimentoHoras.trim() ? Number(cfg.prazoRequerimentoHoras) : null,
+    prazo_exigencia_dias: cfg.prazoExigenciaDias.trim() ? Number(cfg.prazoExigenciaDias) : null,
   };
 }
 

@@ -177,6 +177,7 @@ function montarConfiguracaoDeApi(
       beneficios: opcoes(prevBruto?.beneficios),
       categorias: opcoes(prevBruto?.categorias),
       provas: opcoes(prevBruto?.provas),
+      prazoExigenciaDias: typeof prevBruto?.prazoExigenciaDias === 'number' ? prevBruto.prazoExigenciaDias : null,
     },
     closer: {
       produtos: (Array.isArray(closerBruto?.produtos) ? closerBruto.produtos : [])

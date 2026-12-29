@@ -81,6 +81,7 @@ export function VisaoConfiguracaoPrevidenciario({ secao = 'beneficios', dadosIni
       <MesaFormulario>
         <CartaoEditavel {...cartao('prazos')} titulo="Prazos">
           {cartao('prazos').editando ? (
+            <div className="space-y-4">
             <div className="flex items-start gap-2">
               <Campo
                 rotulo="Requerimento"
@@ -96,8 +97,27 @@ export function VisaoConfiguracaoPrevidenciario({ secao = 'beneficios', dadosIni
               />
               <span className="whitespace-nowrap pt-8 text-sm text-texto-suave">horas da aprovação</span>
             </div>
+            <div className="flex items-start gap-2">
+              <Campo
+                rotulo="Exigência"
+                tipo="numero"
+                className="w-24"
+                disabled={edicao.salvando}
+                valor={cfg.prazoExigenciaDias}
+                aoMudar={(v) => {
+                  edicao.atualizar((atual) => ({ ...atual, prazoExigenciaDias: v.replace(/\D/g, '').slice(0, 3) }));
+                  edicao.limparErro('prazo_exigencia_dias');
+                }}
+                erro={edicao.erros.prazo_exigencia_dias}
+              />
+              <span className="whitespace-nowrap pt-8 text-sm text-texto-suave">dias da exigência</span>
+            </div>
+            </div>
           ) : (
-            <CampoLeitura rotulo="Requerimento" valor={cfg.prazoRequerimentoHoras ? `${cfg.prazoRequerimentoHoras} horas da aprovação` : null} />
+            <div className="space-y-4">
+              <CampoLeitura rotulo="Requerimento" valor={cfg.prazoRequerimentoHoras ? `${cfg.prazoRequerimentoHoras} horas da aprovação` : null} />
+              <CampoLeitura rotulo="Exigência" valor={cfg.prazoExigenciaDias ? `${cfg.prazoExigenciaDias} dias da exigência` : null} />
+            </div>
           )}
         </CartaoEditavel>
       </MesaFormulario>
