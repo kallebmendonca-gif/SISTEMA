@@ -5,12 +5,13 @@ import { PaginaConfiguracao } from '../../../../nucleo/casca/PaginaConfiguracao'
 import { useModuloAlcancado } from '../../../../nucleo/modulos/useModuloAlcancado';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import TelaConfiguracaoCobranca, { type SecaoCobranca } from '../../cobranca/telas/TelaConfiguracaoCobranca';
+import TelaConfiguracaoComissoes, { type SecaoComissoes } from '../../comissoes/telas/TelaConfiguracaoComissoes';
 import { pendenciasAutomaticas } from '../servicos/codigosFinanceiro';
 import { servicoFinanceiroApi } from '../servicos/servicoFinanceiroApi';
 import type { ConfiguracaoFinanceiro } from '../tipos';
 import TelaConfiguracaoFinanceiro, { type SecaoFinanceiro } from './TelaConfiguracaoFinanceiro';
 
-type Secao = SecaoFinanceiro | SecaoCobranca;
+type Secao = SecaoFinanceiro | SecaoCobranca | SecaoComissoes;
 
 const DA_COBRANCA: Array<SecaoMesa<SecaoCobranca>> = [
   { id: 'multa', rotulo: 'Multa e juros', icone: 'percent' },
@@ -19,13 +20,20 @@ const DA_COBRANCA: Array<SecaoMesa<SecaoCobranca>> = [
   { id: 'lembretes', rotulo: 'Lembretes', icone: 'bell' },
   { id: 'integracoes', rotulo: 'Integrações', icone: 'link' },
 ];
+const DAS_COMISSOES: Array<SecaoMesa<SecaoComissoes>> = [
+  { id: 'regras', rotulo: 'Regras', icone: 'percent' },
+  { id: 'metas', rotulo: 'Faixas da meta', icone: 'target' },
+  { id: 'datas', rotulo: 'Datas e cancelamento', icone: 'calendar' },
+];
+const ehDasComissoes = (id: Secao): id is SecaoComissoes => DAS_COMISSOES.some((s) => s.id === id);
 const ehDaCobranca = (id: Secao): id is SecaoCobranca => DA_COBRANCA.some((s) => s.id === id);
 
-/** a Configuração do Financeiro e a da Cobrança numa mesa; quem alcança só uma vê só ela */
+/** a Configuração do Financeiro, da Cobrança e das Comissões numa mesa; cada um vê só as que alcança */
 export default function TelaConfiguracao() {
   const financeiro = useModuloAlcancado('financeiro', 'financeiro:config:editar');
   const cobranca = useModuloAlcancado('cobranca', 'cobranca:config:editar');
-  const { irPara } = useNavegacao();
+  const comissoes = useModuloAlcancado('comissoes', 'comissoes:regra:editar');
+  const { irPara, caminhoAtual } = useNavegacao();
   const [cfg, definirCfg] = useState<ConfiguracaoFinanceiro | null>(null);
   const [erro, definirErro] = useState<string | null>(null);
 
@@ -63,13 +71,16 @@ export default function TelaConfiguracao() {
         : [],
     },
     { titulo: 'Cobrança', secoes: cobranca ? DA_COBRANCA : [] },
+    { titulo: 'Comissões', secoes: comissoes ? DAS_COMISSOES : [] },
   ];
 
   return (
-    <PaginaConfiguracao trilha={['Financeiro']} aoVoltar={() => irPara(financeiro ? '/financeiro' : '/cobranca')} grupos={grupos}>
+    <PaginaConfiguracao trilha={['Financeiro']} aoVoltar={() => irPara(caminhoAtual.startsWith('/financeiro/comissoes') ? '/financeiro/comissoes' : financeiro ? '/financeiro' : '/cobranca')} grupos={grupos}>
       {(ativa) =>
         ehDaCobranca(ativa) ? (
           <TelaConfiguracaoCobranca secao={ativa} />
+        ) : ehDasComissoes(ativa) ? (
+          <TelaConfiguracaoComissoes secao={ativa} />
         ) : erro ? (
           <EstadoErro mensagem={erro} aoTentarNovamente={() => void carregar()} />
         ) : cfg ? (

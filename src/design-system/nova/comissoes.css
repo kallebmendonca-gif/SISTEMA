@@ -1,0 +1,78 @@
+/* comissões: a lista no painel escuro e o escolhido emendado na conta dele, na cor do escritório */
+.nova-comissoes { --vidro: color-mix(in srgb, var(--nova-sobre) 13%, transparent); --fraco: color-mix(in srgb, var(--nova-sobre) 76%, transparent); --fio: color-mix(in oklab, var(--cor-lateral-logo) 72%, var(--nova-sobre)); display: grid; grid-template-columns: 22rem minmax(0, 1fr); height: calc(100dvh - 11.375rem); min-height: 32rem; padding: 0.5rem; border-radius: var(--raio-lg); background: radial-gradient(60% 70% at 0% 100%, color-mix(in oklab, var(--cor-heroi) 72%, black), transparent 78%), color-mix(in oklab, var(--cor-heroi) 40%, black); color: var(--nova-sobre); }
+.nova-comissoes[data-sozinha] { grid-template-columns: minmax(0, 1fr); padding: 0; background: none; }
+.nova-comissoes small, .nova-comissoes p { color: var(--fraco); }
+.nova-comissoes strong { font-weight: 500; }
+
+.nova-comissoes .quem-recebe { display: flex; min-height: 0; flex-direction: column; gap: 1rem; padding: 1.125rem 0 0.75rem 0.5rem; }
+.nova-comissoes .quem-recebe > header { display: grid; justify-items: start; gap: 0.375rem; padding: 0 1rem 0 0.75rem; font-size: 0.875rem; }
+.nova-comissoes .quem-recebe > header > small { font-size: 0.75rem; }
+.nova-comissoes .quem-recebe > ul { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.nova-comissoes .quem-recebe > ul::-webkit-scrollbar { display: none; }
+.nova-comissoes .quem-recebe > .nova-pilula { margin: 0 1rem 0 0.5rem; }
+.nova-comissoes .quem-recebe li > button { display: flex; width: 100%; align-items: center; gap: 0.75rem; padding: 0.625rem 1rem 0.625rem 0.75rem; border-radius: 1.125rem 0 0 1.125rem; font-size: 0.875rem; text-align: left; transition: background 0.15s; }
+.nova-comissoes .quem-recebe li > button:hover { background: color-mix(in srgb, var(--nova-sobre) 7%, transparent); }
+.nova-comissoes .quem-recebe li > button[aria-pressed='true'] { background: var(--cor-heroi); }
+.nova-comissoes .quem-recebe li i { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; flex-shrink: 0; border-radius: 999px; background: var(--vidro); font-size: 0.75rem; font-style: normal; font-weight: 500; }
+.nova-comissoes .quem-recebe li span { min-width: 0; flex: 1; }
+.nova-comissoes .quem-recebe li span > * { display: block; line-height: 1.35; overflow-wrap: anywhere; }
+.nova-comissoes .quem-recebe li small { font-size: 0.75rem; }
+.nova-comissoes .quem-recebe li b { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.nova-comissoes .conta { display: flex; min-width: 0; min-height: 0; flex-direction: column; gap: 1.25rem; overflow-y: auto; scrollbar-width: none; padding: 1.5rem 1.625rem; border-radius: calc(var(--raio-lg) - 0.375rem); background: radial-gradient(75% 110% at 100% 0%, var(--cor-heroi-brilho) 0%, transparent 64%), var(--cor-heroi); }
+.nova-comissoes .conta.vazia { align-items: center; justify-content: center; gap: 1rem; }
+.nova-comissoes .conta.vazia p { font-size: 1.0625rem; color: inherit; }
+.nova-comissoes .conta > header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.75rem 1.5rem; }
+.nova-comissoes .conta h2 { font-size: 1.25rem; font-weight: 500; letter-spacing: -0.025em; }
+.nova-comissoes .conta > header p { font-size: 0.875rem; }
+.nova-comissoes .total { text-align: right; }
+.nova-comissoes .total p { margin-top: 0.375rem; }
+.nova-comissoes .partes { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.5rem; }
+.nova-comissoes .partes > div { padding: 0.875rem 1rem; border-radius: 1.125rem; background: var(--vidro); }
+.nova-comissoes .partes > div[data-previsto] { background: none; outline: 1.5px dashed color-mix(in srgb, var(--nova-sobre) 38%, transparent); outline-offset: -1.5px; }
+.nova-comissoes .partes dt { font-size: 0.8125rem; color: var(--fraco); }
+.nova-comissoes .partes dd { margin-top: 0.375rem; font-size: 1.1875rem; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nova-comissoes .aviso { padding: 0.625rem 1rem; border-radius: 1rem; background: var(--vidro); font-size: 0.875rem; color: inherit; }
+
+.nova-comissoes .origem { display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(20rem, 5fr) minmax(0, 6fr); gap: 1.5rem; }
+.nova-comissoes .origem[data-sem-meta] { grid-template-columns: minmax(0, 1fr); }
+.nova-comissoes .origem > section { display: flex; min-width: 0; min-height: 0; flex-direction: column; gap: 0.625rem; }
+.nova-comissoes .origem h3 { display: flex; justify-content: space-between; gap: 0.75rem; font-size: 0.875rem; font-weight: 400; color: var(--fraco); }
+.nova-comissoes .origem h3 b { font-weight: 500; color: var(--nova-sobre); font-variant-numeric: tabular-nums; }
+.nova-comissoes .origem > section > p { font-size: 0.8125rem; }
+.nova-comissoes .origem ol { display: grid; flex: 1; min-height: 7.5rem; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.375rem; }
+.nova-comissoes .origem ol > li { position: relative; display: flex; min-width: 0; flex-direction: column; justify-content: flex-end; overflow: hidden; padding: 0.625rem 0.5rem; border-radius: 1rem; font-size: 0.75rem; letter-spacing: -0.02em; }
+.nova-comissoes .origem ol > li > i { position: absolute; inset: auto 0 0; border-radius: 1rem; background: var(--vidro); }
+.nova-comissoes .origem ol > li[data-atingida] > i { background: linear-gradient(180deg, var(--fio), color-mix(in oklab, var(--fio) 62%, transparent)); }
+.nova-comissoes .origem ol > li > :not(i) { position: relative; z-index: 1; }
+.nova-comissoes .origem ol > li > strong { white-space: nowrap; }
+.nova-comissoes .origem ol > li small { font-size: 0.6875rem; line-height: 1.3; }
+.nova-comissoes .origem ol > li > span { margin-top: 0.5rem; font-size: 1.0625rem; letter-spacing: -0.03em; }
+.nova-comissoes .origem ol > li[data-atingida] > :not(i) { color: var(--cinza-950); }
+.nova-comissoes .origem ul { flex: 1; min-height: 0; margin: 0 -0.625rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--nova-sobre) 36%, transparent) transparent; }
+.nova-comissoes .lancamento { display: grid; width: 100%; grid-template-columns: 2.75rem minmax(0, 1fr) auto 6.5rem; align-items: center; gap: 0.75rem; padding: 0.5rem 0.625rem; border-radius: 1rem; font-size: 0.875rem; text-align: left; }
+.nova-comissoes button.lancamento:hover { background: var(--vidro); }
+.nova-comissoes .lancamento time { font-size: 0.8125rem; color: var(--fraco); font-variant-numeric: tabular-nums; }
+.nova-comissoes .lancamento span > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nova-comissoes .lancamento small { font-size: 0.75rem; }
+.nova-comissoes .lancamento em { padding: 0.125rem 0.625rem; border-radius: 999px; background: var(--vidro); font-size: 0.75rem; font-style: normal; }
+.nova-comissoes .lancamento em[data-situacao='aguardando'] { background: none; box-shadow: inset 0 0 0 1px var(--fio); }
+.nova-comissoes .lancamento b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nova-comissoes .lancamento b[data-situacao='cancelado'] { color: var(--fraco); text-decoration: line-through; }
+
+@media (max-width: 1100px) {
+  .nova-comissoes { grid-template-columns: 18rem minmax(0, 1fr); height: auto; }
+  .nova-comissoes .origem { grid-template-columns: minmax(0, 1fr); }
+  .nova-comissoes .origem ol { min-height: 12rem; }
+  .nova-comissoes .origem ul { max-height: 24rem; }
+}
+@media (max-width: 760px) {
+  .nova-comissoes { grid-template-columns: minmax(0, 1fr); }
+  .nova-comissoes .quem-recebe { padding-right: 0.5rem; }
+  .nova-comissoes .quem-recebe > ul { max-height: 15rem; }
+  .nova-comissoes .quem-recebe li > button { border-radius: 1.125rem; }
+  .nova-comissoes .conta { padding: 1.25rem 1rem; }
+  .nova-comissoes .total { text-align: left; }
+  .nova-comissoes .lancamento { grid-template-columns: 2.5rem minmax(0, 1fr) auto; }
+  .nova-comissoes .lancamento em { grid-row: 2; grid-column: 2; justify-self: start; }
+}

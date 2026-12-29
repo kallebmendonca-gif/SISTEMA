@@ -35,6 +35,8 @@ export function gerarMenuPorManifestos(
       // seções que o usuário não alcança somem
       const subitens = item.subitens
         ?.filter((s) => !s.permissao || usuarioTemPermissao(usuario, s.permissao))
+        // a mesma seção com mais de uma permissão: basta uma
+        .filter((s, i, todas) => todas.findIndex((x) => x.id === s.id) === i)
         .map((s) => ({ ...s, origem: item.id }));
       // sem a permissão do item, ele ainda aparece se alguma seção for alcançável, e leva à primeira delas
       const podeItem = !item.permissao || usuarioTemPermissao(usuario, item.permissao);

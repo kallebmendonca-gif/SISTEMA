@@ -1,9 +1,8 @@
 import { lazy } from 'react';
 import type { ManifestoModulo } from '../../../nucleo/tipos';
 
-const TelaConfiguracaoComissoes = lazy(() => import('./telas/TelaConfiguracaoComissoes'));
-const TelaMeusGanhos = lazy(() => import('./telas/TelaMeusGanhos'));
-const TelaFechamentoComissoes = lazy(() => import('./telas/TelaFechamentoComissoes'));
+const TelaComissoes = lazy(() => import('./telas/TelaComissoes'));
+const TelaConfiguracao = lazy(() => import('../financeiro/telas/TelaConfiguracao'));
 
 export const manifestoComissoes: ManifestoModulo = {
   id: 'comissoes',
@@ -17,35 +16,29 @@ export const manifestoComissoes: ManifestoModulo = {
     { chave: 'comissoes:fechamento:autorizar', rotulo: 'Conferir e autorizar o pagamento do mês' },
     { chave: 'comissoes:regra:editar', rotulo: 'Configurar regras, faixas e datas das comissões' },
   ],
+  // sem permissão própria: a tela mostra a cada um a parte dele, e o servidor confere
   rotas: [
-    {
-      caminho: '/comissoes',
-      permissao: 'comissoes:ganho:ver',
-      componente: TelaMeusGanhos,
-    },
-    {
-      caminho: '/comissoes/fechamento',
-      permissao: 'comissoes:fechamento:autorizar',
-      componente: TelaFechamentoComissoes,
-    },
-    {
-      caminho: '/comissoes/configuracao',
-      permissao: 'comissoes:regra:editar',
-      componente: TelaConfiguracaoComissoes,
-    },
+    { caminho: '/financeiro/comissoes', componente: TelaComissoes },
+    { caminho: '/financeiro/comissoes/configuracao', permissao: 'comissoes:regra:editar', componente: TelaConfiguracao },
   ],
+  // dentro do Financeiro; quem só vê os próprios ganhos encontra Comissões sozinha no menu
   menu: () => [
     {
       id: 'comissoes',
       rotulo: 'Comissões',
-      caminho: '/comissoes',
+      caminho: '/financeiro/comissoes',
       icone: 'percent',
       secao: 'financeiro',
       permissao: 'comissoes:ganho:ver',
+      dentroDe: { item: 'financeiro', depois: 'pagar' },
       subitens: [
-        { id: 'ganhos', rotulo: 'Meus ganhos', caminho: '/comissoes', permissao: 'comissoes:ganho:ver' },
-        { id: 'fechamento', rotulo: 'Fechamento do mês', caminho: '/comissoes/fechamento', permissao: 'comissoes:fechamento:autorizar' },
-        { id: 'configuracao', rotulo: 'Configuração', caminho: '/comissoes/configuracao', permissao: 'comissoes:regra:editar', engrenagem: true },
+        ...['comissoes:ganho:ver', 'comissoes:fechamento:autorizar'].map((permissao) => ({
+          id: 'comissoes',
+          rotulo: 'Comissões',
+          caminho: '/financeiro/comissoes',
+          permissao,
+        })),
+        { id: 'configuracao', rotulo: 'Configuração', caminho: '/financeiro/comissoes/configuracao', permissao: 'comissoes:regra:editar', engrenagem: true },
       ],
     },
   ],

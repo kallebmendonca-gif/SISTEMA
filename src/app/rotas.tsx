@@ -36,6 +36,9 @@ const ENDERECOS_ANTIGOS: Array<[string, string]> = [
   ['/dp/folhas/:id', '/administrativo/folha/:id'],
   ['/dp/configuracao', '/administrativo/configuracao'],
   ['/gestor', '/administrativo/gestor'],
+  ['/comissoes', '/financeiro/comissoes'],
+  ['/comissoes/fechamento', '/financeiro/comissoes'],
+  ['/comissoes/configuracao', '/financeiro/comissoes/configuracao?secao=regras'],
   ['/aplicativo', '/administrativo/gestor?secao=aplicativo'],
 ];
 

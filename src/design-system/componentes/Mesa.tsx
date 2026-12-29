@@ -34,11 +34,15 @@ export interface PropriedadesMesa<Id extends string> {
 
 export function Mesa<Id extends string>({ rotulo, grupos, ativa, aoEscolher, children }: PropriedadesMesa<Id>) {
   const secoesRef = useRef<HTMLElement>(null);
-  // no celular as seções ficam numa linha que rola: a aberta fica à vista, sem mover a página
+  // as seções rolam (de lado, no celular): a aberta fica à vista, sem mover a página
   useEffect(() => {
     const nav = secoesRef.current;
     const atual = nav?.querySelector<HTMLElement>('[aria-current]');
-    if (nav && atual) nav.scrollLeft += atual.getBoundingClientRect().left - nav.getBoundingClientRect().left - 10;
+    if (!nav || !atual) return;
+    const [a, n] = [atual.getBoundingClientRect(), nav.getBoundingClientRect()];
+    nav.scrollLeft += a.left - n.left - 10;
+    if (a.bottom > n.bottom) nav.scrollTop += a.bottom - n.bottom + 16;
+    else if (a.top < n.top) nav.scrollTop -= n.top - a.top + 16;
   }, [ativa]);
 
   return (

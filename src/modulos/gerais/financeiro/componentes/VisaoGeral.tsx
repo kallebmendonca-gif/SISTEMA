@@ -22,6 +22,7 @@ import { useNavegacao } from '../../../../nucleo/navegacao';
 import { guardarEstado } from '../../../../nucleo/navegacao/estadoGuardado';
 import type { EtapaReceber } from '../../cobranca/servicos/etapasReceber';
 import { servicoCobrancaApi, type ListaBoletos, type ListaCobranca } from '../../cobranca/servicos/servicoCobrancaApi';
+import { obterFechamento } from '../../comissoes/servicos/servicoComissoesApi';
 import { hojeIso, limitesDoMes, mesAtual, NOMES_MESES } from '../servicos/codigosFinanceiro';
 import { servicoFinanceiroApi } from '../servicos/servicoFinanceiroApi';
 import type { ConfiguracaoFinanceiro, RespostaDre, RespostaFluxo, RespostaLancamentos, RespostaTesouraria, TipoLancamento } from '../tipos';
@@ -38,8 +39,10 @@ interface Dados {
   boletos: ListaBoletos | null;
   clientes: ListaCobranca | null;
   lembretes: number | null;
+  /** pessoas e valor do mês que fechou e espera autorização */
+  comissoes: { pessoas: number; valor: number } | null;
 }
-const VAZIO: Dados = { fluxo: null, saldos: null, pagar: null, recebidos: null, semConta: null, aConciliar: null, dre: null, boletos: null, clientes: null, lembretes: null };
+const VAZIO: Dados = { fluxo: null, saldos: null, pagar: null, recebidos: null, semConta: null, aConciliar: null, dre: null, boletos: null, clientes: null, lembretes: null, comissoes: null };
 
 const saudacao = (hora: number) => (hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite');
 const dataPorExtenso = () => {
@@ -53,6 +56,7 @@ export function VisaoGeral({ configuracao, podeEditar }: { configuracao: Configu
   const { irPara } = useNavegacao();
   const usuario = useUsuarioAtual();
   const veCobranca = useModuloAlcancado('cobranca', 'cobranca:parcela:ver');
+  const autorizaComissoes = useModuloAlcancado('comissoes', 'comissoes:fechamento:autorizar');
   const [d, definirD] = useState<Dados>(VAZIO);
   const [visao, definirVisao] = useState<'mes' | 'ano'>('ano');
   const [novo, definirNovo] = useState<TipoLancamento | null>(null);
@@ -74,6 +78,11 @@ export function VisaoGeral({ configuracao, podeEditar }: { configuracao: Configu
     por('semConta', servicoFinanceiroApi.listarLancamentos({ conta: 'sem', situacao: 'pago' }, 1).then((r) => r.total));
     por('aConciliar', servicoFinanceiroApi.listarExtrato('pendente', '').then((r) => r.pendentes));
     por('dre', servicoFinanceiroApi.obterDre(Number(mes.slice(0, 4)), 'competencia', {}));
+    if (autorizaComissoes) {
+      const [ano, m] = mes.split('-').map(Number);
+      const anterior = m === 1 ? `${ano - 1}-12` : `${ano}-${String(m - 1).padStart(2, '0')}`;
+      por('comissoes', obterFechamento(anterior).then((f) => ({ pessoas: f.situacao === 'pode_fechar' ? f.itens.length : 0, valor: f.total })));
+    }
     if (veCobranca) {
       const recorte = { modulo: '', regiaoId: '', busca: '', pagina: 1 };
       por('boletos', servicoCobrancaApi.listarBoletos({ ...recorte, situacao: 'em_aberto' }));
@@ -83,7 +92,7 @@ export function VisaoGeral({ configuracao, podeEditar }: { configuracao: Configu
     return () => {
       vivo = false;
     };
-  }, [mes, veCobranca]);
+  }, [mes, veCobranca, autorizaComissoes]);
   useEffect(() => carregar(), [carregar]);
 
   const abrirReceber = (etapa: EtapaReceber) => {
@@ -110,7 +119,7 @@ export function VisaoGeral({ configuracao, podeEditar }: { configuracao: Configu
   const proximos = (d.boletos?.boletos ?? []).slice(0, 7);
 
   // só diz que não há nada quando todas as consultas responderam
-  const conferido = d.semConta !== null && d.aConciliar !== null && (!veCobranca || (d.clientes !== null && d.boletos !== null && d.lembretes !== null));
+  const conferido = d.semConta !== null && d.aConciliar !== null && (!autorizaComissoes || d.comissoes !== null) && (!veCobranca || (d.clientes !== null && d.boletos !== null && d.lembretes !== null));
   const pendencias = [
     { id: 'atrasados', icone: 'alert-triangle', n: atrasados, titulo: contar(atrasados, 'cliente atrasado', 'clientes atrasados'), apoio: 'Cobrar', tom: 'alerta' as const, abrir: () => abrirReceber('atrasada') },
     { id: 'boleto', icone: 'file-plus', n: boletos?.a_gerar.quantos ?? 0, titulo: contar(boletos?.a_gerar.quantos ?? 0, 'parcela sem boleto', 'parcelas sem boleto'), apoio: formatarMoedaBrl(boletos?.a_gerar.valor ?? 0), abrir: () => abrirReceber('sem_boleto') },
@@ -118,6 +127,7 @@ export function VisaoGeral({ configuracao, podeEditar }: { configuracao: Configu
     { id: 'confirmar', icone: 'check-circle', n: aConfirmar, titulo: contar(aConfirmar, 'cliente a confirmar', 'clientes a confirmar'), apoio: 'Confirmar', abrir: () => abrirReceber('a_confirmar') },
     { id: 'conta', icone: 'landmark', n: d.semConta ?? 0, titulo: contar(d.semConta ?? 0, 'valor sem conta', 'valores sem conta'), apoio: formatarMoedaBrl(d.saldos?.semConta ?? 0), abrir: () => abrirBancos('sem_conta') },
     { id: 'conciliar', icone: 'arrow-left-right', n: d.aConciliar ?? 0, titulo: contar(d.aConciliar ?? 0, 'item do extrato', 'itens do extrato'), apoio: 'Conciliar', abrir: () => abrirBancos('pendente') },
+    { id: 'comissoes', icone: 'percent', n: d.comissoes?.pessoas ?? 0, titulo: 'Comissões a autorizar', apoio: formatarMoedaBrl(d.comissoes?.valor ?? 0), abrir: () => irPara('/financeiro/comissoes') },
   ].filter((p) => p.n > 0);
 
   return (

@@ -284,3 +284,20 @@ test('Administrativo reúne equipe, folha, férias e Gestor; cada permissão do 
   }
   assert.equal(menu('rh:equipe:ver').some((i) => i.subitens?.some((s) => s.id === 'gestor')), false);
 });
+
+test('Comissões fica dentro do Financeiro; quem só vê os próprios ganhos a encontra sozinha', () => {
+  const config = criarConfigBase();
+  config.escritorio.modulosAtivos = ['financeiro', 'comissoes'];
+  const menu = (...chaves: string[]) =>
+    gerarMenuPorManifestos(MANIFESTOS_MODULOS, config, { ...USUARIO_GESTOR, permissoes: chaves.map((chave) => ({ chave, escopo: 'todas' as const })) }).map((i) => [
+      i.id,
+      i.caminho,
+      i.subitens?.map((s) => s.id),
+    ]);
+  assert.deepEqual(menu('financeiro:*', 'comissoes:*'), [
+    ['financeiro', '/financeiro', ['geral', 'receber', 'pagar', 'comissoes', 'bancos', 'resultado', 'configuracao']],
+  ]);
+  assert.deepEqual(menu('comissoes:ganho:ver'), [['comissoes', '/financeiro/comissoes', undefined]]);
+  assert.deepEqual(menu('comissoes:fechamento:autorizar'), [['comissoes', '/financeiro/comissoes', undefined]]);
+  assert.deepEqual(menu('comissoes:ganho:ver', 'comissoes:regra:editar'), [['comissoes', '/financeiro/comissoes', ['comissoes', 'configuracao']]]);
+});

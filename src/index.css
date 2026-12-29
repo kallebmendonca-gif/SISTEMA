@@ -3,6 +3,7 @@
 @import "./design-system/tokens/semanticos.css";
 @import "./design-system/tokens/componentes.css";
 @import "./design-system/nova/nova.css";
+@import "./design-system/nova/comissoes.css";
 
 @custom-variant escuro (&:where(.escuro, .escuro *));
 
