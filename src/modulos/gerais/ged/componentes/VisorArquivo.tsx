@@ -37,6 +37,7 @@ export function VisorArquivo({ clienteId, caminho }: { clienteId: string; caminh
         <Visualizador
           arquivo={{ caminho, nome, subpasta: '', tamanho: 0, modificado: '', tipo: tipoArquivo(caminho) }}
           url={urlArquivoAcervo(acesso.valor, caminho)}
+          chave={`${clienteId}|${caminho}`}
           zoom={zoom}
           aoAlternarZoom={() => definirZoom((z) => !z)}
         />

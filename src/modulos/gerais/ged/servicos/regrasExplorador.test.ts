@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { circulos, itensDoLugar, noLugar, ordenar, regioesDe } from './regrasExplorador';
+import { comArquivos, itensDoLugar, noLugar, ordenar, partesDe, raiosPorParte, regioesDe, subpastasDe } from './regrasExplorador';
 import type { PastaExplorador } from '../tipos';
 
 const p = (id: string, nome: string, regiao: string, arquivos: PastaExplorador['arquivos']): PastaExplorador => ({ cliente_id: id, nome, cpf: '52998224725', regiao_id: regiao, regiao_nome: regiao, repetida: false, arquivos });
@@ -28,8 +28,23 @@ test('Explorador: busca por cliente e arquivo, tipo e ordem', () => {
   assert.deepEqual(nomes(itensDoLugar(P, RAIZ, 'ana', 'pdf')), ['CNIS.pdf']);
   const dentro = itensDoLugar(P, { regiao: '', cliente: '1', subpasta: '' }, '', '');
   assert.deepEqual(nomes(ordenar(dentro, 'nome', false)), ['DEFESO 2027', 'CNIS.pdf']);
-  const c = circulos(noLugar(P, RAIZ).arquivos);
-  assert.deepEqual(c.map((x) => x.categoria), ['video', 'imagem', 'pdf']);
-  assert.equal(c[0].r, 50);
-  assert.deepEqual(circulos([]), []);
+  assert.deepEqual(partesDe(noLugar(P, RAIZ).arquivos).map((x) => [x.categoria, x.tamanho]), [['video', 1000], ['imagem', 400], ['pdf', 150]]);
+  assert.deepEqual(partesDe([]), []);
+});
+
+test('Explorador: depois do envio, só a pasta que recebeu muda', () => {
+  assert.deepEqual(subpastasDe(P[0]), ['DEFESO 2027']);
+  assert.deepEqual(subpastasDe(P[1]), []);
+  const depois = comArquivos(P, '2', [['CNIS 2.pdf', 50, '2026-12-25'], ['RG.pdf', 70, '2026-12-29']]);
+  assert.equal(depois[0], P[0]);
+  assert.deepEqual(nomes(itensDoLugar(depois, RAIZ, '', '')).slice(0, 2), ['RG.pdf', 'CNIS 2.pdf']);
+});
+
+test('Explorador: o arco reparte os raios pelo tamanho e ninguém some', () => {
+  const r = (...t: number[]) => raiosPorParte(t.map((tamanho) => ({ tamanho })), 41);
+  assert.deepEqual(r(1000, 789, 25, 10), [22, 17, 1, 1]);
+  assert.deepEqual(r(5), [41]);
+  assert.deepEqual(r(0, 0), [21, 20]);
+  assert.deepEqual(r(1e9, 1, 1, 1), [38, 1, 1, 1]);
+  assert.deepEqual(r(), []);
 });

@@ -1,11 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Botao, BotaoPilula, CabecalhoPagina, Campo, EstadoCarregando, EstadoErro, EstadoVazio, Icone, Modal } from '../../../../design-system';
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { Botao, BotaoPilula, CabecalhoPagina, Campo, EstadoCarregando, EstadoErro, EstadoVazio, Icone, Modal, useAviso, useSubida } from '../../../../design-system';
+import { useEscopoPermissao, useUsuarioAtual } from '../../../../nucleo/acessos';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { formatarTamanho } from '../../clientes/componentes/Acervo';
+import { ModalEnviarDocumentos } from '../../clientes/componentes/ModalEnviarDocumentos';
+import { lerListaAcervo } from '../../clientes/servicos/acervoRemoto';
 import { formatarDataHoraBr } from '../../clientes/servicos/codigosClientes';
+import { servicoClientes } from '../../clientes/servicos/provedorClientes';
 import { formatarCpf } from '../../clientes/servicos/regrasClientes';
 import { VisorArquivo } from '../componentes/VisorArquivo';
-import { CATEGORIAS, circulos, itensDoLugar, noLugar, ordenar, regioesDe, resumir, type Categoria, type Item, type ItemArquivo, type Lugar, type Ordem } from '../servicos/regrasExplorador';
+import { CATEGORIAS, comArquivos, itensDoLugar, noLugar, ordenar, partesDe, raiosPorParte, regioesDe, resumir, subpastasDe, type Categoria, type Item, type ItemArquivo, type Lugar, type Ordem, type Parte } from '../servicos/regrasExplorador';
+import { tipoArquivo } from '../servicos/regrasGed';
 import { servicoGed } from '../servicos/servicoGedApi';
 import type { PastaExplorador } from '../tipos';
 
@@ -13,35 +18,46 @@ const POR_VEZ = 150;
 const tamanho = (n: number) => formatarTamanho(n).replace('.', ',');
 const conta = (n: number, um: string, varios: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`;
 
-/** as pastas dos clientes no servidor do escritório, por região; só leitura */
+/** a última leitura, só na memória e só de quem leu: a tela abre com ela enquanto lê de novo */
+let ultima: { de: string; pastas: PastaExplorador[] } | null = null;
+
+/** as pastas dos clientes no servidor do escritório, por região: abre, baixa e envia; não apaga, não move e não renomeia */
 export default function TelaExplorador() {
   const { irPara, buscaAtual } = useNavegacao();
-  const [pastas, definirPastas] = useState<PastaExplorador[] | null>(null);
+  const { notificar } = useAviso();
+  const usuario = useUsuarioAtual();
+  const de = usuario?.pessoaId ?? '';
+  const escopoEditar = useEscopoPermissao('clientes:cliente:editar');
+  const [pastas, definirPastas] = useState<PastaExplorador[] | null>(() => (ultima && ultima.de === de ? ultima.pastas : null));
   const [erro, definirErro] = useState<string | null>(null);
   const [lendo, definirLendo] = useState(true);
   const [busca, definirBusca] = useState('');
   const [categoria, definirCategoria] = useState<Categoria | ''>('');
   const [ordem, definirOrdem] = useState<{ por: Ordem; inverso: boolean } | null>(null);
   const [limite, definirLimite] = useState(POR_VEZ);
-  const [aberto, definirAberto] = useState<ItemArquivo | null>(null);
   const [ampliado, definirAmpliado] = useState(false);
+  // null: fechado; a lista traz o que foi solto na pasta
+  const [envio, definirEnvio] = useState<File[] | null>(null);
+  const [soltando, definirSoltando] = useState(false);
+  const tela = useSubida<HTMLDivElement>('.conteudo');
   const lado = useRef<HTMLElement>(null);
-  // em tela estreita o arquivo abre abaixo da lista: leva até ele
-  useEffect(() => {
-    if (aberto && window.matchMedia('(max-width: 1100px)').matches) lado.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  }, [aberto]);
+  const linha = useRef<HTMLButtonElement>(null);
 
   const ler = useCallback(async () => {
     definirLendo(true);
     definirErro(null);
     try {
-      definirPastas((await servicoGed.explorador()).pastas);
+      const { pastas: lidas } = await servicoGed.explorador();
+      ultima = { de, pastas: lidas };
+      definirPastas(lidas);
     } catch (e) {
-      definirErro(e instanceof Error ? e.message : 'Não foi possível ler as pastas');
+      const mensagem = e instanceof Error ? e.message : 'Não foi possível ler as pastas';
+      definirErro(mensagem);
+      if (ultima?.de === de) notificar({ tom: 'perigo', titulo: 'Pastas não atualizadas', descricao: mensagem });
     } finally {
       definirLendo(false);
     }
-  }, []);
+  }, [de, notificar]);
   useEffect(() => void ler(), [ler]);
 
   // o lugar aberto fica no endereço: o Voltar do navegador sobe uma pasta
@@ -58,14 +74,32 @@ export default function TelaExplorador() {
     definirBusca('');
     definirCategoria('');
     definirOrdem(null);
-    definirAberto(null);
+    definirEnvio(null);
+    definirSoltando(false);
   }, [lugar.regiao, lugar.cliente, lugar.subpasta]);
-  useEffect(() => definirLimite(POR_VEZ), [lugar, busca, categoria, ordem]);
+  useEffect(() => definirLimite(POR_VEZ), [lugar.regiao, lugar.cliente, lugar.subpasta, busca, categoria, ordem]);
 
   const regioes = useMemo(() => regioesDe(pastas ?? []), [pastas]);
   const dentro = useMemo(() => noLugar(pastas ?? [], lugar), [pastas, lugar]);
+  // o arquivo aberto também fica no endereço: a volta da ficha encontra a tela como estava
+  const pedido = new URLSearchParams(buscaAtual).get('arquivo') ?? '';
+  const aberto = useMemo(() => (pedido ? (dentro.arquivos.find((a) => a.id === pedido) ?? null) : null), [dentro, pedido]);
+  const definirAberto = (i: ItemArquivo | null) => {
+    const q = new URLSearchParams(buscaAtual);
+    if (i) q.set('arquivo', i.id);
+    else q.delete('arquivo');
+    irPara(`/ged/explorador${q.size ? `?${q}` : ''}`, { substituir: true });
+  };
+  const abertoId = aberto?.id;
+  useEffect(() => {
+    if (!abertoId) return;
+    linha.current?.scrollIntoView({ block: 'nearest' });
+    // o arquivo ocupa a altura da tela: leva até ele
+    lado.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [abertoId]);
   const total = useMemo(() => resumir(dentro.arquivos), [dentro]);
-  const partes = useMemo(() => circulos(dentro.arquivos), [dentro]);
+  const partes = useMemo(() => partesDe(dentro.arquivos), [dentro]);
+  const parteAtiva = partes.find((p) => p.categoria === categoria);
   const raiz = !lugar.regiao && !lugar.cliente;
   const recentes = raiz && !busca.trim() && !categoria;
   const ordemAtual = ordem ?? (recentes ? { por: 'modificado' as const, inverso: true } : categoria ? { por: 'tamanho' as const, inverso: true } : { por: 'nome' as const, inverso: false });
@@ -76,6 +110,20 @@ export default function TelaExplorador() {
 
   const regiao = regioes.find((r) => r.id === lugar.regiao);
   const cliente = lugar.cliente ? pastas?.find((p) => p.cliente_id === lugar.cliente) : undefined;
+  // quem decide é o servidor; aqui só não se oferece o que ele recusaria
+  const podeEnviar = Boolean(cliente && !cliente.repetida && escopoEditar && (escopoEditar !== 'minhas-unidades' || usuario?.unidades.includes(cliente.regiao_id)));
+  /** depois do envio, relê só a pasta que recebeu */
+  const relerPasta = async (clienteId: string) => {
+    try {
+      const { arquivos } = await lerListaAcervo(await servicoClientes.obterAcessoAcervo({ tipo: 'cliente', id: clienteId }));
+      const lidos = arquivos.map((a): [string, number, string] => [a.caminho, a.tamanho, a.modificado]);
+      if (ultima?.de === de) ultima = { de, pastas: comArquivos(ultima.pastas, clienteId, lidos) };
+      definirPastas((p) => p && comArquivos(p, clienteId, lidos));
+    } catch {
+      void ler();
+    }
+  };
+  const comArquivo = (e: DragEvent) => podeEnviar && e.dataTransfer.types.includes('Files');
   const trechos = lugar.subpasta ? lugar.subpasta.split('/') : [];
   const caminho = [
     { nome: 'Todas as pastas', l: {} },
@@ -115,8 +163,18 @@ export default function TelaExplorador() {
       ) : !pastas.length ? (
         <EstadoVazio icone="folder" titulo="Nenhuma pasta nas suas regiões" />
       ) : (
-        <div className="ged-explorador">
-          <div className="gaveteiro" role="group" aria-label="Regiões">
+        <div
+          ref={tela}
+          className="ged-explorador"
+          // fora da pasta de um cliente não há onde guardar: sem isto o navegador abriria o arquivo no lugar da tela
+          onDragOver={(e) => {
+            if (e.defaultPrevented || !e.dataTransfer.types.includes('Files')) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'none';
+          }}
+          onDrop={(e) => e.dataTransfer.types.includes('Files') && e.preventDefault()}
+        >
+          <Gaveteiro ativa={lugar.regiao}>
             {regioes.map((r) => (
               <button key={r.id} type="button" aria-pressed={r.id === lugar.regiao} onClick={() => ir(r.id === lugar.regiao && !lugar.cliente ? {} : { regiao: r.id })}>
                 <i aria-hidden="true" />
@@ -128,9 +186,28 @@ export default function TelaExplorador() {
                 </span>
               </button>
             ))}
-          </div>
+          </Gaveteiro>
 
-          <section className="conteudo" aria-label="Conteúdo da pasta">
+          <section
+            className="conteudo"
+            aria-label="Conteúdo da pasta"
+            data-soltando={soltando || undefined}
+            onDragOver={(e) => {
+              if (!comArquivo(e)) return;
+              e.preventDefault();
+              definirSoltando(true);
+            }}
+            onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && definirSoltando(false)}
+            onDrop={(e) => {
+              if (!comArquivo(e)) return;
+              e.preventDefault();
+              definirSoltando(false);
+              // pasta solta vem sem tipo e sem conteúdo que se possa enviar
+              const arquivos = [...e.dataTransfer.items].filter((i) => i.kind === 'file' && !i.webkitGetAsEntry()?.isDirectory).flatMap((i) => i.getAsFile() ?? []);
+              if (arquivos.length) definirEnvio(arquivos);
+              else notificar({ tom: 'alerta', titulo: 'Solte os arquivos, não a pasta' });
+            }}
+          >
             <header>
               <nav aria-label="Caminho">
                 {caminho.map((c, i) => (
@@ -147,6 +224,18 @@ export default function TelaExplorador() {
                 ))}
               </nav>
               <Campo tipo="busca" caixa="livre" aria-label="Buscar" placeholder={cliente ? 'Nome do arquivo' : 'Cliente, CPF ou arquivo'} valor={busca} aoMudar={definirBusca} />
+              {cliente && (
+                <div className="acoes">
+                  <Botao variante="secundaria" icone="user" onClick={() => irPara(`/clientes/${cliente.cliente_id}`, { origem: 'Explorador' })}>
+                    Ficha
+                  </Botao>
+                  {podeEnviar && (
+                    <Botao icone="upload" onClick={() => definirEnvio([])}>
+                      Enviar
+                    </Botao>
+                  )}
+                </div>
+              )}
             </header>
             {cliente?.repetida ? (
               <EstadoVazio icone="alert" titulo="Mais de uma pasta com o mesmo CPF" />
@@ -167,7 +256,7 @@ export default function TelaExplorador() {
                       : i.especie === 'cliente' && i.pasta.repetida ? 'Mais de uma pasta com o mesmo CPF' : conta(i.arquivos, 'arquivo', 'arquivos');
                     return (
                       <li key={`${i.especie}|${i.id}`}>
-                        <button type="button" aria-pressed={arquivo ? aberto?.id === i.id : undefined} onClick={() => abrir(i)}>
+                        <button ref={arquivo && abertoId === i.id ? linha : undefined} type="button" aria-pressed={arquivo ? aberto?.id === i.id : undefined} onClick={() => abrir(i)}>
                           <span className="icone" data-tipo={arquivo ? i.categoria : 'pasta'}>
                             <Icone nome={arquivo ? CATEGORIAS[i.categoria].icone : 'folder'} tamanho={18} />
                           </span>
@@ -197,44 +286,43 @@ export default function TelaExplorador() {
             {aberto ? (
               <>
                 <header>
+                  <h2>{aberto.nome}</h2>
                   <div>
-                    <h2>{aberto.nome}</h2>
-                    <p>{aberto.pasta.nome}</p>
+                    {/* o vídeo já tem a tela cheia */}
+                    {!tipoArquivo(aberto.caminho).startsWith('video/') && (
+                      <BotaoPilula tom="vidro" icone="expand" aria-label="Ampliar" title="Ampliar" onClick={() => definirAmpliado(true)} />
+                    )}
+                    <BotaoPilula tom="vidro" icone="x" aria-label="Fechar arquivo" title="Fechar" onClick={() => definirAberto(null)} />
                   </div>
-                  <BotaoPilula tom="vidro" icone="x" aria-label="Fechar arquivo" onClick={() => definirAberto(null)} />
                 </header>
                 <div className="previa">{!ampliado && <VisorArquivo clienteId={aberto.pasta.cliente_id} caminho={aberto.caminho} />}</div>
-                <footer>
-                  <BotaoPilula tom="papel" icone="expand" onClick={() => definirAmpliado(true)}>
-                    Ampliar
-                  </BotaoPilula>
-                  {lugar.cliente !== aberto.pasta.cliente_id && (
+                {lugar.cliente !== aberto.pasta.cliente_id && (
+                  <footer>
                     <BotaoPilula tom="vidro" icone="folder" onClick={() => ir({ cliente: aberto.pasta.cliente_id })}>
                       Abrir pasta
                     </BotaoPilula>
-                  )}
-                  <BotaoPilula tom="vidro" icone="user" onClick={() => irPara(`/clientes/${aberto.pasta.cliente_id}`)}>
-                    Ficha
-                  </BotaoPilula>
-                </footer>
+                  </footer>
+                )}
               </>
             ) : (
               <>
                 <header>
-                  <div>
-                    <p>{cliente ? formatarCpf(cliente.cpf) : conta(dentro.pastas.length, 'pasta', 'pastas')}</p>
-                    <p className="total">{tamanho(total.tamanho)}</p>
-                    <p>{conta(total.arquivos, 'arquivo', 'arquivos')}</p>
-                  </div>
-                  {cliente && <BotaoPilula tom="vidro" icone="user" onClick={() => irPara(`/clientes/${cliente.cliente_id}`)}>Ficha</BotaoPilula>}
+                  <p>{cliente ? formatarCpf(cliente.cpf) : conta(dentro.pastas.length, 'pasta', 'pastas')}</p>
                 </header>
-                {partes.length > 0 && <Bolhas partes={partes} ativa={categoria} />}
+                <ArcoPontos partes={partes} ativa={categoria}>
+                  <strong>{tamanho(parteAtiva?.tamanho ?? total.tamanho)}</strong>
+                  <span>{conta(parteAtiva?.arquivos ?? total.arquivos, 'arquivo', 'arquivos')}</span>
+                </ArcoPontos>
                 <div className="legenda" role="group" aria-label="Tipo de arquivo">
                   {partes.map((p) => (
                     <button key={p.categoria} type="button" data-tipo={p.categoria} aria-pressed={p.categoria === categoria} onClick={() => definirCategoria((c) => (c === p.categoria ? '' : p.categoria))}>
-                      <i aria-hidden="true" />
-                      <strong>{CATEGORIAS[p.categoria].rotulo}</strong>
-                      <span>{p.arquivos.toLocaleString('pt-BR')}</span>
+                      <i aria-hidden="true">
+                        <Icone nome={CATEGORIAS[p.categoria].icone} tamanho={16} />
+                      </i>
+                      <span>
+                        <strong>{CATEGORIAS[p.categoria].rotulo}</strong>
+                        <small>{conta(p.arquivos, 'arquivo', 'arquivos')}</small>
+                      </span>
                       <b>{tamanho(p.tamanho)}</b>
                     </button>
                   ))}
@@ -244,7 +332,20 @@ export default function TelaExplorador() {
           </aside>
         </div>
       )}
-      <Modal aberto={ampliado && aberto !== null} aoFechar={() => definirAmpliado(false)} tamanho="xl" titulo={aberto?.nome ?? ''} descricao={aberto?.pasta.nome}>
+      {envio && cliente && (
+        <ModalEnviarDocumentos
+          clienteId={cliente.cliente_id}
+          subpastas={subpastasDe(cliente)}
+          subpastaInicial={lugar.subpasta}
+          arquivosIniciais={envio}
+          aoFechar={() => definirEnvio(null)}
+          aoEnviar={() => {
+            definirEnvio(null);
+            void relerPasta(cliente.cliente_id);
+          }}
+        />
+      )}
+      <Modal aberto={ampliado && aberto !== null} aoFechar={() => definirAmpliado(false)} tamanho="xl" titulo={aberto?.nome ?? ''}>
         {aberto && (
           <div className="ged-ampliado">
             <VisorArquivo clienteId={aberto.pasta.cliente_id} caminho={aberto.caminho} />
@@ -255,23 +356,69 @@ export default function TelaExplorador() {
   );
 }
 
-function Bolhas({ partes, ativa }: { partes: ReturnType<typeof circulos>; ativa: Categoria | '' }) {
-  const x0 = Math.min(...partes.map((p) => p.x - p.r)) - 1;
-  const y0 = Math.min(...partes.map((p) => p.y - p.r)) - 1;
-  const x1 = Math.max(...partes.map((p) => p.x + p.r)) + 1;
-  const y1 = Math.max(...partes.map((p) => p.y + p.r)) + 1;
+/** as regiões em uma linha: quando não cabem, a barra embaixo ou a roda do mouse as fazem deslizar */
+function Gaveteiro({ ativa, children }: { ativa: string; children: ReactNode }) {
+  const trilho = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = trilho.current;
+    if (!el) return;
+    let destino: number | null = null;
+    const aoRolar = (e: WheelEvent) => {
+      if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+      const fim = el.scrollWidth - el.clientWidth;
+      const de = destino ?? el.scrollLeft;
+      // no fim da linha a roda volta a ser da página
+      if (fim < 2 || (e.deltaY > 0 ? de >= fim - 1 : de <= 1)) return;
+      e.preventDefault();
+      destino = Math.min(fim, Math.max(0, de + e.deltaY * (e.deltaMode === 1 ? 32 : 1) * 1.6));
+      el.scrollTo({ left: destino, behavior: 'smooth' });
+    };
+    const parou = () => (destino = null);
+    el.addEventListener('wheel', aoRolar, { passive: false });
+    el.addEventListener('scrollend', parou);
+    el.addEventListener('pointerdown', parou);
+    return () => {
+      el.removeEventListener('wheel', aoRolar);
+      el.removeEventListener('scrollend', parou);
+      el.removeEventListener('pointerdown', parou);
+    };
+  }, []);
+  // a escolhida fica à vista rolando só a linha: scrollIntoView moveria a página junto
+  useEffect(() => {
+    const el = trilho.current;
+    const pasta = el?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!el || !pasta) return;
+    const [a, p] = [el.getBoundingClientRect(), pasta.getBoundingClientRect()];
+    if (p.left < a.left) el.scrollBy({ left: p.left - a.left - 16, behavior: 'smooth' });
+    else if (p.right > a.right) el.scrollBy({ left: p.right - a.right + 16, behavior: 'smooth' });
+  }, [ativa]);
   return (
-    <svg className="bolhas" viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`} aria-hidden="true">
-      {partes.map((p) => (
-        <g key={p.categoria} data-tipo={p.categoria} data-apagada={(ativa && ativa !== p.categoria) || undefined}>
-          <circle cx={p.x} cy={p.y} r={p.r} />
-          {p.r >= 20 && (
-            <text x={p.x} y={p.y} textAnchor="middle" dominantBaseline="central" fontSize={Math.min(11, p.r / 2.9)}>
-              {tamanho(p.tamanho)}
-            </text>
-          )}
-        </g>
-      ))}
-    </svg>
+    <div ref={trilho} className="gaveteiro" role="group" aria-label="Regiões">
+      {children}
+    </div>
+  );
+}
+
+const RAIOS = 41;
+/** o espaço em um arco de pontos: cada raio leva a cor do tipo que ocupa aquela fatia */
+function ArcoPontos({ partes, ativa, children }: { partes: Parte[]; ativa: Categoria | ''; children: ReactNode }) {
+  const donos = raiosPorParte(partes, RAIOS).flatMap((n, i) => Array<Categoria>(n).fill(partes[i].categoria));
+  return (
+    <div className="arco">
+      <svg viewBox="0 0 208 108" aria-hidden="true">
+        {Array.from({ length: RAIOS }, (_, k) => {
+          const a = Math.PI * (1 + k / (RAIOS - 1));
+          const dono = donos[k];
+          return (
+            <g key={k} data-tipo={dono} data-apagada={(ativa && ativa !== dono) || undefined}>
+              {Array.from({ length: k % 5 ? 4 : 6 }, (_, n) => (
+                <circle key={n} cx={104 + Math.cos(a) * (100 - n * 6.2)} cy={104 + Math.sin(a) * (100 - n * 6.2)} r={2.5 - n * 0.14} />
+              ))}
+            </g>
+          );
+        })}
+      </svg>
+      <p>{children}</p>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Botao, BotaoArquivos, Icone, Modal, Selecao, tamanhoLegivel, useAviso, Bloco } from '../../../../design-system';
+import { Botao, BotaoArquivos, Icone, Modal, Selecao, tamanhoLegivel, useAviso, Bloco, Mensagem } from '../../../../design-system';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import { extensaoArquivo, sugerirTipoDocumento } from '../servicos/acervoRemoto';
@@ -24,12 +24,14 @@ export interface PropriedadesModalEnviarDocumentos {
   /** null: o servidor de arquivos só grava na pasta principal */
   subpastas: string[] | null;
   subpastaInicial: string;
+  /** os que foram soltos na pasta: já entram na lista */
+  arquivosIniciais?: File[];
   aoFechar: () => void;
   aoEnviar: () => void;
 }
 
 /** Escolhe os arquivos, diz o tipo e a subpasta de cada um e sobe para a pasta do cliente. */
-export function ModalEnviarDocumentos({ clienteId, subpastas, subpastaInicial, aoFechar, aoEnviar }: PropriedadesModalEnviarDocumentos) {
+export function ModalEnviarDocumentos({ clienteId, subpastas, subpastaInicial, arquivosIniciais, aoFechar, aoEnviar }: PropriedadesModalEnviarDocumentos) {
   const { config } = useConfiguracao();
   const { notificar } = useAviso();
   const sequencia = useRef(0);
@@ -66,6 +68,14 @@ export function ModalEnviarDocumentos({ clienteId, subpastas, subpastaInicial, a
       })),
     ]);
   }
+
+  // espera os tipos: o nome do arquivo sugere o dele
+  const soltos = useRef(arquivosIniciais ?? []);
+  useEffect(() => {
+    if (!tipos || !soltos.current.length) return;
+    adicionar(soltos.current);
+    soltos.current = [];
+  }, [tipos]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mudar = (n: number, m: Partial<DocumentoParaEnviar>) => {
     definirItens((atual) => atual.map((x, i) => (i === n ? { ...x, ...m } : x)));
@@ -113,6 +123,7 @@ export function ModalEnviarDocumentos({ clienteId, subpastas, subpastaInicial, a
       }
     >
       <div className="space-y-3">
+        {subpastaInicial && !inicial && <Mensagem tom="alerta">A pasta {subpastaInicial} não recebe envio por aqui. Os arquivos vão para a pasta do cliente.</Mensagem>}
         {itens.map((x, n) => (
           <Bloco key={x.chave} disposicao="pilha">
             <div className="flex items-center gap-2 text-sm">

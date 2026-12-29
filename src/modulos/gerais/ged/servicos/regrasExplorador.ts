@@ -98,6 +98,14 @@ export function itensDoLugar(pastas: PastaExplorador[], l: Lugar, busca: string,
   return [...arquivos].sort((a, b) => b.modificado.localeCompare(a.modificado)).slice(0, RECENTES);
 }
 
+/** o cliente com a lista de arquivos que acabou de ser relida; os outros ficam como estão */
+export const comArquivos = (pastas: PastaExplorador[], clienteId: string, arquivos: PastaExplorador['arquivos']): PastaExplorador[] =>
+  pastas.map((p) => (p.cliente_id === clienteId ? { ...p, arquivos } : p));
+
+/** as subpastas de primeiro nível, para onde se pode enviar */
+export const subpastasDe = (pasta: PastaExplorador): string[] =>
+  [...new Set(pasta.arquivos.filter(([c]) => c.includes('/')).map(([c]) => c.slice(0, c.indexOf('/'))))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
 export type Ordem = 'nome' | 'tamanho' | 'modificado';
 /** pastas antes dos arquivos, como no Explorador do Windows */
 export function ordenar(itens: Item[], ordem: Ordem, inverso: boolean): Item[] {
@@ -106,27 +114,36 @@ export function ordenar(itens: Item[], ordem: Ordem, inverso: boolean): Item[] {
   return [...itens].sort((a, b) => Number(a.especie === 'arquivo') - Number(b.especie === 'arquivo') || compara(a, b) || a.nome.localeCompare(b.nome, 'pt-BR'));
 }
 
-export interface Circulo {
+export interface Parte {
   categoria: Categoria;
   arquivos: number;
   tamanho: number;
-  x: number;
-  y: number;
-  r: number;
 }
-/** o espaço por tipo, em círculos que se encostam: a área é o tamanho */
-export function circulos(arquivos: ItemArquivo[]): Circulo[] {
-  const partes = (Object.keys(CATEGORIAS) as Categoria[])
-    .map((categoria) => ({ categoria, ...resumir(arquivos.filter((a) => a.categoria === categoria)) }))
+/** o espaço por tipo, do maior para o menor */
+export const partesDe = (arquivos: ItemArquivo[]): Parte[] =>
+  (Object.keys(CATEGORIAS) as Categoria[])
+    .map((categoria) => {
+      const { arquivos: n, tamanho } = resumir(arquivos.filter((a) => a.categoria === categoria));
+      return { categoria, arquivos: n, tamanho };
+    })
     .filter((p) => p.arquivos)
     .sort((a, b) => b.tamanho - a.tamanho);
-  const maior = partes[0]?.tamanho || 1;
-  const R = 50;
-  const ANGULOS = [0, 205, 95, 150];
-  return partes.map((p, i) => {
-    const r = Math.max(9, R * Math.sqrt(p.tamanho / maior));
-    const distancia = i ? R + r * 0.62 : 0;
-    const a = (ANGULOS[i] * Math.PI) / 180;
-    return { categoria: p.categoria, arquivos: p.arquivos, tamanho: p.tamanho, r, x: Math.cos(a) * distancia, y: Math.sin(a) * distancia };
-  });
+
+/** reparte os raios do arco pelo tamanho: quem existe tem ao menos um, e a soma fecha */
+export function raiosPorParte(partes: Array<Pick<Parte, 'tamanho'>>, raios: number): number[] {
+  const total = partes.reduce((t, p) => t + p.tamanho, 0);
+  const ideais = partes.map((p) => (total ? (p.tamanho / total) * raios : raios / partes.length));
+  const saida = ideais.map((n) => Math.max(1, Math.floor(n)));
+  if (!partes.length || partes.length > raios) return saida;
+  let sobra = raios - saida.reduce((t, n) => t + n, 0);
+  while (sobra !== 0) {
+    const passo = Math.sign(sobra);
+    let i = -1;
+    saida.forEach((n, k) => {
+      if ((passo > 0 || n > 1) && (i < 0 || (ideais[k] - n) * passo > (ideais[i] - saida[i]) * passo)) i = k;
+    });
+    saida[i] += passo;
+    sobra -= passo;
+  }
+  return saida;
 }

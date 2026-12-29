@@ -25,7 +25,8 @@ import { servicoCobrancaApi, type ListaBoletos, type ListaCobranca } from '../..
 import { obterFechamento } from '../../comissoes/servicos/servicoComissoesApi';
 import { hojeIso, limitesDoMes, mesAtual, NOMES_MESES } from '../servicos/codigosFinanceiro';
 import { servicoFinanceiroApi } from '../servicos/servicoFinanceiroApi';
-import type { ConfiguracaoFinanceiro, RespostaDre, RespostaFluxo, RespostaLancamentos, RespostaTesouraria, TipoLancamento } from '../tipos';
+import type { ConfiguracaoFinanceiro, GastoMes, RespostaDre, RespostaFluxo, RespostaLancamentos, RespostaTesouraria, TipoLancamento } from '../tipos';
+import { DespesasDoMes } from './DespesasDoMes';
 import { ModalLancamento } from './ModalLancamento';
 
 interface Dados {
@@ -36,13 +37,14 @@ interface Dados {
   semConta: number | null;
   aConciliar: number | null;
   dre: RespostaDre | null;
+  gastos: GastoMes[] | null;
   boletos: ListaBoletos | null;
   clientes: ListaCobranca | null;
   lembretes: number | null;
   /** pessoas e valor do mês que fechou e espera autorização */
   comissoes: { pessoas: number; valor: number } | null;
 }
-const VAZIO: Dados = { fluxo: null, saldos: null, pagar: null, recebidos: null, semConta: null, aConciliar: null, dre: null, boletos: null, clientes: null, lembretes: null, comissoes: null };
+const VAZIO: Dados = { fluxo: null, saldos: null, pagar: null, recebidos: null, semConta: null, aConciliar: null, dre: null, gastos: null, boletos: null, clientes: null, lembretes: null, comissoes: null };
 
 const saudacao = (hora: number) => (hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite');
 const dataPorExtenso = () => {
@@ -74,10 +76,11 @@ export function VisaoGeral({ configuracao, podeEditar }: { configuracao: Configu
     por('fluxo', servicoFinanceiroApi.obterFluxo(de, ate));
     por('saldos', servicoFinanceiroApi.obterTesouraria(de, hojeIso()));
     por('pagar', servicoFinanceiroApi.listarLancamentos({ tipo: 'despesa', situacao: 'em_aberto' }, 3));
-    por('recebidos', servicoFinanceiroApi.listarLancamentos({ tipo: 'receita', situacao: 'pago' }, 4));
+    por('recebidos', servicoFinanceiroApi.listarLancamentos({ tipo: 'receita', situacao: 'pago' }, 5));
     por('semConta', servicoFinanceiroApi.listarLancamentos({ conta: 'sem', situacao: 'pago' }, 1).then((r) => r.total));
     por('aConciliar', servicoFinanceiroApi.listarExtrato('pendente', '').then((r) => r.pendentes));
     por('dre', servicoFinanceiroApi.obterDre(Number(mes.slice(0, 4)), 'competencia', {}));
+    por('gastos', servicoFinanceiroApi.obterGastos(mes).then((r) => r.itens));
     if (autorizaComissoes) {
       const [ano, m] = mes.split('-').map(Number);
       const anterior = m === 1 ? `${ano - 1}-12` : `${ano}-${String(m - 1).padStart(2, '0')}`;
@@ -116,7 +119,7 @@ export function VisaoGeral({ configuracao, podeEditar }: { configuracao: Configu
   const boletos = d.boletos?.resumo;
   const receitas = d.dre?.resultado.receitas;
   const mesIndice = Number(mes.slice(5)) - 1;
-  const proximos = (d.boletos?.boletos ?? []).slice(0, 7);
+  const proximos = (d.boletos?.boletos ?? []).slice(0, 9);
 
   // só diz que não há nada quando todas as consultas responderam
   const conferido = d.semConta !== null && d.aConciliar !== null && (!autorizaComissoes || d.comissoes !== null) && (!veCobranca || (d.clientes !== null && d.boletos !== null && d.lembretes !== null));
@@ -244,6 +247,8 @@ export function VisaoGeral({ configuracao, podeEditar }: { configuracao: Configu
               />
             )}
           </Painel>
+
+          {d.gastos && <DespesasDoMes mes={mes} itens={d.gastos} />}
         </div>
 
         <div className="nova-coluna">

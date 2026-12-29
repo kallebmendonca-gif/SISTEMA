@@ -234,6 +234,38 @@ button.nova-linha:hover .nova-bola { background: var(--nova-leve); }
 .nova-arco g[data-ativa] text { fill: var(--nova-sobre); font-weight: 600; }
 .nova-arco:has(g[data-ativa]) g:not([data-ativa]) { opacity: 0.45; }
 .nova-arco > div { position: absolute; inset: auto 28% 0; text-align: center; pointer-events: none; }
+/* a flor das despesas: pétalas do tom do escritório, da maior para a menor; a escolhida acende */
+[data-petala='0'] { --petala: color-mix(in oklab, var(--cor-heroi-brilho) 100%, var(--petala-fim)); }
+[data-petala='1'] { --petala: color-mix(in oklab, var(--cor-heroi-brilho) 84%, var(--petala-fim)); }
+[data-petala='2'] { --petala: color-mix(in oklab, var(--cor-heroi-brilho) 70%, var(--petala-fim)); }
+[data-petala='3'] { --petala: color-mix(in oklab, var(--cor-heroi-brilho) 57%, var(--petala-fim)); }
+[data-petala='4'] { --petala: color-mix(in oklab, var(--cor-heroi-brilho) 45%, var(--petala-fim)); }
+[data-petala='5'] { --petala: color-mix(in oklab, var(--cor-heroi-brilho) 34%, var(--petala-fim)); }
+[data-petala='6'] { --petala: color-mix(in oklab, var(--cor-heroi-brilho) 24%, var(--petala-fim)); }
+[data-petala='7'] { --petala: color-mix(in oklab, var(--cor-heroi-brilho) 14%, var(--petala-fim)); }
+.nova-despesas { --petala-fim: color-mix(in oklab, var(--cor-texto) 26%, var(--cor-superficie)); display: grid; grid-template-columns: minmax(0, 14.5rem) minmax(0, 1fr); align-items: center; gap: 1rem; margin-top: 0.75rem; }
+.nova-flor { display: block; width: 100%; overflow: visible; }
+.nova-flor .guia { fill: none; stroke: var(--cor-borda-forte); stroke-width: 0.75; stroke-dasharray: 2 3; }
+.nova-flor g { cursor: pointer; transition: opacity 0.2s; }
+.nova-flor .alvo { fill: transparent; }
+.nova-flor .petala { fill: var(--petala); stroke: var(--petala); stroke-width: 1.5; stroke-linejoin: round; transition: fill 0.2s; }
+.nova-flor .antes { fill: none; stroke: var(--cor-texto); stroke-width: 1.75; stroke-linecap: round; stroke-dasharray: 0 4; }
+.nova-flor[data-escolhida] g:not([data-ativa]) { opacity: 0.35; }
+.nova-flor g[data-ativa] .petala { fill: var(--cor-lateral-logo); stroke: var(--cor-lateral-logo); }
+.nova-despesas p { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0.5rem; font-size: 0.75rem; color: var(--cor-texto-suave); }
+.nova-despesas p i { width: 1.25rem; border-top: 2px dotted var(--cor-texto); }
+.nova-despesas > :last-child { align-self: stretch; display: flex; min-width: 0; height: 17.5rem; flex-direction: column; justify-content: center; }
+.nova-despesas header { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; padding: 0 0 0.625rem 0.625rem; }
+.nova-despesas header strong { display: block; font-size: 0.8125rem; font-weight: 500; }
+.nova-despesas header small { font-size: 0.75rem; color: var(--cor-texto-suave); font-variant-numeric: tabular-nums; }
+.nova-despesas header button { display: grid; flex-shrink: 0; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 999px; background: var(--nova-toque); }
+.nova-despesas ul { min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.nova-despesas li > * { display: flex; width: 100%; min-height: 2rem; align-items: center; gap: 0.625rem; padding: 0.125rem 0.5rem; border-radius: 0.75rem; font-size: 0.75rem; line-height: 1.2; text-align: left; }
+.nova-despesas li > button:hover { background: var(--nova-toque); }
+.nova-despesas li i { flex-shrink: 0; width: 0.625rem; height: 0.625rem; border-radius: 0.1875rem; background: var(--petala); }
+.nova-despesas li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.nova-despesas li b { font-size: 0.8125rem; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
 .nova-premio { display: inline-flex; align-items: center; gap: 0.4375rem; height: 2rem; padding: 0 0.875rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 500; white-space: nowrap; background: color-mix(in srgb, currentColor 15%, transparent); }
 .nova-premio[data-ganho] { background: var(--nova-sobre); color: var(--cinza-950); }
 
@@ -830,6 +862,9 @@ html[data-visual='novo'] .nova-regulamento .escrita textarea { min-height: 2.5re
   .nova-trilho { display: none; }
   .nova-funcoes button { padding-inline: 0.45rem; font-size: 0.8125rem; }
   html[data-visual='novo'] .folha :is(th, td).hidden:first-child + :is(th, td) { padding-left: 1.375rem; }
+  .nova-despesas { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .nova-despesas > :first-child { width: min(100%, 17rem); margin: 0 auto; }
+  .nova-despesas > :last-child { height: auto; }
   .nova-colunas { grid-template-columns: minmax(0, 1fr); }
   .nova-cabecalho { padding: 1.25rem 0 1rem; }
   .nova-cabecalho h1 { font-size: 1.75rem; }

@@ -254,6 +254,16 @@ export interface RespostaDre {
   resultado: Record<'receitas' | 'custos' | 'lucroBruto' | 'despesas' | 'resultado', ValoresDre>;
 }
 
+/** os gastos do mês e do anterior em um grupo do plano e um centro de custo */
+export interface GastoMes {
+  grupo: string | null;
+  grupoRotulo: string;
+  centro: string | null;
+  centroRotulo: string;
+  atual: number;
+  anterior: number;
+}
+
 export type SituacaoExtrato = 'pendente' | 'conciliado' | 'ignorado';
 
 /** o lançamento que pode ser o do item do extrato */

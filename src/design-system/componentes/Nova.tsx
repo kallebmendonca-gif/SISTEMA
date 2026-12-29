@@ -807,3 +807,45 @@ export function MalhaPontos({ pontos, ativo, rotulo, aoEscolher }: { pontos: Pon
     </div>
   );
 }
+
+export interface ParteFlor {
+  id: string;
+  rotulo: string;
+  atual: number;
+  anterior: number;
+}
+
+/** uma pétala por parte, com a área no valor de agora e a linha pontilhada no de antes */
+export function Flor({ partes, ativa, aoEscolher }: { partes: ParteFlor[]; ativa: string; aoEscolher: (id: string) => void }) {
+  const MIOLO = 17;
+  const BORDA = 96;
+  const maior = Math.max(1, ...partes.flatMap((p) => [p.atual, p.anterior]));
+  const raio = (v: number) => Math.sqrt(MIOLO ** 2 + (BORDA ** 2 - MIOLO ** 2) * (v / maior));
+  const vao = (2 * Math.PI) / Math.max(1, partes.length);
+  const ponto = (r: number, a: number) => `${(100 + Math.sin(a) * r).toFixed(2)} ${(100 - Math.cos(a) * r).toFixed(2)}`;
+  // a volta quase inteira: um arco de 360° não se desenha
+  const [folga, volta] = partes.length > 1 ? [1.6, vao] : [0, vao - 0.001];
+  // o vão entre pétalas tem a mesma largura do miolo à ponta
+  const canto = (r: number) => Math.min(folga / r, vao / 3);
+  const arco = (r: number, de: number, ate: number, sentido = 1) => `A${r} ${r} 0 ${volta > Math.PI ? 1 : 0} ${sentido} ${ponto(r, sentido ? ate : de)}`;
+  return (
+    <svg className="nova-flor" viewBox="0 0 200 200" aria-hidden="true" data-escolhida={partes.some((p) => p.id === ativa) || undefined}>
+      {[1, 0.5].map((v) => (
+        <circle key={v} className="guia" cx="100" cy="100" r={raio(maior * v)} />
+      ))}
+      {partes.map((p, i) => {
+        const a = i * vao;
+        const [r, antes] = [raio(p.atual), raio(p.anterior)];
+        const [dentro, fora, linha] = [canto(MIOLO), canto(r), canto(antes)];
+        return (
+          <g key={p.id} data-petala={i} data-ativa={p.id === ativa || undefined} onClick={() => aoEscolher(p.id)}>
+            <title>{p.rotulo}</title>
+            <path className="alvo" d={`M100 100 L${ponto(BORDA, a)} ${arco(BORDA, a, a + volta)} Z`} />
+            {p.atual > 0 && <path className="petala" d={`M${ponto(MIOLO, a + dentro)} L${ponto(r, a + fora)} ${arco(r, a + fora, a + volta - fora)} L${ponto(MIOLO, a + volta - dentro)} ${arco(MIOLO, a + dentro, a + volta - dentro, 0)} Z`} />}
+            {p.anterior > 0 && <path className="antes" d={`M${ponto(antes, a + linha)} ${arco(antes, a + linha, a + volta - linha)}`} />}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}

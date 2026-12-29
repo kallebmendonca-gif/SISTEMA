@@ -76,7 +76,7 @@ export default function TelaPastas() {
                   acoes={
                     <>
                       {veCliente && (
-                        <BotaoPilula tom="papel" icone="folder" onClick={() => irPara(`/clientes/${atual.cliente_id}?aba=documentos`)}>
+                        <BotaoPilula tom="papel" icone="folder" onClick={() => irPara(`/clientes/${atual.cliente_id}?aba=documentos`, { origem: 'Pastas' })}>
                           Abrir documentos
                         </BotaoPilula>
                       )}

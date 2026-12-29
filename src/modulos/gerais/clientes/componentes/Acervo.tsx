@@ -13,6 +13,7 @@ import {
   Bloco,
   BotaoLink,
   Opcao,
+  Video,
 } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import { formatarDataHoraBr } from '../servicos/codigosClientes';
@@ -52,8 +53,8 @@ function tipoVisual(tipo: string): 'imagem' | 'video' | 'audio' | 'pdf' | 'outro
   return 'outro';
 }
 
-/** o visualizador do navegador já traz o botão de baixar */
-const visualizadorBaixa = (a: ArquivoAcervo) => ['pdf', 'outro'].includes(tipoVisual(a.tipo));
+/** o visualizador destes já traz o botão de baixar */
+const visualizadorBaixa = (a: ArquivoAcervo) => ['pdf', 'video', 'outro'].includes(tipoVisual(a.tipo));
 
 const ICONE_TIPO = { imagem: 'image', video: 'video', audio: 'volume', pdf: 'file-text', outro: 'file' } as const;
 
@@ -485,9 +486,12 @@ export function Visualizador({
   zoom,
   giro = 0,
   aoAlternarZoom,
+  chave,
 }: {
   arquivo: ArquivoAcervo;
   url: string;
+  /** com ela, o vídeo aberto em outro lugar continua de onde parou */
+  chave?: string;
   zoom: boolean;
   giro?: number;
   aoAlternarZoom: () => void;
@@ -509,9 +513,7 @@ export function Visualizador({
   }
   if (tipo === 'video') {
     return (
-      <div className="flex flex-1 items-center justify-center bg-midia">
-        <video key={url} src={url} controls preload="metadata" className="max-h-full max-w-full" />
-      </div>
+      <Video key={arquivo.caminho} url={url} nome={arquivo.nome} chave={chave} />
     );
   }
   if (tipo === 'audio') {

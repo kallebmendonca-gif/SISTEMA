@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef } from 'react';
-import { Abas, Botao, CabecalhoPagina, Chaves, EstadoCarregando, Icone, MapaVivo, Mensagem } from '../../design-system';
+import { Abas, Botao, CabecalhoPagina, Chaves, EstadoCarregando, Icone, MapaVivo, Mensagem, useSubida } from '../../design-system';
 import { useUsuarioAtual } from '../acessos';
 import { useConfiguracao } from '../configuracao';
 import { useContribuicoes, useModulos } from '../modulos/pontos-extensao';
@@ -7,7 +7,6 @@ import { useNavegacao } from '../navegacao';
 import { useEstadoGuardado } from '../navegacao/estadoGuardado';
 import { PrazosInicio } from './PrazosInicio';
 import { useMapaInicio } from './useMapaInicio';
-import { useSubida } from './useSubida';
 
 type Visao = 'organico' | 'digital';
 

@@ -1,5 +1,5 @@
 import { requisitarApi } from '../../../../nucleo/servicos/api/clienteApi';
-import type {
+import type { GastoMes,
   ConfiguracaoFinanceiro,
   ParcelaExtrato,
   RespostaExtrato,
@@ -63,6 +63,9 @@ export const servicoFinanceiroApi = {
     const params = new URLSearchParams({ ano: String(ano), regime });
     for (const [k, v] of Object.entries(cortes)) if (v) params.set(k, v);
     return requisitarApi<RespostaDre>(`/financeiro/dre?${params}`);
+  },
+  obterGastos(mes: string) {
+    return requisitarApi<{ mes: string; itens: GastoMes[] }>(`/financeiro/gastos?mes=${mes}`);
   },
   async listarExtrato(situacao: SituacaoExtrato, conta: string): Promise<RespostaExtrato> {
     const params = new URLSearchParams({ situacao });
