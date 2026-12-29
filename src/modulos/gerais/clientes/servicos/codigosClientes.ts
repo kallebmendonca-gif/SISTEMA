@@ -652,6 +652,12 @@ const TITULO_ACAO_COMUM: Record<string, string> = {
   vincular_boleto: 'Boleto vinculado ao título',
   alterar_vencimento_boleto: 'Vencimento do boleto alterado',
   cancelar_boleto: 'Boleto cancelado',
+  pedir_restricao: 'Negativação ou protesto pedido',
+  aprovar_restricao: 'Negativação ou protesto aprovado',
+  recusar_restricao: 'Negativação ou protesto recusado',
+  registrar_restricao: 'Negativação ou protesto registrado',
+  retirar_restricao: 'Negativação ou protesto retirado',
+  desistir_restricao: 'Pedido de negativação ou protesto cancelado',
   // como o histórico foi gravado até dezembro de 2026
   emitir_cobranca_asaas: 'Boleto gerado',
   ligar_cobranca_asaas: 'Boleto vinculado ao título',

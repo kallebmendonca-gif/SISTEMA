@@ -9,6 +9,7 @@ const RESUMO: ResumoReceber = {
   lembretes: 0,
   vencido: 100,
   outras: null,
+  restricoes: null,
 };
 
 test('receber: o que falta resolver vem primeiro; etapa de trabalho vazia não ocupa a linha, a aberta sim', () => {
@@ -23,6 +24,9 @@ test('receber: quantos e quanto de cada cartão', () => {
   assert.deepEqual(de.a_vencer, [54, 900.1]);
   assert.deepEqual(de.sem_boleto, [129, 500]);
   assert.deepEqual(de.boletos, [109, null]);
+  // o vermelho da negativação é só para a que tem de sair
+  const comRestricao = (retirar: number) => cartoesReceber({ ...RESUMO, restricoes: { quantas: 2, valor: 30, retirar } }, 'atrasada', true).find((c) => c.id === 'restricoes');
+  assert.deepEqual([comRestricao(0)?.valor, comRestricao(0)?.alerta, comRestricao(1)?.alerta], [30, false, true]);
   // o "a confirmar" não soma: a pessoa já está em outra situação
   const comConfirmar = { ...RESUMO, lista: { ...RESUMO.lista!, contagem: { ...RESUMO.lista!.contagem, a_confirmar: 5 } } };
   assert.equal(cartoesReceber(comConfirmar, 'todos', true).find((c) => c.id === 'todos')?.quantos, 70);

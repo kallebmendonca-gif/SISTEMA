@@ -544,6 +544,37 @@ export function PontosCaminho({ total, feitos, tom, rotulo }: { total: number; f
   );
 }
 
+export interface PassoCaminho {
+  icone: string;
+  nome: string;
+  /** parou: o caminho terminou aqui */
+  estado: 'feito' | 'atual' | 'falta' | 'parou';
+  /** quando e quem, no caminho com nomes */
+  apoio?: ReactNode;
+}
+
+/** o caminho em ícones ligados; com nomes, cada passo diz quando foi e quem o deu */
+export function CaminhoPassos({ passos, comNomes }: { passos: PassoCaminho[]; comNomes?: boolean }) {
+  const ate = passos.filter((p) => p.estado === 'feito' || p.estado === 'parou').at(-1)?.nome;
+  return (
+    <ol className={juntarClasses('nova-passos', comNomes && 'com-nomes')} aria-label={ate && `Caminho: ${ate}`}>
+      {passos.map((p, i) => (
+        <li key={p.nome} data-estado={p.estado} data-segue={(passos[i + 1] && ['feito', 'parou'].includes(passos[i + 1].estado)) || undefined} title={comNomes ? undefined : p.nome}>
+          <i aria-hidden="true">
+            <Icone nome={p.icone} tamanho={13} />
+          </i>
+          {comNomes && (
+            <span>
+              <b>{p.nome}</b>
+              <small>{p.apoio}</small>
+            </span>
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export interface ParteArco {
   id: string;
   nome: string;

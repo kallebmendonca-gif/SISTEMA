@@ -215,7 +215,7 @@ describe('Telas de configuração em modo de leitura', () => {
   it('Cobrança em leitura não renderiza inputs e respeita permissão de Editar', () => {
     const htmlComPerm = renderizarComProvedores(
       createElement(VisaoConfiguracaoCobranca, {
-        regraInicial: { prazoHoras: '48', multa: '2,0', jurosMes: '1,0', porModulo: {}, regua: [], modulos: [], ordemAbatimento: ['encargos', 'taxa', 'adicional', 'honorarios'], faixasAtraso: '30, 60, 90' },
+        regraInicial: { prazoHoras: '48', multa: '2,0', jurosMes: '1,0', porModulo: {}, regua: [], modulos: [], ordemAbatimento: ['encargos', 'taxa', 'adicional', 'honorarios'], faixasAtraso: '30, 60, 90', restricao: { diasMinimos: '30', exigeContato: true }, },
         podeEditar: true,
         aoSalvar: async (r) => r,
       }),
@@ -226,7 +226,7 @@ describe('Telas de configuração em modo de leitura', () => {
 
     const htmlSemPerm = renderizarComProvedores(
       createElement(VisaoConfiguracaoCobranca, {
-        regraInicial: { prazoHoras: '48', multa: '2,0', jurosMes: '1,0', porModulo: {}, regua: [], modulos: [], ordemAbatimento: ['encargos', 'taxa', 'adicional', 'honorarios'], faixasAtraso: '30, 60, 90' },
+        regraInicial: { prazoHoras: '48', multa: '2,0', jurosMes: '1,0', porModulo: {}, regua: [], modulos: [], ordemAbatimento: ['encargos', 'taxa', 'adicional', 'honorarios'], faixasAtraso: '30, 60, 90', restricao: { diasMinimos: '30', exigeContato: true } },
         podeEditar: false,
         aoSalvar: async (r) => r,
       }),

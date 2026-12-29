@@ -31,7 +31,7 @@ import {
   type RegraCobrancaEditavel,
 } from '../servicos/servicoCobrancaApi';
 
-export type SecaoCobranca = 'multa' | 'atraso' | 'lembretes' | 'integracoes';
+export type SecaoCobranca = 'multa' | 'atraso' | 'restricao' | 'lembretes' | 'integracoes';
 
 const ICONE_CANAL: Record<CanalRegua, string> = { whatsapp: 'message-circle', email: 'send', sms: 'smartphone', tarefa: 'check-circle' };
 
@@ -58,6 +58,7 @@ const CARTOES = {
   faixas: { titulo: 'Faixas de atraso da inadimplência', erros: /^faixas_atraso/ },
   modulos: { titulo: 'Multa e juros por módulo', erros: /^por_modulo/ },
   regua: { titulo: 'Lembretes', erros: /^regua/ },
+  restricao: { titulo: 'Negativação e protesto', erros: /^restricao/ },
 };
 
 export function VisaoConfiguracaoCobranca({
@@ -101,6 +102,40 @@ export function VisaoConfiguracaoCobranca({
         limparErro={edicao.limparErro}
         remover={(chave) => void salvar((a) => ({ ...a, regua: a.regua.filter((x) => x.chave !== chave) }))}
       />
+    );
+  }
+
+  if (secao === 'restricao') {
+    const pedido = cartao('restricao').editando ? r.restricao : regraInicial.restricao;
+    const mudar = (m: Partial<RegraCobrancaEditavel['restricao']>) => edicao.atualizarCampo('restricao', { ...r.restricao, ...m });
+    return (
+      <MesaFormulario>
+        <CartaoEditavel {...cartao('restricao')} titulo="Negativação e protesto">
+          {cartao('restricao').editando ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-end">
+              <Campo
+                rotulo="Atraso mínimo (dias)"
+                caixa="livre"
+                inputMode="numeric"
+                maxCaracteres={3}
+                disabled={edicao.salvando}
+                valor={pedido.diasMinimos}
+                aoMudar={(v) => {
+                  mudar({ diasMinimos: v.replace(/\D/g, '') });
+                  edicao.limparErro('restricao.dias_minimos');
+                }}
+                erro={edicao.erros['restricao.dias_minimos']}
+              />
+              <Alternador rotulo="Exigir contato após o vencimento" ligado={pedido.exigeContato} desabilitado={edicao.salvando} aoMudar={(v) => mudar({ exigeContato: v })} />
+            </div>
+          ) : (
+            <ListaCamposLeitura colunas={2}>
+              <CampoLeitura rotulo="Atraso mínimo (dias)" valor={pedido.diasMinimos} tabular />
+              <CampoLeitura rotulo="Contato após o vencimento" valor={pedido.exigeContato ? 'Exigido' : 'Não exigido'} />
+            </ListaCamposLeitura>
+          )}
+        </CartaoEditavel>
+      </MesaFormulario>
     );
   }
 

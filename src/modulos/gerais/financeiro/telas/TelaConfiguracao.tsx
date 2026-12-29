@@ -15,6 +15,7 @@ type Secao = SecaoFinanceiro | SecaoCobranca;
 const DA_COBRANCA: Array<SecaoMesa<SecaoCobranca>> = [
   { id: 'multa', rotulo: 'Multa e juros', icone: 'percent' },
   { id: 'atraso', rotulo: 'Atraso e abatimento', icone: 'clock' },
+  { id: 'restricao', rotulo: 'Negativação e protesto', icone: 'gavel' },
   { id: 'lembretes', rotulo: 'Lembretes', icone: 'bell' },
   { id: 'integracoes', rotulo: 'Integrações', icone: 'link' },
 ];

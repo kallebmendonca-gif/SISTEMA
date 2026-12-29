@@ -13,10 +13,12 @@ import { ReceberBoletos } from '../componentes/ReceberBoletos';
 import { ReceberClientes } from '../componentes/ReceberClientes';
 import { ReceberLembretes } from '../componentes/ReceberLembretes';
 import { Recebidos } from '../componentes/Recebidos';
+import { Restricoes } from '../componentes/Restricoes';
+import { agruparRestricoes, listarRestricoes } from '../servicos/restricoes';
 import { cartoesReceber, etapaDaSituacao, type EtapaReceber, type ResumoReceber } from '../servicos/etapasReceber';
 import { ROTULO_SITUACAO_COBRANCA, servicoCobrancaApi, type SituacaoCobranca } from '../servicos/servicoCobrancaApi';
 
-const RESUMO_VAZIO: ResumoReceber = { lista: null, boletos: null, lembretes: null, vencido: null, outras: null };
+const RESUMO_VAZIO: ResumoReceber = { lista: null, boletos: null, lembretes: null, vencido: null, outras: null, restricoes: null };
 /** as situações que não têm etapa própria: filtro de Todos */
 const SITUACOES_TODOS: SituacaoCobranca[] = ['devendo', 'aguardando', 'em_dia', 'sem_cobranca'];
 
@@ -70,6 +72,14 @@ export default function TelaCobranca() {
     guardar('lista', servicoCobrancaApi.listar({ ...recorte, ciclo, situacao: '' }));
     guardar('boletos', servicoCobrancaApi.listarBoletos({ ...recorte, situacao: 'a_gerar' }).then((r) => r.resumo));
     guardar('lembretes', servicoCobrancaApi.listarLembretes().then((r) => r.length));
+    guardar(
+      'restricoes',
+      listarRestricoes(recorte).then((lista) => {
+        const { resolver, ativas } = agruparRestricoes(lista);
+        const abertas = [...resolver, ...ativas];
+        return { quantas: abertas.length, valor: abertas.reduce((n, r) => n + r.valor, 0), retirar: resolver.filter((r) => r.etapa === 'a_retirar').length };
+      }),
+    );
     // a inadimplência é do escritório todo: com filtro, o valor do cartão não aparece
     guardar('vencido', modulo || regiaoId ? Promise.resolve(null) : servicoCobrancaApi.obterInadimplencia().then((r) => r.total.valor));
     guardar(
@@ -92,11 +102,11 @@ export default function TelaCobranca() {
     rotulo: c.rotulo,
     contador: c.quantos?.toLocaleString('pt-BR'),
     apoio: c.valor === null ? undefined : formatarMoedaBrl(c.valor),
-    alerta: c.id === 'atrasada' && Boolean(c.quantos),
+    alerta: c.alerta,
   }));
 
   const jaEntrou = parte === 'recebidos';
-  const deClientes = !jaEntrou && !['sem_boleto', 'boletos', 'lembretes', 'outras'].includes(etapa);
+  const deClientes = !jaEntrou && !['sem_boleto', 'boletos', 'lembretes', 'outras', 'restricoes'].includes(etapa);
   const modulos = resumo.lista?.modulos ?? [];
   const ciclos = resumo.lista?.ciclos ?? [];
   const selecoes: FiltroSelecao[] = [
@@ -182,6 +192,8 @@ export default function TelaCobranca() {
         />
       ) : etapa === 'lembretes' ? (
         <ReceberLembretes aoMudar={carregarResumo} />
+      ) : etapa === 'restricoes' ? (
+        <Restricoes filtro={{ modulo, regiaoId, busca: buscaFeita }} barra={barra} aoMudar={carregarResumo} />
       ) : etapa === 'outras' ? (
         <OutrasReceitas aoMudar={carregarResumo} />
       ) : etapa === 'sem_boleto' || etapa === 'boletos' ? (

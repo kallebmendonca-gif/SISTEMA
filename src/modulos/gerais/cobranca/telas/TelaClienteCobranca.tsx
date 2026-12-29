@@ -28,6 +28,7 @@ import { ModalServicoAnterior } from '../componentes/ModalServicoAnterior';
 import { ModalVencimentoBoleto } from '../componentes/ModalVencimentoBoleto';
 import { CartaoImportacoes } from '../componentes/CartaoImportacoes';
 import { ServicosDaFicha } from '../componentes/ServicosDaFicha';
+import { grupoDa, ROTULO_RESTRICAO, type Restricao, type TipoRestricao } from '../servicos/restricoes';
 import { useNavegacao, useParametrosRota } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
@@ -76,6 +77,17 @@ const paraAjuste = (t: TituloCobranca) => ({
   vencimento: t.vencimento ?? '',
   valor: t.valor === null ? '' : formatarMoedaBrl(t.valor),
 });
+/** o que está em andamento na parcela; encerrada não aparece */
+const restricoesDe = (lista: Restricao[], tituloId: string) => lista.filter((r) => r.tituloId === tituloId && grupoDa(r.etapa) !== 'encerradas');
+const NA_PARCELA: Record<TipoRestricao, string> = { negativacao: 'Negativada', protesto: 'Protestada' };
+const situacaoRestricao = (r: Restricao) =>
+  r.etapa === 'a_aprovar'
+    ? `${ROTULO_RESTRICAO[r.tipo]} em aprovação`
+    : r.etapa === 'a_registrar'
+      ? `${ROTULO_RESTRICAO[r.tipo]} em andamento`
+      : r.etapa === 'a_retirar'
+        ? `Retirar ${ROTULO_RESTRICAO[r.tipo].toLowerCase()}${r.retirarAte ? ` até ${formatarDataBr(r.retirarAte)}` : ''}`
+        : NA_PARCELA[r.tipo];
 const ITEM_VAZIO = { tipo: 'taxa' as TipoItemTitulo, descricao: '', valor: '' };
 
 /** O que o cliente deve em todos os módulos: receber, negociar e registrar o contato. */
@@ -110,6 +122,7 @@ export default function TelaClienteCobranca() {
   const [receber, definirReceber] = useState({ valor: '', pagoEm: hojeIso(), forma: 'pix', conta: '', acima: false });
   const [ajuste, definirAjuste] = useState({ recebidoEm: '', vencimento: '', valor: '' });
   const [avulso, definirAvulso] = useState({ descricao: '', valor: '', vencimento: hojeIso() });
+  const [restricao, definirRestricao] = useState<{ tipo: TipoRestricao; motivo: string } | null>(null);
   const [item, definirItem] = useState<typeof ITEM_VAZIO | null>(null);
   const [acordo, definirAcordo] = useState({ valor: '', parcelas: '1', primeiroVencimento: somarDias(hojeIso(), 30), observacao: '' });
   const [contato, definirContato] = useState({ data: hojeIso(), meio: 'whatsapp' as MeioContato, resumo: '', promessaEm: '', promessaValor: '' });
@@ -201,14 +214,21 @@ export default function TelaClienteCobranca() {
         cabecalho: 'Situação',
         alinhamento: 'direita',
         renderizar: (t) => (
-          <Selo tom={SITUACAO_TITULO[t.situacao].tom}>
-            {SITUACAO_TITULO[t.situacao].rotulo}
-            {t.situacao === 'atrasada' ? ` · ${t.diasAtraso} ${t.diasAtraso === 1 ? 'dia' : 'dias'}` : ''}
-          </Selo>
+          <span className="inline-flex flex-wrap justify-end gap-1">
+            {restricoesDe(ficha?.restricoes ?? [], t.id).map((r) => (
+              <Selo key={r.id} tom={r.etapa === 'a_retirar' ? 'perigo' : 'neutro'}>
+                {situacaoRestricao(r)}
+              </Selo>
+            ))}
+            <Selo tom={SITUACAO_TITULO[t.situacao].tom}>
+              {SITUACAO_TITULO[t.situacao].rotulo}
+              {t.situacao === 'atrasada' ? ` · ${t.diasAtraso} ${t.diasAtraso === 1 ? 'dia' : 'dias'}` : ''}
+            </Selo>
+          </span>
         ),
       },
     ],
-    [],
+    [ficha?.restricoes],
   );
 
   if (erro) return <EstadoErro mensagem={erro} aoTentarNovamente={() => void carregar()} />;
@@ -310,6 +330,7 @@ export default function TelaClienteCobranca() {
                 definirAjuste(paraAjuste(t));
                 definirErros({});
                 definirItem(null);
+                definirRestricao(null);
                 definirTituloAberto(t);
               }}
               aoIncluirParcelas={(servico) => definirServico({ servico })}
@@ -617,6 +638,14 @@ export default function TelaClienteCobranca() {
                 </Botao>
               )
             )}
+            <RestricoesDaParcela
+              ficha={ficha}
+              titulo={tituloAtual}
+              pedido={restricao}
+              salvando={salvando}
+              aoMudar={definirRestricao}
+              aoPedir={(dados) => void executar(() => servicoCobrancaApi.pedirRestricao(tituloAtual.id, dados), `${ROTULO_RESTRICAO[dados.tipo]} em aprovação`, () => definirRestricao(null))}
+            />
             {tituloAtual.recebimentos.length > 0 && (
               <ul className="space-y-2">
                 {tituloAtual.recebimentos.map((g) => (
@@ -964,6 +993,69 @@ export default function TelaClienteCobranca() {
         <p className="text-sm text-texto">Os títulos voltam como estavam.</p>
       </Modal>
     </div>
+  );
+}
+
+/** a negativação e o protesto da parcela: o que está em andamento e o pedido de um novo */
+function RestricoesDaParcela({
+  ficha,
+  titulo,
+  pedido,
+  salvando,
+  aoMudar,
+  aoPedir,
+}: {
+  ficha: FichaCobranca;
+  titulo: TituloCobranca;
+  pedido: { tipo: TipoRestricao; motivo: string } | null;
+  salvando: boolean;
+  aoMudar: (p: { tipo: TipoRestricao; motivo: string } | null) => void;
+  aoPedir: (p: { tipo: TipoRestricao; motivo: string }) => void;
+}) {
+  const daParcela = restricoesDe(ficha.restricoes, titulo.id);
+  const livres = (['negativacao', 'protesto'] as const).filter((tipo) => !daParcela.some((r) => r.tipo === tipo));
+  const podePedir =
+    ficha.podeBaixar && ficha.regraRestricao !== null && !titulo.acordoId && titulo.situacao === 'atrasada' && titulo.diasAtraso >= ficha.regraRestricao.diasMinimos && livres.length > 0;
+  return (
+    <>
+      {daParcela.map((r) => (
+        <Bloco key={r.id} disposicao="linha" className="flex-wrap">
+          <span>
+            {situacaoRestricao(r)}
+            <span className="block text-xs text-texto-suave tabular-nums">
+              {[r.ativaEm ? `Desde ${formatarDataBr(r.ativaEm)}` : `Pedida em ${formatarDataBr(r.pedidaEm)}`, r.orgao, r.protocolo && `nº ${r.protocolo}`, formatarMoedaBrl(r.valor)].filter(Boolean).join(' · ')}
+            </span>
+          </span>
+        </Bloco>
+      ))}
+      {podePedir && !pedido && (
+        <Botao variante="secundaria" icone="gavel" onClick={() => aoMudar({ tipo: livres[0], motivo: '' })}>
+          {livres.length === 1 ? `Pedir ${ROTULO_RESTRICAO[livres[0]].toLowerCase()}` : 'Pedir negativação ou protesto'}
+        </Botao>
+      )}
+      {podePedir && pedido && (
+        <Bloco disposicao="pilha">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[10rem_1fr]">
+            <Selecao
+              rotulo="Tipo"
+              obrigatorio
+              valor={pedido.tipo}
+              aoMudar={(v) => aoMudar({ ...pedido, tipo: v as TipoRestricao })}
+              opcoes={livres.map((valor) => ({ valor, rotulo: ROTULO_RESTRICAO[valor] }))}
+            />
+            <Campo rotulo="Motivo" valor={pedido.motivo} maxCaracteres={1000} aoMudar={(v) => aoMudar({ ...pedido, motivo: v })} />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Botao variante="secundaria" tamanho="sm" onClick={() => aoMudar(null)}>
+              Cancelar
+            </Botao>
+            <Botao tamanho="sm" icone="check" carregando={salvando} onClick={() => aoPedir(pedido)}>
+              Enviar para aprovação
+            </Botao>
+          </div>
+        </Bloco>
+      )}
+    </>
   );
 }
 

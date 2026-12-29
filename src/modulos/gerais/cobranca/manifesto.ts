@@ -25,6 +25,7 @@ export const manifestoCobranca: ManifestoModulo = {
     { chave: 'cobranca:parcela:baixar', rotulo: 'Lançar pagamentos e valores das parcelas' },
     { chave: 'cobranca:contato:registrar', rotulo: 'Registrar contatos e lembretes' },
     { chave: 'cobranca:acordo:negociar', rotulo: 'Criar e cancelar acordos' },
+    { chave: 'cobranca:restricao:aprovar', rotulo: 'Aprovar negativação e protesto' },
     { chave: 'cobranca:config:editar', rotulo: 'Editar prazo, multa, juros e régua de lembretes' },
   ],
   rotas: [

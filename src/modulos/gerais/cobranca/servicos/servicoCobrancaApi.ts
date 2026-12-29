@@ -1,3 +1,4 @@
+import { paraRestricao, type Restricao, type TipoRestricao } from './restricoes';
 import { requisitarApi } from '../../../../nucleo/servicos/api/clienteApi';
 
 export type SituacaoCobranca = 'atrasada' | 'a_vencer' | 'devendo' | 'aguardando' | 'em_dia' | 'sem_cobranca';
@@ -314,6 +315,9 @@ export interface FichaCobranca {
   titulos: TituloCobranca[];
   acordos: AcordoCobranca[];
   contatos: ContatoCobranca[];
+  restricoes: Restricao[];
+  /** nulo: ainda não se pode pedir */
+  regraRestricao: { diasMinimos: number } | null;
   deve: number;
   /** onde o pagamento pode entrar */
   contas: Array<{ id: string; rotulo: string }>;
@@ -380,6 +384,8 @@ export interface RegraCobrancaEditavel {
   ordemAbatimento: ParteTitulo[];
   /** limites das faixas de atraso da inadimplência, em dias: "30, 60, 90" */
   faixasAtraso: string;
+  /** o que se exige antes de pedir negativação ou protesto */
+  restricao: { diasMinimos: string; exigeContato: boolean };
 }
 
 const numero = (v: string) => Number(v.replace(',', '.'));
@@ -467,6 +473,8 @@ const paraFicha = (r: Record<string, any>): FichaCobranca => ({
     promessaValor: k.promessa_valor ?? null,
     autor: k.autor ?? null,
   })),
+  restricoes: (r.restricoes ?? []).map(paraRestricao),
+  regraRestricao: r.regra_restricao ? { diasMinimos: r.regra_restricao.dias_minimos } : null,
   deve: r.deve ?? 0,
   contas: r.contas ?? [],
   contaPorForma: r.conta_por_forma ?? {},
@@ -634,6 +642,16 @@ export const servicoCobrancaApi = {
     };
   },
 
+  /** o último dia em que o link de cada boleto em aberto foi visto; nulo: não se sabe */
+  async boletosVistos(): Promise<Record<string, string> | null> {
+    try {
+      return (await requisitarApi<{ vistos: Record<string, string> | null }>('/cobranca/boletos/vistos')).vistos;
+    } catch {
+      // a lista vale sem isso
+      return null;
+    }
+  },
+
   conferirBoletos() {
     return requisitarApi<{ recebidas: number; alteradas: number; apagadas: number }>('/cobranca/boletos/conferir', { metodo: 'POST' });
   },
@@ -648,6 +666,10 @@ export const servicoCobrancaApi = {
 
   async excluirItem(tituloId: string, itemId: string) {
     return paraFicha(await requisitarApi(`/cobranca/titulos/${tituloId}/itens/${itemId}`, { metodo: 'DELETE' }));
+  },
+
+  async pedirRestricao(tituloId: string, dados: { tipo: TipoRestricao; motivo: string }) {
+    return paraFicha(await requisitarApi(`/cobranca/titulos/${tituloId}/restricoes`, { metodo: 'POST', corpo: dados }));
   },
 
   async excluirRecebimento(id: string) {
@@ -733,6 +755,7 @@ export const servicoCobrancaApi = {
       modulos: r.modulos ?? [],
       ordemAbatimento: r.ordem_abatimento ?? ['encargos', 'taxa', 'adicional', 'honorarios'],
       faixasAtraso: (r.faixas_atraso ?? []).join(', '),
+      restricao: { diasMinimos: String(r.restricao?.dias_minimos ?? 30), exigeContato: r.restricao?.exige_contato ?? true },
     };
   },
 
@@ -756,6 +779,7 @@ export const servicoCobrancaApi = {
         })),
         ordem_abatimento: r.ordemAbatimento,
         faixas_atraso: r.faixasAtraso.split(/[^\d]+/).filter(Boolean).map(Number),
+        restricao: { dias_minimos: r.restricao.diasMinimos === '' ? null : Number(r.restricao.diasMinimos), exige_contato: r.restricao.exigeContato },
       },
     });
   },

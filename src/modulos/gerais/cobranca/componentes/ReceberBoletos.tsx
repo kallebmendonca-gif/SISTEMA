@@ -53,7 +53,17 @@ export function ReceberBoletos({ emitidos, filtro, barra, aoMudar }: Propriedade
   const [vencimento, definirVencimento] = useState<{ id: string; vencimento: string } | null>(null);
   const [cancelar, definirCancelar] = useState<Boleto | null>(null);
   const [ocupado, definirOcupado] = useState(false);
+  const [vistos, definirVistos] = useState<Record<string, string> | null>(null);
   const pedido = useRef(0);
+
+  // vem do serviço de cobrança e pode demorar: a lista não espera
+  useEffect(() => {
+    let vale = true;
+    if (emitidos) void servicoCobrancaApi.boletosVistos().then((v) => vale && definirVistos(v));
+    return () => {
+      vale = false;
+    };
+  }, [emitidos]);
 
   useEffect(() => definirPagina(1), [situacao, modulo, regiaoId, busca]);
   useEffect(() => definirMarcados(new Map()), [situacao, modulo, regiaoId, busca]);
@@ -148,6 +158,16 @@ export function ReceberBoletos({ emitidos, filtro, barra, aoMudar }: Propriedade
         );
       },
     },
+    ...(vistos && (situacao === 'em_aberto' || situacao === 'vencido')
+      ? [
+          {
+            id: 'visto',
+            cabecalho: 'Visualizado',
+            renderizar: (b: Boleto) =>
+              vistos[b.id] ? <span className="tabular-nums">{formatarDataBr(vistos[b.id])}</span> : <span className="text-texto-suave">Não visualizado</span>,
+          },
+        ]
+      : []),
     {
       id: 'valor',
       cabecalho: 'Valor',
