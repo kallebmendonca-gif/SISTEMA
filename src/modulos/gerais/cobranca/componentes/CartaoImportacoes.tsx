@@ -29,7 +29,7 @@ const COLUNAS: ColunaTabela<ImportacaoPendente>[] = [
   },
 ];
 
-/** O que veio do ADVBOX sem prova: vira título quando quem cobra confirma, ou sai da lista. */
+/** O lançamento sem prova: vira título quando quem cobra confirma, ou sai da lista. */
 export function CartaoImportacoes({ ficha, aoMudar }: { ficha: FichaCobranca; aoMudar: (ficha: FichaCobranca) => void }) {
   const { notificar } = useAviso();
   const [selecionados, definirSelecionados] = useState<string[]>([]);

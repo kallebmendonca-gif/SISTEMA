@@ -1,8 +1,8 @@
 import { requisitarApi } from '../../../../nucleo/servicos/api/clienteApi';
 import type { FormaRecebimento } from './servicoCobrancaApi';
 
-/** as duas formas de registro; o histórico é o que veio da importação, fora do caixa */
-export type RegistroRecebido = 'automatico' | 'manual' | 'historico';
+/** as duas formas de registro */
+export type RegistroRecebido = 'automatico' | 'manual';
 
 export interface Recebido {
   id: string;
@@ -26,7 +26,7 @@ export interface SomaRecebidos {
   quantos: number;
   valor: number;
 }
-export interface MesHistorico extends SomaRecebidos {
+export interface MesRecebido extends SomaRecebidos {
   /** AAAA-MM */
   mes: string;
 }
@@ -38,7 +38,8 @@ export interface ListaRecebidos {
   porPagina: number;
   automatico: SomaRecebidos;
   manual: SomaRecebidos;
-  historico: SomaRecebidos & { meses: MesHistorico[] };
+  /** todos os meses com pagamento */
+  meses: MesRecebido[];
   /** onde o pagamento sem conta pode entrar; vazio: não pode escolher */
   contas: Array<{ id: string; rotulo: string }>;
 }
@@ -46,7 +47,7 @@ export interface ListaRecebidos {
 export interface FiltroRecebidos {
   /** vazio: automático e manual */
   registro: RegistroRecebido | '';
-  /** AAAA-MM; vazio só no histórico: todos os meses */
+  /** AAAA-MM */
   mes: string;
   modulo: string;
   regiaoId: string;
@@ -57,7 +58,7 @@ export interface FiltroRecebidos {
 export async function listarRecebidos(f: FiltroRecebidos): Promise<ListaRecebidos> {
   const q = new URLSearchParams({ pagina: String(f.pagina) });
   if (f.registro) q.set('registro', f.registro);
-  if (f.mes) q.set('mes', f.mes);
+  q.set('mes', f.mes);
   if (f.modulo) q.set('modulo', f.modulo);
   if (f.regiaoId) q.set('regiao_id', f.regiaoId);
   if (f.busca.trim()) q.set('busca', f.busca.trim());
@@ -82,7 +83,7 @@ export async function listarRecebidos(f: FiltroRecebidos): Promise<ListaRecebido
     porPagina: r.por_pagina,
     automatico: r.automatico,
     manual: r.manual,
-    historico: r.historico,
+    meses: r.meses,
     contas: r.contas ?? [],
   };
 }
@@ -95,11 +96,11 @@ export function somarMeses(mes: string, n: number): string {
 }
 
 /** do primeiro ao último mês com pagamento, sem pular os vazios */
-export function mesesSeguidos(meses: MesHistorico[]): MesHistorico[] {
+export function mesesSeguidos(meses: MesRecebido[]): MesRecebido[] {
   if (!meses.length) return [];
   const porMes = new Map(meses.map((m) => [m.mes, m]));
   const chaves = [...porMes.keys()].sort();
-  const saida: MesHistorico[] = [];
+  const saida: MesRecebido[] = [];
   for (let m = chaves[0]; m <= chaves[chaves.length - 1]; m = somarMeses(m, 1)) saida.push(porMes.get(m) ?? { mes: m, quantos: 0, valor: 0 });
   return saida;
 }

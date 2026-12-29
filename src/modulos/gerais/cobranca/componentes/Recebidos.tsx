@@ -34,13 +34,13 @@ const mesDeHoje = () => {
 /** automático ou manual e, no manual, quem registrou */
 const registroDe = (r: Recebido) => (r.registro === 'manual' ? `Manual${r.registradoPor ? ` · ${r.registradoPor}` : ''}` : 'Automático');
 
-/** O que já entrou: o automático e o manual do mês; o que veio da importação fica no Histórico. */
+/** O que já entrou no mês, pelo automático e pelo manual, e a visão de todos os meses. */
 export function Recebidos({ filtro, barra, aoAbrirOutras }: { filtro: { modulo: string; regiaoId: string; busca: string }; barra: PropriedadesFiltros; aoAbrirOutras: () => void }) {
   const { irPara } = useNavegacao();
   const { modulo, regiaoId, busca } = filtro;
-  const [registro, definirRegistro] = useEstadoGuardado<RegistroRecebido | ''>('recebidos.registro', '');
+  const [registro, definirRegistro] = useEstadoGuardado<RegistroRecebido | ''>('recebidos.forma', '');
   const [mes, definirMes] = useEstadoGuardado('recebidos.mes', mesDeHoje());
-  const [mesAntigo, definirMesAntigo] = useEstadoGuardado('recebidos.mesAntigo', '');
+  const [porMes, definirPorMes] = useEstadoGuardado('recebidos.porMes', false);
   const [pagina, definirPagina] = useEstadoGuardado('recebidos.pagina', 1);
   const [dados, definirDados] = useState<ListaRecebidos | null>(null);
   const [carregando, definirCarregando] = useState(true);
@@ -49,10 +49,7 @@ export function Recebidos({ filtro, barra, aoAbrirOutras }: { filtro: { modulo: 
   const [semConta, definirSemConta] = useState<Recebido | null>(null);
   const guardarRolagem = useRolagemGuardada('recebidos', !carregando);
 
-  const antigo = registro === 'historico';
-  const mesPedido = antigo ? mesAntigo : mes;
-
-  const recorte = [registro, mesPedido, modulo, regiaoId, busca].join('|');
+  const recorte = [registro, mes, modulo, regiaoId, busca].join('|');
   const recorteAnterior = useRef(recorte);
   useEffect(() => {
     if (recorte === recorteAnterior.current) return;
@@ -64,14 +61,14 @@ export function Recebidos({ filtro, barra, aoAbrirOutras }: { filtro: { modulo: 
     let cancelado = false;
     definirCarregando(true);
     definirErro(null);
-    listarRecebidos({ registro, mes: mesPedido, modulo, regiaoId, busca, pagina })
+    listarRecebidos({ registro, mes, modulo, regiaoId, busca, pagina })
       .then((r) => !cancelado && definirDados(r))
       .catch((e) => !cancelado && definirErro(e instanceof Error ? e.message : 'Erro ao carregar'))
       .finally(() => !cancelado && definirCarregando(false));
     return () => {
       cancelado = true;
     };
-  }, [registro, mesPedido, modulo, regiaoId, busca, pagina, recarga]);
+  }, [registro, mes, modulo, regiaoId, busca, pagina, recarga]);
 
   const podeEscolher = Boolean(dados?.contas.length);
   const contaDe = (r: Recebido) =>
@@ -111,50 +108,40 @@ export function Recebidos({ filtro, barra, aoAbrirOutras }: { filtro: { modulo: 
           apoio={r.clienteNome ? r.descricao : 'Outra receita'}
           noCelular={
             <div className="space-y-1.5 text-xs text-texto-suave">
-              <p>{[formatarDataBr(r.pagoEm), !antigo && registroDe(r)].filter(Boolean).join(' · ')}</p>
+              <p>{`${formatarDataBr(r.pagoEm)} · ${registroDe(r)}`}</p>
               {r.semConta.length > 0 && contaDe(r)}
             </div>
           }
         />
       ),
     },
-    // no histórico tudo é importado: sobra a forma, quando se sabe
-    ...(antigo && !dados?.itens.some((r) => r.forma && r.forma !== 'nao_informada') ? [] : [{
+    {
       id: 'registro',
-      cabecalho: antigo ? 'Forma' : 'Registro',
+      cabecalho: 'Registro',
       classeCabecalho: COLUNA_FILA,
       classeCelula: COLUNA_FILA,
-      renderizar: (r: Recebido) => {
-        const forma = r.forma && r.forma !== 'nao_informada' ? ROTULO_FORMA[r.forma] : null;
-        if (antigo) return <span className="text-texto-suave">{forma ?? '—'}</span>;
-        return (
-          <>
-            <span className="flex items-center gap-2 whitespace-nowrap">
-              <i className="nova-registro" data-manual={r.registro === 'manual' || undefined} aria-hidden="true" />
-              {registroDe(r)}
-            </span>
-            {forma && <span className="block text-xs text-texto-suave">{forma}</span>}
-          </>
-        );
-      },
-    }]),
-    // o importado não passou pelo caixa: não tem conta
-    ...(antigo
-      ? []
-      : [
-          {
-            id: 'conta',
-            cabecalho: 'Conta',
-            classeCabecalho: COLUNA_FILA,
-            classeCelula: COLUNA_FILA,
-            renderizar: (r: Recebido) => (
-              <>
-                {contaDe(r)}
-                {r.creditoEm && <span className="block whitespace-nowrap text-xs text-texto-suave">Crédito previsto para {formatarDataBr(r.creditoEm)}</span>}
-              </>
-            ),
-          },
-        ]),
+      renderizar: (r) => (
+        <>
+          <span className="flex items-center gap-2 whitespace-nowrap">
+            <i className="nova-registro" data-manual={r.registro === 'manual' || undefined} aria-hidden="true" />
+            {registroDe(r)}
+          </span>
+          {r.forma && r.forma !== 'nao_informada' && <span className="block text-xs text-texto-suave">{ROTULO_FORMA[r.forma]}</span>}
+        </>
+      ),
+    },
+    {
+      id: 'conta',
+      cabecalho: 'Conta',
+      classeCabecalho: COLUNA_FILA,
+      classeCelula: COLUNA_FILA,
+      renderizar: (r) => (
+        <>
+          {contaDe(r)}
+          {r.creditoEm && <span className="block whitespace-nowrap text-xs text-texto-suave">Crédito previsto para {formatarDataBr(r.creditoEm)}</span>}
+        </>
+      ),
+    },
     {
       id: 'valor',
       cabecalho: 'Valor',
@@ -164,39 +151,33 @@ export function Recebidos({ filtro, barra, aoAbrirOutras }: { filtro: { modulo: 
   ];
 
   const total = dados && dados.automatico.valor + dados.manual.valor;
-  const meses = mesesSeguidos(dados?.historico.meses ?? []);
-  const escolhido = meses.find((m) => m.mes === mesAntigo);
-  const doHistorico = escolhido ?? dados?.historico;
+  const meses = mesesSeguidos(dados?.meses ?? []);
 
   return (
     <div className="space-y-4">
       <section className="nova-painel nova-noite nova-entrou" aria-label="Recebidos">
         <div className="resumo">
-          {antigo ? (
-            <p>{escolhido ? `Importado de ${nomeMes(escolhido.mes)}` : 'Importado'}</p>
-          ) : (
-            <div className="mes">
-              <button type="button" aria-label="Mês anterior" onClick={() => definirMes(somarMeses(mes, -1))}>
-                <Icone nome="chevron-left" tamanho={16} />
-              </button>
-              <span aria-live="polite">{nomeMes(mes)}</span>
-              <button type="button" aria-label="Próximo mês" disabled={mes >= mesDeHoje()} onClick={() => definirMes(somarMeses(mes, 1))}>
-                <Icone nome="chevron-right" tamanho={16} />
-              </button>
-            </div>
-          )}
-          <Dinheiro valor={antigo ? (doHistorico?.valor ?? null) : total} tamanho="xl" />
-          <p>{dados ? pagamentos(antigo ? (doHistorico?.quantos ?? 0) : dados.automatico.quantos + dados.manual.quantos) : ' '}</p>
-          <button type="button" aria-pressed={antigo} onClick={() => definirRegistro(antigo ? '' : 'historico')}>
-            <Icone nome="archive" tamanho={15} />
-            Histórico
+          <div className="mes">
+            <button type="button" aria-label="Mês anterior" onClick={() => definirMes(somarMeses(mes, -1))}>
+              <Icone nome="chevron-left" tamanho={16} />
+            </button>
+            <span aria-live="polite">{nomeMes(mes)}</span>
+            <button type="button" aria-label="Próximo mês" disabled={mes >= mesDeHoje()} onClick={() => definirMes(somarMeses(mes, 1))}>
+              <Icone nome="chevron-right" tamanho={16} />
+            </button>
+          </div>
+          <Dinheiro valor={total} tamanho="xl" />
+          <p>{dados ? pagamentos(dados.automatico.quantos + dados.manual.quantos) : ' '}</p>
+          <button type="button" aria-pressed={porMes} onClick={() => definirPorMes(!porMes)}>
+            <Icone nome="calendar" tamanho={15} />
+            Todos os meses
           </button>
         </div>
-        {antigo ? (
+        {porMes ? (
           <MalhaPontos
-            rotulo="Pagamentos importados por mês"
-            ativo={escolhido?.mes ?? ''}
-            aoEscolher={definirMesAntigo}
+            rotulo="Pagamentos por mês"
+            ativo={mes}
+            aoEscolher={(m) => m && definirMes(m)}
             pontos={meses.map((m, i) => ({
               id: m.mes,
               rotulo: MESES[Number(m.mes.slice(5)) - 1].slice(0, 3),

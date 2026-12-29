@@ -66,7 +66,7 @@ export interface ClienteCobranca {
   semValor: boolean;
   deve: number;
   situacao: SituacaoCobranca;
-  /** lançamentos do ADVBOX que ainda não viraram título */
+  /** lançamentos que ainda não viraram título */
   aConfirmar: number;
   ultimoContato: string | null;
   promessaEm: string | null;
@@ -77,7 +77,7 @@ export interface ListaCobranca {
   total: number;
   pagina: number;
   porPagina: number;
-  /** a_confirmar: clientes com lançamento do ADVBOX por confirmar, à parte da situação */
+  /** a_confirmar: clientes com lançamento por confirmar, à parte da situação */
   contagem: Partial<Record<SituacaoCobranca | 'a_confirmar', number>>;
   indicadores: { atrasados: number; aReceber: number; encargos: number; aVencer: number };
   modulos: Array<{ id: string; nome: string }>;
@@ -94,12 +94,11 @@ export interface FiltrosCobranca {
   pagina: number;
 }
 
-export type OrigemRecebimento = 'automatico' | 'manual' | 'importado';
+export type OrigemRecebimento = 'automatico' | 'manual';
 
 export const ROTULO_ORIGEM_RECEBIMENTO: Record<OrigemRecebimento, string> = {
   automatico: 'Automático',
   manual: 'Manual',
-  importado: 'Importado do sistema anterior',
 };
 
 export interface Recebimento {
@@ -111,7 +110,7 @@ export interface Recebimento {
   conta: string | null;
   /** pago, com o crédito na conta previsto para este dia */
   creditoEm: string | null;
-  /** avisado pelo provedor de cobrança, registrado por uma pessoa ou trazido do sistema anterior */
+  /** avisado pelo provedor de cobrança ou registrado por uma pessoa */
   origem: OrigemRecebimento | null;
   registradoPor: string | null;
 }
@@ -285,7 +284,7 @@ export const ROTULO_MOTIVO_IMPORTACAO: Record<MotivoImportacao, string> = {
   ja_existe: 'Já existe',
 };
 
-/** o que veio do ADVBOX e espera a decisão de quem cobra */
+/** o lançamento que espera a decisão de quem cobra */
 export interface ImportacaoPendente {
   id: string;
   descricao: string;

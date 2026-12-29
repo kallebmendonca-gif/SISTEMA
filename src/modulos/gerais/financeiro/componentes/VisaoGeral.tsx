@@ -115,7 +115,7 @@ export function VisaoGeral({ configuracao, podeEditar }: { configuracao: Configu
     { id: 'atrasados', icone: 'alert-triangle', n: atrasados, titulo: contar(atrasados, 'cliente atrasado', 'clientes atrasados'), apoio: 'Cobrar', tom: 'alerta' as const, abrir: () => abrirReceber('atrasada') },
     { id: 'boleto', icone: 'file-plus', n: boletos?.a_gerar.quantos ?? 0, titulo: contar(boletos?.a_gerar.quantos ?? 0, 'parcela sem boleto', 'parcelas sem boleto'), apoio: formatarMoedaBrl(boletos?.a_gerar.valor ?? 0), abrir: () => abrirReceber('sem_boleto') },
     { id: 'lembretes', icone: 'message-circle', n: d.lembretes ?? 0, titulo: contar(d.lembretes ?? 0, 'lembrete para hoje', 'lembretes para hoje'), apoio: 'Enviar', abrir: () => abrirReceber('lembretes') },
-    { id: 'confirmar', icone: 'check-circle', n: aConfirmar, titulo: contar(aConfirmar, 'cliente a confirmar', 'clientes a confirmar'), apoio: 'Vieram do ADVBOX', abrir: () => abrirReceber('a_confirmar') },
+    { id: 'confirmar', icone: 'check-circle', n: aConfirmar, titulo: contar(aConfirmar, 'cliente a confirmar', 'clientes a confirmar'), apoio: 'Confirmar', abrir: () => abrirReceber('a_confirmar') },
     { id: 'conta', icone: 'landmark', n: d.semConta ?? 0, titulo: contar(d.semConta ?? 0, 'valor sem conta', 'valores sem conta'), apoio: formatarMoedaBrl(d.saldos?.semConta ?? 0), abrir: () => abrirBancos('sem_conta') },
     { id: 'conciliar', icone: 'arrow-left-right', n: d.aConciliar ?? 0, titulo: contar(d.aConciliar ?? 0, 'item do extrato', 'itens do extrato'), apoio: 'Conciliar', abrir: () => abrirBancos('pendente') },
   ].filter((p) => p.n > 0);
