@@ -1,19 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  Abas,
-  Botao,
-  Cartao,
-  EstadoCarregando,
-  EstadoErro,
-  EstadoVazio,
-  Modal,
-  Selecao,
-} from '../../../../design-system';
+import { Botao, BotaoPilula, EstadoCarregando, EstadoErro, Modal, Selecao } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useEstadoGuardado } from '../../../../nucleo/navegacao/estadoGuardado';
 import { CabecalhoAtendimento } from '../componentes/CabecalhoAtendimento';
+import { DadosSenha, NomeCliente } from '../componentes/DadosSenha';
+import { ModalSenha, type SenhaAberta } from '../componentes/ModalSenha';
 import { ModalSetor } from '../componentes/ModalSetor';
-import { NomeCliente, TabelaSenhas } from '../componentes/TabelaSenhas';
+import { SalaEspera, type GomoSala } from '../componentes/SalaEspera';
 import { formatarCronometro, formatarMinutos, minutosDesde, PERM_ENCAMINHAR, rotuloDe } from '../servicos/codigosAtendimento';
 import { servicoAtendimentoApi, type AcaoAtual } from '../servicos/servicoAtendimentoApi';
 import { useFila, useRelogio } from '../servicos/useFila';
@@ -22,7 +15,6 @@ import type { FilaDoDia, SenhaAtendimento } from '../tipos';
 export default function TelaAtender() {
   const { dados, erro, ocupado, carregar, agir } = useFila();
   const [setor, definirSetor] = useEstadoGuardado('atendimento.atender.setor', '');
-  const [aba, definirAba] = useEstadoGuardado<'fila' | 'ausentes'>('atendimento.atender.etapa', 'fila');
 
   if (erro) return <EstadoErro mensagem={erro} aoTentarNovamente={() => void carregar()} />;
   if (!dados?.eu) return <EstadoCarregando />;
@@ -31,14 +23,14 @@ export default function TelaAtender() {
   const meus = dados.setores.filter((s) => eu.setores.includes(s.id));
   const escolhido = eu.setores.includes(setor) ? setor : '';
   const doSetor = (l: SenhaAtendimento[]) => l.filter((s) => eu.setores.includes(s.setor) && (!escolhido || s.setor === escolhido));
-  const listas = { fila: doSetor(dados.fila), ausentes: doSetor(dados.ausentes) };
+  const semLugar = !meus.length || !eu.guiche;
 
   return (
-    <div className="space-y-5">
+    <>
       <CabecalhoAtendimento
-        titulo="Atender"
+        titulo={semLugar ? 'Atender' : rotuloDe(dados.guiches, eu.guiche)}
         seletores={
-          eu.guiche && meus.length > 1 ? (
+          !semLugar && meus.length > 1 ? (
             <Selecao
               aria-label="Setor"
               className="w-56"
@@ -49,41 +41,33 @@ export default function TelaAtender() {
           ) : undefined
         }
       />
-      {!meus.length || !eu.guiche ? (
-        <EstadoVazio icone="headset" titulo="Você está sem setor ou guichê" />
+      {semLugar ? (
+        <div className="nova-espera">
+          <SalaEspera dados={dados} fila={[]} ausentes={[]} gomos={[]} rotuloGomos="" apagado aoAbrir={() => undefined}>
+            <p className="aviso">Você está sem setor ou guichê</p>
+          </SalaEspera>
+        </div>
       ) : (
-        <>
-          <PainelAtual dados={dados} atual={eu.atual} guiche={rotuloDe(dados.guiches, eu.guiche)} naFila={listas.fila.length} setor={escolhido} ocupado={ocupado} agir={agir} />
-          <Abas
-            variante="etapas"
-            itens={[
-              { id: 'fila', rotulo: 'Fila', contador: listas.fila.length },
-              { id: 'ausentes', rotulo: 'Ausentes', contador: listas.ausentes.length },
-            ]}
-            ativa={aba}
-            aoSelecionar={(id) => definirAba(id as typeof aba)}
-          />
-          <TabelaSenhas key={aba} dados={dados} lista={aba} itens={listas[aba]} ocupado={ocupado} agir={agir} />
-        </>
+        <Guiche dados={dados} atual={eu.atual} fila={doSetor(dados.fila)} ausentes={doSetor(dados.ausentes)} setor={escolhido} ocupado={ocupado} agir={agir} />
       )}
-    </div>
+    </>
   );
 }
 
-/** o cliente da vez e as ações do momento; atalhos: Espaço, R, I, F e A */
-function PainelAtual({
+/** o cliente da vez no disco e as ações em volta; atalhos: Espaço, R, I, F e A */
+function Guiche({
   dados,
   atual,
-  guiche,
-  naFila,
+  fila,
+  ausentes,
   setor,
   ocupado,
   agir,
 }: {
   dados: FilaDoDia;
   atual: SenhaAtendimento | null;
-  guiche: string;
-  naFila: number;
+  fila: SenhaAtendimento[];
+  ausentes: SenhaAtendimento[];
   setor: string;
   ocupado: boolean;
   agir: ReturnType<typeof useFila>['agir'];
@@ -92,21 +76,25 @@ function PainelAtual({
   const agora = useRelogio(dados.agora, 1000);
   const [encaminhando, definirEncaminhando] = useState(false);
   const [confirmandoAusente, definirConfirmandoAusente] = useState(false);
+  const [aberta, definirAberta] = useState<SenhaAberta | null>(null);
   const chamando = atual?.situacao === 'chamando';
+  const proximo = fila[0];
 
   const chamar = () => void agir(() => servicoAtendimentoApi.chamar(setor || undefined));
   const fazer = (acao: AcaoAtual, sucesso?: string) => agir(() => servicoAtendimentoApi.agirNoAtual(acao), sucesso);
+  const iniciar = () => void fazer('iniciar');
+  const concluir = () => void fazer('concluir', 'Atendimento concluído');
 
   // o atalho faz só o que o botão da tela faria
   const atalhos = useRef<Record<string, (() => void) | undefined>>({});
-  const livre = !ocupado && !encaminhando && !confirmandoAusente;
+  const livre = !ocupado && !encaminhando && !confirmandoAusente && !aberta;
   atalhos.current = !livre
     ? {}
     : {
-        ' ': !atual && naFila ? chamar : undefined,
+        ' ': !atual && proximo ? chamar : undefined,
         r: chamando ? () => void fazer('repetir') : undefined,
-        i: chamando ? () => void fazer('iniciar') : undefined,
-        f: atual && !chamando ? () => void fazer('concluir', 'Atendimento concluído') : undefined,
+        i: chamando ? iniciar : undefined,
+        f: atual && !chamando ? concluir : undefined,
         a: chamando ? () => definirConfirmandoAusente(true) : undefined,
       };
   useEffect(() => {
@@ -126,66 +114,66 @@ function PainelAtual({
   }, []);
 
   const desde = atual && (atual.iniciadoEm ?? atual.chamadoEm);
+  const segundos = desde ? (agora - new Date(desde).getTime()) / 1000 : 0;
+  const gomos: GomoSala[] = [
+    ...(chamando
+      ? [
+          { id: 'repetir', rotulo: 'Chamar de novo', icone: 'volume', dica: 'R', desabilitado: ocupado, aoClicar: () => void fazer('repetir') },
+          { id: 'ausente', rotulo: 'Ausente', icone: 'x-circle', dica: 'A', desabilitado: ocupado, aoClicar: () => definirConfirmandoAusente(true) },
+        ]
+      : []),
+    ...(atual && podeEncaminhar ? [{ id: 'encaminhar', rotulo: 'Encaminhar', icone: 'send', desabilitado: ocupado, aoClicar: () => definirEncaminhando(true) }] : []),
+  ];
+  const mostrado = atual ?? proximo;
+
   return (
-    <Cartao className="flex flex-col justify-between gap-4 p-5">
-      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
-        <div className="min-w-0 space-y-1">
-          <p className="text-sm text-texto-suave">{guiche}</p>
-          {atual ? (
-            <>
-              <p className="font-titulo text-5xl font-semibold tabular-nums tracking-tight">{atual.codigo}</p>
-              <NomeCliente senha={atual} className="text-lg font-medium" />
-              <p className="text-sm text-texto-suave">
-                {[rotuloDe(dados.setores, atual.setor), rotuloDe(dados.prioridades, atual.prioridade), atual.horaMarcada, atual.cpf].filter(Boolean).join(' · ')}
-              </p>
-              {atual.observacao && <p className="max-w-2xl whitespace-pre-line pt-1 text-sm">{atual.observacao}</p>}
-            </>
-          ) : (
-            <p className="font-titulo text-3xl font-semibold tracking-tight">{naFila ? `${naFila} na fila` : 'Ninguém na fila'}</p>
-          )}
-        </div>
-        {atual && desde && (
-          <div className="text-right">
-            <p className="text-sm text-texto-suave">{chamando ? 'Chamando' : 'Em atendimento'}</p>
-            <p className="font-titulo text-3xl font-semibold tabular-nums">{formatarCronometro((agora - new Date(desde).getTime()) / 1000)}</p>
-            {atual.chamadoEm && (
-              <p className="text-sm text-texto-suave">Esperou {formatarMinutos(minutosDesde(atual.chegouEm, new Date(atual.chamadoEm).getTime()))}</p>
-            )}
-          </div>
-        )}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        {!atual && (
-          <Botao tamanho="lg" icone="volume" title="Espaço" disabled={!naFila} carregando={ocupado} onClick={chamar}>
-            Chamar próximo
-          </Botao>
-        )}
-        {chamando && (
+    <div className={mostrado ? 'nova-espera com-lado' : 'nova-espera'}>
+      <SalaEspera
+        dados={dados}
+        fila={fila}
+        ausentes={ausentes}
+        gomos={gomos}
+        rotuloGomos="Ações"
+        volta={atual ? (Math.max(0, segundos) % 60) / 60 : undefined}
+        apagado={!mostrado}
+        aoAbrir={(senha, lista) => definirAberta({ senha, lista })}
+      >
+        {atual ? (
           <>
-            <Botao tamanho="lg" icone="play" title="I" disabled={ocupado} onClick={() => void fazer('iniciar')}>
-              Iniciar
-            </Botao>
-            <Botao variante="secundaria" tamanho="lg" icone="volume" title="R" disabled={ocupado} onClick={() => void fazer('repetir')}>
-              Chamar de novo
-            </Botao>
-            <Botao variante="secundaria" tamanho="lg" icone="x-circle" title="A" disabled={ocupado} onClick={() => definirConfirmandoAusente(true)}>
-              Ausente
-            </Botao>
+            <p>{chamando ? 'Chamando' : 'Em atendimento'}</p>
+            <strong>{atual.codigo}</strong>
+            <time>{formatarCronometro(segundos)}</time>
+            <BotaoPilula tom="papel" icone={chamando ? 'play' : 'check'} title={chamando ? 'I' : 'F'} disabled={ocupado} onClick={chamando ? iniciar : concluir}>
+              {chamando ? 'Iniciar' : 'Concluir'}
+            </BotaoPilula>
           </>
+        ) : proximo ? (
+          <>
+            <p>Próximo</p>
+            <strong>{proximo.codigo}</strong>
+            <BotaoPilula tom="papel" icone="volume" title="Espaço" disabled={ocupado} onClick={chamar}>
+              Chamar
+            </BotaoPilula>
+          </>
+        ) : (
+          <p className="aviso">Ninguém na fila</p>
         )}
-        {atual && !chamando && (
-          <Botao tamanho="lg" icone="check" title="F" disabled={ocupado} onClick={() => void fazer('concluir', 'Atendimento concluído')}>
-            Concluir
-          </Botao>
-        )}
-        {atual && podeEncaminhar && (
-          <Botao variante="secundaria" tamanho="lg" icone="send" disabled={ocupado} onClick={() => definirEncaminhando(true)}>
-            Encaminhar
-          </Botao>
-        )}
-      </div>
+      </SalaEspera>
 
+      {mostrado && (
+        <aside className="nova-painel heroi nova-vez" aria-label={atual ? 'Cliente em atendimento' : 'Próximo cliente'}>
+          <h2>
+            <NomeCliente senha={mostrado} />
+          </h2>
+          <DadosSenha
+            senha={{ ...mostrado, guiche: null, atendente: null }}
+            dados={dados}
+            tempo={{ rotulo: atual ? 'Esperou' : 'Espera', valor: formatarMinutos(minutosDesde(mostrado.chegouEm, atual?.chamadoEm ? new Date(atual.chamadoEm).getTime() : agora)) }}
+          />
+        </aside>
+      )}
+
+      {aberta && <ModalSenha aberta={aberta} dados={dados} ocupado={ocupado} agir={agir} aoFechar={() => definirAberta(null)} />}
       {atual && encaminhando && (
         <ModalSetor
           senha={atual}
@@ -194,9 +182,7 @@ function PainelAtual({
           ocupado={ocupado}
           aoFechar={() => definirEncaminhando(false)}
           aoConfirmar={(destino) =>
-            void agir(() => servicoAtendimentoApi.agirNoAtual('encaminhar', destino), `Encaminhado para ${rotuloDe(dados.setores, destino)}`).then(
-              (certo) => certo && definirEncaminhando(false),
-            )
+            void agir(() => servicoAtendimentoApi.agirNoAtual('encaminhar', destino), `Encaminhado para ${rotuloDe(dados.setores, destino)}`).then((certo) => certo && definirEncaminhando(false))
           }
         />
       )}
@@ -215,6 +201,6 @@ function PainelAtual({
           <p className="text-sm font-medium">{atual.nome}</p>
         </Modal>
       )}
-    </Cartao>
+    </div>
   );
 }

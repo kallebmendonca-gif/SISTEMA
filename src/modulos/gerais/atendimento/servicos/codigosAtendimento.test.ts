@@ -42,10 +42,10 @@ describe('atendimento', () => {
   it('a planilha usa vírgula decimal e o horário de Brasília', () => {
     const csv = csvRelatorio([
       {
-        codigo: 'N001', dia: '2026-12-21', setor: 'GERAL', prioridade: 'NORMAL', atendente: 'ANA', guiche: 'GUICHÊ 1',
+        codigo: 'N001', dia: '2026-12-21', base: 'VIGIA', setor: 'GERAL', prioridade: 'NORMAL', atendente: 'ANA', guiche: 'GUICHÊ 1',
         entrouEm: '2026-12-21T11:05:00Z', espera: 4.5, duracao: null, resultado: 'ausente',
       },
     ]);
-    assert.ok(csv.endsWith('N001;21/12/2026;08:05;GERAL;NORMAL;ANA;GUICHÊ 1;4,5;;Ausente'));
+    assert.ok(csv.endsWith('N001;21/12/2026;08:05;VIGIA;GERAL;NORMAL;ANA;GUICHÊ 1;4,5;;Ausente'));
   });
 });

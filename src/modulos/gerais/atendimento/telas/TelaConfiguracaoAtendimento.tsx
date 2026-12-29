@@ -9,6 +9,7 @@ import {
   MesaFormulario,
   Selecao,
   useAviso,
+  useGuardaEdicao,
   useCartoesEdicao,
   useModoEdicao,
 } from '../../../../design-system';
@@ -16,7 +17,10 @@ import type { GrupoMesa } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { PaginaConfiguracao } from '../../../../nucleo/casca/PaginaConfiguracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
+import { useEstadoGuardado } from '../../../../nucleo/navegacao/estadoGuardado';
+import { CartaoBases } from '../componentes/CartaoBases';
 import { CartaoPainelTv } from '../componentes/CartaoPainelTv';
+import { SeletorBase } from '../componentes/SeletorBase';
 import { DIAS_SEMANA, faixasEmTexto, lerFaixas, ORDEM_DIAS, PERM_CONFIGURAR } from '../servicos/codigosAtendimento';
 import { servicoAtendimentoApi } from '../servicos/servicoAtendimentoApi';
 import type { ConfiguracaoAtendimento, PayloadConfiguracaoAtendimento } from '../tipos';
@@ -39,13 +43,15 @@ interface Formulario {
   alertaMin: string;
   frase: string;
   ultimas: string;
-  equipe: Array<{ chave: string; pessoaId: string; nome: string; cargo: string; setores: string[]; guiche: string }>;
+  base: string;
+  equipe: Array<{ outraBase: string | null; chave: string; pessoaId: string; nome: string; cargo: string; setores: string[]; guiche: string }>;
 }
 
 const comChave = <T extends { id: string }>(l: T[]) => l.map((x) => ({ ...x, chave: x.id }));
 
 function paraFormulario(c: ConfiguracaoAtendimento): Formulario {
   return {
+    base: c.base,
     setores: comChave(c.setores),
     guiches: comChave(c.guiches).map((g) => ({ ...g, simultaneos: String(g.simultaneos) })),
     prioridades: comChave(c.prioridades),
@@ -67,6 +73,7 @@ function paraPayload(f: Formulario): PayloadConfiguracaoAtendimento {
     return x ? (x.id ?? x.rotulo) : null;
   };
   return {
+    base: f.base,
     setores: f.setores.map(base),
     guiches: f.guiches.map((g) => ({ ...base(g), simultaneos: Number(g.simultaneos) })),
     prioridades: f.prioridades.map((p) => ({ ...base(p), letra: p.letra })),
@@ -86,7 +93,7 @@ function paraPayload(f: Formulario): PayloadConfiguracaoAtendimento {
 }
 
 const VAZIO: Formulario = {
-  setores: [], guiches: [], prioridades: [], dias: {}, duracao: '', porHorario: '', alertaMin: '', frase: '', ultimas: '', equipe: [],
+  base: '', setores: [], guiches: [], prioridades: [], dias: {}, duracao: '', porHorario: '', alertaMin: '', frase: '', ultimas: '', equipe: [],
 };
 
 const CARTOES = {
@@ -97,23 +104,26 @@ const CARTOES = {
   agenda: { titulo: 'Agenda e espera', erros: /^agenda|^alertaMin/ },
   chamada: { titulo: 'Chamada', erros: /^painel/ },
 };
-type Secao = Exclude<keyof typeof CARTOES, 'chamada'> | 'tv';
+type Secao = Exclude<keyof typeof CARTOES, 'chamada'> | 'bases' | 'tv' | 'link';
 
-const GRUPOS: Array<GrupoMesa<Secao>> = [
+/** o que é de todas as bases e, sob o nome dela, o que é da base escolhida */
+const gruposDa = (base: string): Array<GrupoMesa<Secao>> => [
   {
-    titulo: 'Cadastros',
+    titulo: 'Todas as bases',
     secoes: [
+      { id: 'bases', rotulo: 'Bases', icone: 'layers' },
       { id: 'setores', rotulo: 'Setores', icone: 'building' },
-      { id: 'guiches', rotulo: 'Guichês', icone: 'inbox' },
       { id: 'prioridades', rotulo: 'Prioridades', icone: 'sliders' },
-      { id: 'equipe', rotulo: 'Equipe', icone: 'users' },
+      { id: 'tv', rotulo: 'Chamada e vídeos', icone: 'video' },
     ],
   },
   {
-    titulo: 'Funcionamento',
+    titulo: base,
     secoes: [
+      { id: 'guiches', rotulo: 'Guichês', icone: 'inbox' },
+      { id: 'equipe', rotulo: 'Equipe', icone: 'users' },
       { id: 'agenda', rotulo: 'Agenda e espera', icone: 'calendar' },
-      { id: 'tv', rotulo: 'TV', icone: 'video' },
+      { id: 'link', rotulo: 'Link da TV', icone: 'external-link' },
     ],
   },
 ];
@@ -123,6 +133,8 @@ export default function TelaConfiguracaoAtendimento() {
   const { notificar } = useAviso();
   const podeEditar = usePermissao(PERM_CONFIGURAR);
   const podeAtender = usePermissao('atendimento:fila:atender');
+  const { confirmarSaidaSeAlterado } = useGuardaEdicao();
+  const [base, definirBase] = useEstadoGuardado('atendimento.configuracao.base', '');
   const [original, definirOriginal] = useState<ConfiguracaoAtendimento | null>(null);
   const [erroCarga, definirErroCarga] = useState<string | null>(null);
   const salvo = useMemo(() => (original ? paraFormulario(original) : VAZIO), [original]);
@@ -132,14 +144,15 @@ export default function TelaConfiguracaoAtendimento() {
   async function carregar() {
     definirErroCarga(null);
     try {
-      definirOriginal(await servicoAtendimentoApi.obterConfiguracao());
+      definirOriginal(await servicoAtendimentoApi.obterConfiguracao(base));
     } catch (e) {
       definirErroCarga(e instanceof Error ? e.message : 'Erro ao carregar');
     }
   }
   useEffect(() => {
     void carregar();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [base]);
 
   const f = edicao.editando ? edicao.rascunho : salvo;
   const e = edicao.erros;
@@ -157,6 +170,8 @@ export default function TelaConfiguracaoAtendimento() {
     });
 
   const nomes = (lista: Item[], chaves: string[]) => lista.filter((x) => chaves.includes(x.chave)).map((x) => x.rotulo).join(', ');
+  const nomeDaBase = (id: string | null) => original?.bases.find((b) => b.id === id)?.rotulo ?? '';
+  const lugar = (p: Formulario['equipe'][number]) => nomes(f.setores, p.setores) || (p.outraBase ? `Atende em ${nomeDaBase(p.outraBase)}` : 'Não atende');
   const comuns = { erros: e, limparErro: edicao.limparErro };
 
   const conteudo = (secao: Secao) => {
@@ -260,11 +275,11 @@ export default function TelaConfiguracaoAtendimento() {
             itens={f.equipe}
             cartao={cartao('equipe')}
             mudarLista={(m) => edicao.atualizar((a) => ({ ...a, equipe: m(a.equipe) }))}
-            linha={(p) => ({ apoio: nomes(f.setores, p.setores) || 'Não atende' })}
+            linha={(p) => ({ apoio: lugar(p) })}
             leitura={(p) => (
               <>
                 <CampoLeitura rotulo="Cargo" valor={p.cargo} />
-                <CampoLeitura rotulo="Setores" valor={nomes(f.setores, p.setores) || 'Não atende'} />
+                <CampoLeitura rotulo="Setores" valor={lugar(p)} />
                 <CampoLeitura rotulo="Guichê" valor={nomes(f.guiches, [p.guiche]) || 'Sem guichê'} />
               </>
             )}
@@ -360,9 +375,13 @@ export default function TelaConfiguracaoAtendimento() {
                 </ListaCamposLeitura>
               )}
             </CartaoEditavel>
-            {podeEditar && original && <CartaoPainelTv configuracao={original} aoMudar={definirOriginal} />}
+            {podeEditar && original && <CartaoPainelTv parte="videos" configuracao={original} aoMudar={definirOriginal} />}
           </MesaFormulario>
         );
+      case 'link':
+        return <MesaFormulario>{podeEditar && original && <CartaoPainelTv parte="link" configuracao={original} aoMudar={definirOriginal} />}</MesaFormulario>;
+      case 'bases':
+        return <MesaFormulario>{original && <CartaoBases configuracao={original} aoMudar={definirOriginal} />}</MesaFormulario>;
     }
   };
 
@@ -370,7 +389,10 @@ export default function TelaConfiguracaoAtendimento() {
     <PaginaConfiguracao
       trilha={['Atendimento']}
       aoVoltar={podeAtender ? () => irPara('/atendimento') : undefined}
-      grupos={GRUPOS}
+      seletores={
+        original && <SeletorBase bases={original.bases} valor={original.base} aoMudar={(id) => confirmarSaidaSeAlterado(() => definirBase(id))} />
+      }
+      grupos={gruposDa(nomeDaBase(original?.base ?? null))}
       carregando={!original}
       erro={erroCarga}
       aoTentarNovamente={() => void carregar()}

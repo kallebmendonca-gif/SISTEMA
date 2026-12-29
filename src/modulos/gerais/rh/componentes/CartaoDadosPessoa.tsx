@@ -193,20 +193,13 @@ export function CartaoDadosPessoa({
       aoCancelar={edicao.cancelar}
       aoSalvar={salvar}
       leitura={
-        <ListaCamposLeitura colunas={2}>
-          <CampoLeitura rotulo="Nome" valor={pessoa.nome} />
-          <CampoLeitura rotulo="CPF" valor={pessoa.cpf} tabular />
+        <ListaCamposLeitura colunas={4}>
           <CampoLeitura rotulo="RG" valor={pessoa.rg} tabular />
           <CampoLeitura rotulo="Telefone" valor={pessoa.telefone} tabular />
           <CampoLeitura
             rotulo="Outro telefone"
             valor={pessoa.cadastro.telefone2 ? mascararTelefone(pessoa.cadastro.telefone2) : null}
             tabular
-          />
-          <CampoLeitura
-            rotulo="E-mail"
-            valor={pessoa.email}
-            className="break-all"
           />
           <CampoLeitura
             rotulo="Data de nascimento"
@@ -225,13 +218,13 @@ export function CartaoDadosPessoa({
           <CampoLeitura
             rotulo="Endereço"
             valor={resumoEndereco}
-            className="sm:col-span-2"
+            className="sm:col-span-2 lg:col-span-3"
           />
           <CampoLeitura
             rotulo="Observações"
             valor={pessoa.observacoes}
             preLinha
-            className="sm:col-span-2"
+            className="sm:col-span-2 lg:col-span-4"
           />
         </ListaCamposLeitura>
       }

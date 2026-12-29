@@ -18,6 +18,7 @@ import type { Agendamento, AgendaPeriodo, DadosAgendamento, ItemConfiguracao } f
 
 export function ModalAgendamento({
   agendamento,
+  base,
   dia,
   hora = '',
   setores,
@@ -26,6 +27,7 @@ export function ModalAgendamento({
 }: {
   /** sem ele, é um agendamento novo */
   agendamento?: Agendamento;
+  base: string;
   dia: string;
   hora?: string;
   setores: ItemConfiguracao[];
@@ -35,6 +37,7 @@ export function ModalAgendamento({
   const { notificar } = useAviso();
   const ativos = setores.filter((s) => s.ativo || s.id === agendamento?.setor);
   const [f, definirF] = useState<DadosAgendamento>({
+    base,
     dia,
     hora: agendamento?.hora ?? hora,
     nome: agendamento?.nome ?? '',
@@ -58,20 +61,20 @@ export function ModalAgendamento({
     if (!/^\d{4}-\d{2}-\d{2}$/.test(f.dia)) return;
     let ativo = true;
     servicoAtendimentoApi
-      .obterAgenda(f.dia)
+      .obterAgenda(f.dia, base)
       .then((a) => ativo && definirHorarios(a.horarios))
       .catch(() => ativo && definirHorarios([]));
     return () => {
       ativo = false;
     };
-  }, [f.dia]);
+  }, [f.dia, base]);
 
   const cpf = soDigitos(f.cpf);
   useEffect(() => {
     if (agendamento || !cpfValido(cpf)) return;
     let ativo = true;
     servicoAtendimentoApi
-      .consultarCpf(cpf)
+      .consultarCpf(cpf, base)
       .then((p) => {
         if (!ativo) return;
         definirF((a) => ({ ...a, nome: p.nome ?? a.nome, telefone: a.telefone || (p.telefone ? mascararTelefone(p.telefone) : '') }));
@@ -80,7 +83,7 @@ export function ModalAgendamento({
     return () => {
       ativo = false;
     };
-  }, [cpf, agendamento]);
+  }, [cpf, agendamento, base]);
 
   // o horário atual do agendamento continua na lista mesmo ocupado por ele
   const mesmoDia = agendamento?.dia === f.dia;

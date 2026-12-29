@@ -125,7 +125,16 @@ export interface ContribuicaoPendencia {
   permissao?: string;
 }
 
+/** uma parte do Início, em aba ao lado dos prazos e pendências */
+export interface ContribuicaoParteInicio {
+  id: string;
+  rotulo: string;
+  Componente: ComponentType;
+  permissao?: string;
+}
+
 export type MapaContribuicoes = {
+  'inicio.partes'?: ContribuicaoParteInicio[];
   'cliente.servicos'?: ContribuicaoClienteServico[];
   'cobranca.origens'?: ContribuicaoCobrancaOrigem[];
   pendencias?: ContribuicaoPendencia[];

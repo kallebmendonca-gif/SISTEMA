@@ -68,16 +68,18 @@ export default function TelaFerias() {
   return (
     <>
       {cabecalho}
-      <NumerosRecorte
-        rotulo="Situação das férias"
-        ativo={termo || doDia ? '' : recorte}
-        aoEscolher={(id) => {
-          definirBusca('');
-          definirDia('');
-          definirRecorte(id as RecorteFerias);
-        }}
-        itens={RECORTES.map((r) => ({ ...r, valor: pessoas.filter((p) => noRecorte(p, r.id)).length })).filter((r) => r.valor > 0 || r.id === 'fora')}
-      />
+      <div className="nova-ao-lado">
+        <NumerosRecorte
+          rotulo="Situação das férias"
+          ativo={termo || doDia ? '' : recorte}
+          aoEscolher={(id) => {
+            definirBusca('');
+            definirDia('');
+            definirRecorte(id as RecorteFerias);
+          }}
+          itens={RECORTES.map((r) => ({ ...r, valor: pessoas.filter((p) => noRecorte(p, r.id)).length })).filter((r) => r.valor > 0 || r.id === 'fora')}
+        />
+      </div>
       <div className="nova-ferias">
         <section className="nova-painel nova-calendario" aria-label="Calendário de férias e afastamentos">
           <header>
@@ -125,12 +127,15 @@ export default function TelaFerias() {
         </section>
 
         <section className="nova-painel pessoas" aria-label="Pessoas">
-          <header>
-            <h2>
-              {termo ? 'Pessoas' : escolhido ? formatarDataBr(escolhido.data) : RECORTES.find((r) => r.id === recorte)!.rotulo}
-              <small> ({lista.length})</small>
-            </h2>
-          </header>
+          {/* sem busca nem dia, o número marcado no alto já diz o que a lista mostra */}
+          {(termo || escolhido) && (
+            <header>
+              <h2>
+                {termo ? 'Pessoas' : formatarDataBr(escolhido!.data)}
+                <small> ({lista.length})</small>
+              </h2>
+            </header>
+          )}
           <Campo tipo="busca" aria-label="Buscar" placeholder="Buscar por nome" valor={busca} aoMudar={definirBusca} />
           <div className="lista">
             {lista.length === 0 && <p className="nova-vazio">Ninguém</p>}

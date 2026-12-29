@@ -1,16 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Botao,
-  BotaoPilula,
   CabecalhoPagina,
-  Dinheiro,
   EstadoCarregando,
   EstadoErro,
   formatarDataBr,
   formatarMoedaBrl,
-  LinhaItem,
+  Icone,
   Modal,
-  Painel,
   Selecao,
   useAviso,
 } from '../../../../design-system';
@@ -22,21 +19,29 @@ import { tituloFolha, TIPOS_FOLHA } from '../servicos/codigosDp';
 import { servicoDpApi } from '../servicos/servicoDpApi';
 import type { ResumoFolha, TipoFolha } from '../tipos';
 
+const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
 const situacao = (f: ResumoFolha) => (f.situacao === 'aberta' ? 'Aberta' : `Paga em ${formatarDataBr(f.pagamentoEm ?? '')}`);
 const pessoas = (f: ResumoFolha) => `${f.totais.pessoas} ${f.totais.pessoas === 1 ? 'pessoa' : 'pessoas'}`;
 
-/** a folha da vez em destaque e, abaixo, as outras, da mais recente para a mais antiga */
+/** o ano da folha mês a mês, com a folha da vez em destaque no mês dela */
 export default function TelaFolhas() {
   const podeEditar = usePermissao('dp:folha:editar');
   const { irPara } = useNavegacao();
   const [itens, definirItens] = useState<ResumoFolha[] | null>(null);
   const [erro, definirErro] = useState<string | null>(null);
-  const [abrindo, definirAbrindo] = useState(false);
+  /** o mês para o qual se abre a folha */
+  const [abrindo, definirAbrindo] = useState<string | null>(null);
+  const [ano, definirAno] = useState(() => Number(mesAtual().slice(0, 4)));
 
   const carregar = useCallback(async () => {
     definirErro(null);
     try {
-      definirItens((await servicoDpApi.listarFolhas()).itens);
+      const { itens: folhas } = await servicoDpApi.listarFolhas();
+      definirItens(folhas);
+      // abre no ano da folha que pede providência
+      const daVez = folhas.find((f) => f.situacao === 'aberta') ?? folhas[0];
+      if (daVez) definirAno(Number(daVez.mes.slice(0, 4)));
     } catch (e) {
       definirErro(e instanceof Error ? e.message : 'Erro ao carregar');
     }
@@ -48,12 +53,8 @@ export default function TelaFolhas() {
   const ver = (f: ResumoFolha) => irPara(`/administrativo/folha/${f.id}`);
   // a aberta pede providência; sem nenhuma aberta, a mais recente
   const daVez = itens?.find((f) => f.situacao === 'aberta') ?? itens?.[0];
-  const outras = itens?.filter((f) => f !== daVez) ?? [];
-  const abrir = podeEditar && (
-    <BotaoPilula tom="papel" icone="plus" onClick={() => definirAbrindo(true)}>
-      Abrir folha
-    </BotaoPilula>
-  );
+  const doMes = (mes: string) => (itens ?? []).filter((f) => f.mes.slice(0, 7) === mes);
+  const abriveis = new Set(opcoesMeses().map((o) => o.valor));
 
   return (
     <>
@@ -63,58 +64,59 @@ export default function TelaFolhas() {
       ) : !itens ? (
         <EstadoCarregando />
       ) : (
-        <div className="space-y-3.5">
-          {daVez ? (
-            <Painel heroi titulo={tituloFolha(daVez.tipo, daVez.mes)} acoes={abrir} className="nova-folha">
-              <div>
-                <p className="rotulo">Líquido</p>
-                <Dinheiro valor={daVez.totais.liquido} tamanho="xl" />
-              </div>
-              <dl>
-                {[
-                  ['Situação', situacao(daVez)],
-                  ['Pessoas', daVez.totais.pessoas],
-                  ['Proventos', formatarMoedaBrl(daVez.totais.proventos)],
-                  ['Descontos', formatarMoedaBrl(daVez.totais.descontos)],
-                ].map(([rotulo, valor]) => (
-                  <div key={rotulo}>
-                    <dt className="rotulo">{rotulo}</dt>
-                    <dd>{valor}</dd>
-                  </div>
-                ))}
-              </dl>
-              <BotaoPilula tom="vidro" onClick={() => ver(daVez)}>
-                Ver folha
-              </BotaoPilula>
-            </Painel>
-          ) : (
-            <Painel heroi titulo="Nenhuma folha aberta" acoes={abrir} />
-          )}
-          {outras.length > 0 && (
-            <Painel titulo="Outras folhas" quantos={outras.length}>
-              <div className="nova-rola">
-                {outras.map((f) => (
-                  <LinhaItem
-                    key={f.id}
-                    icone="briefcase"
-                    titulo={tituloFolha(f.tipo, f.mes)}
-                    apoio={`${pessoas(f)} · ${situacao(f)}`}
-                    valor={formatarMoedaBrl(f.totais.liquido)}
-                    valorApoio={`${formatarMoedaBrl(f.totais.proventos)} − ${formatarMoedaBrl(f.totais.descontos)}`}
-                    aoClicar={() => ver(f)}
-                  />
-                ))}
-              </div>
-            </Painel>
-          )}
-        </div>
+        <section className="nova-painel nova-ano" aria-label={`Folhas de ${ano}`}>
+          <header>
+            <div>
+              <button type="button" className="passo" aria-label="Ano anterior" onClick={() => definirAno(ano - 1)}>
+                <Icone nome="chevron-left" tamanho={16} />
+              </button>
+              <h2>{ano}</h2>
+              <button type="button" className="passo" aria-label="Próximo ano" onClick={() => definirAno(ano + 1)}>
+                <Icone nome="chevron-right" tamanho={16} />
+              </button>
+            </div>
+            {podeEditar && (
+              <Botao icone="plus" onClick={() => definirAbrindo(mesAtual())}>
+                Abrir folha
+              </Botao>
+            )}
+          </header>
+          <ol>
+            {MESES.map((nome, i) => {
+              const mes = `${ano}-${String(i + 1).padStart(2, '0')}`;
+              const folhas = doMes(mes);
+              return (
+                <li key={mes} aria-current={mes === mesAtual() ? 'date' : undefined}>
+                  <h3>{nome}</h3>
+                  {folhas.map((f) => (
+                    <button key={f.id} type="button" className="do-mes" data-da-vez={f === daVez || undefined} onClick={() => ver(f)}>
+                      {f.tipo !== 'mensal' && <small>{TIPOS_FOLHA[f.tipo]}</small>}
+                      <b>{formatarMoedaBrl(f.totais.liquido)}</b>
+                      <small>
+                        {formatarMoedaBrl(f.totais.proventos)} − {formatarMoedaBrl(f.totais.descontos)}
+                      </small>
+                      <small>
+                        {situacao(f)} · {pessoas(f)}
+                      </small>
+                    </button>
+                  ))}
+                  {podeEditar && folhas.length === 0 && abriveis.has(mes) && (
+                    <button type="button" className="abrir" aria-label={`Abrir folha de ${nome} de ${ano}`} title="Abrir folha" onClick={() => definirAbrindo(mes)}>
+                      <Icone nome="plus" tamanho={16} />
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
       )}
-      <ModalAbrirFolha aberto={abrindo} aoFechar={() => definirAbrindo(false)} aoAbrir={(id) => irPara(`/administrativo/folha/${id}`)} />
+      <ModalAbrirFolha mesInicial={abrindo} aoFechar={() => definirAbrindo(null)} aoAbrir={(id) => irPara(`/administrativo/folha/${id}`)} />
     </>
   );
 }
 
-function ModalAbrirFolha({ aberto, aoFechar, aoAbrir }: { aberto: boolean; aoFechar: () => void; aoAbrir: (id: string) => void }) {
+function ModalAbrirFolha({ mesInicial, aoFechar, aoAbrir }: { mesInicial: string | null; aoFechar: () => void; aoAbrir: (id: string) => void }) {
   const { notificar } = useAviso();
   const [tipo, definirTipo] = useState<TipoFolha>('mensal');
   const [mes, definirMes] = useState(mesAtual());
@@ -122,11 +124,11 @@ function ModalAbrirFolha({ aberto, aoFechar, aoAbrir }: { aberto: boolean; aoFec
   const [salvando, definirSalvando] = useState(false);
 
   useEffect(() => {
-    if (!aberto) return;
+    if (!mesInicial) return;
     definirTipo('mensal');
-    definirMes(mesAtual());
+    definirMes(mesInicial);
     definirErros({});
-  }, [aberto]);
+  }, [mesInicial]);
 
   // o 13º: a 1ª parcela em novembro, a 2ª em dezembro do ano escolhido
   const ano = new Date().getFullYear();
@@ -149,7 +151,7 @@ function ModalAbrirFolha({ aberto, aoFechar, aoAbrir }: { aberto: boolean; aoFec
 
   return (
     <Modal
-      aberto={aberto}
+      aberto={mesInicial !== null}
       aoFechar={aoFechar}
       titulo="Abrir folha"
       tamanho="sm"

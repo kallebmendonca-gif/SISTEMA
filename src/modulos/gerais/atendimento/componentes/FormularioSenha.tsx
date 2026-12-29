@@ -22,6 +22,7 @@ import type { DadosSenha, FilaDoDia, PessoaPeloCpf, SenhaEmitida } from '../tipo
 export function FormularioSenha({ dados, agir }: { dados: FilaDoDia; agir: ReturnType<typeof useFila>['agir'] }) {
   const setores = dados.setores.filter((s) => s.ativo);
   const inicial: DadosSenha = {
+    base: dados.base,
     cpf: '',
     nome: '',
     setor: setores.length === 1 ? setores[0].id : '',
@@ -47,7 +48,7 @@ export function FormularioSenha({ dados, agir }: { dados: FilaDoDia; agir: Retur
     if (!cpfValido(cpf)) return;
     let ativo = true;
     servicoAtendimentoApi
-      .consultarCpf(cpf)
+      .consultarCpf(cpf, dados.base)
       .then((p) => {
         if (!ativo) return;
         definirPessoa(p);
@@ -57,7 +58,7 @@ export function FormularioSenha({ dados, agir }: { dados: FilaDoDia; agir: Retur
     return () => {
       ativo = false;
     };
-  }, [cpf]);
+  }, [cpf, dados.base]);
 
   async function enviar(emitir: () => Promise<SenhaEmitida>) {
     definirEnviando(true);
@@ -80,11 +81,10 @@ export function FormularioSenha({ dados, agir }: { dados: FilaDoDia; agir: Retur
 
   const marcado = pessoa?.agendamento;
   return (
-    <Cartao>
+    <Cartao className="emissao">
       <CabecalhoCartao titulo="Nova senha" />
       <CorpoCartao>
         <form
-          className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
             void enviar(() => servicoAtendimentoApi.emitirSenha(f));
@@ -115,6 +115,7 @@ export function FormularioSenha({ dados, agir }: { dados: FilaDoDia; agir: Retur
               rotulo="Setor"
               obrigatorio
               placeholder="Escolha"
+              className="metade"
               valor={f.setor}
               aoMudar={(v) => mudar('setor', v)}
               opcoes={setores.map((s) => ({ valor: s.id, rotulo: s.rotulo }))}
@@ -123,12 +124,13 @@ export function FormularioSenha({ dados, agir }: { dados: FilaDoDia; agir: Retur
           )}
           <Selecao
             rotulo="Prioridade"
+            className={setores.length > 1 ? 'metade' : undefined}
             valor={f.prioridade}
             aoMudar={(v) => mudar('prioridade', v)}
             opcoes={dados.prioridades.filter((p) => p.ativo && p.id !== PRIORIDADE_AGENDADO).map((p) => ({ valor: p.id, rotulo: p.rotulo }))}
             erro={erros.prioridade}
           />
-          <AreaTexto rotulo="Observação" linhas={2} maxCaracteres={500} valor={f.observacao} aoMudar={(v) => mudar('observacao', v)} erro={erros.observacao} />
+          <AreaTexto rotulo="Observação" linhas={1} maxCaracteres={500} valor={f.observacao} aoMudar={(v) => mudar('observacao', v)} erro={erros.observacao} />
           <Caixa rotulo="O cliente autoriza mostrar o nome na TV" marcado={f.mostrarNome} aoMudar={(v) => mudar('mostrarNome', v)} />
           <Botao type="submit" className="w-full" icone="plus" carregando={enviando}>
             Emitir senha

@@ -40,6 +40,7 @@ const ENDERECOS_ANTIGOS: Array<[string, string]> = [
   ['/comissoes/fechamento', '/financeiro/comissoes'],
   ['/comissoes/configuracao', '/financeiro/comissoes/configuracao?secao=regras'],
   ['/aplicativo', '/administrativo/gestor?secao=aplicativo'],
+  ['/regras', '/?secao=regras'],
 ];
 
 function EnderecoAntigo({ para }: { para: string }) {

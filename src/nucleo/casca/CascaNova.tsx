@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, type ReactNode } from 'react';
-import { Botao, Icone, ID_TOPO_SELETORES, ID_TOPO_TITULO, LogoEscritorio } from '../../design-system';
+import { Botao, Icone, ID_TOPO_SELETORES, ID_TOPO_TITULO, LogoEscritorio, ModuloNaMoldura } from '../../design-system';
 import { useConfiguracao } from '../configuracao';
 import { useNavegacao } from '../navegacao';
 import type { ItemMenu } from '../tipos';
@@ -9,7 +9,7 @@ import type { FuncaoAberta } from './funcaoAtual';
 import { MenuUsuario } from './MenuUsuario';
 
 /** os módulos que já vestem a identidade nova */
-export const MODULOS_NOVOS = new Set(['financeiro', 'cobranca', 'comissoes', 'defeso', 'clientes', 'judicial', 'ged', 'rh', 'dp', 'gestor']);
+export const MODULOS_NOVOS = new Set(['financeiro', 'cobranca', 'comissoes', 'defeso', 'clientes', 'judicial', 'ged', 'atendimento', 'rh', 'dp', 'gestor']);
 
 /**
  * A moldura da identidade nova: trilho flutuante de ícones (abre ao passar o mouse), as funções do módulo em
@@ -46,6 +46,7 @@ export function CascaNova({
 
   const funcoes = aberta?.item.subitens ?? [];
   const configuracao = funcoes.find((s) => s.engrenagem && s.origem === aberta?.funcao.origem) ?? funcoes.find((s) => s.engrenagem);
+  const nomeModulo = itens.find((i) => i.id === itemAtivo)?.rotulo;
   const rotuloModo = modo === 'escuro' ? 'Modo claro' : 'Modo escuro';
 
   const modulo = (item: Pick<ItemMenu, 'id' | 'rotulo' | 'icone' | 'caminho' | 'subitens'>, abreGrupo: boolean) => {
@@ -90,7 +91,7 @@ export function CascaNova({
       <div className="nova-corpo">
         <header className="nova-topo">
           <Botao variante="fantasma" apenasIcone icone="menu" aria-label="Abrir menu" className="md:hidden" onClick={aoAbrirMenuMobile} />
-          <span className="nova-sigla">{itens.find((i) => i.id === itemAtivo)?.rotulo ?? tema.sigla}</span>
+          <span className="nova-sigla">{nomeModulo ?? tema.sigla}</span>
           {aberta && (
             <nav className="nova-funcoes" aria-label={aberta.item.rotulo}>
               {funcoes
@@ -130,7 +131,9 @@ export function CascaNova({
           <div id={ID_TOPO_TITULO} />
           <div id={ID_TOPO_SELETORES} className="flex flex-wrap items-center gap-2 empty:hidden" />
         </div>
-        <main>{children}</main>
+        <main>
+          <ModuloNaMoldura.Provider value={nomeModulo ?? ''}>{children}</ModuloNaMoldura.Provider>
+        </main>
       </div>
     </div>
   );

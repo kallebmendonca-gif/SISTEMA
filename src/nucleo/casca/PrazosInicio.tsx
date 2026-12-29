@@ -36,7 +36,6 @@ export function PrazosInicio() {
 
   return (
     <>
-      <h2>Prazos e pendências</h2>
       {falhas.length > 0 && (
         <Mensagem
           tom="alerta"

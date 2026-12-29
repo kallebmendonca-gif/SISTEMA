@@ -12,7 +12,7 @@ export interface ChamadaPainel {
   atendente: string;
 }
 export interface DadosPainel {
-  escritorio: { nome: string };
+  escritorio: { nome: string; tema: string | null };
   frase: string;
   /** a mais nova primeiro, uma por cliente */
   chamadas: ChamadaPainel[];

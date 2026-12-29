@@ -7,9 +7,9 @@ import {
   EstadoErro,
   Icone,
   juntarClasses,
+  Leque,
   mascararCpf,
   NumerosRecorte,
-  Rede,
 } from '../../../../design-system';
 import { iniciais } from '../../../../design-system/utilitarios/iniciais';
 import { SePode } from '../../../../nucleo/acessos';
@@ -27,7 +27,7 @@ const TODAS = 'todas';
 const SITUACOES = Object.keys(ESTILO_SITUACAO_ACESSO) as SituacaoAcessoEquipe[];
 const normalizar = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-/** a equipe em rede: o escritório no centro, as regiões em volta e, ao lado, as pessoas do lugar escolhido */
+/** a equipe em leque: um gomo por região, uma linha por pessoa e, ao lado, quem é do lugar escolhido */
 export default function TelaEquipe() {
   const { irPara } = useNavegacao();
   const { config } = useConfiguracao();
@@ -46,11 +46,16 @@ export default function TelaEquipe() {
 
   if (erro) return <EstadoErro mensagem={erro} aoTentarNovamente={() => void recarregar()} />;
 
-  const ponto = (p: PessoaEquipe) => ({ id: p.id, nome: p.nome, vazado: p.situacaoAcesso !== 'ativo' });
-  const lugares = [
-    ...rede.regioes.map((g) => ({ id: g.id, nome: nomeCurto(g.nome), pontos: g.pessoas.map(ponto) })),
-    ...(rede.semRegiao.length ? [{ id: SEM_REGIAO, nome: 'Sem região', pontos: rede.semRegiao.map(ponto), solto: true }] : []),
-  ];
+  const gomos = rede.regioes.map((g) => ({
+    id: g.id,
+    nome: nomeCurto(g.nome),
+    proprios: g.pessoas.length,
+    divididos: pessoasDoLugar(rede, g.id)!.tambem.length,
+  }));
+  const outros = [
+    { id: CENTRO, nome: 'em várias regiões', total: rede.centro.length },
+    { id: SEM_REGIAO, nome: 'sem região', total: rede.semRegiao.length },
+  ].filter((o) => o.total > 0);
 
   const termo = normalizar(busca.trim());
   const digitos = busca.replace(/\D/g, '');
@@ -67,7 +72,7 @@ export default function TelaEquipe() {
   const quantos = blocos.reduce((s, b) => s + b.lista.length, 0);
   const tituloLista =
     termo || !doLugar
-      ? 'Equipe'
+      ? 'Pessoas'
       : lugar === CENTRO
         ? 'Várias regiões'
         : lugar === SEM_REGIAO
@@ -86,24 +91,27 @@ export default function TelaEquipe() {
         <EstadoCarregando variante="cartoes" quantidade={4} />
       ) : (
         <>
-          <NumerosRecorte
-            rotulo="Situação do acesso"
-            ativo={ativa}
-            aoEscolher={definirSituacao}
-            itens={[
-              { id: TODAS, rotulo: 'Pessoas', valor: pessoas.length },
-              ...SITUACOES.filter((s) => contagem.has(s)).map((s) => ({
-                id: s,
-                rotulo: s === 'ativo' ? 'Com acesso' : ESTILO_SITUACAO_ACESSO[s].rotulo,
-                valor: contagem.get(s)!,
-              })),
-            ]}
-          />
+          <div className="nova-ao-lado">
+            <NumerosRecorte
+              rotulo="Situação do acesso"
+              ativo={ativa}
+              aoEscolher={(id) => definirSituacao(id === ativa ? TODAS : id)}
+              itens={[
+                ...SITUACOES.filter((s) => contagem.has(s)).map((s) => ({
+                  id: s,
+                  rotulo: s === 'ativo' ? 'Com acesso' : ESTILO_SITUACAO_ACESSO[s].rotulo,
+                  valor: contagem.get(s)!,
+                })),
+              ]}
+            />
+          </div>
           <div className="nova-equipe">
-            <Rede
+            <Leque
               rotulo="Equipe por região"
-              centro={{ id: CENTRO, valor: naSituacao.length, nome: naSituacao.length === 1 ? 'pessoa' : 'pessoas', pontos: rede.centro.map(ponto) }}
-              nos={lugares}
+              gomos={gomos}
+              total={naSituacao.length}
+              nomeTotal={naSituacao.length === 1 ? 'pessoa' : 'pessoas'}
+              outros={outros}
               ativo={termo ? '' : lugar}
               aoEscolher={(id) => {
                 definirBusca('');
@@ -112,25 +120,33 @@ export default function TelaEquipe() {
             />
             {/* no celular, os mesmos lugares em linha */}
             <div className="lugares" role="group" aria-label="Equipe por região">
-              {[{ id: '', nome: 'Todas', total: naSituacao.length }, ...(rede.centro.length ? [{ id: CENTRO, nome: 'Várias regiões', total: rede.centro.length }] : []), ...lugares.map((l) => ({ ...l, total: l.pontos.length }))].map((l) => (
+              {[
+                { id: '', nome: 'Todas', total: naSituacao.length },
+                ...gomos.map((g) => ({ id: g.id, nome: g.nome, total: g.proprios + g.divididos })),
+                ...outros.map((o) => ({ ...o, nome: o.nome.charAt(0).toUpperCase() + o.nome.slice(1) })),
+              ].map((l) => (
                 <button key={l.id} type="button" aria-pressed={!termo && l.id === (doLugar ? lugar : '')} onClick={() => { definirBusca(''); definirLugar(l.id); }}>
                   {l.nome} <b>{l.total}</b>
                 </button>
               ))}
             </div>
             <section className="nova-painel pessoas" aria-label={tituloLista}>
-              <header>
-                <h2>
-                  {tituloLista}
-                  <small> ({quantos})</small>
-                </h2>
+              <div className="busca">
+                <Campo tipo="busca" aria-label="Buscar na equipe" placeholder="Nome, cargo ou CPF" valor={busca} aoMudar={definirBusca} />
                 <SePode permissao="rh:equipe:editar">
                   <Botao icone="plus" onClick={() => definirIncluindo(true)}>
                     Pessoa
                   </Botao>
                 </SePode>
-              </header>
-              <Campo tipo="busca" aria-label="Buscar na equipe" placeholder="Nome, cargo, e-mail ou CPF" valor={busca} aoMudar={definirBusca} />
+              </div>
+              {(termo || doLugar) && (
+                <header>
+                  <h2>
+                    {tituloLista}
+                    {termo && <small> ({quantos})</small>}
+                  </h2>
+                </header>
+              )}
               <div className="lista">
                 {quantos === 0 && <p className="nova-vazio">Ninguém aqui</p>}
                 {blocos.map((b) => (

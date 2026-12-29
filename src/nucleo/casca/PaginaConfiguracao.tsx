@@ -8,6 +8,8 @@ export interface PropriedadesPaginaConfiguracao<Id extends string> {
   /** o módulo, sem a própria Configuração */
   trilha: string[];
   aoVoltar?: () => void;
+  /** o que vale para todas as seções, como a base que se configura */
+  seletores?: ReactNode;
   grupos: Array<GrupoMesa<Id>>;
   /** ainda buscando, ou o que deu errado: a página já aparece com as seções */
   carregando?: boolean;
@@ -21,6 +23,7 @@ export function PaginaConfiguracao<Id extends string>({
   titulo = 'Configuração',
   trilha,
   aoVoltar,
+  seletores,
   grupos,
   carregando,
   erro,
@@ -42,7 +45,7 @@ export function PaginaConfiguracao<Id extends string>({
 
   return (
     <>
-      <CabecalhoPagina titulo={titulo} trilha={['Início', ...trilha, titulo]} aoVoltar={aoVoltar} />
+      <CabecalhoPagina titulo={titulo} trilha={['Início', ...trilha, titulo]} aoVoltar={aoVoltar} seletores={seletores} />
       <Mesa rotulo={titulo} grupos={grupos} ativa={ativa} aoEscolher={escolher}>
         {erro ? (
           <EstadoErro mensagem={erro} aoTentarNovamente={aoTentarNovamente} />

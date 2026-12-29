@@ -14,13 +14,13 @@ import { linkPainel } from '../../../publico/painel/servicoPainel';
 import { servicoAtendimentoApi } from '../servicos/servicoAtendimentoApi';
 import type { ConfiguracaoAtendimento } from '../tipos';
 
-/** o link da TV e os vídeos dela: cada ação vale na hora */
-export function CartaoPainelTv({ configuracao, aoMudar }: { configuracao: ConfiguracaoAtendimento; aoMudar: (c: ConfiguracaoAtendimento) => void }) {
+/** o link da TV da base, ou os vídeos, que são de todas: cada ação vale na hora */
+export function CartaoPainelTv({ parte, configuracao, aoMudar }: { parte: 'link' | 'videos'; configuracao: ConfiguracaoAtendimento; aoMudar: (c: ConfiguracaoAtendimento) => void }) {
   const { notificar } = useAviso();
   const [ocupado, definirOcupado] = useState<'video' | 'link' | null>(null);
   const [trocando, definirTrocando] = useState(false);
   const [removendo, definirRemovendo] = useState<{ id: string; rotulo: string } | null>(null);
-  const { painel, limiteVideoBytes } = configuracao;
+  const { base, painel, limiteVideoBytes } = configuracao;
   const link = linkPainel(painel.token);
 
   async function fazer(tipo: 'video' | 'link', acao: () => Promise<void>) {
@@ -37,21 +37,22 @@ export function CartaoPainelTv({ configuracao, aoMudar }: { configuracao: Config
     fazer('video', async () => {
       const grande = arquivos.find((a) => a.size > limiteVideoBytes);
       if (grande) throw new Error(`${grande.name} passa de ${Math.floor(limiteVideoBytes / 1024 / 1024)} MB`);
-      for (const a of arquivos) aoMudar(await servicoAtendimentoApi.enviarVideo(a));
+      for (const a of arquivos) aoMudar(await servicoAtendimentoApi.enviarVideo(a, base));
       notificar({ tom: 'sucesso', titulo: arquivos.length > 1 ? 'Vídeos enviados' : 'Vídeo enviado' });
     });
 
   return (
     <Cartao>
       <CabecalhoCartao
-        titulo="Link e vídeos"
+        titulo={parte === 'link' ? 'Link da TV' : 'Vídeos'}
         acoes={
-          <BotaoArquivos variante="secundaria" tamanho="sm" icone="upload" aceita="video/mp4,video/webm" carregando={ocupado === 'video'} aoEscolher={(a) => void enviar(a)}>
+          parte === 'videos' && <BotaoArquivos variante="secundaria" tamanho="sm" icone="upload" aceita="video/mp4,video/webm" carregando={ocupado === 'video'} aoEscolher={(a) => void enviar(a)}>
             Enviar vídeo
           </BotaoArquivos>
         }
       />
       <CorpoCartao className="space-y-4">
+        {parte === 'link' ? (
         <div className="flex flex-wrap items-center gap-2">
           <Bloco como="p" suave className="min-w-0 flex-1 basis-72 select-all break-all font-mono">{link}</Bloco>
           <Botao
@@ -73,7 +74,7 @@ export function CartaoPainelTv({ configuracao, aoMudar }: { configuracao: Config
             Trocar link
           </Botao>
         </div>
-        {painel.videos.length === 0 ? (
+        ) : painel.videos.length === 0 ? (
           <p className="text-sm text-texto-suave">Nenhum vídeo</p>
         ) : (
           <ul className="space-y-2">
@@ -101,7 +102,7 @@ export function CartaoPainelTv({ configuracao, aoMudar }: { configuracao: Config
             carregando={ocupado === 'link'}
             onClick={() =>
               void fazer('link', async () => {
-                const { token } = await servicoAtendimentoApi.gerarNovoLink();
+                const { token } = await servicoAtendimentoApi.gerarNovoLink(base);
                 aoMudar({ ...configuracao, painel: { ...painel, token } });
                 definirTrocando(false);
               })
@@ -124,7 +125,7 @@ export function CartaoPainelTv({ configuracao, aoMudar }: { configuracao: Config
             carregando={ocupado === 'video'}
             onClick={() =>
               void fazer('video', async () => {
-                aoMudar(await servicoAtendimentoApi.removerVideo(removendo!.id));
+                aoMudar(await servicoAtendimentoApi.removerVideo(removendo!.id, base));
                 definirRemovendo(null);
               })
             }

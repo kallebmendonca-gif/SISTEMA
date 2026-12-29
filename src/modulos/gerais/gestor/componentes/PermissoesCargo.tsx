@@ -22,9 +22,9 @@ export function PermissoesLeitura({ catalogo, marcadas }: { catalogo: GrupoCatal
     .filter((g) => g.permissoes.length > 0);
   if (!grupos.length) return <p className="text-sm text-texto-suave">Nenhuma permissão</p>;
   return (
-    <div className="space-y-4">
+    <div className="gap-8 [columns:17rem]">
       {grupos.map((g) => (
-        <section key={g.moduloId}>
+        <section key={g.moduloId} className="mb-4 break-inside-avoid">
           <h4 className="mb-1 text-sm font-semibold">{g.moduloNome}</h4>
           <ul className="divide-y divide-borda/60">
             {g.permissoes.map((p) => (

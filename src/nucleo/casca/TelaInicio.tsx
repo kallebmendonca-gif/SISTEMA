@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
-import { Botao, CabecalhoPagina, Chaves, Icone, MapaVivo, Mensagem } from '../../design-system';
+import { Suspense, useEffect, useRef } from 'react';
+import { Abas, Botao, CabecalhoPagina, Chaves, EstadoCarregando, Icone, MapaVivo, Mensagem } from '../../design-system';
 import { useUsuarioAtual } from '../acessos';
 import { useConfiguracao } from '../configuracao';
-import { useModulos } from '../modulos/pontos-extensao';
+import { useContribuicoes, useModulos } from '../modulos/pontos-extensao';
+import { useNavegacao } from '../navegacao';
 import { useEstadoGuardado } from '../navegacao/estadoGuardado';
 import { PrazosInicio } from './PrazosInicio';
 import { useMapaInicio } from './useMapaInicio';
@@ -11,6 +12,9 @@ import { useSubida } from './useSubida';
 type Visao = 'organico' | 'digital';
 
 const SEM_INTERIOR = { malhas: [], localidades: [] };
+
+const PRAZOS = 'prazos';
+const emLista = new Intl.ListFormat('pt-BR');
 
 function saudacao(hora: number) {
   if (hora < 12) return 'Bom dia';
@@ -31,11 +35,29 @@ export function TelaInicio() {
   const primeiroNome = usuario?.nome.split(' ')[0] ?? '';
 
   const { modulosInicio } = useModulos();
-  const comListas = modulosInicio.length > 0;
+  const comPrazos = modulosInicio.length > 0;
+  const doModulo = useContribuicoes('inicio.partes');
+  const partes = [...(comPrazos ? [{ id: PRAZOS, rotulo: 'Prazos e pendências', Componente: PrazosInicio }] : []), ...doModulo];
+  const comListas = partes.length > 0;
+  const [parteGuardada, definirParte] = useEstadoGuardado('inicio.parte', PRAZOS);
+  const parte = partes.find((p) => p.id === parteGuardada) ?? partes[0];
+  // "Prazos, pendências e regras"
+  const chamada = emLista.format([...(comPrazos ? ['prazos', 'pendências'] : []), ...doModulo.map((p) => p.rotulo.toLocaleLowerCase('pt-BR'))]);
   const inicio = useSubida<HTMLDivElement>();
   const listas = useRef<HTMLElement>(null);
   // o mapa primeiro: em conexão lenta, as listas não disputam com ele
   const mapaPronto = !tema.mapa || organico.length > 0 || falhou;
+
+  // um link leva direto a uma parte: ?secao=regras
+  const { buscaAtual, irPara } = useNavegacao();
+  const pedida = new URLSearchParams(buscaAtual).get('secao');
+  useEffect(() => {
+    if (!pedida) return;
+    definirParte(pedida);
+    listas.current?.scrollIntoView();
+    irPara('/', { substituir: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedida]);
 
   const perto = !!ativa;
   useEffect(() => {
@@ -100,14 +122,19 @@ export function TelaInicio() {
           {comListas && (
             <button type="button" className="subir" onClick={() => listas.current?.scrollIntoView({ behavior: 'smooth' })}>
               <Icone nome="chevron-up" tamanho={16} />
-              Prazos e pendências
+              {chamada.charAt(0).toUpperCase() + chamada.slice(1)}
             </button>
           )}
         </section>
       )}
       {comListas && (
-        <section className="nova-subida" ref={listas} aria-label="Prazos e pendências">
-          {mapaPronto && <PrazosInicio />}
+        <section className="nova-subida" ref={listas} aria-label={parte.rotulo}>
+          {partes.length > 1 ? <Abas ativa={parte.id} aoSelecionar={definirParte} itens={partes.map((p) => ({ id: p.id, rotulo: p.rotulo }))} /> : <h2>{parte.rotulo}</h2>}
+          {mapaPronto && (
+            <Suspense fallback={<EstadoCarregando variante="cartoes" quantidade={2} />}>
+              <parte.Componente />
+            </Suspense>
+          )}
         </section>
       )}
     </div>

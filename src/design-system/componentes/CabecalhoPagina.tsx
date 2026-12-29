@@ -8,6 +8,9 @@ import { NoTopo } from './NoTopo';
  */
 export const TituloModulo = createContext<{ modulo: string } | null>(null);
 
+/** O nome do módulo que a moldura já mostra: não se repete na trilha. */
+export const ModuloNaMoldura = createContext('');
+
 export interface PropriedadesCabecalhoPagina {
   titulo: string;
   descricao?: string;
@@ -37,7 +40,8 @@ export interface PropriedadesTrilhaTopo {
 export function TrilhaTopo({ trilha, titulo, comoTitulo = true, aoVoltar, rotuloVoltar = 'Voltar' }: PropriedadesTrilhaTopo) {
   // nada repetido: some da trilha o que o título já diz
   const noTitulo = (e: string) => !!titulo && titulo.toLocaleLowerCase('pt-BR').includes(e.toLocaleLowerCase('pt-BR'));
-  const pais = semInicio(trilha).filter((e) => !noTitulo(e));
+  const naMoldura = useContext(ModuloNaMoldura);
+  const pais = semInicio(trilha).filter((e) => !noTitulo(e) && e !== naMoldura);
   return (
     <div className="flex min-w-0 items-center gap-2">
       {aoVoltar && (

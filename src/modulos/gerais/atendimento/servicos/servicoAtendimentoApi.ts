@@ -13,14 +13,16 @@ import type {
 } from '../tipos';
 
 const BASE = '/atendimento';
+const daBase = (base?: string, junto = '?') => (base ? `${junto}base=${encodeURIComponent(base)}` : '');
 const postar = <T = void>(caminho: string, corpo: unknown = {}) => requisitarApi<T>(`${BASE}${caminho}`, { metodo: 'POST', corpo });
 
 export type AcaoAtual = 'repetir' | 'iniciar' | 'concluir' | 'ausente' | 'encaminhar';
 export type AcaoAgendamento = 'faltou' | 'cancelar' | 'reabrir';
 
 export const servicoAtendimentoApi = {
-  obterFila: (signal?: AbortSignal) => requisitarApi<FilaDoDia>(`${BASE}/fila`, { signal }),
-  consultarCpf: (cpf: string) => requisitarApi<PessoaPeloCpf>(`${BASE}/cpf/${cpf}`),
+  /** sem a base, a de onde a pessoa atende */
+  obterFila: (base?: string) => requisitarApi<FilaDoDia>(`${BASE}/fila${daBase(base)}`),
+  consultarCpf: (cpf: string, base: string) => requisitarApi<PessoaPeloCpf>(`${BASE}/cpf/${cpf}${daBase(base)}`),
   emitirSenha: (d: DadosSenha) => postar<SenhaEmitida>('/senhas', d),
   devolver: (id: string, aoFim: boolean) => postar(`/senhas/${id}/devolver`, { aoFim }),
   cancelarSenha: (id: string) => postar(`/senhas/${id}/cancelar`),
@@ -29,20 +31,23 @@ export const servicoAtendimentoApi = {
   agirNoAtual: (acao: AcaoAtual, setor?: string) =>
     postar<{ atual: SenhaAtendimento | null }>(`/atual/${acao}`, setor ? { setor } : {}),
 
-  obterAgenda: (de: string, ate = de) => requisitarApi<AgendaPeriodo>(`${BASE}/agenda?de=${de}&ate=${ate}`),
+  obterAgenda: (dia: string, base?: string) => requisitarApi<AgendaPeriodo>(`${BASE}/agenda?de=${dia}&ate=${dia}${daBase(base, '&')}`),
   salvarAgendamento: (d: DadosAgendamento, id?: string) =>
     requisitarApi<{ id: string }>(`${BASE}/agenda${id ? `/${id}` : ''}`, { metodo: id ? 'PATCH' : 'POST', corpo: d }),
   confirmarChegada: (id: string) => postar<SenhaEmitida>(`/agenda/${id}/chegou`),
   agirNoAgendamento: (id: string, acao: AcaoAgendamento) => postar(`/agenda/${id}/${acao}`),
 
-  obterRelatorio: (de: string, ate: string) => requisitarApi<RelatorioAtendimento>(`${BASE}/relatorio?de=${de}&ate=${ate}`),
+  obterRelatorio: (de: string, ate: string, base?: string) =>
+    requisitarApi<RelatorioAtendimento>(`${BASE}/relatorio?de=${de}&ate=${ate}${daBase(base, '&')}`),
 
-  obterConfiguracao: () => requisitarApi<ConfiguracaoAtendimento>(`${BASE}/configuracao`),
+  obterConfiguracao: (base?: string) => requisitarApi<ConfiguracaoAtendimento>(`${BASE}/configuracao${daBase(base)}`),
   salvarConfiguracao: (corpo: PayloadConfiguracaoAtendimento) =>
     requisitarApi<ConfiguracaoAtendimento>(`${BASE}/configuracao`, { metodo: 'PUT', corpo }),
-  gerarNovoLink: () => postar<{ token: string }>('/painel/novo-link'),
+  ligarBase: (base: string) => postar<ConfiguracaoAtendimento>('/bases', { base }),
+  situarBase: (base: string, ativa: boolean) => postar<ConfiguracaoAtendimento>(`/bases/${base}/${ativa ? 'ligar' : 'desligar'}`),
+  gerarNovoLink: (base: string) => postar<{ token: string }>(`/painel/novo-link${daBase(base)}`),
   /** o vídeo vai direto do navegador para o armazenamento */
-  async enviarVideo(arquivo: File) {
+  async enviarVideo(arquivo: File, base: string) {
     const v = await postar<{ id: string; ext: string; url: string }>('/painel/videos', { tipo: arquivo.type, tamanho: arquivo.size });
     const r = await fetch(v.url, {
       method: 'PUT',
@@ -50,7 +55,7 @@ export const servicoAtendimentoApi = {
       body: arquivo,
     }).catch(() => null);
     if (!r?.ok) throw new ErroApi(r?.status ?? 0, 'envio', 'Não foi possível enviar o vídeo.');
-    return postar<ConfiguracaoAtendimento>(`/painel/videos/${v.id}`, { ext: v.ext, rotulo: arquivo.name.replace(/\.[^.]+$/, '') });
+    return postar<ConfiguracaoAtendimento>(`/painel/videos/${v.id}${daBase(base)}`, { ext: v.ext, rotulo: arquivo.name.replace(/\.[^.]+$/, '') });
   },
-  removerVideo: (id: string) => requisitarApi<ConfiguracaoAtendimento>(`${BASE}/painel/videos/${id}`, { metodo: 'DELETE' }),
+  removerVideo: (id: string, base: string) => requisitarApi<ConfiguracaoAtendimento>(`${BASE}/painel/videos/${id}${daBase(base)}`, { metodo: 'DELETE' }),
 };

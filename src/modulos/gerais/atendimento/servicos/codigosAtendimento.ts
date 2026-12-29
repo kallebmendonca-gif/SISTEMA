@@ -81,11 +81,12 @@ export function lerFaixas(texto: string): FaixaHorario[] {
 export function csvRelatorio(passagens: PassagemRelatorio[]): string {
   const numero = (n: number | null) => (n === null ? '' : String(n).replace('.', ','));
   return gerarCsv(
-    ['Senha', 'Data', 'Entrada', 'Setor', 'Prioridade', 'Atendente', 'Guichê', 'Espera (min)', 'Atendimento (min)', 'Resultado'],
+    ['Senha', 'Data', 'Entrada', 'Base', 'Setor', 'Prioridade', 'Atendente', 'Guichê', 'Espera (min)', 'Atendimento (min)', 'Resultado'],
     passagens.map((p) => [
       p.codigo,
       p.dia.split('-').reverse().join('/'),
       new Date(p.entrouEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }),
+      p.base,
       p.setor,
       p.prioridade,
       p.atendente,

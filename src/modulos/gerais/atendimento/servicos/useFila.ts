@@ -18,8 +18,8 @@ export function useRelogio(referencia: string | undefined, intervalo = 10_000): 
   return agora + diferenca;
 }
 
-/** a fila de hoje, atualizada ao vivo; `agir` faz a ação, avisa o erro e recarrega */
-export function useFila() {
+/** a fila de hoje de uma base (sem ela, a de onde a pessoa atende), atualizada ao vivo; `agir` faz a ação, avisa o erro e recarrega */
+export function useFila(base?: string) {
   const { notificar } = useAviso();
   const [dados, definirDados] = useState<FilaDoDia | null>(null);
   const [erro, definirErro] = useState<string | null>(null);
@@ -29,7 +29,7 @@ export function useFila() {
   const carregar = useCallback(async () => {
     const n = (pedido.current += 1);
     try {
-      const d = await servicoAtendimentoApi.obterFila();
+      const d = await servicoAtendimentoApi.obterFila(base);
       // resposta velha não passa por cima da nova
       if (n !== pedido.current) return;
       definirDados(d);
@@ -37,7 +37,7 @@ export function useFila() {
     } catch (e) {
       if (n === pedido.current) definirErro(e instanceof Error ? e.message : 'Erro ao carregar');
     }
-  }, []);
+  }, [base]);
 
   useEffect(() => {
     void carregar();

@@ -205,10 +205,6 @@
   .logo-tracado-cheio, .entrada-apos-tracado { animation: none; opacity: 1; }
 }
 
-/* chamada da senha na TV: a cor da marca, um passo acima do fundo */
-.destaque-marca {
-  background: var(--cor-lateral-destaque);
-}
 
 /* Chamada em tela cheia na TV do Atendimento */
 .painel-chamada {

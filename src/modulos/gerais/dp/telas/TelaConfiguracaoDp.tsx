@@ -484,7 +484,7 @@ export default function TelaConfiguracaoDp() {
 
   return (
     <PaginaConfiguracao
-      trilha={['Departamento Pessoal']}
+      trilha={['Administrativo']}
       aoVoltar={() => irPara('/administrativo/folha')}
       grupos={GRUPOS}
       carregando={!original}

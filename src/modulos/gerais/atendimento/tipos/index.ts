@@ -50,7 +50,16 @@ export interface Agendamento {
   codigo: string | null;
 }
 
+/** a região, ou 'sede' */
+export interface BaseAtendimento {
+  id: string;
+  rotulo: string;
+}
+
 export interface FilaDoDia {
+  base: string;
+  /** as que a pessoa pode ver como recepção */
+  bases: BaseAtendimento[];
   agora: string;
   hoje: string;
   hora: string;
@@ -67,6 +76,8 @@ export interface FilaDoDia {
 }
 
 export interface AgendaPeriodo {
+  base: string;
+  bases: BaseAtendimento[];
   hoje: string;
   hora: string;
   setores: ItemConfiguracao[];
@@ -91,6 +102,7 @@ export interface SenhaEmitida {
 }
 
 export interface DadosSenha {
+  base: string;
   cpf: string;
   nome: string;
   setor: string;
@@ -117,6 +129,7 @@ export interface GrupoRelatorio {
 export interface PassagemRelatorio {
   codigo: string;
   dia: string;
+  base: string;
   setor: string;
   prioridade: string;
   atendente: string;
@@ -127,6 +140,10 @@ export interface PassagemRelatorio {
   resultado: string | null;
 }
 export interface RelatorioAtendimento {
+  /** sem ela, são todas as alcançadas */
+  base: string | null;
+  bases: BaseAtendimento[];
+  porBase: GrupoRelatorio[];
   de: string;
   ate: string;
   total: number;
@@ -153,8 +170,14 @@ export interface PessoaEquipe {
   cargo: string;
   setores: string[];
   guiche: string | null;
+  /** quem atende em outra base não tem lugar nesta */
+  outraBase: string | null;
 }
+/** a configuração vista de uma base: guichês, agenda, espera, equipe e link da TV são dela */
 export interface ConfiguracaoAtendimento {
+  base: string;
+  bases: Array<BaseAtendimento & { ativa: boolean }>;
+  basesDisponiveis: BaseAtendimento[];
   setores: EmUso<ItemConfiguracao>[];
   guiches: EmUso<GuicheAtendimento>[];
   prioridades: EmUso<PrioridadeAtendimento>[];
@@ -167,6 +190,7 @@ export interface ConfiguracaoAtendimento {
 
 /** o que se salva: o item novo vai sem id e a equipe pode citá-lo pelo nome */
 export interface PayloadConfiguracaoAtendimento {
+  base: string;
   setores: Array<{ id?: string; rotulo: string; ativo: boolean }>;
   guiches: Array<{ id?: string; rotulo: string; ativo: boolean; simultaneos: number }>;
   prioridades: Array<{ id?: string; rotulo: string; ativo: boolean; letra: string }>;

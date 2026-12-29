@@ -147,6 +147,8 @@ export default function TelaFichaPessoa() {
       <Colunas>
         <Coluna>
           <CartaoCadastroPessoa grupo="origem" pessoa={pessoa} podeEditar={podeEditarEquipe && podeGerirPessoa} aoSalvar={editarPessoa} />
+        </Coluna>
+        <Coluna>
           <CartaoCadastroPessoa grupo="bancarios" pessoa={pessoa} podeEditar={podeEditarEquipe && podeGerirPessoa} aoSalvar={editarPessoa} />
         </Coluna>
         <Coluna>

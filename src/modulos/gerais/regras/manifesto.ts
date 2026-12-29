@@ -1,7 +1,7 @@
 import { lazy } from 'react';
 import type { ManifestoModulo } from '../../../nucleo/tipos';
 
-const TelaRegras = lazy(() => import('./telas/TelaRegras'));
+const RegrasInicio = lazy(() => import('./componentes/RegrasInicio'));
 
 export const manifestoRegras: ManifestoModulo = {
   id: 'regras',
@@ -15,19 +15,10 @@ export const manifestoRegras: ManifestoModulo = {
     { chave: 'regras:regulamento:editar', rotulo: 'Publicar e editar regras' },
     { chave: 'regras:versao:ver', rotulo: 'Consultar versões anteriores do regulamento' },
   ],
-  rotas: [
-    {
-      caminho: '/regras',
-      componente: TelaRegras,
-    },
-  ],
-  menu: () => [
-    {
-      id: 'regras',
-      rotulo: 'Regras',
-      caminho: '/regras',
-      icone: 'book-open',
-      secao: 'escritorio',
-    },
-  ],
+  // sem tela própria: as regras ficam no Início
+  rotas: [],
+  menu: () => [],
+  contribuicoes: {
+    'inicio.partes': [{ id: 'regras', rotulo: 'Regras', Componente: RegrasInicio }],
+  },
 };
