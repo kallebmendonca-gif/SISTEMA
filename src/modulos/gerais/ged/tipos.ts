@@ -70,3 +70,13 @@ export interface ConfiguracaoGed {
   tipos_documento: TipoComId[];
   servicos: Array<{ id: string; modulo: string; rotulo: string; itens: string[][] }>;
 }
+export interface PastaExplorador {
+  cliente_id: string;
+  nome: string;
+  cpf: string;
+  regiao_id: string;
+  regiao_nome: string;
+  repetida: boolean;
+  /** caminho, tamanho e data de cada arquivo */
+  arquivos: Array<[string, number, string]>;
+}

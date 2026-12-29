@@ -16,6 +16,7 @@ export const manifestoGed: ManifestoModulo = {
   ],
   rotas: [
     { caminho: '/ged', permissao: 'ged:pasta:ver', componente: lazy(() => import('./telas/TelaPastas')) },
+    { caminho: '/ged/explorador', permissao: 'ged:pasta:ver', componente: lazy(() => import('./telas/TelaExplorador')) },
     { caminho: '/ged/identificar', permissao: 'ged:pasta:ver', componente: lazy(() => import('./telas/TelaIdentificar')) },
     { caminho: '/ged/vencimentos', permissao: 'ged:pasta:ver', componente: lazy(() => import('./telas/TelaVencimentos')) },
     { caminho: '/ged/configuracao', permissao: 'ged:config:editar', componente: lazy(() => import('./telas/TelaConfiguracaoGed')) },
@@ -30,6 +31,7 @@ export const manifestoGed: ManifestoModulo = {
       permissao: 'ged:pasta:ver',
       subitens: [
         { id: 'pastas', rotulo: 'Pastas', caminho: '/ged' },
+        { id: 'explorador', rotulo: 'Explorador', caminho: '/ged/explorador' },
         { id: 'identificar', rotulo: 'A identificar', caminho: '/ged/identificar' },
         { id: 'vencimentos', rotulo: 'Vencimentos', caminho: '/ged/vencimentos' },
         { id: 'configuracao', rotulo: 'Configuração', caminho: '/ged/configuracao', permissao: 'ged:config:editar', engrenagem: true },
