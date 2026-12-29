@@ -7,7 +7,7 @@ const ITENS_EXEMPLO: ItemMenu[] = [
   { id: 'defeso', rotulo: 'Defeso 2028', caminho: '/defeso/2028', icone: 'waves', secao: 'verticais' },
   { id: 'clientes', rotulo: 'Clientes', caminho: '/clientes', icone: 'user-check', secao: 'clientes' },
   { id: 'recursos', rotulo: 'Recursos', caminho: '/recursos', icone: 'file-check', secao: 'operacao' },
-  { id: 'gestor', rotulo: 'Painel do Gestor', caminho: '/gestor', icone: 'settings', secao: 'gestao' },
+  { id: 'gestor', rotulo: 'Gestor', caminho: '/administrativo/gestor', icone: 'settings', secao: 'gestao' },
 ];
 
 test('ordena grupos da sidebar conforme ordem das secoes da configuracao', () => {

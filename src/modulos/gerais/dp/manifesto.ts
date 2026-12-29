@@ -1,7 +1,8 @@
 import { lazy } from 'react';
 import type { ManifestoModulo } from '../../../nucleo/tipos';
 
-const TelaDp = lazy(() => import('./telas/TelaDp'));
+const TelaFolhas = lazy(() => import('./telas/TelaFolhas'));
+const TelaFerias = lazy(() => import('./telas/TelaFerias'));
 const TelaFolhaDp = lazy(() => import('./telas/TelaFolhaDp'));
 const TelaConfiguracaoDp = lazy(() => import('./telas/TelaConfiguracaoDp'));
 
@@ -18,23 +19,24 @@ export const manifestoDp: ManifestoModulo = {
     { chave: 'dp:config:editar', rotulo: 'Configurar cálculo, ponto, benefícios e adiantamento' },
   ],
   rotas: [
-    { caminho: '/dp', permissao: 'dp:folha:ver', componente: TelaDp },
-    { caminho: '/dp/folhas/:folhaId', permissao: 'dp:folha:ver', componente: TelaFolhaDp },
-    { caminho: '/dp/configuracao', permissao: 'dp:config:editar', componente: TelaConfiguracaoDp },
+    { caminho: '/administrativo/folha', permissao: 'dp:folha:ver', componente: TelaFolhas },
+    { caminho: '/administrativo/ferias', permissao: 'dp:folha:ver', componente: TelaFerias },
+    { caminho: '/administrativo/folha/:folhaId', permissao: 'dp:folha:ver', componente: TelaFolhaDp },
+    { caminho: '/administrativo/configuracao', permissao: 'dp:config:editar', componente: TelaConfiguracaoDp },
   ],
   menu: () => [
     {
       id: 'dp',
       rotulo: 'Departamento Pessoal',
-      caminho: '/dp',
+      caminho: '/administrativo/folha',
       icone: 'briefcase',
       secao: 'escritorio',
       permissao: 'dp:folha:ver',
       dentroDe: { item: 'rh' },
       subitens: [
-        { id: 'folhas', rotulo: 'Folha de pagamento', caminho: '/dp', permissao: 'dp:folha:ver' },
-        { id: 'ferias', rotulo: 'Férias e afastamentos', caminho: '/dp?aba=pessoas', permissao: 'dp:folha:ver' },
-        { id: 'configuracao-dp', rotulo: 'Configuração da folha', caminho: '/dp/configuracao', permissao: 'dp:config:editar', engrenagem: true },
+        { id: 'folhas', rotulo: 'Folha de pagamento', caminho: '/administrativo/folha', permissao: 'dp:folha:ver' },
+        { id: 'ferias', rotulo: 'Férias e afastamentos', caminho: '/administrativo/ferias', permissao: 'dp:folha:ver' },
+        { id: 'configuracao-dp', rotulo: 'Configuração da folha', caminho: '/administrativo/configuracao', permissao: 'dp:config:editar', engrenagem: true },
       ],
     },
   ],

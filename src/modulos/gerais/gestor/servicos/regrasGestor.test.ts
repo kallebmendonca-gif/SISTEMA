@@ -184,6 +184,8 @@ describe('catálogo, expansão e compressão de permissões de perfil', () => {
       ),
     );
     assert.equal(formatarRotuloEntidadeAuditoria('cargo'), 'Cargo');
+    assert.equal(formatarRotuloEntidadeAuditoria('fin_lancamento'), 'Lançamento financeiro');
+    assert.equal(formatarRotuloEntidadeAuditoria('sem_nome'), 'Sem nome');
   });
 });
 

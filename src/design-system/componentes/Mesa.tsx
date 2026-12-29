@@ -98,6 +98,10 @@ export interface PropriedadesListaMesa {
   fixo?: string;
   /** o item tem tabela: ganha mais espaço que a lista */
   detalheLargo?: boolean;
+  /** a busca é no servidor, pelos filtros */
+  semBusca?: boolean;
+  /** depois do último item: carregar mais */
+  rodape?: ReactNode;
   /** o item aberto */
   children?: ReactNode;
 }
@@ -105,7 +109,7 @@ export interface PropriedadesListaMesa {
 const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const MINIMO_BUSCA = 8;
 
-export function ListaMesa({ titulo, quantos, itens, escolhido, aberto, aoEscolher, acoes, filtro, vazio, fixo, detalheLargo, children }: PropriedadesListaMesa) {
+export function ListaMesa({ titulo, quantos, itens, escolhido, aberto, aoEscolher, acoes, filtro, vazio, fixo, detalheLargo, semBusca, rodape, children }: PropriedadesListaMesa) {
   const [busca, definirBusca] = useState('');
   const listaRef = useRef<HTMLUListElement>(null);
   const primeira = useRef(true);
@@ -135,10 +139,10 @@ export function ListaMesa({ titulo, quantos, itens, escolhido, aberto, aoEscolhe
           </h2>
           {acoes && <div className="flex items-center gap-2">{acoes}</div>}
         </header>
-        {(filtro || itens.length > MINIMO_BUSCA) && (
+        {(filtro || (!semBusca && itens.length > MINIMO_BUSCA)) && (
           <div className="mesa-filtro">
             {filtro}
-            {itens.length > MINIMO_BUSCA && (
+            {!semBusca && itens.length > MINIMO_BUSCA && (
               <Campo tipo="busca" aria-label={`Buscar em ${titulo}`} placeholder="Buscar" className="min-w-40 flex-1" valor={busca} aoMudar={definirBusca} />
             )}
           </div>
@@ -176,6 +180,7 @@ export function ListaMesa({ titulo, quantos, itens, escolhido, aberto, aoEscolhe
                 <small>Fixo</small>
               </li>
             )}
+            {rodape && <li className="flex justify-center pt-3">{rodape}</li>}
           </ul>
         )}
       </section>
@@ -336,6 +341,11 @@ export function useItemMesa<T extends { chave: string }>(itens: T[], aoEditar: (
     escolhido,
     aberto,
     fechar: () => definirAberto(false),
+    /** o recém-salvo, sem perguntar */
+    abrir: (nova: string) => {
+      definirChave(nova);
+      definirAberto(true);
+    },
     escolher(nova: string) {
       if (nova === escolhido?.chave) {
         definirAberto(true);

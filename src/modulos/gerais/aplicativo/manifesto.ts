@@ -1,7 +1,4 @@
-import { lazy } from 'react';
 import type { ManifestoModulo } from '../../../nucleo/tipos';
-
-const TelaAplicativo = lazy(() => import('./telas/TelaAplicativo'));
 
 // o aplicativo de campo: versão (atualização obrigatória) e avisos
 export const manifestoAplicativo: ManifestoModulo = {
@@ -11,9 +8,20 @@ export const manifestoAplicativo: ManifestoModulo = {
   descricao: 'Versão e avisos do aplicativo de campo.',
   icone: 'smartphone',
   dependeDe: ['clientes'],
+  // sem permissões próprias: a entrada confere a de configurar clientes
+  paraTodos: true,
   permissoes: [],
-  rotas: [{ caminho: '/aplicativo', permissao: 'clientes:configuracao:editar', componente: TelaAplicativo }],
+  // as seções dele ficam no Gestor; quem só configura o aplicativo chega por aqui
+  rotas: [],
   menu: () => [
-    { id: 'aplicativo', rotulo: 'Aplicativo', caminho: '/aplicativo', icone: 'smartphone', secao: 'escritorio', permissao: 'clientes:configuracao:editar' },
+    {
+      id: 'gestor',
+      rotulo: 'Gestor',
+      caminho: '/administrativo/gestor',
+      icone: 'sliders',
+      secao: 'escritorio',
+      permissao: 'clientes:configuracao:editar',
+      dentroDe: { item: 'rh' },
+    },
   ],
 };

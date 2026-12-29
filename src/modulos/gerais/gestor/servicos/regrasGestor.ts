@@ -69,6 +69,15 @@ export const OPCOES_ENTIDADE_AUDITORIA: ReadonlyArray<{
   { valor: 'express', rotulo: 'Express' },
   { valor: 'cadastro_app', rotulo: 'Cadastro do APP' },
   { valor: 'localidade', rotulo: 'Localidade' },
+  { valor: 'agregado', rotulo: 'Indicador agregado' },
+  { valor: 'servico', rotulo: 'Serviço' },
+  { valor: 'recurso', rotulo: 'Recurso ou acerto' },
+  { valor: 'judicial', rotulo: 'Processo judicial' },
+  { valor: 'fin_lancamento', rotulo: 'Lançamento financeiro' },
+  { valor: 'fin_transferencia', rotulo: 'Transferência entre contas' },
+  { valor: 'comissao_fechamento', rotulo: 'Fechamento de comissões' },
+  { valor: 'dp_folha', rotulo: 'Folha de pagamento' },
+  { valor: 'app_aviso', rotulo: 'Aviso do aplicativo' },
   { valor: 'escritorio', rotulo: 'Configuração' },
 ];
 
@@ -90,6 +99,90 @@ export const ROTULO_ACAO_AUDITORIA: Record<string, string> = {
   revelar_senha: 'Senha gov vista',
   enviar_documentos: 'Documentos enviados',
   editar_tipos_documento: 'Tipos de documento alterados',
+  excluir: 'Excluído',
+  editar_responsavel: 'Responsável alterado',
+  editar_beneficios: 'Benefícios alterados',
+  registrar_ferias: 'Férias registradas',
+  registrar_afastamento: 'Afastamento registrado',
+  excluir_ferias: 'Férias excluídas',
+  excluir_afastamento: 'Afastamento excluído',
+  trocar_senha_gov: 'Senha gov alterada',
+  aprovar: 'Cadastro aprovado',
+  enviar: 'Cadastro enviado',
+  devolver: 'Cadastro devolvido',
+  reprovar: 'Cadastro reprovado',
+  desqualificar: 'Cadastro desqualificado',
+  registrar_venda: 'Venda registrada',
+  validar_pasta: 'Pasta validada',
+  fechar_pasta: 'Pasta fechada',
+  devolver_pasta: 'Pasta devolvida',
+  reprovar_pasta: 'Pasta reprovada',
+  anotar_pendencia: 'Pendência anotada',
+  abrir_servico: 'Serviço aberto',
+  encaminhar: 'Encaminhado',
+  cancelar_encaminhamento: 'Encaminhamento cancelado',
+  editar_rgp: 'RGP alterado',
+  editar_requerimento: 'Requerimento alterado',
+  editar_beneficio: 'Benefício alterado',
+  editar_parcela: 'Parcela alterada',
+  confirmar_pagamento: 'Pagamento confirmado',
+  editar_notificacoes: 'Notificações alteradas',
+  registrar_pagamento: 'Pagamento registrado',
+  excluir_pagamento: 'Pagamento excluído',
+  editar_pagador: 'Pagador alterado',
+  criar_acordo: 'Acordo criado',
+  cancelar_acordo: 'Acordo cancelado',
+  criar_titulo: 'Cobrança criada',
+  editar_titulo: 'Cobrança alterada',
+  excluir_titulo: 'Cobrança excluída',
+  importar_titulos: 'Cobranças importadas',
+  descartar_importacao: 'Importação descartada',
+  registrar_servico_anterior: 'Serviço anterior registrado',
+  excluir_servico_anterior: 'Serviço anterior excluído',
+  incluir_parcelas: 'Parcelas incluídas',
+  incluir_item_titulo: 'Item incluído na cobrança',
+  excluir_item_titulo: 'Item excluído da cobrança',
+  gerar_boleto: 'Boleto gerado',
+  vincular_boleto: 'Boleto vinculado',
+  cancelar_boleto: 'Boleto cancelado',
+  alterar_vencimento_boleto: 'Vencimento do boleto alterado',
+  pedir_restricao: 'Restrição solicitada',
+  desistir_restricao: 'Pedido de restrição cancelado',
+  receber: 'Processo recebido',
+  editar_exito: 'Êxito alterado',
+  editar_honorarios: 'Honorários alterados',
+  abrir: 'Aberto',
+  fechar: 'Fechado',
+  reabrir: 'Reaberto',
+  editar_item: 'Pessoa alterada na folha',
+  autorizar_fechamento: 'Fechamento autorizado',
+  criar_aviso_app: 'Aviso criado',
+  editar_aviso_app: 'Aviso alterado',
+  excluir_aviso_app: 'Aviso excluído',
+  incluir_provas: 'Provas incluídas',
+  publicar_regras: 'Regras publicadas',
+  importar_extrato: 'Extrato importado',
+  trocar_link_painel: 'Link do painel de senhas alterado',
+  editar_prazo_pos_venda: 'Prazo do pós-venda alterado',
+  editar_cadastro_manual: 'Cadastro manual alterado',
+  editar_motivos: 'Motivos alterados',
+  editar_metas: 'Metas alteradas',
+  editar_marcos: 'Marcos alterados',
+  editar_produtos: 'Produtos alterados',
+  editar_reserva_express: 'Prazo da reserva alterado',
+  editar_versao_app: 'Versão do aplicativo alterada',
+  editar_lista_validacao: 'Lista de validação alterada',
+  editar_modulos: 'Módulos alterados',
+  editar_integracao: 'Integração alterada',
+  editar_config_defeso: 'Configuração do Defeso alterada',
+  configurar_previdenciario: 'Configuração do Previdenciário alterada',
+  configurar_recursos: 'Configuração de Recursos alterada',
+  editar_config_cobranca: 'Configuração da Cobrança alterada',
+  editar_judicial: 'Configuração do Judicial alterada',
+  editar_comissoes: 'Configuração das Comissões alterada',
+  editar_financeiro: 'Configuração do Financeiro alterada',
+  editar_dp: 'Configuração da folha alterada',
+  editar_atendimento: 'Configuração do Atendimento alterada',
   incluir_folha: 'Incluído na folha',
   editar_folha: 'Folha corrigida',
   promocao: 'Promoção',
@@ -285,14 +378,20 @@ export function escopoPadraoPermitidoParaUsuario(
   return escopoUsuario ?? 'proprios';
 }
 
+/** o que ainda não tem nome próprio aparece por extenso, sem o sublinhado: "editar_algo" → "Editar algo" */
+const semCodigo = (codigo: string) => {
+  const texto = (codigo ?? '').replace(/_/g, ' ').trim();
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+};
+
 export function formatarRotuloAcaoAuditoria(acao: string): string {
   const chave = (acao ?? '').trim().toLowerCase();
-  return ROTULO_ACAO_AUDITORIA[chave] ?? acao;
+  return ROTULO_ACAO_AUDITORIA[chave] ?? semCodigo(acao);
 }
 
 export function formatarRotuloEntidadeAuditoria(entidade: string): string {
   const chave = (entidade ?? '').trim().toLowerCase();
-  return ROTULO_ENTIDADE_AUDITORIA[chave] ?? entidade;
+  return ROTULO_ENTIDADE_AUDITORIA[chave] ?? semCodigo(entidade);
 }
 
 const CHAVES_SENHA_REDIGIDAS = new Set([
@@ -320,8 +419,8 @@ const CAMPOS_SENSIVEIS_ALTERADO = new Set([
   'observacoes',
 ]);
 
-const CAMPOS_MOEDA = new Set(['salario', 'bonificacao', 'gratificacao']);
-const CAMPOS_DATA = new Set(['admissao', 'desligamento', 'vigencia']);
+const CAMPOS_MOEDA = new Set(['salario', 'bonificacao', 'gratificacao', 'valor', 'liquido']);
+const CAMPOS_DATA = new Set(['admissao', 'desligamento', 'vigencia', 'vencimento', 'pago_em', 'pagamento', 'previsto_em', 'inicio', 'fim', 'data']);
 
 const ROTULO_CAMPO_DETALHE: Record<string, string> = {
   nome: 'Nome',
@@ -361,6 +460,15 @@ const ROTULO_CAMPO_DETALHE: Record<string, string> = {
   tipo: 'Tipo',
   regiao: 'Região',
   regiao_id: 'Região',
+  titulo: 'Cobrança',
+  descricao: 'Descrição',
+  pago_em: 'Pago em',
+  previsto_em: 'Previsto para',
+  situacao: 'Situação',
+  servico: 'Serviço',
+  mes: 'Mês',
+  inicio: 'Início',
+  liquido: 'Líquido',
 };
 
 function formatarItemPermissaoAuditoria(
@@ -461,7 +569,7 @@ export function formatarDetalhesAuditoria(
       continue;
     }
 
-    const rotulo = ROTULO_CAMPO_DETALHE[chave] ?? chave.replace(/_/g, ' ');
+    const rotulo = ROTULO_CAMPO_DETALHE[chave] ?? semCodigo(chave);
 
     if (
       chave === 'permissoes' &&

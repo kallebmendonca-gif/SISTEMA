@@ -4,6 +4,7 @@ import type { GrupoMesa } from '../../design-system';
 import { useNavegacao } from '../navegacao';
 
 export interface PropriedadesPaginaConfiguracao<Id extends string> {
+  titulo?: string;
   /** o módulo, sem a própria Configuração */
   trilha: string[];
   aoVoltar?: () => void;
@@ -17,6 +18,7 @@ export interface PropriedadesPaginaConfiguracao<Id extends string> {
 
 /** A Configuração de um módulo: as seções à esquerda e a aberta na mesa. */
 export function PaginaConfiguracao<Id extends string>({
+  titulo = 'Configuração',
   trilha,
   aoVoltar,
   grupos,
@@ -40,8 +42,8 @@ export function PaginaConfiguracao<Id extends string>({
 
   return (
     <>
-      <CabecalhoPagina titulo="Configuração" trilha={['Início', ...trilha, 'Configuração']} aoVoltar={aoVoltar} />
-      <Mesa rotulo="Configuração" grupos={grupos} ativa={ativa} aoEscolher={escolher}>
+      <CabecalhoPagina titulo={titulo} trilha={['Início', ...trilha, titulo]} aoVoltar={aoVoltar} />
+      <Mesa rotulo={titulo} grupos={grupos} ativa={ativa} aoEscolher={escolher}>
         {erro ? (
           <EstadoErro mensagem={erro} aoTentarNovamente={aoTentarNovamente} />
         ) : carregando ? (

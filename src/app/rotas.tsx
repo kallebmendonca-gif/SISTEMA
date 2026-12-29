@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router';
 import {
   EstadoCarregando,
   IniciaisAnimadas,
@@ -26,6 +26,26 @@ function CarregandoAplicacao() {
       <IniciaisAnimadas sigla={tema.sigla} className="h-20 sm:h-24" />
     </div>
   );
+}
+
+/** os endereços de antes, em links guardados: levam ao lugar novo */
+const ENDERECOS_ANTIGOS: Array<[string, string]> = [
+  ['/rh', '/administrativo'],
+  ['/rh/equipe/:id', '/administrativo/equipe/:id'],
+  ['/dp', '/administrativo/folha'],
+  ['/dp/folhas/:id', '/administrativo/folha/:id'],
+  ['/dp/configuracao', '/administrativo/configuracao'],
+  ['/gestor', '/administrativo/gestor'],
+  ['/aplicativo', '/administrativo/gestor?secao=aplicativo'],
+];
+
+function EnderecoAntigo({ para }: { para: string }) {
+  const { id = '' } = useParams();
+  const { pathname, search } = useLocation();
+  const aba = new URLSearchParams(search).get('aba');
+  if (pathname === '/dp' && aba === 'pessoas') return <Navigate to="/administrativo/ferias" replace />;
+  if (pathname === '/gestor' && aba) return <Navigate to={`${para}?secao=${encodeURIComponent(aba)}`} replace />;
+  return <Navigate to={para.includes('?') ? para : para.replace(':id', id) + search} replace />;
 }
 
 function ConteudoAutenticado() {
@@ -60,6 +80,9 @@ function ConteudoAutenticado() {
               />
             );
           })}
+          {ENDERECOS_ANTIGOS.map(([de, para]) => (
+            <Route key={de} path={de} element={<EnderecoAntigo para={para} />} />
+          ))}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

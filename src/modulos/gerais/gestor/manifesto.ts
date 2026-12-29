@@ -6,7 +6,7 @@ const TelaGestor = lazy(() => import('./telas/TelaGestor'));
 export const manifestoGestor: ManifestoModulo = {
   id: 'gestor',
   tipo: 'geral',
-  nome: 'Painel do Gestor',
+  nome: 'Gestor',
   descricao: 'Administração de acessos, módulos ligados, unidades e histórico de auditoria.',
   icone: 'sliders',
   essencial: true,
@@ -17,30 +17,17 @@ export const manifestoGestor: ManifestoModulo = {
     { chave: 'gestor:config:editar', rotulo: 'Gerenciar módulos, unidades e aparência' },
     { chave: 'gestor:auditoria:ver', rotulo: 'Consultar histórico de auditoria' },
   ],
-  rotas: [
-    {
-      caminho: '/gestor',
-      permissao: 'gestor:acessos:ver',
-      componente: TelaGestor,
-    },
-  ],
-  menu: () => [
-    {
+  // sem permissão própria: cada seção tem a sua, e o servidor confere todas
+  rotas: [{ caminho: '/administrativo/gestor', componente: TelaGestor }],
+  // uma entrada só: aparece para quem consulta acessos ou auditoria; quem configura o aplicativo chega pela dele
+  menu: () =>
+    ['gestor:acessos:ver', 'gestor:auditoria:ver'].map((permissao) => ({
       id: 'gestor',
-      rotulo: 'Painel do Gestor',
-      caminho: '/gestor',
+      rotulo: 'Gestor',
+      caminho: '/administrativo/gestor',
       icone: 'sliders',
       secao: 'escritorio',
-      permissao: 'gestor:acessos:ver',
-      subitens: [
-        { id: 'cargos', rotulo: 'Cargos', caminho: '/gestor', permissao: 'gestor:acessos:ver' },
-        { id: 'regioes', rotulo: 'Regiões', caminho: '/gestor?aba=regioes', permissao: 'gestor:acessos:ver' },
-        { id: 'regimes', rotulo: 'Regimes', caminho: '/gestor?aba=regimes', permissao: 'gestor:acessos:ver' },
-        { id: 'modulos', rotulo: 'Módulos', caminho: '/gestor?aba=modulos', permissao: 'gestor:acessos:ver' },
-        { id: 'cadastro', rotulo: 'Cadastro de clientes', caminho: '/gestor?aba=cadastro', permissao: 'clientes:configuracao:editar' },
-        { id: 'validacao', rotulo: 'Listas de validação', caminho: '/gestor?aba=validacao', permissao: 'clientes:configuracao:editar' },
-        { id: 'auditoria', rotulo: 'Auditoria', caminho: '/gestor?aba=auditoria', permissao: 'gestor:auditoria:ver' },
-      ],
-    },
-  ],
+      permissao,
+      dentroDe: { item: 'rh' },
+    })),
 };

@@ -1,86 +1,106 @@
-import { useMemo } from 'react';
-import {
-  CabecalhoPagina,
-  EstadoVazio,
-} from '../../../../design-system';
-import type { ItemAba } from '../../../../design-system';
+import { CabecalhoPagina, EstadoVazio, MesaFormulario } from '../../../../design-system';
+import type { GrupoMesa, SecaoMesa } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
-import { useNavegacao } from '../../../../nucleo/navegacao';
-import { AbaAuditoria } from '../componentes/AbaAuditoria';
+import { PaginaConfiguracao } from '../../../../nucleo/casca/PaginaConfiguracao';
+import { useModulos } from '../../../../nucleo/modulos/pontos-extensao';
+import { AvisosAplicativo } from '../../aplicativo/componentes/AvisosAplicativo';
+import { CartaoContratoPapel } from '../../aplicativo/componentes/CartaoContratoPapel';
+import { CartaoLinkBaixarApp } from '../../aplicativo/componentes/CartaoLinkBaixarApp';
+import { CartaoVersaoAplicativo } from '../../aplicativo/componentes/CartaoVersaoAplicativo';
 import { AbaCadastroClientes } from '../componentes/AbaCadastroClientes';
-import { AbaCargos } from '../componentes/AbaCargos';
-import { AbaListasValidacao } from '../componentes/AbaListasValidacao';
-import { AbaModulos } from '../componentes/AbaModulos';
-import { AbaRegimes } from '../componentes/AbaRegimes';
-import { AbaRegioes } from '../componentes/AbaRegioes';
+import { AuditoriaGestor } from '../componentes/AuditoriaGestor';
+import { RegimesGestor, RegioesGestor } from '../componentes/CadastrosGestor';
+import { CargosGestor } from '../componentes/CargosGestor';
+import { ListasValidacao } from '../componentes/ListasValidacao';
+import { ModulosGestor } from '../componentes/ModulosGestor';
 
-type AbaGestorId = 'cargos' | 'regioes' | 'regimes' | 'modulos' | 'cadastro' | 'validacao' | 'auditoria';
+type Secao = 'cargos' | 'auditoria' | 'regioes' | 'regimes' | 'modulos' | 'cadastro' | 'validacao' | 'aplicativo' | 'avisos';
 
+/** o que só a gestão define: quem pode o quê, a estrutura do escritório, a entrada de clientes e o aplicativo */
 export default function TelaGestor() {
-  const podeVerAcessos = usePermissao('gestor:acessos:ver');
-  const podeEditarAcessos = usePermissao('gestor:acessos:editar');
-  const podeEditarConfig = usePermissao('gestor:config:editar');
-  const podeVerAuditoria = usePermissao('gestor:auditoria:ver');
-  const podeEditarValidacao = usePermissao('clientes:configuracao:editar');
+  const vePermissoes = usePermissao('gestor:acessos:ver');
+  const editaPermissoes = usePermissao('gestor:acessos:editar');
+  const editaEstrutura = usePermissao('gestor:config:editar');
+  const veAuditoria = usePermissao('gestor:auditoria:ver');
+  const editaClientes = usePermissao('clientes:configuracao:editar');
+  const { modulosAtivos } = useModulos();
+  const comAplicativo = editaClientes && modulosAtivos.some((m) => m.id === 'aplicativo');
 
-  const abas = useMemo<ItemAba[]>(() => {
-    const lista: ItemAba[] = [];
-    if (podeVerAcessos) {
-      lista.push(
-        { id: 'cargos', rotulo: 'Cargos', icone: 'user-cog' },
+  const se = (pode: boolean, ...secoes: Array<SecaoMesa<Secao>>) => (pode ? secoes : []);
+  const grupos: Array<GrupoMesa<Secao>> = [
+    {
+      titulo: 'Acessos',
+      secoes: [
+        ...se(vePermissoes, { id: 'cargos', rotulo: 'Cargos', icone: 'user-cog' }),
+        ...se(veAuditoria, { id: 'auditoria', rotulo: 'Auditoria', icone: 'clock' }),
+      ],
+    },
+    {
+      titulo: 'Estrutura',
+      secoes: se(
+        vePermissoes,
         { id: 'regioes', rotulo: 'Regiões', icone: 'building' },
         { id: 'regimes', rotulo: 'Regimes', icone: 'briefcase' },
         { id: 'modulos', rotulo: 'Módulos', icone: 'layout-dashboard' },
-      );
-    }
-    if (podeEditarValidacao) {
-      lista.push(
+      ),
+    },
+    {
+      titulo: 'Entrada de clientes',
+      secoes: se(
+        editaClientes,
         { id: 'cadastro', rotulo: 'Cadastro de clientes', icone: 'user-plus' },
         { id: 'validacao', rotulo: 'Listas de validação', icone: 'check-circle' },
-      );
-    }
-    if (podeVerAuditoria) {
-      lista.push({ id: 'auditoria', rotulo: 'Auditoria', icone: 'clock' });
-    }
-    return lista;
-  }, [podeVerAcessos, podeVerAuditoria, podeEditarValidacao]);
+      ),
+    },
+    {
+      titulo: 'Aplicativo',
+      secoes: se(comAplicativo, { id: 'aplicativo', rotulo: 'Versão', icone: 'smartphone' }, { id: 'avisos', rotulo: 'Avisos', icone: 'bell' }),
+    },
+  ];
 
-  // a função vem da linha do alto (?aba=)
-  const { buscaAtual } = useNavegacao();
-  const abaDaUrl = new URLSearchParams(buscaAtual).get('aba');
-  const abaAtiva = (abas.find((a) => a.id === abaDaUrl) ?? abas[0])?.id as AbaGestorId | undefined;
-  const rotuloAba = abas.find((a) => a.id === abaAtiva)?.rotulo;
+  if (grupos.every((g) => g.secoes.length === 0)) {
+    return (
+      <>
+        <CabecalhoPagina titulo="Gestor" trilha={['Início', 'Administrativo', 'Gestor']} />
+        <EstadoVazio icone="shield-check" titulo="Sem permissão" />
+      </>
+    );
+  }
 
   return (
-    <div className="space-y-6">
-      <CabecalhoPagina titulo={rotuloAba ?? 'Painel do Gestor'} trilha={['Painel do Gestor']} />
-
-      {abas.length === 0 ? (
-        <EstadoVazio icone="shield-check" titulo="Sem permissão" />
-      ) : (
-        <>
-
-          {abaAtiva === 'cargos' && podeVerAcessos && (
-            <AbaCargos podeEditar={podeEditarAcessos} />
-          )}
-          {abaAtiva === 'regioes' && podeVerAcessos && (
-            <AbaRegioes podeEditar={podeEditarConfig} />
-          )}
-          {abaAtiva === 'regimes' && podeVerAcessos && (
-            <AbaRegimes podeEditar={podeEditarConfig} />
-          )}
-          {abaAtiva === 'modulos' && podeVerAcessos && (
-            <AbaModulos podeEditar={podeEditarConfig} />
-          )}
-          {abaAtiva === 'cadastro' && podeEditarValidacao && (
-            <AbaCadastroClientes podeEditar={podeEditarValidacao} />
-          )}
-          {abaAtiva === 'validacao' && podeEditarValidacao && (
-            <AbaListasValidacao podeEditar={podeEditarValidacao} />
-          )}
-          {abaAtiva === 'auditoria' && podeVerAuditoria && <AbaAuditoria />}
-        </>
-      )}
-    </div>
+    <PaginaConfiguracao titulo="Gestor" trilha={['Administrativo']} grupos={grupos}>
+      {(secao) => {
+        switch (secao) {
+          case 'cargos':
+            return <CargosGestor podeEditar={editaPermissoes} />;
+          case 'auditoria':
+            return <AuditoriaGestor />;
+          case 'regioes':
+            return <RegioesGestor podeEditar={editaEstrutura} />;
+          case 'regimes':
+            return <RegimesGestor podeEditar={editaEstrutura} />;
+          case 'modulos':
+            return <ModulosGestor podeEditar={editaEstrutura} />;
+          case 'validacao':
+            return <ListasValidacao podeEditar={editaClientes} />;
+          case 'avisos':
+            return <AvisosAplicativo podeEditar={editaClientes} />;
+          case 'cadastro':
+            return (
+              <MesaFormulario>
+                <AbaCadastroClientes podeEditar={editaClientes} />
+              </MesaFormulario>
+            );
+          default:
+            return (
+              <MesaFormulario>
+                <CartaoVersaoAplicativo />
+                <CartaoContratoPapel />
+                <CartaoLinkBaixarApp />
+              </MesaFormulario>
+            );
+        }
+      }}
+    </PaginaConfiguracao>
   );
 }

@@ -350,7 +350,7 @@ export function FichaCliente({
           senhaVisivel={senhaVisivel}
           revelandoSenha={revelandoSenha}
           aoCopiar={(texto, msg) => void copiarTexto(texto, msg)}
-          aoAbrirIndicador={(id) => irPara(`/rh/equipe/${id}`)}
+          aoAbrirIndicador={(id) => irPara(`/administrativo/equipe/${id}`)}
           aoAbrirModalSenha={abrirModalAlterarSenha}
           aoAlternarSenha={() => void alternarSenhaGov()}
         />

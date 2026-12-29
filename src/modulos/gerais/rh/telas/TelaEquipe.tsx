@@ -1,218 +1,173 @@
 import { useMemo, useState } from 'react';
 import {
   Botao,
-  Filtros,
-  ModeloLista,
-  Selo,
-  Tabela,
+  CabecalhoPagina,
+  Campo,
+  EstadoCarregando,
+  EstadoErro,
+  Icone,
+  juntarClasses,
+  mascararCpf,
+  NumerosRecorte,
+  Rede,
 } from '../../../../design-system';
-import type { ColunaTabela } from '../../../../design-system';
+import { iniciais } from '../../../../design-system/utilitarios/iniciais';
 import { SePode } from '../../../../nucleo/acessos';
+import { nomeCurto } from '../../../../nucleo/casca/regioesInicio';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
-import type { FiltroAcessoEquipe, PessoaEquipe } from '../../../../nucleo/tipos';
+import { useEstadoGuardado, useRolagemGuardada } from '../../../../nucleo/navegacao/estadoGuardado';
+import type { PessoaEquipe, SituacaoAcessoEquipe } from '../../../../nucleo/tipos';
 import { ModalNovaPessoa } from '../componentes/ModalNovaPessoa';
-import {
-  ESTILO_SITUACAO_ACESSO,
-  OPCOES_FILTRO_ACESSO,
-} from '../servicos/regrasEquipe';
+import { CENTRO, contarAcessos, montarRede, pessoasDoLugar, SEM_REGIAO } from '../servicos/redeEquipe';
+import { ESTILO_SITUACAO_ACESSO } from '../servicos/regrasEquipe';
 import { useEquipe } from '../servicos/useEquipe';
 
+const TODAS = 'todas';
+const SITUACOES = Object.keys(ESTILO_SITUACAO_ACESSO) as SituacaoAcessoEquipe[];
+const normalizar = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** a equipe em rede: o escritório no centro, as regiões em volta e, ao lado, as pessoas do lugar escolhido */
 export default function TelaEquipe() {
   const { irPara } = useNavegacao();
-
   const { config } = useConfiguracao();
-  const ativas = config.unidades;
+  const { pessoas, carregando, erro, recarregar } = useEquipe({});
+  const [situacao, definirSituacao] = useEstadoGuardado<string>('equipe.situacao', TODAS);
+  const [lugar, definirLugar] = useEstadoGuardado('equipe.lugar', '');
+  const [busca, definirBusca] = useEstadoGuardado('equipe.busca', '');
+  const [incluindo, definirIncluindo] = useState(false);
+  const guardarRolagem = useRolagemGuardada('equipe', !carregando);
 
-  const [busca, definirBusca] = useState('');
-  const [acesso, definirAcesso] = useState<FiltroAcessoEquipe>('todos');
-  const [modalNovaAberto, definirModalNovaAberto] = useState(false);
+  const contagem = useMemo(() => contarAcessos(pessoas), [pessoas]);
+  // a situação que deixou de existir não esvazia a tela
+  const ativa = situacao !== TODAS && contagem.has(situacao as SituacaoAcessoEquipe) ? situacao : TODAS;
+  const naSituacao = useMemo(() => (ativa === TODAS ? pessoas : pessoas.filter((p) => p.situacaoAcesso === ativa)), [pessoas, ativa]);
+  const rede = useMemo(() => montarRede(naSituacao, config.unidades), [naSituacao, config.unidades]);
 
-  const { pessoas, carregando, erro, recarregar } = useEquipe({
-    busca,
-    acesso,
-  });
+  if (erro) return <EstadoErro mensagem={erro} aoTentarNovamente={() => void recarregar()} />;
 
-  const colunas: ColunaTabela<PessoaEquipe>[] = useMemo(
-    () => [
-      {
-        id: 'nome',
-        cabecalho: 'Nome',
-        ordenavel: true,
-        valorOrdenacao: (p) => p.nome,
-        classeCabecalho: 'px-2.5',
-        classeCelula: 'px-2.5 max-w-[190px]',
-        renderizar: (p) => (
-          <div className="flex flex-col min-w-0">
-            <span className="font-medium text-texto truncate" title={p.nome}>
-              {p.nome}
-            </span>
-            {p.email && (
-              <span
-                className="text-xs text-texto-suave truncate"
-                title={p.email}
-              >
-                {p.email}
-              </span>
-            )}
-          </div>
-        ),
-      },
-      {
-        id: 'cargo',
-        cabecalho: 'Cargo',
-        ordenavel: true,
-        valorOrdenacao: (p) => p.cargo ?? '',
-        classeCabecalho: 'px-2.5',
-        classeCelula: 'px-2.5 max-w-[165px]',
-        renderizar: (p) => {
-          const mostrarParceiro = p.cargoNaFolha === false;
-          return (
-            <div className="flex flex-col gap-1 min-w-0">
-              <span
-                className="text-xs text-texto truncate"
-                title={p.cargo ?? undefined}
-              >
-                {p.cargo || '—'}
-              </span>
-              {mostrarParceiro && (
-                <div className="flex flex-wrap items-center gap-1">
-                  {mostrarParceiro && (
-                    <Selo tom="info">
-                      Fora da folha
-                    </Selo>
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        },
-      },
-      {
-        id: 'cpf',
-        cabecalho: 'CPF',
-        classeCabecalho: 'px-2',
-        classeCelula: 'px-2',
-        renderizar: (p) => (
-          <span className="text-xs tabular-nums text-texto-suave whitespace-nowrap">
-            {p.cpf || '—'}
-          </span>
-        ),
-      },
-      {
-        id: 'telefone',
-        cabecalho: 'Telefone',
-        classeCabecalho: 'px-2',
-        classeCelula: 'px-2',
-        renderizar: (p) => (
-          <span className="text-xs tabular-nums text-texto-suave whitespace-nowrap">
-            {p.telefone || '—'}
-          </span>
-        ),
-      },
-      {
-        id: 'regioes',
-        cabecalho: 'Regiões',
-        classeCabecalho: 'px-2',
-        classeCelula: 'px-2 max-w-[150px]',
-        renderizar: (p) => {
-          if (p.regioes.length === 0) {
-            return <span className="text-xs text-texto-suave">—</span>;
-          }
-          const todas = ativas.length > 1 && ativas.every((u) => p.regioes.some((r) => r.id === u.id));
-          const rotulo = todas ? 'Todas' : p.regioes.map((r) => r.nome).join(', ');
-          const tituloCompleto = p.regioes.map((r) => r.nome).join(', ');
-          return (
-            <span
-              className="block text-xs text-texto truncate"
-              title={tituloCompleto}
-            >
-              {rotulo}
-            </span>
-          );
-        },
-      },
-      {
-        id: 'acesso',
-        cabecalho: 'Acesso',
-        classeCabecalho: 'px-2',
-        classeCelula: 'px-2',
-        renderizar: (p) => {
-          const estilo =
-            ESTILO_SITUACAO_ACESSO[p.situacaoAcesso] ??
-            ESTILO_SITUACAO_ACESSO.sem_acesso;
-          // o comum a quase todos fica em texto; o selo marca a exceção
-          if (p.situacaoAcesso === 'ativo') return <span className="text-xs text-texto">{estilo.rotulo}</span>;
-          return (
-            <Selo tom={estilo.tom}>
-              {estilo.rotulo}
-            </Selo>
-          );
-        },
-      },
-    ],
-    [ativas],
-  );
+  const ponto = (p: PessoaEquipe) => ({ id: p.id, nome: p.nome, vazado: p.situacaoAcesso !== 'ativo' });
+  const lugares = [
+    ...rede.regioes.map((g) => ({ id: g.id, nome: nomeCurto(g.nome), pontos: g.pessoas.map(ponto) })),
+    ...(rede.semRegiao.length ? [{ id: SEM_REGIAO, nome: 'Sem região', pontos: rede.semRegiao.map(ponto), solto: true }] : []),
+  ];
+
+  const termo = normalizar(busca.trim());
+  const digitos = busca.replace(/\D/g, '');
+  const achou = (p: PessoaEquipe) =>
+    !termo || normalizar(`${p.nome} ${p.email ?? ''} ${p.cargo ?? ''}`).includes(termo) || (digitos.length >= 3 && (p.cpf ?? '').replace(/\D/g, '').includes(digitos));
+  // a busca olha a equipe toda, não só o lugar aberto
+  const doLugar = termo ? null : pessoasDoLugar(rede, lugar);
+  const blocos = doLugar
+    ? [
+        { titulo: '', lista: doLugar.daqui },
+        { titulo: 'Atendem também outras regiões', lista: doLugar.tambem },
+      ].filter((b) => b.lista.length > 0)
+    : [{ titulo: '', lista: naSituacao.filter(achou) }];
+  const quantos = blocos.reduce((s, b) => s + b.lista.length, 0);
+  const tituloLista =
+    termo || !doLugar
+      ? 'Equipe'
+      : lugar === CENTRO
+        ? 'Várias regiões'
+        : lugar === SEM_REGIAO
+          ? 'Sem região'
+          : (rede.regioes.find((g) => g.id === lugar)?.nome ?? '');
+
+  const abrir = (p: PessoaEquipe) => {
+    guardarRolagem();
+    irPara(`/administrativo/equipe/${p.id}`);
+  };
 
   return (
-    <ModeloLista
-      titulo="Equipe"
-      trilha={['Início', 'Administrativo', 'RH']}
-    >
-      <div className="space-y-4">
-        <Filtros
-          acoes={
-            <SePode permissao="rh:equipe:editar">
-              <Botao variante="primaria" icone="plus" onClick={() => definirModalNovaAberto(true)}>
-                Nova pessoa
-              </Botao>
-            </SePode>
-          }
-          busca={busca}
-          aoMudarBusca={definirBusca}
-          placeholderBusca="Nome, e-mail ou CPF"
-          temFiltroAtivo={Boolean(acesso !== 'todos' || busca.trim())}
-          aoLimpar={() => {
-            definirAcesso('todos');
-            definirBusca('');
-          }}
-          selecoes={[
-            {
-              id: 'filtro-acesso-equipe',
-              rotulo: 'Acesso',
-              valor: acesso,
-              padrao: 'todos',
-              aoMudar: (v) =>
-                definirAcesso((v || 'todos') as FiltroAcessoEquipe),
-              opcoes: OPCOES_FILTRO_ACESSO.map((o) => ({
-                valor: o.valor,
-                rotulo: o.rotulo,
+    <>
+      <CabecalhoPagina titulo="Equipe" trilha={['Início', 'Administrativo', 'Equipe']} />
+      {carregando && pessoas.length === 0 ? (
+        <EstadoCarregando variante="cartoes" quantidade={4} />
+      ) : (
+        <>
+          <NumerosRecorte
+            rotulo="Situação do acesso"
+            ativo={ativa}
+            aoEscolher={definirSituacao}
+            itens={[
+              { id: TODAS, rotulo: 'Pessoas', valor: pessoas.length },
+              ...SITUACOES.filter((s) => contagem.has(s)).map((s) => ({
+                id: s,
+                rotulo: s === 'ativo' ? 'Com acesso' : ESTILO_SITUACAO_ACESSO[s].rotulo,
+                valor: contagem.get(s)!,
               })),
-            },
-          ]}
-        />
-
-        <Tabela
-          dados={pessoas}
-          colunas={colunas}
-          obterChave={(p) => p.id}
-          carregando={carregando}
-          erro={erro}
-          aoTentarNovamente={recarregar}
-          aoClicarLinha={(p) => irPara(`/rh/equipe/${p.id}`)}
-          vazioTitulo="Nenhuma pessoa encontrada"
-          compacta
-        />
-      </div>
-
+            ]}
+          />
+          <div className="nova-equipe">
+            <Rede
+              rotulo="Equipe por região"
+              centro={{ id: CENTRO, valor: naSituacao.length, nome: naSituacao.length === 1 ? 'pessoa' : 'pessoas', pontos: rede.centro.map(ponto) }}
+              nos={lugares}
+              ativo={termo ? '' : lugar}
+              aoEscolher={(id) => {
+                definirBusca('');
+                definirLugar(id);
+              }}
+            />
+            {/* no celular, os mesmos lugares em linha */}
+            <div className="lugares" role="group" aria-label="Equipe por região">
+              {[{ id: '', nome: 'Todas', total: naSituacao.length }, ...(rede.centro.length ? [{ id: CENTRO, nome: 'Várias regiões', total: rede.centro.length }] : []), ...lugares.map((l) => ({ ...l, total: l.pontos.length }))].map((l) => (
+                <button key={l.id} type="button" aria-pressed={!termo && l.id === (doLugar ? lugar : '')} onClick={() => { definirBusca(''); definirLugar(l.id); }}>
+                  {l.nome} <b>{l.total}</b>
+                </button>
+              ))}
+            </div>
+            <section className="nova-painel pessoas" aria-label={tituloLista}>
+              <header>
+                <h2>
+                  {tituloLista}
+                  <small> ({quantos})</small>
+                </h2>
+                <SePode permissao="rh:equipe:editar">
+                  <Botao icone="plus" onClick={() => definirIncluindo(true)}>
+                    Pessoa
+                  </Botao>
+                </SePode>
+              </header>
+              <Campo tipo="busca" aria-label="Buscar na equipe" placeholder="Nome, cargo, e-mail ou CPF" valor={busca} aoMudar={definirBusca} />
+              <div className="lista">
+                {quantos === 0 && <p className="nova-vazio">Ninguém aqui</p>}
+                {blocos.map((b) => (
+                  <section key={b.titulo}>
+                    {b.titulo && <h3>{b.titulo}</h3>}
+                    <ul>
+                      {b.lista.map((p) => (
+                        <li key={p.id}>
+                          <button type="button" onClick={() => abrir(p)}>
+                            <span className={juntarClasses('nova-bola', p.situacaoAcesso !== 'ativo' && 'vazada')} aria-hidden="true">
+                              {iniciais(p.nome)}
+                            </span>
+                            <span className="quem">
+                              <strong>{p.nome}</strong>
+                              <small>{[p.cargo || 'Sem cargo', p.cargoNaFolha === false && 'fora da folha', ativa === TODAS && p.situacaoAcesso !== 'ativo' && ESTILO_SITUACAO_ACESSO[p.situacaoAcesso].rotulo.toLowerCase()].filter(Boolean).join(' · ')}</small>
+                              <small className="tabular-nums">{[p.telefone, p.cpf && mascararCpf(p.cpf)].filter(Boolean).join(' · ')}</small>
+                            </span>
+                            <Icone nome="chevron-right" tamanho={15} />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            </section>
+          </div>
+        </>
+      )}
       <ModalNovaPessoa
-        aberto={modalNovaAberto}
-        aoFechar={() => definirModalNovaAberto(false)}
-        aoCriar={(pessoaId) => {
-          definirModalNovaAberto(false);
-          irPara(`/rh/equipe/${pessoaId}`);
+        aberto={incluindo}
+        aoFechar={() => definirIncluindo(false)}
+        aoCriar={(id) => {
+          definirIncluindo(false);
+          irPara(`/administrativo/equipe/${id}`);
         }}
       />
-    </ModeloLista>
+    </>
   );
 }

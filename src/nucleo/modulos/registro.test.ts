@@ -266,3 +266,21 @@ test('Financeiro em quatro áreas e uma Configuração; quem tem só um lado nã
     ['financeiro', '/financeiro', ['/financeiro', '/financeiro?aba=receber', '/financeiro?aba=pagar', '/financeiro?aba=bancos', '/financeiro?aba=resultado', '/financeiro/configuracao']],
   ]);
 });
+
+test('Administrativo reúne equipe, folha, férias e Gestor; cada permissão do Gestor basta para chegar a ele', () => {
+  const config = criarConfigBase();
+  config.escritorio.modulosAtivos = ['clientes', 'rh', 'dp', 'gestor', 'aplicativo'];
+  const usuario = (...chaves: string[]) =>
+    ({ pessoaId: 'p', escritorioId: 'e', nome: 'P', emailLogin: '', unidades: [], permissoes: chaves.map((chave) => ({ chave, escopo: 'todas' })) }) as UsuarioAtual;
+  const menu = (...chaves: string[]) => gerarMenuPorManifestos(MANIFESTOS_MODULOS, config, usuario(...chaves)).filter((i) => i.caminho.startsWith('/administrativo'));
+
+  const completo = menu('rh:*', 'dp:*', 'gestor:*', 'clientes:configuracao:editar');
+  assert.deepEqual(completo.map((i) => i.id), ['rh']);
+  assert.deepEqual(completo[0].subitens?.filter((s) => !s.engrenagem).map((s) => s.rotulo), ['Equipe', 'Folha de pagamento', 'Férias e afastamentos', 'Gestor']);
+
+  for (const chave of ['gestor:acessos:ver', 'gestor:auditoria:ver', 'clientes:configuracao:editar']) {
+    assert.deepEqual(menu(chave).map((i) => i.caminho), ['/administrativo/gestor'], chave);
+    assert.equal(menu('rh:equipe:ver', chave)[0].subitens?.at(-1)?.rotulo, 'Gestor', chave);
+  }
+  assert.equal(menu('rh:equipe:ver').some((i) => i.subitens?.some((s) => s.id === 'gestor')), false);
+});

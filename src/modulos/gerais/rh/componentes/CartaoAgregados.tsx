@@ -27,14 +27,14 @@ export function CartaoAgregados({ pessoaId }: { pessoaId: string }) {
     };
   }, [pessoaId]);
 
-  if (agregados !== null && agregados.length === 0) return null;
-
   return (
     <Cartao>
       <CabecalhoCartao titulo="Indicadores agregados" />
       <CorpoCartao>
         {agregados === null ? (
           <EstadoCarregando variante="linhas" quantidade={2} />
+        ) : agregados.length === 0 ? (
+          <p className="text-sm text-texto-suave">Nenhum indicador</p>
         ) : (
           <ul className="divide-y divide-borda">
             {agregados.map((a) => (

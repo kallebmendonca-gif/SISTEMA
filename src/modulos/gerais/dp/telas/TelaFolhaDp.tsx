@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Botao,
+  BotaoPilula,
   CabecalhoPagina,
   Campo,
   CampoLeitura,
+  Dinheiro,
   EstadoCarregando,
   EstadoErro,
   formatarDataBr,
   formatarMoedaBrl,
-  Kpi,
   ListaCamposLeitura,
   Modal,
-  Selo,
+  Painel,
   Tabela,
   useAviso,
-  GradeKpis,
 } from '../../../../design-system';
 import type { ColunaTabela } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
@@ -95,51 +95,56 @@ export default function TelaFolhaDp() {
     <div className="space-y-5">
       <CabecalhoPagina
         titulo={titulo}
-        trilha={['Início', 'Administrativo', 'Departamento Pessoal', titulo]}
-        aoVoltar={() => irPara('/dp')}
+        trilha={['Início', 'Administrativo', 'Folha de pagamento', titulo]}
+        aoVoltar={() => irPara('/administrativo/folha')}
       />
 
-      <div className="flex flex-wrap items-center gap-2">
-        {aberta ? (
-          <Selo tom="alerta">
-            Aberta
-          </Selo>
-        ) : (
-          <Selo tom="sucesso">
-            Paga em {formatarDataBr(folha.pagamentoEm ?? '')}
-          </Selo>
-        )}
-        <span className="text-sm text-texto-suave">
-          {folha.calculo === 'contabilidade' ? 'INSS, IRRF e FGTS da contabilidade' : 'INSS, IRRF e FGTS calculados'}
-        </span>
-        <div className="ml-auto flex flex-wrap items-center gap-2 empty:hidden">
-          {podeEditar &&
-          (
-            aberta ? (
-              <>
-                <Botao variante="secundaria" icone="trash" onClick={() => definirAcao('excluir')}>
-                  Excluir
-                </Botao>
-                <Botao icone="check" onClick={() => definirAcao('fechar')}>
-                  Fechar folha
-                </Botao>
-              </>
-            ) : (
-              <Botao variante="secundaria" icone="rotate-ccw" onClick={() => definirAcao('reabrir')}>
-                Reabrir
-              </Botao>
-            ))}
+      <Painel
+        heroi
+        className="nova-folha"
+        titulo={aberta ? 'Aberta' : `Paga em ${formatarDataBr(folha.pagamentoEm ?? '')}`}
+        acoes={
+          podeEditar && (
+            <div className="flex flex-wrap justify-end gap-2">
+              {aberta ? (
+                <>
+                  <BotaoPilula tom="vidro" icone="trash" onClick={() => definirAcao('excluir')}>
+                    Excluir
+                  </BotaoPilula>
+                  <BotaoPilula tom="papel" icone="check" onClick={() => definirAcao('fechar')}>
+                    Fechar folha
+                  </BotaoPilula>
+                </>
+              ) : (
+                <BotaoPilula tom="vidro" icone="rotate-ccw" onClick={() => definirAcao('reabrir')}>
+                  Reabrir
+                </BotaoPilula>
+              )}
+            </div>
+          )
+        }
+      >
+        <div>
+          <p className="rotulo">Líquido</p>
+          <Dinheiro valor={folha.totais.liquido} tamanho="xl" />
         </div>
-      </div>
-
-      <GradeKpis>
-        <Kpi rotulo="Líquido" valor={formatarMoedaBrl(folha.totais.liquido)} descricao={`${folha.totais.pessoas} pessoas`} />
-        <Kpi rotulo="Proventos" valor={formatarMoedaBrl(folha.totais.proventos)} />
-        <Kpi rotulo="Descontos" valor={formatarMoedaBrl(folha.totais.descontos)} />
-        <Kpi rotulo="INSS" valor={formatarMoedaBrl(folha.totais.inss)} />
-        <Kpi rotulo="IRRF" valor={formatarMoedaBrl(folha.totais.irrf)} />
-        <Kpi rotulo="FGTS" valor={formatarMoedaBrl(folha.totais.fgts)} />
-      </GradeKpis>
+        <dl>
+          {[
+            ['Pessoas', folha.totais.pessoas],
+            ['Proventos', formatarMoedaBrl(folha.totais.proventos)],
+            ['Descontos', formatarMoedaBrl(folha.totais.descontos)],
+            ['INSS', formatarMoedaBrl(folha.totais.inss)],
+            ['IRRF', formatarMoedaBrl(folha.totais.irrf)],
+            ['FGTS', formatarMoedaBrl(folha.totais.fgts)],
+          ].map(([rotulo, valor]) => (
+            <div key={rotulo}>
+              <dt className="rotulo">{rotulo}</dt>
+              <dd>{valor}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="rotulo">{folha.calculo === 'contabilidade' ? 'INSS, IRRF e FGTS da contabilidade' : 'INSS, IRRF e FGTS calculados'}</p>
+      </Painel>
 
       <Tabela
         compacta
@@ -164,7 +169,7 @@ export default function TelaFolhaDp() {
         aoConcluir={(f) => {
           definirAcao(null);
           if (f) definirFolha(f);
-          else irPara('/dp');
+          else irPara('/administrativo/folha');
           notificar({ tom: 'sucesso', titulo: acao === 'fechar' ? 'Folha fechada' : acao === 'reabrir' ? 'Folha reaberta' : 'Folha excluída' });
         }}
       />

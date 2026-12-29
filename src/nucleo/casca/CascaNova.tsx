@@ -9,12 +9,18 @@ import type { FuncaoAberta } from './funcaoAtual';
 import { MenuUsuario } from './MenuUsuario';
 
 /** os módulos que já vestem a identidade nova */
-export const MODULOS_NOVOS = new Set(['financeiro', 'cobranca', 'defeso', 'clientes', 'judicial']);
+export const MODULOS_NOVOS = new Set(['financeiro', 'cobranca', 'defeso', 'clientes', 'judicial', 'rh', 'dp', 'gestor']);
 
 /**
  * A moldura da identidade nova: trilho flutuante de ícones (abre ao passar o mouse), as funções do módulo em
  * pílulas no alto e a nuvem na cor do escritório atrás de tudo.
  */
+/** a função aberta fica à vista rolando só a faixa dela, sem mover a página */
+function aVista(botao: HTMLButtonElement | null) {
+  const faixa = botao?.parentElement;
+  if (botao && faixa && faixa.scrollWidth > faixa.clientWidth) faixa.scrollLeft = botao.offsetLeft - faixa.offsetLeft - (faixa.clientWidth - botao.clientWidth) / 2;
+}
+
 export function CascaNova({
   itens,
   itemAtivo,
@@ -90,7 +96,7 @@ export function CascaNova({
               {funcoes
                 .filter((s) => !s.engrenagem)
                 .map((s) => (
-                  <button key={s.id} type="button" aria-current={s.id === aberta.funcao.id ? 'page' : undefined} onClick={() => irPara(s.caminho)}>
+                  <button key={s.id} ref={s.id === aberta.funcao.id ? aVista : undefined} type="button" aria-current={s.id === aberta.funcao.id ? 'page' : undefined} onClick={() => irPara(s.caminho)}>
                     {s.rotulo}
                     {s.Contador && <s.Contador exibir={(n) => <em>{n > 99 ? '99+' : n}</em>} />}
                   </button>

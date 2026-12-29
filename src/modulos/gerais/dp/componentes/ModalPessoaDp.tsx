@@ -195,8 +195,8 @@ export function ModalPessoaDp({
                   </>
                 )}
               </p>
-              <Botao variante="fantasma" tamanho="sm" icone="external-link" onClick={() => irPara(`/rh/equipe/${p.id}`)}>
-                Ficha no RH
+              <Botao variante="fantasma" tamanho="sm" icone="external-link" onClick={() => irPara(`/administrativo/equipe/${p.id}`)}>
+                Ficha
               </Botao>
             </div>
 

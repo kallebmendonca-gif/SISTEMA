@@ -11,8 +11,7 @@ import {
   Selo,
   Coluna,
   Colunas,
-  NoTopo,
-  TrilhaTopo,
+  ModeloFicha,
 } from '../../../../design-system';
 import {
   useAcessos,
@@ -77,6 +76,7 @@ export default function TelaFichaPessoa() {
   // quem pode ser o responsável (base + responsável)
   const { pessoas: equipe } = useEquipe();
 
+  const [aba, definirAba] = useState('dados');
   const [senhaProvisoriaModal, definirSenhaProvisoriaModal] =
     useState<DadosSenhaProvisoriaModal | null>(null);
 
@@ -99,7 +99,7 @@ export default function TelaFichaPessoa() {
         icone="user"
         titulo="Pessoa não encontrada"
         acao={
-          <Botao variante="secundaria" onClick={() => irPara('/rh')}>
+          <Botao variante="secundaria" onClick={() => irPara('/administrativo')}>
             Voltar
           </Botao>
         }
@@ -115,50 +115,29 @@ export default function TelaFichaPessoa() {
   const podeGerirPessoa = !temPerfilSuperior;
 
   return (
-    <div className="space-y-6">
-      <NoTopo
-        lugar="titulo"
-        semTopo={
-          <Botao variante="fantasma" tamanho="sm" icone="arrow-left" onClick={() => irPara('/rh')}>
-            Equipe
-          </Botao>
-        }
-      >
-        <TrilhaTopo
-          trilha={['Início', 'Administrativo', 'RH', 'Equipe']}
-          titulo={pessoa.nome}
-          comoTitulo={false}
-          aoVoltar={() => irPara('/rh')}
-          rotuloVoltar="Voltar para Equipe"
-        />
-      </NoTopo>
-      <Cartao className="p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5 min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-titulo text-2xl font-semibold tracking-tight text-texto">
-                {pessoa.nome}
-              </h1>
-              <Selo tom={estiloSituacao.tom}>{estiloSituacao.rotulo}</Selo>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texto-suave tabular-nums">
-              {(pessoa.folha?.cargo || pessoa.cargo) && (
-                <>
-                  <span className="font-medium text-texto">
-                    {pessoa.folha?.cargo || pessoa.cargo}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                </>
-              )}
-              {pessoa.cpf && <span>{pessoa.cpf}</span>}
-              {pessoa.cpf && pessoa.email && <span aria-hidden="true">·</span>}
-              {pessoa.email && <span>{pessoa.email}</span>}
-            </div>
-          </div>
-        </div>
-      </Cartao>
-
+    <ModeloFicha
+      titulo={pessoa.nome}
+      selos={<Selo tom={estiloSituacao.tom}>{estiloSituacao.rotulo}</Selo>}
+      dados={[
+        { rotulo: 'Cargo', valor: pessoa.folha?.cargo || pessoa.cargo },
+        { rotulo: 'CPF', valor: pessoa.cpf },
+        { rotulo: 'E-mail', valor: pessoa.email },
+      ]}
+      aoVoltar={() => irPara('/administrativo')}
+      rotuloVoltar="Equipe"
+      abas={{
+        ativa: aba,
+        aoSelecionar: definirAba,
+        itens: [
+          { id: 'dados', rotulo: 'Dados', icone: 'user' },
+          { id: 'acesso', rotulo: podeVerFolha ? 'Acesso e folha' : 'Acesso', icone: 'shield-check' },
+          { id: 'agregados', rotulo: 'Agregados', icone: 'users' },
+          { id: 'historico', rotulo: 'Histórico', icone: 'clock' },
+        ],
+      }}
+    >
+      {aba === 'dados' && (
+        <>
       <CartaoDadosPessoa
         pessoa={pessoa}
         podeEditar={podeEditarEquipe && podeGerirPessoa}
@@ -175,7 +154,10 @@ export default function TelaFichaPessoa() {
           <CartaoDependentes pessoa={pessoa} podeEditar={podeEditarEquipe && podeGerirPessoa} aoSalvar={editarPessoa} />
         </Coluna>
       </Colunas>
+        </>
+      )}
 
+      {aba === 'acesso' && (
       <CartaoAcessoSistema
         pessoa={pessoa}
         cargosDisponiveis={cargos}
@@ -199,9 +181,11 @@ export default function TelaFichaPessoa() {
         aoSalvarFolha={salvarFolha}
         aoRegistrarPromocao={registrarPromocao}
       />
+      )}
 
-      <CartaoAgregados pessoaId={pessoa.id} />
+      {aba === 'agregados' && <CartaoAgregados pessoaId={pessoa.id} />}
 
+      {aba === 'historico' && (
       <Cartao>
         <CabecalhoCartao titulo="Histórico" />
         <CorpoCartao>
@@ -212,11 +196,12 @@ export default function TelaFichaPessoa() {
           )}
         </CorpoCartao>
       </Cartao>
+      )}
 
       <ModalSenhaProvisoria
         dados={senhaProvisoriaModal}
         aoFechar={() => definirSenhaProvisoriaModal(null)}
       />
-    </div>
+    </ModeloFicha>
   );
 }

@@ -126,6 +126,10 @@ export { ArcoPartes, BarrasFinas, CaminhoPassos, CartaoConta, CartaoMedida, Cart
 export { DetalheMesa, ListaMesa, Mesa, MesaFormulario, useItemMesa } from './Mesa';
 export type { GrupoMesa, ItemMesa, SecaoMesa } from './Mesa';
 export { CadastroMesa } from './CadastroMesa';
+export { MesaRegistros } from './MesaRegistros';
+export { Rede } from './Rede';
+export type { NoRede, PontoRede, PropriedadesRede } from './Rede';
+export type { EdicaoRegistro, PropriedadesMesaRegistros } from './MesaRegistros';
 export type { EdicaoItem, ItemCadastro, PropriedadesCadastroMesa } from './CadastroMesa';
 export { MapaVivo } from './MapaVivo';
 export type { AreaNoMapa, LuzNoMapa } from './MapaVivo';

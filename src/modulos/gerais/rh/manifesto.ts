@@ -26,9 +26,9 @@ export const manifestoRh: ManifestoModulo = {
     { chave: 'rh:folha:editar', rotulo: 'Alterar vínculo da folha' },
   ],
   rotas: [
-    { caminho: '/rh', permissao: 'rh:equipe:ver', componente: TelaEquipe },
+    { caminho: '/administrativo', permissao: 'rh:equipe:ver', componente: TelaEquipe },
     {
-      caminho: '/rh/equipe/:pessoaId',
+      caminho: '/administrativo/equipe/:pessoaId',
       permissao: 'rh:equipe:ver',
       componente: TelaFichaPessoa,
     },
@@ -37,12 +37,12 @@ export const manifestoRh: ManifestoModulo = {
     {
       id: 'rh',
       rotulo: 'Administrativo',
-      caminho: '/rh',
+      caminho: '/administrativo',
       icone: 'users',
       secao: 'escritorio',
       permissao: 'rh:equipe:ver',
-      // com o Departamento Pessoal ligado, os dois viram seções do Administrativo
-      subitens: [{ id: 'equipe', rotulo: 'RH', caminho: '/rh', permissao: 'rh:equipe:ver' }],
+      // o Departamento Pessoal e o Gestor entram como funções dele
+      subitens: [{ id: 'equipe', rotulo: 'Equipe', caminho: '/administrativo', permissao: 'rh:equipe:ver' }],
     },
   ],
 };

@@ -66,8 +66,10 @@ export function gerarMenuPorManifestos(
     pai.subitens = lista;
     return false;
   });
+  // a mesma entrada com mais de uma permissão: fica a primeira que a pessoa alcança
+  const unicos = soltos.filter((item, i) => soltos.findIndex((x) => x.id === item.id) === i);
   // com uma seção só, não há o que escolher
-  return soltos.map((item) => ({ ...item, subitens: item.subitens && item.subitens.length > 1 ? item.subitens : undefined }));
+  return unicos.map((item) => ({ ...item, subitens: item.subitens && item.subitens.length > 1 ? item.subitens : undefined }));
 }
 
 export function gerarRotasPorManifestos(
