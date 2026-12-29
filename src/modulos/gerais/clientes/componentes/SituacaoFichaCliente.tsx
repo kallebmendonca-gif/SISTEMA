@@ -3,6 +3,7 @@ import { Botao, CabecalhoCartao, Cartao, EstadoCarregando, EstadoVazio, useAviso
 import { useServicoAberto } from '../../../../nucleo/servico';
 import { ordenarServicos } from '../servicos/ordenarServicos';
 import type { ServicoClienteApiItem } from '../tipos';
+import { PastaDoServico } from '../../ged/componentes/PastaDoServico';
 import { ListaServicos } from './ListaServicos';
 import { ModalNovoServico } from './ModalNovoServico';
 import { ServicoNaFicha } from './ModalServico';
@@ -37,6 +38,7 @@ export function SituacaoFichaCliente({ clienteId, servicos, podeAbrirNovo, aoVer
 
   return (
     <div ref={topo} className="scroll-mt-24 space-y-5">
+      {atual && <PastaDoServico key={atual.id} servicoId={atual.id} situacao={`${atual.situacao}-${versao}`} />}
       {atual && Conteudo && (
         <ServicoNaFicha.Provider value>
           <Suspense fallback={<EstadoCarregando variante="cartoes" quantidade={2} />}>

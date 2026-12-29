@@ -1,5 +1,5 @@
 import type { EventoLinhaDoTempo, TomSemantico } from '../../../../design-system';
-import { formatarDataIsoBr, tituloAcaoHistorico } from '../../../gerais/clientes/servicos/codigosClientes';
+import { detalheLiberacao, formatarDataIsoBr, tituloAcaoHistorico } from '../../../gerais/clientes/servicos/codigosClientes';
 import type { SituacaoDefeso } from '../tipos';
 import { ROTULO_TIPO_CLIENTE, SITUACOES_DEFESO, descreverEventoTratamento, rotuloCiclo } from './codigosDefeso';
 
@@ -56,6 +56,7 @@ function tomDaMudanca(campo: string, d: { de?: unknown; para?: unknown }): TomSe
 export function descreverEventoDefeso(ev: { acao: string; dados: Record<string, unknown> | null }): Pick<EventoLinhaDoTempo, 'titulo' | 'descricao' | 'mudancas' | 'tom' | 'compacto'> {
   if (ev.acao === 'editar_rgp' || ev.acao === 'encaminhar')
     return descreverEventoTratamento({ acao: ev.acao, dados: ev.dados as Record<string, Mudanca> | null });
+  if (ev.acao === 'liberar_requerimento') return { titulo: tituloAcaoHistorico(ev.acao), descricao: detalheLiberacao(ev.dados), tom: 'alerta' };
   const titulo =
     ev.acao === 'editar_requerimento'
       ? Object.keys(ev.dados ?? {}).every((k) => CAMPOS_ENTRADA.includes(k))

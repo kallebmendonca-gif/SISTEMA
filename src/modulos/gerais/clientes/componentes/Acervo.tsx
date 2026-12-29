@@ -479,7 +479,7 @@ function PilhaVisualizador({
   );
 }
 
-function Visualizador({
+export function Visualizador({
   arquivo,
   url,
   zoom,

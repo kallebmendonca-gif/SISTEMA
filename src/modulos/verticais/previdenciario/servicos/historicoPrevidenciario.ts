@@ -1,5 +1,5 @@
 import type { EventoLinhaDoTempo } from '../../../../design-system';
-import { formatarDataIsoBr, tituloAcaoHistorico } from '../../../gerais/clientes/servicos/codigosClientes';
+import { detalheLiberacao, formatarDataIsoBr, tituloAcaoHistorico } from '../../../gerais/clientes/servicos/codigosClientes';
 import { SITUACOES_PREV, type SituacaoPrev } from './servicoPrevidenciarioApi';
 
 const ROTULO_CAMPO: Record<string, string> = {
@@ -28,7 +28,8 @@ type Mudanca = { de?: unknown; para?: unknown };
 export function descreverEventoPrev(ev: {
   acao: string;
   dados: Record<string, unknown> | null;
-}): Pick<EventoLinhaDoTempo, 'titulo' | 'mudancas' | 'tom' | 'compacto'> {
+}): Pick<EventoLinhaDoTempo, 'titulo' | 'descricao' | 'mudancas' | 'tom' | 'compacto'> {
+  if (ev.acao === 'liberar_requerimento') return { titulo: tituloAcaoHistorico(ev.acao), descricao: detalheLiberacao(ev.dados), tom: 'alerta' };
   const mudancas = Object.entries(ev.dados ?? {})
     .filter(([, d]) => d && typeof d === 'object' && 'para' in d)
     // a mesma ordem em todo evento, com a situação primeiro

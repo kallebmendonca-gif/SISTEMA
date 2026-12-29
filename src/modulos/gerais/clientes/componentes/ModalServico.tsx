@@ -2,6 +2,7 @@ import { createContext, useContext, type ReactNode } from 'react';
 import { Botao, EstadoCarregando, EstadoErro, Modal } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useNavegacao } from '../../../../nucleo/navegacao';
+import { PastaDoServico } from '../../ged/componentes/PastaDoServico';
 import { formatarCpf } from '../servicos/regrasClientes';
 
 /** verdadeiro quando o serviço está aberto dentro da ficha do cliente, e não num diálogo */
@@ -10,6 +11,8 @@ export const ServicoNaFicha = createContext(false);
 export interface PropriedadesModalServico {
   /** null enquanto o serviço carrega */
   servico: {
+    id: string;
+    situacao: string;
     clienteId: string;
     nome: string;
     cpf: string;
@@ -31,7 +34,11 @@ export function ModalServico({ servico, erro, aoTentarNovamente, aoFechar, child
   const conteudo = erro ? (
     <EstadoErro mensagem={erro} aoTentarNovamente={aoTentarNovamente} />
   ) : servico ? (
-    <div className="space-y-5">{children}</div>
+    <div className="space-y-5">
+      {/* na ficha, a pasta já vem acima do serviço */}
+      {!naFicha && <PastaDoServico servicoId={servico.id} situacao={servico.situacao} />}
+      {children}
+    </div>
   ) : (
     <EstadoCarregando variante="cartoes" quantidade={2} />
   );

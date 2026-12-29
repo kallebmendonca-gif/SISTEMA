@@ -7,6 +7,7 @@ import { manifestoDp } from '../../modulos/gerais/dp/manifesto';
 import { manifestoControladoria } from '../../modulos/gerais/controladoria/manifesto';
 import { manifestoCobranca } from '../../modulos/gerais/cobranca/manifesto';
 import { manifestoComissoes } from '../../modulos/gerais/comissoes/manifesto';
+import { manifestoGed } from '../../modulos/gerais/ged/manifesto';
 import { manifestoGestor } from '../../modulos/gerais/gestor/manifesto';
 import { manifestoEquipe } from '../../modulos/gerais/equipe/manifesto';
 import { manifestoFinanceiro } from '../../modulos/gerais/financeiro/manifesto';
@@ -29,6 +30,7 @@ export const MANIFESTOS_MODULOS: ManifestoModulo[] = [
   manifestoJudicial,
   manifestoRecursos,
   // Conferencia
+  manifestoGed,
   manifestoControladoria,
   // Relacionamento
   manifestoAtendimento,

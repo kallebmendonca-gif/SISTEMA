@@ -604,6 +604,16 @@ export function formatarEventoHistorico(
     icone = 'upload';
     tom = 'sucesso';
     if (Array.isArray(dados?.documentos)) detalhe = dados.documentos.join('\n');
+  } else if (acao === 'liberar_requerimento') {
+    icone = 'key';
+    tom = 'alerta';
+    detalhe = detalheLiberacao(dados);
+  } else if (acao === 'identificar_documento') {
+    icone = 'file-check';
+    tom = 'info';
+    const para = dados?.tipo as { para?: string | null } | undefined;
+    const data = dados?.emitido_em as { para?: string | null } | undefined;
+    detalhe = [String(dados?.arquivo ?? ''), para?.para ?? 'Vale o nome do arquivo', data?.para && `Documento de ${formatarDataIsoBr(data.para)}`].filter(Boolean).join('\n');
   } else if (acao === 'conferir_gov') {
     titulo = 'Conta gov.br conferida';
     icone = 'shield-check';
@@ -669,6 +679,12 @@ const TITULO_ACAO_COMUM: Record<string, string> = {
   revelar_senha: 'Senha Gov visualizada',
   ver_senha_gov: 'Senha Gov visualizada',
 };
+
+/** a liberação de um requerimento com a pasta incompleta: o motivo e o que faltava na hora */
+export function detalheLiberacao(dados: Record<string, unknown> | null | undefined): string {
+  const faltava = Array.isArray(dados?.faltava) ? dados.faltava.filter(Boolean).join('; ') : '';
+  return [`Motivo: ${String(dados?.motivo ?? '—')}`, faltava && `Faltava: ${faltava}`].filter(Boolean).join('\n');
+}
 
 /** título de uma ação do histórico que a tela não conhece: nunca o código cru */
 export function tituloAcaoHistorico(acao: string): string {
