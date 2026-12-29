@@ -37,7 +37,7 @@ const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, 
 /** lista dos cadastros a validar; o escolhido abre no lugar dela, com endereço próprio (?cadastro=) */
 export function AbaValidacaoApp({ abas }: { abas?: ReactNode }) {
   const { config } = useConfiguracao();
-  const { buscaAtual, irPara } = useNavegacao();
+  const { buscaAtual, irPara, voltar, origem } = useNavegacao();
 
   const abertoId = useMemo(
     () => new URLSearchParams(buscaAtual).get("cadastro"),
@@ -45,7 +45,8 @@ export function AbaValidacaoApp({ abas }: { abas?: ReactNode }) {
   );
   const abrir = (id: string, substituir = false) =>
     irPara(`/clientes?aba=validacao&cadastro=${encodeURIComponent(id)}`, { substituir });
-  const fechar = () => irPara("/clientes?aba=validacao");
+  /** quem veio da ficha volta para ela */
+  const fechar = () => (origem ? voltar() : irPara("/clientes?aba=validacao"));
 
   const [busca, definirBusca] = useEstadoGuardado("validacao.busca", "");
   const [situacao, definirSituacao] = useEstadoGuardado<SituacaoCadastroApp | "todas">("validacao.situacao", "em_analise");
@@ -141,6 +142,7 @@ export function AbaValidacaoApp({ abas }: { abas?: ReactNode }) {
         aoTentarNovamente={recarregarDetalhe}
         processando={processandoId === abertoId}
         aoVoltar={fechar}
+        rotuloVoltar={origem}
         aoAprovar={async (opcoes) => {
           const res = await aprovar(abertoId, opcoes);
           await recarregarDetalheSilencioso();

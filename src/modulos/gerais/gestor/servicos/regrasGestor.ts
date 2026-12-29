@@ -98,6 +98,7 @@ export const ROTULO_ACAO_AUDITORIA: Record<string, string> = {
   ver_senha_gov: 'Senha gov vista',
   revelar_senha: 'Senha gov vista',
   enviar_documentos: 'Documentos enviados',
+  enquadrar_foto: 'Foto 3x4 enquadrada',
   editar_tipos_documento: 'Tipos de documento alterados',
   identificar_documento: 'Documento identificado',
   liberar_requerimento: 'Requerimento liberado com a pasta incompleta',

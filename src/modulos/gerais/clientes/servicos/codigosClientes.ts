@@ -604,6 +604,11 @@ export function formatarEventoHistorico(
     icone = 'upload';
     tom = 'sucesso';
     if (Array.isArray(dados?.documentos)) detalhe = dados.documentos.join('\n');
+  } else if (acao === 'enquadrar_foto') {
+    titulo = 'Foto 3x4 enquadrada';
+    icone = 'crop';
+    tom = 'info';
+    if (Array.isArray(dados?.documentos)) detalhe = dados.documentos.join('\n');
   } else if (acao === 'liberar_requerimento') {
     icone = 'key';
     tom = 'alerta';

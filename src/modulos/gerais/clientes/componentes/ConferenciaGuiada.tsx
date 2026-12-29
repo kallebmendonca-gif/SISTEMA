@@ -5,7 +5,7 @@ import { camposDoItem, linhasCampo, rotuloCampo, valorCampo } from '../servicos/
 import { ESTILO_NIVEL_GOV } from '../servicos/codigosClientes';
 import { MOTIVO_MINIMO } from '../servicos/marcacoesChecklist';
 import type { CadastroApp, ItemChecklistApp, OrigemAcervo, SituacaoItemValidacao, VersaoAnteriorCadastroApp } from '../tipos';
-import { Acervo } from './Acervo';
+import { Acervo, type PropriedadesAcervo } from './Acervo';
 import { SenhaGovCadastro } from './SenhaGovCadastro';
 
 const FINAL = '__final';
@@ -70,6 +70,7 @@ export interface PropriedadesConferenciaGuiada {
   erros?: Record<string, string>;
   desabilitado?: boolean;
   origemAcervo: OrigemAcervo;
+  enquadre?: PropriedadesAcervo['enquadre'];
   /** embaixo da lista: o serviço pedido e o que não se decide */
   children?: ReactNode;
   /** os dados do cadastro que nenhuma etapa mostra: vão no cartão da etapa que confere o cadastro */
@@ -99,6 +100,7 @@ export function ConferenciaGuiada({
   erros: errosEnvio = {},
   desabilitado,
   origemAcervo,
+  enquadre,
   children,
   dadosDoCadastro = [],
   acoes,
@@ -247,6 +249,7 @@ export function ConferenciaGuiada({
           documentos={comDocumento ? atual!.documentos : null}
           focar={comDocumento ? null : IDENTIFICACAO}
           enxuto
+          enquadre={enquadre}
         />
       </div>
     </div>

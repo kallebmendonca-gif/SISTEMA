@@ -92,6 +92,8 @@ interface ClienteListaApiDto {
 }
 
 interface ClienteDetalheApiDto extends ClienteListaApiDto {
+  pedidos?: { id: string; modulo: string | null; situacao: SituacaoCadastroApp; recebido_em: string }[];
+  pode_validar?: boolean;
   rg?: string | null;
   sexo?: string | null;
   nascimento?: string | null;
@@ -649,6 +651,8 @@ export function mapearClienteDetalheApi(
     historico,
     podeEditar:
       typeof dto.pode_editar === 'boolean' ? dto.pode_editar : undefined,
+    pedidos: (dto.pedidos ?? []).map((p) => ({ id: p.id, modulo: p.modulo, situacao: p.situacao, recebidoEm: p.recebido_em })),
+    podeValidar: dto.pode_validar,
     podeVerSenha:
       typeof dto.pode_ver_senha === 'boolean' ? dto.pode_ver_senha : undefined,
     indicadoPorNome: (() => {
@@ -1427,6 +1431,17 @@ export const servicoClientesApi: ServicoClientes = {
     return r.documentos;
   },
 
+  async enviarFotoEnquadrada(cadastroId, foto) {
+    const base = `/cadastros-app/${encodeURIComponent(cadastroId)}/foto`;
+    const envio = await requisitarApi<{ lote: string; url: string; passe: string; chave: string }>(base, {
+      metodo: 'POST',
+      corpo: { sha256: await sha256Arquivo(foto), tamanho: foto.size },
+    });
+    const recibo = await subirLote(envio, [{ chave: envio.chave, arquivo: foto }]);
+    const r = await requisitarApi<{ foto: string }>(`${base}/${encodeURIComponent(envio.lote)}/recibo`, { metodo: 'POST', corpo: { recibo } });
+    return r.foto;
+  },
+
   async abrirServico(clienteId, dados) {
     const r = await requisitarApi<{ servico_id: string }>(
       `/clientes/${encodeURIComponent(clienteId)}/servicos`,
@@ -1439,6 +1454,7 @@ export const servicoClientesApi: ServicoClientes = {
     const base = origem.tipo === 'cadastro' ? 'cadastros-app' : 'clientes';
     const r = await requisitarApi<{
       pasta: string;
+      foto?: string;
       lista_url: string;
       arquivo_url: string;
       token: string;
@@ -1446,6 +1462,7 @@ export const servicoClientesApi: ServicoClientes = {
     }>(`/${base}/${encodeURIComponent(origem.id)}/acervo`);
     return {
       pasta: r.pasta,
+      foto: r.foto,
       listaUrl: r.lista_url,
       arquivoUrl: r.arquivo_url,
       token: r.token,

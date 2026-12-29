@@ -290,6 +290,9 @@ export function FichaCliente({
         <SituacaoFichaCliente
           clienteId={cliente.id}
           servicos={servicos}
+          pedidos={cliente.pedidos}
+          podeValidar={cliente.podeValidar}
+          aoPedir={recarregar}
           podeAbrirNovo={permissaoAbrirServico}
           aoVerArquivos={(sub) => {
             definirSubpastaAcervo(sub);

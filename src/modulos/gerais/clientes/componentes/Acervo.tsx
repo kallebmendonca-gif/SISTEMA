@@ -14,10 +14,14 @@ import {
   BotaoLink,
   Opcao,
   Video,
+  EnquadrarFoto,
+  ENQUADRE_INICIAL,
 } from '../../../../design-system';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import { formatarDataHoraBr } from '../servicos/codigosClientes';
 import { servicoClientes } from '../servicos/provedorClientes';
+import { DOCUMENTO_FOTO } from '../servicos/useFotoCliente';
+import type { FotoEnquadrada } from '../servicos/rascunhoConferencia';
 import { ModalEnviarDocumentos } from './ModalEnviarDocumentos';
 import {
   TokenVencido,
@@ -71,12 +75,14 @@ export interface PropriedadesAcervo {
   envio?: { clienteId: string; subpastas: string[] };
   /** sem a barra da pasta: os arquivos em etiquetas e o visualizador alto */
   enxuto?: boolean;
+  /** na conferência: a foto 3x4 enquadrada, que só vai para a pasta na aprovação */
+  enquadre?: { foto: FotoEnquadrada | null; aoMudar?: (foto: FotoEnquadrada | null) => void };
   /** documentos novos na pasta */
   aoEnviar?: () => void;
 }
 
 /** Arquivos do cliente lidos direto do servidor de arquivos: lista à esquerda, visualizador à direita. */
-export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, enxuto, envio, aoEnviar }: PropriedadesAcervo) {
+export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, enxuto, enquadre, envio, aoEnviar }: PropriedadesAcervo) {
   const { notificar } = useAviso();
   const [acesso, definirAcesso] = useState<AcessoAcervo | null>(null);
   const [lista, definirLista] = useState<ListaAcervo | null>(null);
@@ -85,6 +91,7 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
   const [selecionado, definirSelecionado] = useState<string | null>(null);
   const [zoom, definirZoom] = useState(false);
   const [giro, definirGiro] = useState(0);
+  const [enquadrando, definirEnquadrando] = useState(false);
   const [verPasta, definirVerPasta] = useState(false);
   const [enviando, definirEnviando] = useState(false);
   const chaveDocs = (documentos ?? []).join('|');
@@ -173,6 +180,7 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
   useEffect(() => {
     definirZoom(false);
     definirGiro(0);
+    definirEnquadrando(false);
   }, [selecionado]);
 
   // sem esperar o efeito que acerta a seleção: um quadro sem arquivo desmontaria os já abertos
@@ -230,6 +238,9 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
   if (enxuto) {
     const filtrando = Boolean(documentos) && !verPasta;
     const ehImagem = atual ? tipoVisual(atual.tipo) === 'imagem' : false;
+    const passosDaFoto = (atual && enquadre?.foto?.caminho === atual.caminho && enquadre.foto.passos) || [];
+    const comEnquadre = enquadrando || passosDaFoto.length > 0;
+    const podeEnquadrar = ehImagem && !comEnquadre && Boolean(enquadre?.aoMudar) && nomeSemExtensao(atual!.nome).startsWith(DOCUMENTO_FOTO);
     return (
       <Bloco
         ref={raiz}
@@ -260,7 +271,20 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
             </Botao>
           )}
           <span className="ml-auto flex items-center gap-0.5">
-            {ehImagem && (
+            {podeEnquadrar && (
+              <Botao
+                variante="secundaria"
+                tamanho="sm"
+                icone="crop"
+                onClick={() => {
+                  enquadre!.aoMudar!({ caminho: atual!.caminho, passos: [ENQUADRE_INICIAL] });
+                  definirEnquadrando(true);
+                }}
+              >
+                Enquadrar 3x4
+              </Botao>
+            )}
+            {ehImagem && !comEnquadre && (
               <Botao variante="fantasma" tamanho="sm" icone="rotate-cw" apenasIcone aria-label="Girar" onClick={() => definirGiro((g) => (g + 90) % 360)} />
             )}
             {atual && !visualizadorBaixa(atual) && (
@@ -293,7 +317,24 @@ export function Acervo({ origem, subpasta, aoLimparSubpasta, focar, documentos, 
               className="m-3 flex-1"
             />
           ) : (
-            <PilhaVisualizador atual={atual} url={urlDe(atual)} zoom={zoom} giro={giro} aoAlternarZoom={() => definirZoom((z) => !z)} />
+            <>
+              {comEnquadre && (
+                <EnquadrarFoto
+                  key={atual.caminho}
+                  url={urlDe(atual)}
+                  nome={atual.nome}
+                  passos={passosDaFoto}
+                  aoMudar={(passos) => enquadre?.aoMudar?.(passos.length > 0 ? { caminho: atual.caminho, passos } : null)}
+                  editando={enquadrando}
+                  aoEditar={definirEnquadrando}
+                  desabilitado={!enquadre?.aoMudar}
+                />
+              )}
+              {/* fica montado, para os arquivos já abertos não baixarem de novo */}
+              <div className={comEnquadre ? 'hidden' : 'contents'}>
+                <PilhaVisualizador atual={atual} url={urlDe(atual)} zoom={zoom} giro={giro} aoAlternarZoom={() => definirZoom((z) => !z)} />
+              </div>
+            </>
           )}
         </div>
       </Bloco>

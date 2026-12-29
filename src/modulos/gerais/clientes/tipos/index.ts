@@ -131,6 +131,9 @@ export interface Cliente {
   senhaGov?: DadosSenhaGov;
   pendencias: TipoPendenciaCliente[];
   servicos?: ServicoClienteApiItem[];
+  /** serviços pedidos que esperam a validação */
+  pedidos?: PedidoValidacao[];
+  podeValidar?: boolean;
   historico?: EventoHistoricoCliente[];
   podeEditar?: boolean;
   podeVerSenha?: boolean;
@@ -407,8 +410,17 @@ export type NovoServicoCliente =
   | { modulo: 'recursos' };
 
 /** Autorização da API para ler UMA pasta direto no servidor de arquivos (vale 1 hora). */
+export interface PedidoValidacao {
+  id: string;
+  modulo: string | null;
+  situacao: SituacaoCadastroApp;
+  recebidoEm: string;
+}
+
 export interface AcessoAcervo {
   pasta: string;
+  /** a foto 3x4 enquadrada na validação, quando existe */
+  foto?: string;
   listaUrl: string;
   arquivoUrl: string;
   token: string;

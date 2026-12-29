@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AreaTexto,
   Botao,
@@ -18,6 +18,7 @@ import {
 } from '../../../../design-system';
 import type { DadoLista, TomSemantico } from '../../../../design-system';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
+import { useUsuarioAtual } from '../../../../nucleo/acessos';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
@@ -36,6 +37,8 @@ import type {
   NovoServicoCliente,
 } from '../tipos';
 import { linhasReprovadas, marcacoesDe } from '../servicos/marcacoesChecklist';
+import { gravarFotoEnquadrada } from '../servicos/gravarFotoEnquadrada';
+import { aplicarRascunho, apagarRascunho, guardarRascunho, lerRascunho, type FotoEnquadrada } from '../servicos/rascunhoConferencia';
 import { useFotoCliente } from '../servicos/useFotoCliente';
 import { ConferenciaGuiada, vaiParaCadastro } from './ConferenciaGuiada';
 import { camposDoItem, linhasCampo, rotuloCampo, valorCampo } from '../servicos/camposConferencia';
@@ -79,6 +82,7 @@ export interface PropriedadesPainelAnaliseCadastroApp {
   aoTentarNovamente: () => void;
   processando: boolean;
   aoVoltar: () => void;
+  rotuloVoltar?: string;
   aoAprovar: (opcoes: {
     checklist: MarcacaoChecklist[];
     localidadeId?: string;
@@ -99,8 +103,9 @@ export function PainelAnaliseCadastroApp({
   carregando,
   erro,
   aoTentarNovamente,
-  processando,
+  processando: processandoCadastro,
   aoVoltar,
+  rotuloVoltar = 'Validação',
   aoAprovar,
   aoDevolver,
   aoEncerrar,
@@ -114,6 +119,12 @@ export function PainelAnaliseCadastroApp({
   const [checklistLocal, definirChecklistLocal] = useState<ItemChecklistApp[]>(
     () => cadastro?.checklist ?? [],
   );
+  const pessoaId = useUsuarioAtual()?.pessoaId ?? '';
+  const [fotoEnquadrada, definirFotoEnquadrada] = useState<FotoEnquadrada | null>(null);
+  const [gravandoFoto, definirGravandoFoto] = useState(false);
+  /** o enquadre já gravado: aprovar de novo depois de um erro não envia outra vez */
+  const fotoGravada = useRef('');
+  const processando = processandoCadastro || gravandoFoto;
   const [errosChecklist, definirErrosChecklist] = useState<Record<string, string>>({});
   const [erroAprovacao, definirErroAprovacao] = useState<string | null>(null);
 
@@ -138,14 +149,17 @@ export function PainelAnaliseCadastroApp({
   const [textoAcao, definirTextoAcao] = useState('');
 
   useEffect(() => {
-    definirChecklistLocal(cadastro?.checklist ?? []);
+    // a conferência em andamento volta como estava; a já analisada mostra o que foi gravado
+    const rascunho = cadastro?.situacao === 'em_analise' ? lerRascunho(pessoaId, cadastro.id, cadastro.versao) : null;
+    definirChecklistLocal(aplicarRascunho(cadastro?.checklist ?? [], rascunho));
+    definirFotoEnquadrada(rascunho?.foto ?? null);
     definirErrosChecklist({});
     definirErroAprovacao(null);
     definirModalLocalidadeAberto(false);
     definirLocalidadeIdEscolhida(cadastro?.localidadeId);
     definirLocalidadeNovaEscolhida(undefined);
     definirErroLocalidadeModal(undefined);
-  }, [cadastro?.id, cadastro?.checklist, cadastro?.localidadeId]);
+  }, [pessoaId, cadastro?.id, cadastro?.situacao, cadastro?.checklist, cadastro?.localidadeId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const foto = useFotoCliente(cadastro ? { tipo: 'cadastro', id: cadastro.id } : undefined, 0);
   const [pedidoFoto, definirPedidoFoto] = useState(0);
@@ -163,7 +177,7 @@ export function PainelAnaliseCadastroApp({
 
   if (carregando || erro || !cadastro) {
     return (
-      <ModeloFicha titulo={cadastro?.nome ?? ''} aoVoltar={aoVoltar} rotuloVoltar="Validação" seletores={passos}>
+      <ModeloFicha titulo={cadastro?.nome ?? ''} aoVoltar={aoVoltar} rotuloVoltar={rotuloVoltar} seletores={passos}>
         {carregando ? (
           <EstadoCarregando variante="ficha" />
         ) : erro ? (
@@ -216,12 +230,28 @@ export function PainelAnaliseCadastroApp({
   }) {
     definirErroAprovacao(null);
     definirErroLocalidadeModal(undefined);
+    const chaveFoto = `${cadastro!.id}${JSON.stringify([fotoEnquadrada?.caminho, fotoEnquadrada?.passos.at(-1)])}`;
+    if (fotoEnquadrada && fotoGravada.current !== chaveFoto) {
+      definirGravandoFoto(true);
+      try {
+        await gravarFotoEnquadrada(cadastro!.id, fotoEnquadrada);
+        fotoGravada.current = chaveFoto;
+      } catch (e) {
+        const motivo = e instanceof ErroApi ? e.message : 'O servidor de arquivos não respondeu.';
+        definirErroAprovacao(`Cadastro não aprovado: a foto 3x4 não foi gravada. ${motivo}`);
+        notificar({ tom: 'perigo', titulo: 'A foto 3x4 não foi gravada' });
+        return;
+      } finally {
+        definirGravandoFoto(false);
+      }
+    }
     try {
       // o serviço não se preenche aqui: segue o que veio pedido (do APP, da base, da ficha ou do closer)
       const resultado = await aoAprovar({
         ...opcoes,
         checklist: marcacoesDe(checklistLocal),
       });
+      apagarRascunho(pessoaId, cadastro!.id, cadastro!.versao);
       definirModalLocalidadeAberto(false);
       notificar({
         tom: 'sucesso',
@@ -293,6 +323,7 @@ export function PainelAnaliseCadastroApp({
         await aoEncerrar(textoAcao.trim());
         notificar({ tom: 'sucesso', titulo: 'Cadastro encerrado' });
       }
+      apagarRascunho(pessoaId, cadastro!.id, cadastro!.versao);
       definirModalAcao(null);
       definirTextoAcao('');
     } catch (e) {
@@ -322,7 +353,7 @@ export function PainelAnaliseCadastroApp({
         titulo={cadastro.nome}
         foto={<Retrato enderecos={foto} nome={cadastro.nome} aoAbrir={() => definirPedidoFoto((n) => n + 1)} />}
         aoVoltar={aoVoltar}
-        rotuloVoltar="Validação"
+        rotuloVoltar={rotuloVoltar}
         seletores={passos}
         selos={
           <>
@@ -346,7 +377,7 @@ export function PainelAnaliseCadastroApp({
             <Mensagem tom="neutro">
               <span className="flex flex-wrap items-center justify-between gap-3">
                 Este CPF já é cliente: a aprovação atualiza a ficha
-                <Botao variante="fantasma" tamanho="sm" icone="arrow-right" onClick={() => irPara(`/clientes/${cadastro.clienteExistenteId}`)}>
+                <Botao variante="fantasma" tamanho="sm" icone="arrow-right" onClick={() => irPara(`/clientes/${cadastro.clienteExistenteId}`, { origem: 'Validação' })}>
                   Abrir ficha
                 </Botao>
               </span>
@@ -360,11 +391,22 @@ export function PainelAnaliseCadastroApp({
             itens={checklistLocal}
             aoMudar={(itens) => {
               definirChecklistLocal(itens);
+              guardarRascunho(pessoaId, cadastro.id, cadastro.versao, itens, fotoEnquadrada);
               definirErrosChecklist({});
             }}
             erros={errosChecklist}
             desabilitado={!podeEditar || processando}
             origemAcervo={{ tipo: 'cadastro', id: cadastro.id }}
+            enquadre={{
+              foto: fotoEnquadrada,
+              aoMudar:
+                podeEditar && !processando
+                  ? (f) => {
+                      definirFotoEnquadrada(f);
+                      guardarRascunho(pessoaId, cadastro.id, cadastro.versao, checklistLocal, f);
+                    }
+                  : undefined,
+            }}
             pedidoFoto={pedidoFoto}
             dadosDoCadastro={restoDoCadastro}
             acoes={
@@ -402,7 +444,7 @@ export function PainelAnaliseCadastroApp({
                 </>
               ) : (
                 cadastro.clienteExistenteId && (
-                  <Botao variante="secundaria" icone="arrow-right" onClick={() => irPara(`/clientes/${cadastro.clienteExistenteId}`)}>
+                  <Botao variante="secundaria" icone="arrow-right" onClick={() => irPara(`/clientes/${cadastro.clienteExistenteId}`, { origem: 'Validação' })}>
                     Abrir ficha
                   </Botao>
                 )

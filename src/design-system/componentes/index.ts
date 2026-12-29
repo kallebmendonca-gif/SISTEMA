@@ -136,4 +136,7 @@ export { MapaVivo } from './MapaVivo';
 export type { AreaNoMapa, LuzNoMapa } from './MapaVivo';
 export type { BarraFina, ParteArco, ParteFlor, NumeroRecorte, PassoFluxo, PropriedadesCartaoPessoa } from './Nova';
 export { Video } from './Video';
+export { EnquadrarFoto } from './EnquadrarFoto';
+export { ENQUADRE_INICIAL, recortar3x4 } from './enquadre';
+export type { Enquadre } from './enquadre';
 export { useSubida } from './useSubida';

@@ -113,6 +113,9 @@ export interface ServicoClientes {
   /** sobe documentos para a pasta de quem já é cliente; devolve os nomes com que ficaram */
   enviarDocumentos(clienteId: string, documentos: DocumentoParaEnviar[], aoProgredir?: (enviados: number, total: number) => void): Promise<string[]>;
 
+  /** grava a foto 3x4 enquadrada na pasta do cadastro em análise; a original não muda */
+  enviarFotoEnquadrada(cadastroId: string, foto: File): Promise<string>;
+
   aprovar(
     escritorioId: string,
     cadastroId: string,
