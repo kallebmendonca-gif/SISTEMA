@@ -4,6 +4,9 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { ProvedorAviso, ProvedorModoEdicao } from '../../../../design-system';
+import { ProvedorAcessos } from '../../../../nucleo/acessos';
+import { ProvedorConfiguracao } from '../../../../nucleo/configuracao';
+import { ProvedorModulos } from '../../../../nucleo/modulos/pontos-extensao';
 import type { ConfiguracaoRecursoModulo, RecursoDetalhe } from '../tipos';
 import { AbaRecursoCliente } from './AbaRecursoCliente';
 
@@ -64,13 +67,25 @@ function renderizarAba(recurso: RecursoDetalhe): string {
         createElement(
           ProvedorModoEdicao,
           null,
-          createElement(AbaRecursoCliente, {
-            recurso,
-            config: CONFIG_BASE,
-            historico: [],
-            podeEditar: true,
-            aoAtualizar: async () => {},
-          }),
+          createElement(
+            ProvedorAcessos,
+            null,
+            createElement(
+              ProvedorConfiguracao,
+              null,
+              createElement(
+                ProvedorModulos,
+                null,
+                createElement(AbaRecursoCliente, {
+                  recurso,
+                  config: CONFIG_BASE,
+                  historico: [],
+                  podeEditar: true,
+                  aoAtualizar: async () => {},
+                }),
+              ),
+            ),
+          ),
         ),
       ),
     ),

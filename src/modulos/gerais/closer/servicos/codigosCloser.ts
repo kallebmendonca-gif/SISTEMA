@@ -20,6 +20,10 @@ export const ORIGENS_LEAD = [
 export interface ItemVenda {
   produto: string;
   servico: DadosServico;
+  /** só começa se o anterior não for possível */
+  alternativa: boolean;
+  /** o que a venda já tem, ao corrigir: fica com o valor em que foi vendido */
+  atual?: { id: string; nome: string; valor: number | null; setor: string; inviavel: boolean };
 }
 
 /** a venda (o contrato) enquanto a tela preenche */
@@ -32,7 +36,7 @@ export interface DadosVenda {
   observacoes: string;
 }
 
-export const ITEM_VAZIO: ItemVenda = { produto: '', servico: SERVICO_VAZIO };
+export const ITEM_VAZIO: ItemVenda = { produto: '', servico: SERVICO_VAZIO, alternativa: false };
 
 export const VENDA_VAZIA: DadosVenda = {
   produtos: [ITEM_VAZIO],
@@ -48,29 +52,61 @@ export const pedeServico = (setor?: string): setor is 'defeso' | 'previdenciario
   setor === 'defeso' || setor === 'previdenciario';
 
 /** escolher o produto: o serviço no setor dele */
-export function itemDoProduto(p: ProdutoCloser | undefined, id: string): ItemVenda {
+export function itemDoProduto(p: ProdutoCloser | undefined, id: string, alternativa: boolean): ItemVenda {
   return {
     produto: id,
+    alternativa,
     servico: pedeServico(p?.setor) ? { ...SERVICO_VAZIO, setor: p.setor } : SERVICO_VAZIO,
   };
 }
 
-export function faltasVenda(v: DadosVenda, catalogo: ProdutoCloser[], portarias: PortariaDefeso[]): Record<string, string> {
+/** o primeiro da lista nunca é alternativa */
+export const ordenarProdutos = (itens: ItemVenda[]): ItemVenda[] => itens.map((x, i) => (i === 0 && x.alternativa ? { ...x, alternativa: false } : x));
+
+/** troca com o de cima: o lugar diz qual é a alternativa, não o produto */
+export function subirProduto(itens: ItemVenda[], i: number): ItemVenda[] {
+  const novos = [...itens];
+  novos[i - 1] = { ...itens[i], alternativa: itens[i - 1].alternativa };
+  novos[i] = { ...itens[i - 1], alternativa: itens[i].alternativa };
+  return novos;
+}
+
+const setorDoItem = (item: ItemVenda, catalogo: ProdutoCloser[]) => item.atual?.setor ?? catalogo.find((p) => p.id === item.produto)?.setor;
+const valorDoItem = (item: ItemVenda, catalogo: ProdutoCloser[]) => (item.atual ? item.atual.valor : catalogo.find((p) => p.id === item.produto)?.valor) ?? 0;
+
+/** o que o cliente paga: em cada sequência, só o primeiro que ainda é possível */
+export function valorDoContrato(itens: ItemVenda[], catalogo: ProdutoCloser[]): number {
+  let ocupado = false;
+  return itens.reduce((soma, item) => {
+    if (!item.alternativa) ocupado = false;
+    if (ocupado || item.atual?.inviavel) return soma;
+    ocupado = true;
+    return soma + valorDoItem(item, catalogo);
+  }, 0);
+}
+
+export function faltasProdutos(produtos: ItemVenda[], catalogo: ProdutoCloser[], portarias: PortariaDefeso[]): Record<string, string> {
   const f: Record<string, string> = {};
-  if (!v.produtos.length) f['venda.produtos'] = 'Escolha o produto.';
-  v.produtos.forEach((item, i) => {
+  if (!produtos.length) f['venda.produtos'] = 'Escolha o produto.';
+  produtos.forEach((item, i) => {
     const k = `venda.produtos.${i}`;
+    if (item.atual) return;
     const p = catalogo.find((x) => x.id === item.produto);
     if (!p) {
       f[`${k}.produto`] = 'Escolha o produto.';
       return;
     }
-    if (v.produtos.findIndex((x) => x.produto === item.produto) < i) f[`${k}.produto`] = 'Produto repetido.';
-    else if (p.setor === 'defeso' && v.produtos.slice(0, i).some((x) => catalogo.find((c) => c.id === x.produto)?.setor === 'defeso'))
+    if (produtos.some((x, n) => x.produto === item.produto && (n < i || (n > i && x.atual)))) f[`${k}.produto`] = 'Produto repetido.';
+    else if (p.setor === 'defeso' && produtos.some((x, n) => (n < i || (n > i && x.atual)) && setorDoItem(x, catalogo) === 'defeso'))
       f[`${k}.produto`] = 'Só um produto do Defeso por venda.';
     if (pedeServico(p.setor))
       for (const [c, m] of Object.entries(faltasServico(item.servico, portarias))) f[`${k}.${c}`] = m;
   });
+  return f;
+}
+
+export function faltasVenda(v: DadosVenda, catalogo: ProdutoCloser[], portarias: PortariaDefeso[]): Record<string, string> {
+  const f = faltasProdutos(v.produtos, catalogo, portarias);
   if (!v.origemLead) f['venda.origem_lead'] = 'Escolha a origem do lead.';
   if (!v.assinadoData) f['venda.assinado_data'] = 'Informe a data.';
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v.assinadoHora)) f['venda.assinado_hora'] = 'Use HH:MM.';
@@ -78,11 +114,13 @@ export function faltasVenda(v: DadosVenda, catalogo: ProdutoCloser[], portarias:
 }
 
 /** os produtos como a API recebe */
-export function corpoProdutos(v: DadosVenda, catalogo: ProdutoCloser[]): ProdutoEntrada[] {
-  return v.produtos.map((item) => {
+export function corpoProdutos(produtos: ItemVenda[], catalogo: ProdutoCloser[]): ProdutoEntrada[] {
+  return produtos.map((item) => {
+    if (item.atual) return { id: item.atual.id, produto: item.produto, alternativa: item.alternativa };
     const setor = catalogo.find((x) => x.id === item.produto)?.setor;
     return {
       produto: item.produto,
+      alternativa: item.alternativa || undefined,
       servico: pedeServico(setor) ? corpoServico(item.servico) : undefined,
     };
   });

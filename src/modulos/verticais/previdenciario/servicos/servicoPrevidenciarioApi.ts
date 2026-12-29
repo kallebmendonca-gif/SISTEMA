@@ -118,6 +118,9 @@ export interface EtapaPrev {
   exigenciaPrazo: string;
   concedidoEm: string;
   motivo: string;
+  /** mudam só antes do requerimento */
+  categoria: string;
+  provas: string[];
 }
 
 const texto = (v: unknown) => (typeof v === 'string' ? v : v === null || v === undefined ? '' : String(v));
@@ -170,6 +173,8 @@ export const etapaDe = (b: BeneficioPrev): EtapaPrev => ({
   exigenciaPrazo: b.exigenciaPrazo ?? '',
   concedidoEm: b.concedidoEm ?? '',
   motivo: b.motivo ?? '',
+  categoria: b.categoria,
+  provas: b.provas,
 });
 
 export const servicoPrevidenciarioApi = {
@@ -220,7 +225,7 @@ export const servicoPrevidenciarioApi = {
     return { beneficio: mapear(r.servico), historico: Array.isArray(r.historico) ? r.historico : [] };
   },
 
-  async salvarEtapa(id: string, e: EtapaPrev): Promise<void> {
+  async salvarEtapa(id: string, e: EtapaPrev, antes: EtapaPrev): Promise<void> {
     const pede = PEDE_PREV[e.situacao];
     const data = e.requerimentoData.trim();
     await requisitarApi(`/previdenciario/servicos/${encodeURIComponent(id)}`, {
@@ -234,6 +239,7 @@ export const servicoPrevidenciarioApi = {
         exigencia_prazo: pede.includes('exigencia') ? e.exigenciaPrazo || null : null,
         concedido_em: pede.includes('concessao') ? e.concedidoEm || null : null,
         motivo: pede.includes('motivo') ? e.motivo.trim() || null : null,
+        ...(e.categoria !== antes.categoria || e.provas.join('|') !== antes.provas.join('|') ? { categoria: e.categoria || null, provas: e.provas } : {}),
       },
     });
   },

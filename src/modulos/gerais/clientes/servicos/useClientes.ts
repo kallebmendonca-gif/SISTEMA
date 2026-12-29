@@ -15,9 +15,7 @@ import type {
   FiltrosClientes,
   FiltrosExpressRespostas,
   Localidade,
-  NivelGov,
   RespostaExpress,
-  SituacaoGov,
   RgpServico,
   NovoServicoCliente,
   TipoDocumento,
@@ -339,20 +337,6 @@ export function useFichaCliente(clienteId: string | undefined) {
     return resultado.senha;
   }, [escritorioId, clienteId]);
 
-  const atualizarSenhaGov = useCallback(
-    async (payload: {
-      senha?: string;
-      nivel?: NivelGov;
-      situacao?: SituacaoGov;
-    }) => {
-      if (!clienteId) throw new Error('Cliente inválido');
-      await servicoClientes.atualizarSenhaGov(escritorioId, clienteId, payload);
-      emitirMudancaClientes();
-      await carregar();
-    },
-    [escritorioId, clienteId, carregar],
-  );
-
   return {
     cliente,
     historico,
@@ -360,7 +344,6 @@ export function useFichaCliente(clienteId: string | undefined) {
     erro,
     recarregar: () => void carregar(),
     revelarSenhaGov,
-    atualizarSenhaGov,
   };
 }
 

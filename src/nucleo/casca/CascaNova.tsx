@@ -9,7 +9,7 @@ import type { FuncaoAberta } from './funcaoAtual';
 import { MenuUsuario } from './MenuUsuario';
 
 /** os módulos que já vestem a identidade nova */
-export const MODULOS_NOVOS = new Set(['financeiro', 'cobranca', 'comissoes', 'defeso', 'previdenciario', 'clientes', 'judicial', 'ged', 'atendimento', 'rh', 'dp', 'gestor']);
+export const MODULOS_NOVOS = new Set(['financeiro', 'cobranca', 'comissoes', 'defeso', 'previdenciario', 'clientes', 'judicial', 'ged', 'atendimento', 'rh', 'dp', 'gestor', 'closer', 'controladoria']);
 
 /**
  * A moldura da identidade nova: trilho flutuante de ícones (abre ao passar o mouse), as funções do módulo em

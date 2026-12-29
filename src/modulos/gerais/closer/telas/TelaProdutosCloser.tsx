@@ -6,6 +6,7 @@ import {
   CampoLeitura,
   CartaoEditavel,
   Dinheiro,
+  Icone,
   MesaFormulario,
   Selecao,
   useAviso,
@@ -18,7 +19,7 @@ import { useAcessos, usePermissao } from '../../../../nucleo/acessos';
 import { PaginaConfiguracao } from '../../../../nucleo/casca/PaginaConfiguracao';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
-import { servicoVendasApi } from '../servicos/servicoVendasApi';
+import { CAMINHO_PADRAO, OPCOES_CAMINHO, ROTULO_ETAPA, servicoVendasApi, type CaminhoVenda, type EtapaVenda } from '../servicos/servicoVendasApi';
 import { servicoMetasApi } from '../servicos/servicoMetasApi';
 import type { SetorProduto } from '../../../../nucleo/tipos';
 import {
@@ -40,12 +41,24 @@ interface ConfigCloser {
   marcos: string[];
   /** dias desde a assinatura para a venda chegar ao setor */
   prazo: string;
+  caminho: CaminhoVenda;
 }
-const VAZIO: ConfigCloser = { produtos: [], motivos: [], marcos: [], prazo: '' };
+const VAZIO: ConfigCloser = { produtos: [], motivos: [], marcos: [], prazo: '', caminho: CAMINHO_PADRAO };
+
+/** cada momento em que a venda muda de mãos, na ordem em que acontece */
+const MOMENTOS: Array<{ id: keyof CaminhoVenda; quando: string; icone: string }> = [
+  { id: 'venda', quando: 'Venda registrada', icone: 'handshake' },
+  { id: 'pasta_completa', quando: 'Pasta completa', icone: 'folder' },
+  { id: 'devolvida', quando: 'Devolvida pelo setor', icone: 'rotate-ccw' },
+  { id: 'encaminhada', quando: 'Encaminhada a outro setor', icone: 'arrow-left-right' },
+  { id: 'alternativa', quando: 'Não foi possível: segue a alternativa do contrato', icone: 'ban' },
+  { id: 'encaminhada_falta', quando: 'Encaminhada, com documento faltando', icone: 'file-plus' },
+];
 
 async function lerConfig(marcos: number[], prazo: number): Promise<ConfigCloser> {
-  const [produtos, motivos] = await Promise.all([servicoProdutosApi.listar(), servicoProdutosApi.listarMotivos()]);
+  const [produtos, motivos, { caminho }] = await Promise.all([servicoProdutosApi.listar(), servicoProdutosApi.listarMotivos(), servicoVendasApi.obterCaminho()]);
   return {
+    caminho,
     produtos: produtos.map((p) => ({ ...p, chave: p.id, valor: formatarNumeroParaCampoMoeda(p.valor) })),
     motivos,
     marcos: marcos.map(String),
@@ -58,9 +71,10 @@ const CARTOES = {
   motivos: { titulo: 'Motivos de desqualificação', erros: /^motivos/ },
   marcos: { titulo: 'Marcos da meta', erros: /^marcos/ },
   prazo: { titulo: 'Prazo do pós-venda', erros: /^prazo/ },
+  caminho: { titulo: 'Caminho da venda', erros: /^caminho/ },
 };
 
-type Secao = 'produtos' | 'motivos' | 'metas';
+type Secao = 'produtos' | 'motivos' | 'caminho' | 'metas';
 
 const GRUPOS: Array<GrupoMesa<Secao>> = [
   {
@@ -70,10 +84,16 @@ const GRUPOS: Array<GrupoMesa<Secao>> = [
       { id: 'motivos', rotulo: 'Motivos de desqualificação', icone: 'ban' },
     ],
   },
-  { titulo: 'Regras', secoes: [{ id: 'metas', rotulo: 'Meta e prazo', icone: 'target' }] },
+  {
+    titulo: 'Regras',
+    secoes: [
+      { id: 'caminho', rotulo: 'Caminho da venda', icone: 'arrow-left-right' },
+      { id: 'metas', rotulo: 'Meta e prazo', icone: 'target' },
+    ],
+  },
 ];
 
-/** Configurações do Canal Closer: produtos (nome, valor, setor), motivos de desqualificação, marcos da meta e prazo do pós-venda. */
+/** Configurações do Canal Closer: produtos (nome, valor, setor), caminho da venda, motivos de desqualificação, marcos da meta e prazo do pós-venda. */
 export default function TelaProdutosCloser() {
   const { voltar } = useNavegacao();
   const { config } = useConfiguracao();
@@ -100,7 +120,7 @@ export default function TelaProdutosCloser() {
     void carregar();
   }, []);
 
-  const { produtos, motivos, marcos: marcosVisiveis, prazo } = edicao.editando ? edicao.rascunho : (original ?? VAZIO);
+  const { produtos, motivos, marcos: marcosVisiveis, prazo, caminho } = edicao.editando ? edicao.rascunho : (original ?? VAZIO);
 
   async function salvar(mudanca: (a: ConfigCloser) => ConfigCloser = (a) => a): Promise<boolean> {
     const novo = mudanca(edicao.rascunho);
@@ -138,6 +158,7 @@ export default function TelaProdutosCloser() {
       await servicoProdutosApi.salvarMotivos(novo.motivos.map((m) => ({ ...m, rotulo: m.rotulo.trim() })));
       const salvos = await servicoMetasApi.salvarMarcos(marcos);
       const prazoSalvo = await servicoVendasApi.salvarPrazo(dias);
+      await servicoVendasApi.salvarCaminho(novo.caminho);
       await recarregarSessao();
       const recarregados = await lerConfig(salvos, prazoSalvo);
       definirOriginal(recarregados);
@@ -219,6 +240,37 @@ export default function TelaProdutosCloser() {
             novo={(chave) => ({ chave, rotulo: '', ativo: true })}
             remover={(chave) => salvar((a) => ({ ...a, motivos: a.motivos.filter((x) => x.chave !== chave) }))}
           />
+        ) : secao === 'caminho' ? (
+          <MesaFormulario>
+            <CartaoEditavel {...cartao('caminho')} titulo="Caminho da venda">
+              <ol className="closer-caminho">
+                {MOMENTOS.map((m) => (
+                  <li key={m.id}>
+                    <span className="nova-bola">
+                      <Icone nome={m.icone} tamanho={17} />
+                    </span>
+                    <p>{m.quando}</p>
+                    <Icone nome="arrow-right" tamanho={16} />
+                    {cartao('caminho').editando ? (
+                      <Selecao
+                        aria-label={`${m.quando}: vai para`}
+                        disabled={edicao.salvando}
+                        valor={caminho[m.id]}
+                        aoMudar={(v) => {
+                          edicao.atualizar((a) => ({ ...a, caminho: { ...a.caminho, [m.id]: v as EtapaVenda } }));
+                          edicao.limparErro(`caminho.${m.id}`);
+                        }}
+                        opcoes={OPCOES_CAMINHO[m.id].map((e) => ({ valor: e, rotulo: ROTULO_ETAPA[e] }))}
+                        erro={edicao.erros[`caminho.${m.id}`]}
+                      />
+                    ) : (
+                      <strong>{ROTULO_ETAPA[caminho[m.id]]}</strong>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </CartaoEditavel>
+          </MesaFormulario>
         ) : (
           <MesaFormulario>
             <CartaoEditavel

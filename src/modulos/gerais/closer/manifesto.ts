@@ -21,10 +21,10 @@ export const manifestoCloser: ManifestoModulo = {
   permissoes: [
     { chave: 'closer:venda:ver', rotulo: 'Ver as vendas do Canal Closer' },
     { chave: 'closer:meta:editar', rotulo: 'Definir metas por closer' },
-    { chave: 'closer:produto:editar', rotulo: 'Configurar produtos, motivos de desqualificação, marcos da meta e prazo do pós-venda' },
+    { chave: 'closer:produto:editar', rotulo: 'Configurar produtos, caminho da venda, motivos de desqualificação, marcos da meta e prazo do pós-venda' },
     { chave: 'closer:venda:registrar', rotulo: 'Registrar venda no cadastro do cliente' },
-    { chave: 'closer:pasta:fechar', rotulo: 'Fechar a pasta, anotar pendências e desqualificar vendas' },
-    { chave: 'closer:pasta:validar', rotulo: 'Validar ou reprovar pastas (Controladoria)' },
+    { chave: 'closer:pasta:fechar', rotulo: 'Completar a pasta e desqualificar vendas (Sucesso do Cliente)' },
+    { chave: 'closer:pasta:validar', rotulo: 'Conferir a pasta: liberar ao setor ou devolver (Controladoria)' },
   ],
   rotas: [
     {

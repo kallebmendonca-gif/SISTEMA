@@ -14,6 +14,16 @@ export const ROTULO_SETOR_PRODUTO: Record<SetorProduto, string> = {
   recursos: 'Recursos',
 };
 
+export const ICONE_SETOR_PRODUTO: Record<SetorProduto, string> = {
+  defeso: 'waves',
+  previdenciario: 'scale',
+  judicial: 'gavel',
+  recursos: 'file-check',
+};
+
+/** de onde o produto voltou */
+export const rotuloOrigemRetorno = (de: string) => (de === 'controladoria' ? 'Controladoria' : (ROTULO_SETOR_PRODUTO[de as SetorProduto] ?? de));
+
 /** produto na tela: o id só existe depois de salvo */
 export type ProdutoEditavel = Omit<ProdutoCloser, 'id' | 'valor'> & { id?: string; valor: string };
 

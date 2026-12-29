@@ -525,7 +525,7 @@ export default function TelaFormularioCliente() {
             servico: podeVender ? undefined : corpoServico(servico),
             venda: podeVender
               ? {
-                  produtos: corpoProdutos(venda, config.closer.produtos),
+                  produtos: corpoProdutos(venda.produtos, config.closer.produtos),
                   origemLead: venda.origemLead,
                   assinadoEm: assinadoEm(venda),
                   viaIa: venda.viaIa,

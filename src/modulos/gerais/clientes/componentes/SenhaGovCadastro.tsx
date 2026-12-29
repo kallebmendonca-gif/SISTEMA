@@ -1,22 +1,25 @@
 import { useEffect, useState } from 'react';
 import { Botao, useAviso } from '../../../../design-system';
+import { useUsuarioAtual } from '../../../../nucleo/acessos';
 import { servicoClientes } from '../servicos/provedorClientes';
 import type { CadastroApp } from '../tipos';
 
-interface PropriedadesSenhaGovCadastro {
-  cadastro: Pick<CadastroApp, 'id' | 'escritorioId' | 'temSenhaGov'>;
-}
+type PropriedadesSenhaGovCadastro =
+  | { cadastro: Pick<CadastroApp, 'id' | 'escritorioId' | 'temSenhaGov'>; cliente?: undefined }
+  /** o id de quem já é cliente */
+  | { cliente: string; cadastro?: undefined };
 
-/** a Senha Gov do cadastro em validação: escondida até pedir (cada visualização fica no histórico) */
-export function SenhaGovCadastro({ cadastro }: PropriedadesSenhaGovCadastro) {
-  const { id: cadastroId, escritorioId, temSenhaGov: temSenha } = cadastro;
+/** a Senha Gov do cadastro em validação, ou do cliente: escondida até pedir (cada visualização fica no histórico) */
+export function SenhaGovCadastro({ cadastro, cliente }: PropriedadesSenhaGovCadastro) {
+  const escritorioId = useUsuarioAtual()?.escritorioId ?? '';
+  const dono = cadastro?.id ?? cliente;
   const { notificar } = useAviso();
   const [senha, definirSenha] = useState<string | null>(null);
   const [revelando, definirRevelando] = useState(false);
 
-  useEffect(() => definirSenha(null), [cadastroId]);
+  useEffect(() => definirSenha(null), [dono]);
 
-  if (temSenha === false) return <span className="text-texto-suave">Não informada</span>;
+  if (cadastro?.temSenhaGov === false) return <span className="text-texto-suave">Não informada</span>;
 
   async function alternar() {
     if (senha !== null) {
@@ -25,7 +28,11 @@ export function SenhaGovCadastro({ cadastro }: PropriedadesSenhaGovCadastro) {
     }
     definirRevelando(true);
     try {
-      definirSenha((await servicoClientes.revelarSenhaCadastroApp(escritorioId, cadastroId)).senhaGov);
+      definirSenha(
+        cadastro
+          ? (await servicoClientes.revelarSenhaCadastroApp(cadastro.escritorioId, cadastro.id)).senhaGov
+          : (await servicoClientes.revelarSenhaGov(escritorioId, cliente)).senha,
+      );
     } catch (e) {
       notificar({ tom: 'perigo', titulo: e instanceof Error ? e.message : 'Erro ao revelar senha' });
     } finally {

@@ -40,6 +40,7 @@ import type {
 } from '../tipos';
 import { CartaoExitoJudicial } from './CartaoExitoJudicial';
 import { CartaoHonorariosJudicial } from './CartaoHonorariosJudicial';
+import { ProdutoDoCloser } from '../../closer/componentes/DialogoEncaminhar';
 import { CartaoNotificacoesJudicial } from './CartaoNotificacoesJudicial';
 import { CartaoPrazosJudicial } from './CartaoPrazosJudicial';
 import {
@@ -235,6 +236,7 @@ export function AbaProcessoJudicial({
 
   return (
     <div className="space-y-4">
+      <ProdutoDoCloser servicoId={processo.id} versao={processo.numero ?? ''} aoEncaminhar={() => irPara('/judicial')} />
       {processo.outrosProcessosCliente.length > 1 && (
         <Cartao className="flex flex-wrap items-center gap-3 px-5 py-3.5">
           <Selecao

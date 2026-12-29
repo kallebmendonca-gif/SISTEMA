@@ -23,6 +23,7 @@ import {
   formatarDataIsoBr,
 } from '../../../gerais/clientes/servicos/codigosClientes';
 import { ModalServico, ServicoNaFicha } from '../../../gerais/clientes/componentes/ModalServico';
+import { SeletorProvas } from '../../../gerais/clientes/componentes/SeletorProvas';
 import { BotaoRecursoServico } from '../../../gerais/recursos/componentes/BotaoRecursoServico';
 import { BotaoJudicial } from './BotaoJudicial';
 import { somarDias } from '../servicos/vezPrevidenciario';
@@ -50,6 +51,8 @@ const ETAPA_VAZIA: EtapaPrev = {
   exigenciaPrazo: '',
   concedidoEm: '',
   motivo: '',
+  categoria: '',
+  provas: [],
 };
 
 const hojeIso = () => new Date().toISOString().slice(0, 10);
@@ -126,7 +129,7 @@ export default function DialogoBeneficio({ servicoId, aoFechar }: { servicoId: s
     edicao.definirErros({});
     edicao.definirErroGeral(null);
     try {
-      await servicoPrevidenciarioApi.salvarEtapa(ben.id, etapa);
+      await servicoPrevidenciarioApi.salvarEtapa(ben.id, etapa, valorSalvo);
       edicao.concluir(etapa);
       notificar({ tom: 'sucesso', titulo: 'Benefício salvo' });
       emitirMudancaServico();
@@ -141,13 +144,15 @@ export default function DialogoBeneficio({ servicoId, aoFechar }: { servicoId: s
     }
   }
 
+  // antes do requerimento a categoria e as provas ainda se completam
+  const completaEntrada = edicao.editando && ben.situacao === 'em_preparacao';
   const dadosFixos = (
     <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
       <CampoLeitura rotulo="Benefício" valor={beneficio?.rotulo ?? ben.titulo} />
-      <CampoLeitura
+      {!completaEntrada && <CampoLeitura
         rotulo="Categoria"
         valor={categoria?.rotulo ?? ben.categoria}
-      />
+      />}
       <div>
         <dt className="text-xs font-medium text-texto-suave">
           Prazo do requerimento
@@ -165,7 +170,7 @@ export default function DialogoBeneficio({ servicoId, aoFechar }: { servicoId: s
           )}
         </dd>
       </div>
-      <div className="col-span-2 sm:col-span-3">
+      {!completaEntrada && <div className="col-span-2 sm:col-span-3">
         <dt className="text-xs font-medium text-texto-suave">Provas</dt>
         <dd className="mt-1 flex flex-wrap gap-1.5 text-texto">
           {ben.provas.length
@@ -176,7 +181,7 @@ export default function DialogoBeneficio({ servicoId, aoFechar }: { servicoId: s
               ))
             : '—'}
         </dd>
-      </div>
+      </div>}
     </dl>
   );
 
@@ -321,7 +326,32 @@ export default function DialogoBeneficio({ servicoId, aoFechar }: { servicoId: s
               }))}
               erro={edicao.erros.situacao}
             />
-            <div className="hidden sm:block" />
+            {completaEntrada ? (
+              <Selecao
+                rotulo="Categoria"
+                obrigatorio
+                placeholder="Escolha"
+                disabled={edicao.salvando}
+                valor={etapa.categoria}
+                aoMudar={(v) => mudar({ categoria: v }, ['categoria'])}
+                opcoes={config.previdenciario.categorias.filter((c) => c.ativo !== false || c.id === ben.categoria).map((c) => ({ valor: c.id, rotulo: c.rotulo }))}
+                erro={edicao.erros.categoria}
+              />
+            ) : (
+              <div className="hidden sm:block" />
+            )}
+            {completaEntrada && (
+              <div className="sm:col-span-2">
+                <SeletorProvas
+                  obrigatorio
+                  desabilitado={edicao.salvando}
+                  opcoes={config.previdenciario.provas.filter((p) => p.ativo !== false).map((p) => p.rotulo)}
+                  valor={etapa.provas}
+                  aoMudar={(provas) => mudar({ provas }, ['provas'])}
+                  erro={edicao.erros.provas}
+                />
+              </div>
+            )}
             {pedeEdicao.includes('requerimento') && (
               <>
                 <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">

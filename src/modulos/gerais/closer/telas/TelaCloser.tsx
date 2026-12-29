@@ -1,25 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Abas,
   Botao,
-  Kpi,
   CabecalhoPagina,
   ClienteFila,
   COLUNA_CLIENTE_FILA,
   COLUNA_FILA,
+  Dinheiro,
   Filtros,
   Icone,
   mascararCpf,
   Selecao,
-  Selo,
   Tabela,
-  GradeKpis,
 } from '../../../../design-system';
-import type { ColunaTabela, ItemAba } from '../../../../design-system';
+import type { ColunaTabela } from '../../../../design-system';
 import { useAcessos, useEscopoPermissao, usePermissao } from '../../../../nucleo/acessos';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { useEstadoGuardado, useRolagemGuardada } from '../../../../nucleo/navegacao/estadoGuardado';
 import { formatarMoedaSimples } from '../../clientes/servicos/codigosClientes';
+import { TrilhaVenda } from '../componentes/TrilhaVenda';
 import { rotuloOrigemLead, ultimosMeses } from '../servicos/codigosCloser';
 import { servicoMetasApi, type PainelMetas } from '../servicos/servicoMetasApi';
 import {
@@ -41,6 +39,20 @@ const VAZIA: ListaVendas = {
   closers: [],
 };
 const diaHora = (iso: string) => (iso.length >= 16 ? `${iso.slice(8, 10)}/${iso.slice(5, 7)} ${iso.slice(11, 16)}` : iso);
+
+/** cada produto com o ponto do caminho em que está */
+function ProdutosDaVenda({ venda }: { venda: Venda }) {
+  return (
+    <ul className="closer-produtos">
+      {venda.produtos.map((p) => (
+        <li key={p.id}>
+          <TrilhaVenda produto={p} saiu={venda.situacao === 'desqualificada'} />
+          <span>{p.nome}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** Vendas do Canal Closer: o closer vê as dele; o gestor e o head veem todas. */
 export default function TelaCloser() {
@@ -106,10 +118,6 @@ export default function TelaCloser() {
   }, [mes, situacao, closerId, buscaFeita, pagina, recarga]);
 
   const total = ORDEM.reduce((n, s) => n + (lista.contagem[s] ?? 0), 0);
-  const abas: ItemAba[] = [
-    { id: '', rotulo: 'Todas', contador: total },
-    ...ORDEM.map((s) => ({ id: s, rotulo: SITUACOES_VENDA[s].rotulo, contador: lista.contagem[s] ?? 0 })),
-  ];
   const veValores = lista.totais.setor !== null;
   // a meta de quem está na tela: o closer filtrado, o próprio closer ou a equipe
   const alvoMeta = closerId || (veTodas ? '' : usuarioAtual?.pessoaId ?? '');
@@ -118,36 +126,20 @@ export default function TelaCloser() {
   const realizadoMes = daMeta.reduce((n, c) => n + c.realizado, 0);
   const percentualMeta = metaMes > 0 ? Math.round((realizadoMes / metaMes) * 100) : null;
 
-  const seloSituacao = (v: Venda) => <Selo tom={SITUACOES_VENDA[v.situacao].tom}>{SITUACOES_VENDA[v.situacao].rotulo}</Selo>;
   const colunas: ColunaTabela<Venda>[] = [
     {
       id: 'cliente',
       cabecalho: 'Cliente',
       classeCelula: COLUNA_CLIENTE_FILA,
-      renderizar: (v) => (
-        <ClienteFila
-          nome={v.clienteNome}
-          apoio={mascararCpf(v.clienteCpf)}
-          noCelular={
-            <>
-              {!situacao && seloSituacao(v)}
-              <span className="text-texto-suave">{v.produtos.map((p) => p.produtoNome).join(' · ')}</span>
-            </>
-          }
-        />
-      ),
+      renderizar: (v) => <ClienteFila nome={v.clienteNome} apoio={mascararCpf(v.clienteCpf)} noCelular={<ProdutosDaVenda venda={v} />} />,
     },
     {
       id: 'produto',
-      cabecalho: 'Produto',
+      cabecalho: 'Produtos',
       classeCabecalho: COLUNA_FILA,
       classeCelula: COLUNA_FILA,
-      renderizar: (v) => v.produtos.map((p) => <p key={p.produto}>{p.produtoNome}</p>),
+      renderizar: (v) => <ProdutosDaVenda venda={v} />,
     },
-    // com uma etapa escolhida, a situação já está dita nela
-    ...(situacao
-      ? []
-      : [{ id: 'situacao', cabecalho: 'Situação', classeCabecalho: COLUNA_FILA, classeCelula: COLUNA_FILA, renderizar: seloSituacao }]),
     {
       id: 'assinatura',
       cabecalho: 'Assinatura',
@@ -187,27 +179,49 @@ export default function TelaCloser() {
         seletores={<Selecao aria-label="Mês" opcoes={periodos} valor={mes} aoMudar={definirMes} />}
       />
 
-      {/* as quantidades ficam nas abas; aqui só os valores */}
-      {(veValores || percentualMeta !== null) && (
-        <GradeKpis>
-          {veValores && (
-            <>
-              <Kpi rotulo="Valor no setor" valor={formatarMoedaSimples(lista.totais.setor ?? 0)} />
-              <Kpi rotulo="Valor no pós-venda" valor={formatarMoedaSimples(lista.totais.posVenda ?? 0)} />
-            </>
-          )}
-          {percentualMeta !== null && (
-            <Kpi
-              rotulo="Meta do mês"
-              valor={`${percentualMeta}%`}
-              descricao={`${realizadoMes.toLocaleString('pt-BR')}/${metaMes.toLocaleString('pt-BR')}`}
-              aoClicar={() => irPara('/closer/metas')}
-            />
-          )}
-        </GradeKpis>
-      )}
-
-      <Abas variante="etapas" itens={abas} ativa={situacao} aoSelecionar={(id) => definirSituacao(id as SituacaoVenda | '')} />
+      <section className="closer-topo" aria-label="Vendas por situação">
+        {(veValores || percentualMeta !== null) && (
+          <dl>
+            {veValores && (
+              <>
+                <div>
+                  <dt>No setor</dt>
+                  <dd>
+                    <Dinheiro valor={lista.totais.setor} tamanho="lg" />
+                  </dd>
+                </div>
+                <div>
+                  <dt>No pós-venda</dt>
+                  <dd>
+                    <Dinheiro valor={lista.totais.posVenda} tamanho="lg" />
+                  </dd>
+                </div>
+              </>
+            )}
+            {percentualMeta !== null && (
+              <div>
+                <dt>Meta do mês</dt>
+                <dd>
+                  <button type="button" onClick={() => irPara('/closer/metas')}>
+                    <span className="nova-dinheiro t-lg">{percentualMeta}%</span>
+                    <small>
+                      {realizadoMes.toLocaleString('pt-BR')} de {metaMes.toLocaleString('pt-BR')}
+                    </small>
+                  </button>
+                </dd>
+              </div>
+            )}
+          </dl>
+        )}
+        <div className="blocos" role="group" aria-label="Situação">
+          {(['', ...ORDEM] as const).map((s) => (
+            <button key={s} type="button" aria-pressed={s === situacao} onClick={() => definirSituacao(s)}>
+              <b>{(s ? (lista.contagem[s] ?? 0) : total).toLocaleString('pt-BR')}</b>
+              {s ? SITUACOES_VENDA[s].rotulo : 'Todas'}
+            </button>
+          ))}
+        </div>
+      </section>
 
       <Filtros
         busca={busca}

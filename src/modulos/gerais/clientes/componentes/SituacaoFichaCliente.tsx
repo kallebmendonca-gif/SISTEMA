@@ -25,7 +25,8 @@ export function SituacaoFichaCliente({ clienteId, servicos, podeAbrirNovo, aoVer
   const [versao, definirVersao] = useState(0);
   const topo = useRef<HTMLDivElement>(null);
 
-  const abre = (s: ServicoClienteApiItem) => !s.doFinanceiro && podeAbrir(s.modulo);
+  // o que foi encaminhado a outro setor fica só na lista
+  const abre = (s: ServicoClienteApiItem) => s.situacao !== 'retirado' && !s.doFinanceiro && podeAbrir(s.modulo);
   const ordenados = ordenarServicos(servicos);
   const atual = ordenados.find((s) => s.id === escolhido && abre(s)) ?? ordenados.find(abre);
   const Conteudo = atual && moduloDe(atual.modulo)?.Dialogo;

@@ -4,12 +4,12 @@ import type { ManifestoModulo } from '../../../nucleo/tipos';
 const TelaControladoria = lazy(() => import('./telas/TelaControladoria'));
 const TelaVendaCloser = lazy(() => import('../closer/telas/TelaVendaCloser'));
 
-// a Controladoria valida as pastas fechadas do Canal Closer e recebe o que o setor devolve
+// a Controladoria confere as pastas completas do Canal Closer e recebe o que o setor devolve
 export const manifestoControladoria: ManifestoModulo = {
   id: 'controladoria',
   tipo: 'geral',
   nome: 'Controladoria',
-  descricao: 'Validação das pastas do Canal Closer.',
+  descricao: 'Conferência das pastas do Canal Closer.',
   icone: 'shield-check',
   dependeDe: ['closer'],
   inicio: {

@@ -6,7 +6,6 @@ import {
   Campo,
   Cartao,
   CartaoEditavel,
-  CorpoCartao,
   EstadoCarregando,
   EstadoErro,
   EstadoVazio,
@@ -14,9 +13,10 @@ import {
   useAviso,
   useModoEdicao,
   TabelaLivre,
-  Bloco,
+  Pista,
 } from '../../../../design-system';
 import { formatarMoedaSimples } from '../../clientes/servicos/codigosClientes';
+import { iniciais } from '../../../../design-system/utilitarios/iniciais';
 import { ultimosMeses } from '../servicos/codigosCloser';
 import {
   servicoMetasApi,
@@ -158,47 +158,37 @@ export default function TelaMetasCloser() {
 }
 
 function Ranking({ painel, acoes }: { painel: PainelMetas; acoes: ReactNode }) {
-  const [aberto, definirAberto] = useState<string | null>(null);
+  const [escolhido, definirEscolhido] = useState<string | null>(null);
   const nomeProduto = (id: string) => painel.produtos.find((p) => p.id === id)?.nome ?? id;
 
   if (painel.closers.length === 0) {
     return <EstadoVazio icone="target" titulo="Nenhum closer no período" />;
   }
+  const atual = painel.closers.find((c) => c.id === escolhido) ?? painel.closers[0];
 
   return (
-    <Cartao>
-      <CabecalhoCartao titulo="Ranking" acoes={acoes} />
-      <CorpoCartao className="space-y-2">
-        {painel.closers.map((c, i) => (
-          <Bloco key={c.id} disposicao="livre">
-            <button
-              type="button"
-              aria-expanded={aberto === c.id}
-              onClick={() => definirAberto(aberto === c.id ? null : c.id)}
-              className="grid w-full grid-cols-[1.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2.5 text-left hover:bg-superficie-elevada sm:grid-cols-[1.5rem_minmax(0,2fr)_minmax(0,3fr)_9rem]"
-            >
-              <span className="text-xs tabular-nums text-texto-suave">{i + 1}</span>
-              <span className="text-sm font-medium text-texto">{c.nome}</span>
-              <div className="col-span-2 sm:col-span-1">
-                <BarraMeta percentual={c.percentual} marcos={painel.marcos} />
-              </div>
-              <span className="col-span-2 text-right text-sm tabular-nums text-texto sm:col-span-1">
-                {c.percentual === null ? (
-                  <>
-                    {quantidade(c.realizado)} <span className="text-texto-suave">· Sem meta</span>
-                  </>
-                ) : (
-                  <>
-                    {quantidade(c.realizado)}/{quantidade(c.meta)} · <b>{c.percentual}%</b>
-                  </>
-                )}
-              </span>
-            </button>
-            {aberto === c.id && <DetalheCloser closer={c} nomeProduto={nomeProduto} />}
-          </Bloco>
-        ))}
-      </CorpoCartao>
-    </Cartao>
+    <div className="closer-metas">
+      <section className="nova-painel heroi" aria-label="Meta de cada closer">
+        <Pista
+          rotulo="Closers"
+          marcos={painel.marcos}
+          ativo={atual.id}
+          aoEscolher={definirEscolhido}
+          corredores={painel.closers.map((c) => ({
+            id: c.id,
+            nome: c.nome,
+            iniciais: iniciais(c.nome),
+            percentual: c.percentual,
+            valor: c.percentual === null ? quantidade(c.realizado) : `${c.percentual}%`,
+            apoio: c.percentual === null ? 'Sem meta' : `${quantidade(c.realizado)} de ${quantidade(c.meta)}`,
+          }))}
+        />
+      </section>
+      <Cartao>
+        <CabecalhoCartao titulo={atual.nome} acoes={acoes} />
+        <DetalheCloser closer={atual} nomeProduto={nomeProduto} />
+      </Cartao>
+    </div>
   );
 }
 
@@ -234,30 +224,6 @@ function DetalheCloser({ closer, nomeProduto }: { closer: CloserMeta; nomeProdut
           </tr>
         </tbody>
       </TabelaLivre>
-    </div>
-  );
-}
-
-/** a barra vai até o último marco; a cor diz o marco alcançado */
-function BarraMeta({ percentual, marcos }: { percentual: number | null; marcos: number[] }) {
-  const teto = Math.max(100, ...marcos);
-  const p = percentual ?? 0;
-  const ultimo = marcos[marcos.length - 1] ?? 100;
-  const cor = percentual === null ? 'bg-borda' : p >= ultimo ? 'bg-sucesso' : p >= (marcos[0] ?? 0) ? 'bg-alerta' : 'bg-perigo';
-  return (
-    <div
-      role="progressbar"
-      aria-valuemin={0}
-      aria-valuemax={teto}
-      aria-valuenow={p}
-      className="relative h-2.5 w-full overflow-hidden rounded-full bg-superficie-elevada"
-    >
-      <span className={`absolute inset-y-0 left-0 rounded-full ${cor}`} style={{ width: `${Math.min(p, teto) / teto * 100}%` }} />
-      {marcos
-        .filter((m) => m < teto)
-        .map((m) => (
-          <span key={m} className="absolute inset-y-0 w-px bg-texto-suave/50" style={{ left: `${(m / teto) * 100}%` }} />
-        ))}
     </div>
   );
 }

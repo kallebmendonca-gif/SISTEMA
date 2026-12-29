@@ -849,3 +849,78 @@ export function Flor({ partes, ativa, aoEscolher }: { partes: ParteFlor[]; ativa
     </svg>
   );
 }
+
+export interface CorredorPista {
+  id: string;
+  nome: string;
+  iniciais: string;
+  /** % da meta; sem meta: null */
+  percentual: number | null;
+  valor: string;
+  apoio: string;
+}
+
+/** uma pista por pessoa, da maior para a menor, todas na mesma escala: quem está na frente e em que marco */
+export function Pista({ corredores, marcos, ativo, rotulo, aoEscolher }: { corredores: CorredorPista[]; marcos: number[]; ativo: string; rotulo: string; aoEscolher: (id: string) => void }) {
+  const [FORA, DENTRO, X, Y] = [178, 84, 200, 194];
+  const teto = Math.max(100, ...marcos, ...corredores.map((c) => c.percentual ?? 0));
+  const passo = Math.min(22, (FORA - DENTRO) / Math.max(1, corredores.length));
+  const grossura = Math.max(3, passo * 0.56);
+  const ponto = (r: number, parte: number) => {
+    const a = Math.PI * (1 - Math.min(1, parte));
+    return [X + r * Math.cos(a), Y - r * Math.sin(a)].map((n) => n.toFixed(2)).join(' ');
+  };
+  const arco = (r: number, parte: number) => `M${ponto(r, 0)} A${r} ${r} 0 0 1 ${ponto(r, parte)}`;
+  const atual = corredores.find((c) => c.id === ativo) ?? corredores[0];
+  const riscos = [...new Set([...marcos, 100])].filter((m) => m <= teto).sort((a, b) => a - b);
+  return (
+    <div className="nova-pista" role="group" aria-label={rotulo}>
+      <div className="palco">
+        <svg viewBox="0 0 400 200" aria-hidden="true">
+          {riscos.map((m) => {
+            const [de, ate, letra] = [ponto(DENTRO - 8, m / teto), ponto(FORA + 5, m / teto), ponto(FORA + 13, m / teto).split(' ')];
+            return (
+              <g key={m} className="marco">
+                <path d={`M${de} L${ate}`} />
+                <text x={letra[0]} y={letra[1]} textAnchor={m / teto > 0.55 ? 'start' : m / teto < 0.45 ? 'end' : 'middle'}>
+                  {m}%
+                </text>
+              </g>
+            );
+          })}
+          {corredores.map((c, i) => {
+            const r = FORA - passo * (i + 0.5);
+            const parte = (c.percentual ?? 0) / teto;
+            const [x, y] = ponto(r, parte).split(' ');
+            return (
+              <g key={c.id} data-ativo={c.id === atual?.id || undefined} data-sem-meta={c.percentual === null || undefined} onClick={() => aoEscolher(c.id)}>
+                <title>{c.nome}</title>
+                <path className="trilho" d={arco(r, 1)} strokeWidth={grossura} />
+                {parte > 0 && <path className="feito" d={arco(r, parte)} strokeWidth={grossura} />}
+                <circle cx={x} cy={y} r={Math.max(6, passo * 0.52)} />
+                <text x={x} y={y} fontSize={Math.max(5.5, passo * 0.4)} textAnchor="middle" dominantBaseline="central">
+                  {c.iniciais}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+        {atual && (
+          <p>
+            <strong>{atual.valor}</strong>
+            {atual.apoio}
+          </p>
+        )}
+      </div>
+      <ul>
+        {corredores.map((c) => (
+          <li key={c.id}>
+            <button type="button" aria-pressed={c.id === atual?.id} aria-label={`${c.nome}: ${c.valor}, ${c.apoio}`} onClick={() => aoEscolher(c.id)}>
+              {c.nome}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

@@ -2,17 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   Botao,
-  Campo,
   Cartao,
   CorpoCartao,
   EstadoCarregando,
   EstadoErro,
   EstadoVazio,
   LinhaDoTempoPorDia,
-  Modal,
   ModeloFicha,
   Retrato,
-  Selecao,
   Selo,
   useAviso,
 } from '../../../../design-system';
@@ -21,10 +18,7 @@ import { usePermissao } from '../../../../nucleo/acessos';
 import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { useNavegacao } from '../../../../nucleo/navegacao';
 import { useServicoAberto } from '../../../../nucleo/servico';
-import { ErroApi } from '../../../../nucleo/servicos/api/clienteApi';
 import {
-  OPCOES_NIVEL_GOV,
-  OPCOES_SITUACAO_GOV,
   formatarDataHoraBr,
   formatarDataIsoBr,
 } from '../servicos/codigosClientes';
@@ -32,8 +26,9 @@ import { useFichaCliente } from '../servicos/useClientes';
 import { DOCUMENTO_FOTO, useFotoCliente } from '../servicos/useFotoCliente';
 import { Acervo } from './Acervo';
 import { DadosPessoaisFichaCliente } from './DadosPessoaisFichaCliente';
+import { ModalSenhaGov } from './ModalSenhaGov';
 import { SituacaoFichaCliente } from './SituacaoFichaCliente';
-import type { EventoHistoricoCliente, NivelGov, SituacaoGov } from '../tipos';
+import type { EventoHistoricoCliente } from '../tipos';
 
 const TEMPO_OCULTAR_SENHA_MS = 30_000;
 
@@ -93,7 +88,6 @@ export function FichaCliente({
     erro,
     recarregar,
     revelarSenhaGov,
-    atualizarSenhaGov,
   } = useFichaCliente(clienteId);
 
   const idsValidos = useMemo(
@@ -118,14 +112,6 @@ export function FichaCliente({
   const [revelandoSenha, definirRevelandoSenha] = useState(false);
 
   const [modalSenhaAberto, definirModalSenhaAberto] = useState(false);
-  const [novaSenha, definirNovaSenha] = useState('');
-  const [novoNivel, definirNovoNivel] = useState<NivelGov>('nao_identificado');
-  const [novaSituacao, definirNovaSituacao] =
-    useState<SituacaoGov>('aguardando');
-  const [errosModalSenha, definirErrosModalSenha] = useState<
-    Record<string, string>
-  >({});
-  const [salvandoSenha, definirSalvandoSenha] = useState(false);
 
   useEffect(() => {
     if (!senhaVisivel) return;
@@ -169,62 +155,6 @@ export function FichaCliente({
       });
     } finally {
       definirRevelandoSenha(false);
-    }
-  }
-
-  function abrirModalAlterarSenha() {
-    if (!cliente) return;
-    definirNovaSenha('');
-    definirNovoNivel(cliente.senhaGov?.nivel ?? 'nao_identificado');
-    definirNovaSituacao(cliente.senhaGov?.situacao ?? 'aguardando');
-    definirErrosModalSenha({});
-    definirModalSenhaAberto(true);
-  }
-
-  async function salvarAlteracaoSenha() {
-    if (!cliente) return;
-    const payload: {
-      senha?: string;
-      nivel?: NivelGov;
-      situacao?: SituacaoGov;
-    } = {};
-
-    if (novaSenha.trim()) payload.senha = novaSenha.trim();
-    if (novoNivel !== (cliente.senhaGov?.nivel ?? 'nao_identificado')) {
-      payload.nivel = novoNivel;
-    }
-    if (novaSituacao !== (cliente.senhaGov?.situacao ?? 'aguardando')) {
-      payload.situacao = novaSituacao;
-    }
-
-    if (Object.keys(payload).length === 0) {
-      definirModalSenhaAberto(false);
-      return;
-    }
-
-    definirSalvandoSenha(true);
-    definirErrosModalSenha({});
-    try {
-      await atualizarSenhaGov(payload);
-      definirSenhaVisivel(null);
-      definirModalSenhaAberto(false);
-      notificar({ tom: 'sucesso', titulo: 'Senha Gov atualizada' });
-    } catch (e) {
-      if (e instanceof ErroApi) {
-        if (e.campos) definirErrosModalSenha(e.campos);
-        notificar({
-          tom: 'perigo',
-          titulo: e.message || 'Erro ao atualizar Senha Gov',
-        });
-      } else {
-        notificar({
-          tom: 'perigo',
-          titulo:
-            e instanceof Error ? e.message : 'Erro ao atualizar Senha Gov',
-        });
-      }
-    } finally {
-      definirSalvandoSenha(false);
     }
   }
 
@@ -351,7 +281,7 @@ export function FichaCliente({
           revelandoSenha={revelandoSenha}
           aoCopiar={(texto, msg) => void copiarTexto(texto, msg)}
           aoAbrirIndicador={(id) => irPara(`/administrativo/equipe/${id}`)}
-          aoAbrirModalSenha={abrirModalAlterarSenha}
+          aoAbrirModalSenha={() => definirModalSenhaAberto(true)}
           aoAlternarSenha={() => void alternarSenhaGov()}
         />
       )}
@@ -400,69 +330,19 @@ export function FichaCliente({
 
       {abaExtraAtiva?.conteudo}
 
-      <Modal
-        aberto={modalSenhaAberto}
-        aoFechar={() => definirModalSenhaAberto(false)}
-        titulo="Editar Senha Gov"
-        tamanho="sm"
-        rodape={
-          <>
-            <Botao
-              variante="secundaria"
-              onClick={() => definirModalSenhaAberto(false)}
-            >
-              Cancelar
-            </Botao>
-            <Botao
-              variante="primaria"
-              carregando={salvandoSenha}
-              onClick={() => void salvarAlteracaoSenha()}
-            >
-              Salvar
-            </Botao>
-          </>
-        }
-      >
-        <div className="space-y-4">
-          <Campo
-            rotulo="Nova senha"
-            tipo="senha"
-            valor={novaSenha}
-            aoMudar={(v) => {
-              definirNovaSenha(v);
-              definirErrosModalSenha((a) => {
-                const p = { ...a };
-                delete p.senha;
-                return p;
-              });
-            }}
-            placeholder="Deixe em branco para manter a atual"
-            erro={errosModalSenha.senha}
-          />
-
-          <Selecao
-            rotulo="Nível"
-            valor={novoNivel}
-            aoMudar={(v) => definirNovoNivel(v as NivelGov)}
-            erro={errosModalSenha.nivel}
-            opcoes={OPCOES_NIVEL_GOV.map((o) => ({
-              valor: o.valor,
-              rotulo: o.rotulo,
-            }))}
-          />
-
-          <Selecao
-            rotulo="Situação"
-            valor={novaSituacao}
-            aoMudar={(v) => definirNovaSituacao(v as SituacaoGov)}
-            erro={errosModalSenha.situacao}
-            opcoes={OPCOES_SITUACAO_GOV.map((o) => ({
-              valor: o.valor,
-              rotulo: o.rotulo,
-            }))}
-          />
-        </div>
-      </Modal>
+      {modalSenhaAberto && (
+        <ModalSenhaGov
+          clienteId={cliente.id}
+          nivel={cliente.senhaGov?.nivel ?? 'nao_identificado'}
+          situacao={cliente.senhaGov?.situacao ?? 'aguardando'}
+          aoFechar={() => definirModalSenhaAberto(false)}
+          aoSalvar={() => {
+            definirSenhaVisivel(null);
+            definirModalSenhaAberto(false);
+            recarregar();
+          }}
+        />
+      )}
     </ModeloFicha>
   );
 }

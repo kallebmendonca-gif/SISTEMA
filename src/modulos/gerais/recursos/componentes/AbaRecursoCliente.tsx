@@ -51,6 +51,7 @@ import type {
   RecursoDetalhe,
   SituacaoNotificacao,
 } from '../tipos';
+import { ProdutoDoCloser } from '../../closer/componentes/DialogoEncaminhar';
 import { ModalDeferirRecurso } from './ModalDeferirRecurso';
 import { ModalEncerrarRecurso } from './ModalEncerrarRecurso';
 import { ModalQuebraContrato } from './ModalQuebraContrato';
@@ -293,6 +294,9 @@ export function AbaRecursoCliente({
 
   return (
     <div className="space-y-4">
+      {recurso.origem.servicoId && (
+        <ProdutoDoCloser servicoId={recurso.origem.servicoId} versao={recurso.situacao} aoEncaminhar={() => void aoAtualizar()} />
+      )}
       {/* Cabeçalho da aba: situação, origem com link e tempo aberto */}
       <Cartao className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
         <div className="flex flex-wrap items-center gap-2.5">

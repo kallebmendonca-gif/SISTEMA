@@ -39,6 +39,8 @@ import {
   TIPOS_NOTIFICACAO,
   TIPOS_PRAZO,
 } from '../servicos/codigosJudicial';
+import { DialogoEncaminhar } from '../../closer/componentes/DialogoEncaminhar';
+import { servicoVendasApi, type ItemDoServico } from '../../closer/servicos/servicoVendasApi';
 import { MudancasJudicial } from '../componentes/MudancasJudicial';
 import { tituloSemTipo } from '../servicos/mudancasJudicial';
 import { servicoJudicialApi } from '../servicos/servicoJudicialApi';
@@ -85,6 +87,7 @@ export default function TelaListaJudicial() {
   const [carregando, definirCarregando] = useState(true);
   const [erro, definirErro] = useState<string | null>(null);
   const [recebendoId, definirRecebendoId] = useState<string | null>(null);
+  const [encaminhando, definirEncaminhando] = useState<ItemDoServico | null>(null);
   const [devolvendo, definirDevolvendo] = useState<ItemListaJudicial | null>(null);
   const [motivoDevolucao, definirMotivoDevolucao] = useState('');
   const [erroDevolucao, definirErroDevolucao] = useState('');
@@ -182,6 +185,17 @@ export default function TelaListaJudicial() {
     }
   }
 
+  async function encaminhar(item: ItemListaJudicial) {
+    if (!item.encaminhamentoId) return;
+    try {
+      const [produto] = await servicoVendasApi.itensDoServico(item.encaminhamentoId);
+      if (produto) definirEncaminhando(produto);
+      else notificar({ tom: 'perigo', titulo: 'Você não encaminha este produto.' });
+    } catch (e) {
+      notificar({ tom: 'perigo', titulo: e instanceof Error ? e.message : 'Não foi possível encaminhar' });
+    }
+  }
+
   async function devolver() {
     if (!devolvendo?.encaminhamentoId) return;
     if (motivoDevolucao.trim().length < 3) {
@@ -191,7 +205,7 @@ export default function TelaListaJudicial() {
     definirEnviandoDevolucao(true);
     try {
       await servicoJudicialApi.devolverEncaminhamento(devolvendo.encaminhamentoId, motivoDevolucao.trim());
-      notificar({ tom: 'sucesso', titulo: 'Devolvida à Controladoria' });
+      notificar({ tom: 'sucesso', titulo: 'Venda devolvida' });
       definirDevolvendo(null);
       definirMotivoDevolucao('');
       await carregar();
@@ -371,6 +385,18 @@ export default function TelaListaJudicial() {
                   }}
                 >
                   Devolver
+                </Botao>
+              )}
+              {podeCriar && item.origem === 'closer' && (
+                <Botao
+                  variante="secundaria"
+                  tamanho="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void encaminhar(item);
+                  }}
+                >
+                  Encaminhar
                 </Botao>
               )}
               <Botao
@@ -679,10 +705,21 @@ export default function TelaListaJudicial() {
         vazioTitulo="Nenhum processo"
       />
       )}
+      {encaminhando && (
+        <DialogoEncaminhar
+          itemId={encaminhando.id}
+          alternativa={encaminhando.alternativa}
+          aoFechar={() => definirEncaminhando(null)}
+          aoEncaminhar={() => {
+            definirEncaminhando(null);
+            void carregar();
+          }}
+        />
+      )}
       <Modal
         aberto={devolvendo !== null}
         aoFechar={() => !enviandoDevolucao && definirDevolvendo(null)}
-        titulo="Devolver à Controladoria"
+        titulo="Devolver"
         tamanho="sm"
         rodape={
           <Botao variante="perigo" carregando={enviandoDevolucao} onClick={() => void devolver()}>

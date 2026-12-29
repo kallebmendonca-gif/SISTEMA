@@ -2,6 +2,7 @@ import { createContext, useContext, type ReactNode } from 'react';
 import { Botao, EstadoCarregando, EstadoErro, Modal } from '../../../../design-system';
 import { usePermissao } from '../../../../nucleo/acessos';
 import { useNavegacao } from '../../../../nucleo/navegacao';
+import { ProdutoDoCloser } from '../../closer/componentes/DialogoEncaminhar';
 import { PastaDoServico } from '../../ged/componentes/PastaDoServico';
 import { formatarCpf } from '../servicos/regrasClientes';
 
@@ -37,6 +38,7 @@ export function ModalServico({ servico, erro, aoTentarNovamente, aoFechar, child
     <div className="space-y-5">
       {/* na ficha, a pasta já vem acima do serviço */}
       {!naFicha && <PastaDoServico servicoId={servico.id} situacao={servico.situacao} />}
+      <ProdutoDoCloser servicoId={servico.id} versao={servico.situacao} aoEncaminhar={aoFechar} />
       {children}
     </div>
   ) : (
