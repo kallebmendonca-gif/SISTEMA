@@ -194,6 +194,7 @@ export default function TelaFormularioCliente() {
   const [verificandoCpf, definirVerificandoCpf] = useState(false);
   const [salvando, definirSalvando] = useState(false);
 
+  const [nomeLocalidade, definirNomeLocalidade] = useState<string>();
   const unidadesDisponiveis = useMemo(() => {
     const base =
       escopo === 'minhas-unidades' && usuario && usuario.unidades.length > 0
@@ -889,6 +890,7 @@ export default function TelaFormularioCliente() {
               }}
               aoMudar={atualizarEnderecoCompleto}
               aoConsultarCep={consultarCep}
+              localidade={form.localidadeNova ?? (form.localidadeId ? (nomeLocalidade ?? clienteExistente?.localidadeNome) : undefined)}
               erros={{
                 cep: erros.cep || erros['endereco.cep'],
                 logradouro: erros.logradouro || erros['endereco.logradouro'],
@@ -941,7 +943,8 @@ export default function TelaFormularioCliente() {
               localidadeId={form.localidadeId}
               localidadeNomeInicial={clienteExistente?.localidadeNome}
               localidadeNova={form.localidadeNova}
-              aoMudar={({ localidadeId, localidadeNova }) => {
+              aoMudar={({ localidadeId, localidadeNova }, nome) => {
+                definirNomeLocalidade(nome);
                 definirForm((atual) => ({
                   ...atual,
                   localidadeId,

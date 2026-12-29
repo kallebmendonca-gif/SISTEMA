@@ -27,7 +27,7 @@ export function abrirAneis<T extends { aneis: number[][] }>(formas: T[], passo =
 /** a unidade das malhas de public/mapas/setores */
 export const PASSO_SETORES = 0.25;
 
-const simples = (t: string) =>
+export const simples = (t: string) =>
   t
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -154,6 +154,17 @@ export interface Malha {
   nome: string;
   lugares: string[];
   setores: Setor[];
+  /** de public/mapas/lugares: completam os nomes que a malha não tem */
+  pontos?: PontoLugar[];
+}
+
+/** um lugar conhecido por um ponto; sem x e y quando o mesmo nome está espalhado pelo município */
+export interface PontoLugar {
+  nome: string;
+  x: number | null;
+  y: number | null;
+  /** veio do OpenStreetMap, que precisa ser citado onde aparece */
+  osm?: boolean;
 }
 
 /** "São Domingos do Capim" → sao-domingos-do-capim */
@@ -163,7 +174,7 @@ export const nomeDeArquivo = (nome: string) =>
     .replace(/^-|-$/g, '');
 
 const LIGACOES = /\b(comunidade|comun|quilombola|vilarejo|vila|ilha|povoado|bairro|residencial|distrito|de|do|da|dos|das)\b/g;
-const essencia = (t: string) =>
+export const essencia = (t: string) =>
   simples(t)
     .replace(/[^a-z0-9 ]/g, ' ')
     .replace(LIGACOES, ' ')
@@ -172,7 +183,7 @@ const essencia = (t: string) =>
     .trim();
 
 /** uma letra trocada, a mais ou a menos */
-function quaseIgual(a: string, b: string): boolean {
+export function quaseIgual(a: string, b: string): boolean {
   if (Math.abs(a.length - b.length) > 1 || Math.min(a.length, b.length) < 8) return false;
   let i = 0;
   while (i < a.length && a[i] === b[i]) i++;
@@ -184,6 +195,32 @@ export interface LugarAchado {
   nome: string;
   municipio: string;
   setores: Setor[];
+  /** onde ele fica, quando quem o conhece não é a malha */
+  ponto?: [number, number];
+  osm?: boolean;
+}
+
+const dentroDe = (x: number, y: number, aneis: number[][]) => {
+  let dentro = false;
+  for (const a of aneis)
+    for (let i = 0, j = a.length - 2; i < a.length; j = i, i += 2)
+      if (a[i + 1] > y !== a[j + 1] > y && x < ((a[j] - a[i]) * (y - a[i + 1])) / (a[j + 1] - a[i + 1]) + a[i]) dentro = !dentro;
+  return dentro;
+};
+
+/** cerca de 3 km, em milésimos de grau: dois pontos de mesmo nome a menos que isso são o mesmo lugar */
+const PERTO = 27;
+
+/** o lugar entre os pontos de uma região: o nome igual ou, sem ele, o de uma letra diferente */
+function acharPonto(chave: string, malhas: Malha[]): LugarAchado | null {
+  const todos = malhas.flatMap((m) => (m.pontos ?? []).map((p) => ({ m, p, e: essencia(p.nome) })));
+  const iguais = todos.filter((t) => t.e === chave);
+  const achados = iguais.length ? iguais : todos.filter((t) => quaseIgual(t.e, chave));
+  const a = achados[0];
+  if (!a) return null;
+  const { x, y } = a.p;
+  if (x === null || y === null || achados.some((o) => o.m !== a.m || o.p.x === null || o.p.y === null || Math.hypot(o.p.x - x, o.p.y - y) > PERTO)) return null;
+  return { nome: a.p.nome, municipio: a.m.nome, setores: a.m.setores.filter((s) => dentroDe(x, y, s.aneis)), ponto: [x, y], osm: a.p.osm };
 }
 
 /**
@@ -204,6 +241,10 @@ export function acharLugar(localidade: string, malhas: Malha[]): LugarAchado | n
   const todos = malhas.flatMap((m) => m.lugares.map((nome, i) => ({ m, nome, i, e: essencia(nome) })));
   const unico = (r: typeof todos) => (r.length === 1 ? r[0] : null);
   const iguais = todos.filter((t) => t.e === chave);
+  if (!iguais.length) {
+    const ponto = acharPonto(chave, malhas);
+    if (ponto) return ponto;
+  }
   const a = iguais.length ? unico(iguais) : (unico(todos.filter((t) => quaseIgual(t.e, chave))) ?? unico(chave.length > 4 ? todos.filter((t) => t.e.startsWith(`${chave} `)) : []));
   if (!a) return null;
   const setores = a.m.setores.filter((s) => s.l.includes(a.i));
@@ -211,6 +252,9 @@ export function acharLugar(localidade: string, malhas: Malha[]): LugarAchado | n
   const urbanos = setores.filter((s) => s.u);
   return { nome: a.nome, municipio: a.m.nome, setores: urbanos.length ? urbanos : setores };
 }
+
+/** onde pôr a luz do lugar */
+export const pontoDoLugar = (l: LugarAchado): [number, number] => l.ponto ?? meioDoLugar(l.setores);
 
 /** o meio do lugar, sempre dentro de um dos seus setores */
 export function meioDoLugar(setores: Setor[]): [number, number] {

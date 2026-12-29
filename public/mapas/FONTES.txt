@@ -1,0 +1,3 @@
+setores/, enderecos/, brasil.json, pa.json e a parte "ibge" de lugares/: IBGE, Censo Demográfico 2022 (malhas e CNEFE).
+A parte "osm" de lugares/ e os acentos de alguns nomes: © colaboradores do OpenStreetMap, sob a licença ODbL 1.0 (https://www.openstreetmap.org/copyright).
+Como são gerados: scripts/mapas/setores.py e scripts/mapas/lugares.py.

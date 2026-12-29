@@ -1,5 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Campo, Icone, juntarClasses, ListaFlutuante, OpcaoFlutuante } from '../../../../design-system';
+import { parecidas, sugerirLugares } from '../../../../design-system/utilitarios/lugares';
+import { useLugaresDaRegiao } from '../../../../design-system/utilitarios/useLugares';
+import { useConfiguracao } from '../../../../nucleo/configuracao';
 import { normalizarTextoBusca } from '../servicos/codigosClientes';
 import { useLocalidadesRegiao } from '../servicos/useClientes';
 
@@ -15,7 +18,8 @@ export interface PropriedadesSeletorLocalidade {
   localidadeId?: string;
   localidadeNomeInicial?: string;
   localidadeNova?: string;
-  aoMudar: (valor: ValorSeletorLocalidade) => void;
+  /** `nome` é o da localidade escolhida */
+  aoMudar: (valor: ValorSeletorLocalidade, nome?: string) => void;
   erro?: string;
   desabilitado?: boolean;
   permitirNova?: boolean;
@@ -93,14 +97,26 @@ export function SeletorLocalidade({
     );
   }, [ativas, termoNormalizado]);
 
+  // o mesmo lugar escrito de outro jeito, já na lista do escritório
+  const quaseIguais = useMemo(
+    () => (existeExata ? [] : parecidas(textoDigitado, ativas).filter((l) => !filtradas.includes(l))),
+    [existeExata, textoDigitado, ativas, filtradas],
+  );
+  const { config } = useConfiguracao();
+  const fontes = useLugaresDaRegiao(config.unidades.find((u) => u.id === regiaoId)?.nome);
+  const sugestoes = useMemo(
+    () => (permitirNova && textoDigitado !== rotuloSelecionado ? sugerirLugares(textoDigitado, fontes, localidades.map((l) => l.nome)) : []),
+    [permitirNova, textoDigitado, rotuloSelecionado, fontes, localidades],
+  );
+
   const podeCriarNova =
-    permitirNova && textoDigitado.trim().length > 0 && !existeExata;
+    permitirNova && textoDigitado.trim().length > 0 && !existeExata && !sugestoes.some((s) => normalizarTextoBusca(s.nome) === termoNormalizado);
 
   const semRegiao = !regiaoId;
   const bloqueado = desabilitado || semRegiao;
 
   function selecionarExistente(id: string, nome: string) {
-    aoMudar({ localidadeId: id, localidadeNova: undefined });
+    aoMudar({ localidadeId: id, localidadeNova: undefined }, nome);
     definirTextoDigitado(nome);
     definirAberto(false);
   }
@@ -108,7 +124,7 @@ export function SeletorLocalidade({
   function selecionarNova(nome: string) {
     const limpo = nome.trim();
     if (!limpo) return;
-    aoMudar({ localidadeId: undefined, localidadeNova: limpo });
+    aoMudar({ localidadeId: undefined, localidadeNova: limpo }, limpo);
     definirTextoDigitado(limpo);
     definirAberto(false);
   }
@@ -206,7 +222,7 @@ export function SeletorLocalidade({
           mensagem={
             carregando
               ? 'Carregando localidades...'
-              : filtradas.length === 0 && !podeCriarNova
+              : filtradas.length === 0 && quaseIguais.length === 0 && sugestoes.length === 0 && !podeCriarNova
                 ? 'Nenhuma localidade encontrada'
                 : undefined
           }
@@ -218,6 +234,16 @@ export function SeletorLocalidade({
               aoEscolher={() => selecionarExistente(loc.id, loc.nome)}
             >
               {loc.nome}
+            </OpcaoFlutuante>
+          ))}
+          {quaseIguais.map((loc) => (
+            <OpcaoFlutuante key={loc.id} detalhe="Já cadastrada, nome parecido" selecionada={!localidadeNova && localidadeId === loc.id} aoEscolher={() => selecionarExistente(loc.id, loc.nome)}>
+              {loc.nome}
+            </OpcaoFlutuante>
+          ))}
+          {sugestoes.map((s) => (
+            <OpcaoFlutuante key={`${s.municipio}|${s.nome}`} antes={<Icone nome="plus" tamanho={14} className="shrink-0 text-texto-suave" />} detalhe={`Nova, em ${s.municipio}`} aoEscolher={() => selecionarNova(s.nome)}>
+              {s.nome}
             </OpcaoFlutuante>
           ))}
           {podeCriarNova && (

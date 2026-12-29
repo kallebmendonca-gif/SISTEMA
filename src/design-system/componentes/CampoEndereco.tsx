@@ -3,7 +3,11 @@ import { juntarClasses } from '../utilitarios/classes';
 import { consultarCep } from '../utilitarios/consultarCep';
 import type { ResultadoCep } from '../utilitarios/consultarCep';
 import { soDigitos } from '../utilitarios/regrasCampo';
+import { sugerirBairros, sugerirCeps, sugerirRuas } from '../utilitarios/lugares';
+import { mascararCep } from '../utilitarios/mascaras';
+import { useEnderecosDoMunicipio } from '../utilitarios/useLugares';
 import { Campo } from './Campo';
+import { CampoSugestoes } from './CampoSugestoes';
 import { SelecaoUf } from './SelecaoUf';
 
 export interface ValorEndereco {
@@ -33,6 +37,8 @@ export interface PropriedadesCampoEndereco {
   aoMudar: (valor: ValorEndereco) => void;
   erros?: ErrosEndereco;
   desabilitado?: boolean;
+  /** o lugar do cadastro: sem bairro conhecido, as sugestões são as dele */
+  localidade?: string;
   aoConsultarCep?: (cep: string) => Promise<ResultadoCep | null>;
   className?: string;
 }
@@ -65,10 +71,14 @@ export function CampoEndereco({
   aoMudar,
   erros,
   desabilitado = false,
+  localidade,
   aoConsultarCep = consultarCep,
   className,
 }: PropriedadesCampoEndereco) {
   const [buscandoCep, definirBuscandoCep] = useState(false);
+  const conhecidos = useEnderecosDoMunicipio(valor.cidade, valor.uf);
+  const digitosCep = soDigitos(valor.cep);
+  const ceps = conhecidos && digitosCep.length < 8 ? sugerirCeps(conhecidos, valor.bairro, localidade).filter((c) => c.startsWith(digitosCep)).map(mascararCep) : [];
   const valorAtualRef = useRef<ValorEndereco>(valor);
   const ultimoCepConsultadoRef = useRef<string>('');
   const sequenciaConsultaRef = useRef<number>(0);
@@ -132,8 +142,10 @@ export function CampoEndereco({
 
   return (
     <div className={juntarClasses('grid grid-cols-1 md:grid-cols-6 gap-4', className)}>
-      <Campo
+      <CampoSugestoes
         rotulo="CEP"
+        sugestoes={ceps}
+        aoEscolher={(c) => atualizarCampo('cep', c)}
         tipo="cep"
         valor={valor.cep}
         aoMudar={lidarMudancaCep}
@@ -145,8 +157,9 @@ export function CampoEndereco({
         disabled={desabilitado}
         className="md:col-span-2"
       />
-      <Campo
+      <CampoSugestoes
         rotulo="Logradouro"
+        sugestoes={conhecidos ? sugerirRuas(conhecidos, valor.logradouro, valor.bairro, localidade) : []}
         tipo="texto"
         valor={valor.logradouro}
         aoMudar={(v) => atualizarCampo('logradouro', v)}
@@ -172,8 +185,9 @@ export function CampoEndereco({
         disabled={desabilitado}
         className="md:col-span-2"
       />
-      <Campo
+      <CampoSugestoes
         rotulo="Bairro"
+        sugestoes={conhecidos ? sugerirBairros(conhecidos, valor.bairro, localidade) : []}
         tipo="texto"
         valor={valor.bairro}
         aoMudar={(v) => atualizarCampo('bairro', v)}

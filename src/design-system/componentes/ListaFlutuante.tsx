@@ -58,7 +58,7 @@ export function OpcaoFlutuante({ selecionada = false, antes, detalhe, depois, in
           <span className="block truncate">{children}</span>
           {detalhe && <span className="block truncate text-xs font-normal tabular-nums text-texto-suave">{detalhe}</span>}
         </span>
-        {depois ?? (selecionada && !antes && <Icone nome="check" tamanho={14} className="shrink-0" />)}
+        {depois === undefined ? selecionada && !antes && <Icone nome="check" tamanho={14} className="shrink-0" /> : depois}
       </button>
     </li>
   );

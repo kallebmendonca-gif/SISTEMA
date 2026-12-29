@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import type { CSSProperties, MouseEvent } from 'react';
-import { acharLugar, aproximacao, meioDoLugar, tracado } from '../utilitarios/mapa';
+import { acharLugar, aproximacao, meioDoLugar, pontoDoLugar, tracado } from '../utilitarios/mapa';
 import type { Malha, Municipio, Projecao } from '../utilitarios/mapa';
 
 export interface PropriedadesMapaPerto {
@@ -29,6 +29,7 @@ interface Ponto {
   nome: string;
   x: number;
   y: number;
+  osm?: boolean;
 }
 
 /** o interior de uma área: os setores censitários e uma luz em cada localidade com cliente */
@@ -74,8 +75,8 @@ export function MapaPerto({ largura, altura, topo, projecao: inteira, origem, sa
       if (!lugar) continue;
       const id = `${lugar.municipio}|${lugar.nome}`;
       if (achados.has(id)) continue;
-      const [x, y] = projecao(...meioDoLugar(lugar.setores));
-      achados.set(id, { chave: id, nome: lugar.nome, x, y });
+      const [x, y] = projecao(...pontoDoLugar(lugar));
+      achados.set(id, { chave: id, nome: lugar.nome, x, y, osm: lugar.osm });
       lugar.setores.forEach((s) => doLugar.add(s));
     }
     return { pontos: [...achados.values()], acesos: doLugar };
@@ -151,6 +152,7 @@ export function MapaPerto({ largura, altura, topo, projecao: inteira, origem, sa
             {p.nome}
           </span>
         ))}
+        {pontos.some((p) => p.osm) && <span className="credito">© OpenStreetMap</span>}
         {apontado && !nomes.some((n) => n.chave === apontado.chave) && (
           <span className="etiqueta apontada" style={{ left: Math.min(largura - 90, Math.max(90, apontado.x)), top: Math.max(20, apontado.y - 40) }}>
             {apontado.nome}

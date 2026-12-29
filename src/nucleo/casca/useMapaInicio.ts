@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import type { AreaNoMapa, LuzNoMapa } from '../../design-system';
 import { PASSO_SETORES, abrirAneis, lerLocalidade, mesmoLugar, municipiosDaRegiao, nomeDeArquivo } from '../../design-system/utilitarios/mapa';
 import type { Malha, Municipio } from '../../design-system/utilitarios/mapa';
+import { pontosDe } from '../../design-system/utilitarios/lugares';
+import type { ArquivoLugares } from '../../design-system/utilitarios/lugares';
+import { baixarMapa } from '../../design-system/utilitarios/useLugares';
 import { requisitarApi } from '../servicos/api/clienteApi';
 import type { Unidade } from '../tipos';
 import { nomeCurto } from './regioesInicio';
@@ -86,12 +89,11 @@ export function useMapaInicio(unidades: Unidade[], mapa: string | undefined, esc
     if (!escolhida || !municipios) return;
     let cancelado = false;
     const malhas = Promise.all(
-      municipios.split('|').map((nome) =>
-        fetch(`/mapas/setores/${nomeDeArquivo(nome)}.json`)
-          .then((r) => (r.ok ? r.json() : null))
-          .then((m): Malha | null => (m ? { ...m, nome, setores: abrirAneis(m.setores, PASSO_SETORES) } : null))
-          .catch(() => null),
-      ),
+      municipios.split('|').map(async (nome): Promise<Malha | null> => {
+        const arquivo = nomeDeArquivo(nome);
+        const [m, l] = await Promise.all([baixarMapa<Malha>(`setores/${arquivo}`), baixarMapa<ArquivoLugares>(`lugares/${arquivo}`)]);
+        return m && { ...m, nome, setores: abrirAneis(m.setores, PASSO_SETORES), pontos: l ? pontosDe(l) : [] };
+      }),
     );
     const nomes = requisitarApi<{ localidades?: Array<{ nome: string; clientes?: number }> }>(`/localidades?regiao_id=${escolhida}`)
       .then((r) => (r.localidades ?? []).filter((x) => x.clientes).sort((a, b) => b.clientes! - a.clientes!).map((x) => x.nome))

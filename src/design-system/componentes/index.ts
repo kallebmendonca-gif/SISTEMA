@@ -22,6 +22,7 @@ export type { PropriedadesOpcao } from './Opcao';
 export { Bloco } from './Bloco';
 export type { PropriedadesBloco } from './Bloco';
 export { ListaFlutuante, OpcaoFlutuante } from './ListaFlutuante';
+export { CampoSugestoes } from './CampoSugestoes';
 export { TabelaLivre } from './TabelaLivre';
 export { CampoBuscaRemota } from './CampoBuscaRemota';
 export { ItemConferencia } from './ItemConferencia';
